@@ -363,6 +363,10 @@ with `--disable-local-write`, one with `--max-request-body-size 1`, each on its 
   `/cdb/set-cover` (old #599); it is safe for a merge only because the merge sets a cover on a Target Book
   that has none, checked with `cover:false` and bound to `last_modified` by its Preview. Setting a cover
   moves `last_modified`, so a cover added between the Preview and the merge fails the Confirmation.
+- In one set-fields write Calibre stores the cover first, then the Formats, then each Field in the order sent
+  (read in `srv/cdb.py` at `v9.18.0` and `v9.21.0`). So when a write of Fields and a cover got no answer, a read
+  that shows every Field shows that the cover was stored too: one read settles the step
+  ([#494](https://github.com/caelum29/calibre-mcp-next/issues/494)).
 - A merge needs the Source Book's full cover bytes; the port reads only a thumbnail (`coverThumbnail`).
   `/get/cover/<id>` gives the stored file (124,094 bytes for Book 3, the size of its `cover.jpg`), and a
   generated image for a Book without one (#177). The port's `cover` reads it for the merge (#493).
@@ -401,3 +405,10 @@ its source was not read. The second is `/cdb/set-fields` on a copy of the Test l
   `2020-04-29T21:00:00+00:00`.
 - So a merge sends the **calendar day**, not the stored timestamp: 1 May then comes back as 2 May, never as April. The
   same shift is known for `calibre_update_book` (#423, #431).
+- **A Field write that is cut off keeps the Fields before the cut** (2026-12-26, Calibre 9.21.0, for
+  [#494](https://github.com/caelum29/calibre-mcp-next/issues/494)): `{"publisher": "First", "nosuch": 1, "rating": 2}`
+  answered 500, and Book 10 had the new publisher and its old rating.
+- **A series index may be sent before its series**: `{"series_index": 4}` on a Book in no series stores 4, which
+  `/ajax/book` then shows as null; `{"series_index": 4, "series": "Austen"}` gives Austen 4. A merge sends the index
+  first: a write cut off after `series` alone would leave Austen 1, which a re-run could not tell from the Target
+  Book's own.

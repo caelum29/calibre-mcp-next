@@ -11,15 +11,19 @@ import { oneLine } from "../kernel/one-line.js";
 import {
   MAX_SOURCE_BOOKS,
   type BooksMerged,
+  type DoneStep,
+  type FailedStep,
   type MergeCall,
   type MergeDeclined,
   type MergeInvalid,
   type MergePreview,
   type MergeStep,
   type MergeStopped,
+  type UnconfirmedStep,
 } from "./book-merge.js";
 import type { RefusedCall } from "./confirmation-text.js";
 import type { FieldDiff } from "./book-update.js";
+import { describeNoBookFound, type NoBookFound } from "./removal.js";
 import { idList, type WrapMetadata } from "./report-lines.js";
 
 const TOOL = "calibre_merge_books";
@@ -53,6 +57,10 @@ const NOT_MERGED =
 const verdictWarning = ({ facts }: MergePreview): string[] =>
   facts.verdict === "same" ? [] : [VERDICT_WARNINGS[facts.verdict]];
 
+/** What the Target Book already holds of the Source Books, so a re-run after a merge that stopped shows it as there. */
+const alreadyThereLine = ({ targetId, alreadyThere: fields }: MergePreview): string[] =>
+  fields.length === 0 ? [] : [`Already on Book ${targetId}, so not written: ${fields.join(", ")}.`];
+
 /** What goes to the trash with the Source Books: their Annotations, and what this server does not merge. */
 function lossNotes({ facts, annotationsUnavailable }: MergePreview): string[] {
   const unknown = annotationsUnavailable && ANNOTATIONS_UNAVAILABLE_REASONS[annotationsUnavailable];
@@ -68,8 +76,12 @@ function lossNotes({ facts, annotationsUnavailable }: MergePreview): string[] {
   ];
 }
 
-/** What a Preview warns of, for structuredContent; the text says each at its place. */
-export const mergeNotes = (preview: MergePreview): string[] => [...verdictWarning(preview), ...lossNotes(preview)];
+/** What a Preview warns of and what is already there, for structuredContent; the text says each at its place. */
+export const mergeNotes = (preview: MergePreview): string[] => [
+  ...verdictWarning(preview),
+  ...lossNotes(preview),
+  ...alreadyThereLine(preview),
+];
 
 /** `value` with each of its strings put through `show`. */
 function mapText(value: JsonValue, show: (text: string) => string): JsonValue {
@@ -143,6 +155,7 @@ function planLines(preview: MergePreview): string[] {
       `Fields of Book ${targetId} that change`,
       fieldChanges(preview).map(({ field, before, after }) => `${field}: ${valueWords(before)} → ${valueWords(after)}`),
     ),
+    ...alreadyThereLine(preview),
     ...lossNotes(preview),
   ];
 }
@@ -190,28 +203,72 @@ export function stepWords(step: MergeStep): string {
   }
 }
 
-const doneLines = (steps: readonly MergeStep[]): string[] => ["Done:", ...steps.map((step) => `- ${stepWords(step)}`)];
+/** A step done, and how it is known when Calibre's answer was lost. */
+export const doneWords = (step: DoneStep): string =>
+  `${stepWords(step)}${step.confirmedByReRead ? " (confirmed by re-read: Calibre's answer was lost)" : ""}`;
 
 /** A merge that ran to its end. */
 export function formatBooksMerged(merged: BooksMerged): string {
   return [
     `Books merged: ${mergeOf(merged)}. The user can check Book ${merged.targetId} at ${merged.link} and restore the Source Books from Calibre's trash.`,
-    ...doneLines(merged.steps),
+    ...listed("Done", merged.steps.map(doneWords)),
   ].join("\n");
 }
 
 /** The step that failed and why, with its code, as a tool's error reads. */
-export const failureWords = ({ failed: { step, error } }: MergeStopped): string =>
+export const failureWords = ({ step, error }: FailedStep): string =>
   `${stepWords(step)}: [${error.code}] ${describeContentServerError(error)}`;
 
-/** A merge that wrote something and then failed. */
+/** The step whose outcome is unknown, and what the one read after it showed. */
+function unconfirmedWords({ step, error, gone }: UnconfirmedStep): string {
+  const answer = error.status === undefined ? "sent no answer" : `answered HTTP ${error.status}`;
+  const read =
+    step.step === "trash" && gone.length > 0
+      ? `found ${books(gone)} gone and ${books(remaining(step.bookIds, gone))} still in the Library`
+      : "did not show it done, so it may or may not have been applied";
+  return `${stepWords(step)}: [${error.code}] the Content Server at ${error.url} ${answer}, and one read afterwards ${read}`;
+}
+
+const remaining = (ids: readonly number[], gone: readonly number[]): number[] => ids.filter((id) => !gone.includes(id));
+
+/** How to finish a merge that stopped; a Source Book in the trash is not named again, since it would be refused. */
+function finishLine(stopped: MergeStopped): string {
+  const { targetId, sourceIds } = stopped;
+  const gone = "unconfirmed" in stopped ? stopped.unconfirmed.gone : [];
+  const left = gone.length > 0 ? ` [${remaining(sourceIds, gone).join(", ")}]` : "";
+  // an unconfirmed removal may have moved them
+  const inPlace = "failed" in stopped || stopped.unconfirmed.step.step !== "trash";
+  return (
+    `${inPlace ? "The Source Books are still in the Library. " : ""}To finish, call ${TOOL} again with the same target_id ` +
+    `and source_ids${left}: its new Preview shows what Book ${targetId} already has and what is left.`
+  );
+}
+
+/** What a stopped merge says besides the steps done and the one that failed, for both channels. */
+export const stoppedNotes = (stopped: MergeStopped): string[] => [
+  ...("unconfirmed" in stopped ? [`Unconfirmed: ${unconfirmedWords(stopped.unconfirmed)}.`] : []),
+  ...stopped.notRun.map((step) => `Not done: ${stepWords(step)}`),
+  finishLine(stopped),
+];
+
+/** A merge that stopped part way: each step as done, failed, unconfirmed or not done, and how to finish. */
 export function formatMergeStopped(stopped: MergeStopped): string {
   return [
-    `The merge of ${mergeOf(stopped)} stopped part way. The user can check Book ${stopped.targetId} at ${stopped.link}.`,
-    ...doneLines(stopped.steps),
-    `Failed: ${failureWords(stopped)}`,
-    `No step after it ran. To finish, call ${TOOL} again with the same target_id and source_ids: its new Preview shows what is left.`,
+    `The merge of ${mergeOf(stopped)} is incomplete: it stopped part way. The user can check Book ${stopped.targetId} at ${stopped.link}.`,
+    ...listed("Done", stopped.steps.map(doneWords)),
+    ...("failed" in stopped ? [`Failed: ${failureWords(stopped.failed)}`] : []),
+    ...stoppedNotes(stopped),
   ].join("\n");
+}
+
+/** An id of the call is no Book: with the Target Book there, a missing Source Book may be in the trash after a merge. */
+export function describeMergeBookNotFound(error: NoBookFound & { libraryId: string }, targetId: number): string {
+  const unknown = describeNoBookFound(error);
+  if (error.ids.includes(targetId)) return unknown;
+  return (
+    `${unknown} If an earlier merge named it as a Source Book, that merge may be done and the Book in Calibre's trash: ` +
+    `check Book ${targetId} with calibre_get_book, and name only Source Books still in the Library.`
+  );
 }
 
 /** The human said no: nothing changed, and the model should not ask again unprompted. */

@@ -41,6 +41,13 @@ const refusedFields = () => {
   return server;
 };
 
+/** {@link mergeShelf} whose Fields write gets no answer and is not applied. */
+const unansweredFields = () => {
+  const server = mergeShelf();
+  server.failNext("setFields", { code: "write_unconfirmed", retryable: false, url: "http://localhost:8080" });
+  return server;
+};
+
 /** The Confirmation of a Preview of merging Book 52 into Book 51, as the connection's fake Signer signs it. */
 const mergeConfirmation = issueBinding(
   new FakeSigner(),
@@ -87,6 +94,14 @@ export const mergeBooksScenarios: Scenario[] = [
     settings: WRITES_ON,
     args: { target_id: 51, source_ids: [52], confirmation: mergeConfirmation },
     server: refusedFields,
+    logged: BOTH,
+  },
+  {
+    title: "stopped at a step with no answer",
+    tool: "calibre_merge_books",
+    settings: WRITES_ON,
+    args: { target_id: 51, source_ids: [52], confirmation: mergeConfirmation },
+    server: unansweredFields,
     logged: BOTH,
   },
   {

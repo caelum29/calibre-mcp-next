@@ -7,7 +7,7 @@ import { bookFacts, type AnnotationCounts } from "../curation/book-facts.js";
 import type { AnnotationsUnavailable, BookFacts, ChosenBook } from "../curation/duplicate-run.js";
 import type { JsonValue } from "../kernel/json.js";
 import { err, ok, type Result } from "../kernel/result.js";
-import { pendingDiff, storedFieldsOf, type FieldDiff } from "./book-update.js";
+import { changesHeld, pendingDiff, storedFieldsOf, type FieldDiff } from "./book-update.js";
 import type { PreviewConfirmation } from "./confirmation-route.js";
 import type { FieldChanges } from "./field-values.js";
 import { mergeBuiltinMetadata, planFormatMoves, type FormatMove, type MergeInputBook } from "./merge-rules.js";
@@ -39,6 +39,9 @@ export function mergeCallOf(targetId: number, asked: readonly number[]): Result<
   return ok({ targetId, sourceIds });
 }
 
+/** The failures of a write that may still be stored. */
+export type MayBeWritten = Extract<ContentServerError, { code: "write_unconfirmed" | "bad_response" }>;
+
 /** What a Book merge does. */
 export interface MergePlan extends MergeCall {
   formats: FormatMove[];
@@ -46,6 +49,8 @@ export interface MergePlan extends MergeCall {
   changes: FieldChanges;
   /** The Source Book whose cover the Target Book gets; null when it keeps its own or none has one. */
   coverFrom: number | null;
+  /** The Target Book has a cover of its own, or from a merge that stopped. */
+  hasCover?: true;
 }
 
 /** The plan of merging `sources` into `target`; `coverFrom` is the Source Book whose cover it takes. */
@@ -81,6 +86,70 @@ export function mergeSteps({ sourceIds, formats, changes, coverFrom }: MergePlan
   ];
 }
 
+/**
+ * The Fields in the order they are sent. Calibre stores them one by one, so a write cut off between a series and its
+ * index would leave the series at 1, which a re-run reads as the Target Book's own. An index stored without a series
+ * shows nowhere, and the series that comes after keeps it (docs/research/write-path.md, section 9).
+ */
+export function sendOrder({ series_index: index, ...others }: FieldChanges): FieldChanges {
+  return index === undefined ? others : { series_index: index, ...others };
+}
+
+/** A write that may be stored: no answer or a 5xx, or a 2xx this server cannot read, which is a Committed write. */
+export function mayBeWritten(error: ContentServerError): error is MayBeWritten {
+  return error.code === "write_unconfirmed" || (error.code === "bad_response" && error.status < 300);
+}
+
+/**
+ * Whether the Target Book, read after a write that may be stored, holds what `step` sent (ADR-0027). A cover sent with
+ * Fields needs no look of its own: Calibre's set-fields stores the cover before the first Field (docs/research/write-path.md,
+ * section 8). A cover sent alone is never held here, since no Book read says whether there is one.
+ */
+export function holdsStep(target: BookSummaryRecord, step: Exclude<MergeStep, { step: "trash" }>): boolean {
+  return step.step === "format"
+    ? (target.formats ?? []).includes(step.format)
+    : Object.keys(step.changes).length > 0 && changesHeld(storedFieldsOf(target), step.changes, []);
+}
+
+/** A Book with no value in any Field a merge writes: merged into it, a Source Book gives all it has. */
+const EMPTY_BOOK: MergeInputBook = { id: 0, title: "", authors: [], tags: [], identifiers: {}, rating: 0 };
+
+/** The Fields a Preview names whole as already there, identifiers apart; title and authors stand on each Book's own line. */
+const SHOWN_IF_THERE = ["publisher", "rating", "pubdate", "series", "tags", "comments"];
+
+/** The Source Books' identifiers the Target Book holds; their types are named when it lacks or differs in another. */
+function identifiersHeld(target: BookSummaryRecord, given: readonly FieldChanges[]): string[] {
+  const asked = given.flatMap((values) => Object.entries(values["identifiers"] ?? {}));
+  const held = asked.filter(([type, id]) => target.identifiers[type] === id);
+  if (held.length === 0) return [];
+  const types = [...new Set(held.map(([type]) => type))];
+  return [held.length === asked.length ? "identifiers" : `identifiers ${types.join(", ")}`];
+}
+
+/** Whether the Target Book holds what a Source Book gives a Field the merge does not change. */
+function holdsGiven(target: BookSummaryRecord, given: FieldChanges, field: string): boolean {
+  const value = given[field];
+  if (value === undefined) return false;
+  // had the Target Book lacked a part of these two, the merge would change them
+  if (field === "tags" || field === "comments") return true;
+  const wanted =
+    field === "series" ? { series: value, series_index: given["series_index"] ?? null } : { [field]: value };
+  return changesHeld(storedFieldsOf(target), wanted, []);
+}
+
+/** What the Target Book already holds of the Source Books' Fields, as after a merge that stopped, and its cover. */
+function alreadyOnTarget(
+  target: BookSummaryRecord,
+  sources: readonly BookSummaryRecord[],
+  { changes, hasCover }: MergePlan,
+): string[] {
+  const given = sources.map((source) => mergeBuiltinMetadata(EMPTY_BOOK, [source]));
+  const held = SHOWN_IF_THERE.filter(
+    (field) => !(field in changes) && given.some((values) => holdsGiven(target, values, field)),
+  );
+  return [...held, ...("identifiers" in changes ? [] : identifiersHeld(target, given)), ...(hasCover ? ["cover"] : [])];
+}
+
 /** What every report of a Book merge names. */
 interface MergeReportBase extends MergeCall {
   libraryId: string;
@@ -106,23 +175,43 @@ export interface MergePreview extends MergeReportBase, PreviewConfirmation {
   /** The Target Book's Fields that change; Comments as their lengths, since they are Book text. */
   fields: FieldDiff[];
   coverFrom: number | null;
+  /** The Fields the Source Books have and the Target Book already holds, its cover among them: nothing to write. */
+  alreadyThere: string[];
   /** Why the Source Books have no Annotation counts; absent when they have them. */
   annotationsUnavailable?: AnnotationsUnavailable;
 }
 
+/** A step the Library holds; `confirmedByReRead` when Calibre's answer was lost and one read showed it (ADR-0027). */
+export type DoneStep = MergeStep & { confirmedByReRead?: true };
+
 /** A Book merge that ran to its end: the Source Books are in Calibre's trash. */
 export interface BooksMerged extends MergeReportBase {
   outcome: "merged";
-  steps: MergeStep[];
+  steps: DoneStep[];
 }
 
-/** A Book merge that wrote something and then failed: no step after the failed one ran (ADR-0043). */
-export interface MergeStopped extends MergeReportBase {
-  outcome: "stopped";
-  /** The steps done before. */
-  steps: MergeStep[];
-  failed: { step: MergeStep; error: ContentServerError };
+/** The step a merge stopped at because Calibre refused it, or because what it copies could not be read. */
+export interface FailedStep {
+  step: MergeStep;
+  error: ContentServerError;
 }
+
+/** The step a merge stopped at because its write may be stored and one read did not show it done (ADR-0027). */
+export interface UnconfirmedStep {
+  step: MergeStep;
+  error: MayBeWritten;
+  /** The Source Books the read no longer found, when the step is their removal: those are in Calibre's trash. */
+  gone: number[];
+}
+
+/** A Book merge that stopped part way: no step after the one it stopped at ran (ADR-0043). */
+export type MergeStopped = MergeReportBase & {
+  outcome: "stopped";
+  /** The steps done before; may be empty when the first one is unconfirmed, since it may be written. */
+  steps: DoneStep[];
+  /** The steps after the one it stopped at. */
+  notRun: MergeStep[];
+} & ({ failed: FailedStep } | { unconfirmed: UnconfirmedStep });
 
 /** The human said no to the Preview: nothing changed. */
 export interface MergeDeclined extends MergeReportBase {
@@ -146,7 +235,7 @@ export function mergePreviewOf(
   target: BookSummaryRecord,
   sources: readonly BookSummaryRecord[],
   { plan, annotations, linkOf }: PreviewReads,
-): Pick<MergePreview, "facts" | "formats" | "fields" | "coverFrom" | "annotationsUnavailable"> {
+): Pick<MergePreview, "facts" | "formats" | "fields" | "coverFrom" | "alreadyThere" | "annotationsUnavailable"> {
   const facts = bookFacts([target, ...sources]);
   const counts = "counts" in annotations ? annotations.counts : new Map<number, number>();
   return {
@@ -161,6 +250,7 @@ export function mergePreviewOf(
     formats: plan.formats,
     fields: pendingDiff(storedFieldsOf(target), plan.changes, []).map(shownField),
     coverFrom: plan.coverFrom,
+    alreadyThere: alreadyOnTarget(target, sources, plan),
     ...("unavailable" in annotations && { annotationsUnavailable: annotations.unavailable }),
   };
 }

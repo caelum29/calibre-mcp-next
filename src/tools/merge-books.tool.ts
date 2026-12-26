@@ -11,6 +11,7 @@ import type { Result } from "../domain/kernel/result.js";
 import type { Toolset } from "../domain/kernel/toolset.js";
 import { MAX_SOURCE_BOOKS, type MergeReport } from "../domain/write/book-merge.js";
 import {
+  describeMergeBookNotFound,
   describeMergeInvalid,
   formatBooksMerged,
   formatMergeDeclined,
@@ -20,7 +21,6 @@ import {
   MERGE_CALL,
 } from "../domain/write/book-merge-text.js";
 import { describeConfirmationRefused } from "../domain/write/confirmation-text.js";
-import { describeNoBookFound } from "../domain/write/removal.js";
 import { CoercedInt, jsonArray } from "./kit/coerce.js";
 import { confirmedWrite } from "./kit/confirmed-write.js";
 import { fencedToolOk, type WrapBookText } from "./kit/fenced-result.js";
@@ -110,7 +110,7 @@ export class MergeBooksTool {
   #result(report: Result<MergeReport, MergeBooksError>, input: MergeBooksInput): ToolResult {
     if (!report.ok) {
       const facts = { libraryId: failedLibraryId(report.error), bookIds: [input.target_id, ...input.source_ids] };
-      return toolError(report.error.code, describeMergeError(report.error), facts);
+      return toolError(report.error.code, describeMergeError(report.error, input), facts);
     }
     const { value } = report;
     return fencedToolOk(this.nonces, {
@@ -122,14 +122,14 @@ export class MergeBooksTool {
   }
 }
 
-function describeMergeError(error: MergeBooksError): string {
+function describeMergeError(error: MergeBooksError, { target_id }: MergeBooksInput): string {
   switch (error.code) {
     case "invalid_input":
       return describeMergeInvalid(error);
     case "confirmation_invalid":
       return describeConfirmationRefused(error, MERGE_CALL);
     case "book_not_found":
-      return describeNoBookFound(error);
+      return describeMergeBookNotFound(error, target_id);
     default:
       return describeSharedError(error);
   }
