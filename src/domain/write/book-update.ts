@@ -201,7 +201,9 @@ export function changesFor(book: Book, edits: FieldEdits): Result<FieldChanges, 
 }
 
 /** A Book's Fields by Field name, in the units of `/ajax/book`, as a write's changes name them. */
-export function storedFieldsOf(book: Book): StoredFields {
+export function storedFieldsOf(
+  book: SettableFields & Pick<Book, "title" | "authors" | "tags" | "identifiers" | "comments">,
+): StoredFields {
   return {
     title: book.title,
     ...settableFieldsOf(book),

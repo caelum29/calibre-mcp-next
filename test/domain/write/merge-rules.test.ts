@@ -1,0 +1,91 @@
+// The Old server's merge rules and their tests (ADR-0017, #493): where each Format goes and which built-in
+// Fields change. Its custom column cases come with #495.
+import { describe, expect, it } from "vitest";
+import { mergeBuiltinMetadata, planFormatMoves } from "../../../src/domain/write/merge-rules.js";
+import { aBook } from "../../fakes/builders.js";
+
+const book = (over: Parameters<typeof aBook>[0] = {}) =>
+  aBook({ id: 1, title: "T", authors: ["A"], formats: [], ...over });
+
+describe("planFormatMoves", () => {
+  it("moves formats the target lacks and drops ones it already has", () => {
+    const target = book({ id: 10, formats: ["epub"] });
+    const src = book({ id: 12, formats: ["pdf", "epub"] });
+    expect(planFormatMoves(target, [src])).toEqual([
+      { format: "pdf", sourceId: 12, action: "moves" },
+      { format: "epub", sourceId: 12, action: "dropped" },
+    ]);
+  });
+
+  it("first source wins among sources offering the same format", () => {
+    const target = book({ id: 10, formats: [] });
+    const s1 = book({ id: 11, formats: ["pdf"] });
+    const s2 = book({ id: 12, formats: ["pdf"] });
+    expect(planFormatMoves(target, [s1, s2])).toEqual([
+      { format: "pdf", sourceId: 11, action: "moves" },
+      { format: "pdf", sourceId: 12, action: "dropped" },
+    ]);
+  });
+});
+
+describe("mergeBuiltinMetadata", () => {
+  it("fills empty fields from the first source that has them", () => {
+    const target = book({ authors: ["Unknown"], rating: 0 });
+    const s1 = book({ id: 2, authors: ["Unknown"], publisher: "PubA" });
+    const s2 = book({ id: 3, authors: ["Real Author"], rating: 4 });
+    const changes = mergeBuiltinMetadata(target, [s1, s2]);
+    expect(changes.publisher).toBe("PubA");
+    expect(changes.authors).toEqual(["Real Author"]);
+    expect(changes.rating).toBe(4);
+  });
+
+  it("does not overwrite fields the target already has", () => {
+    const target = book({ publisher: "Mine", rating: 5, series: { name: "S", index: 1 }, comments: "c" });
+    const src = book({ id: 2, publisher: "Other", rating: 1, series: { name: "X", index: 1 }, comments: "c" });
+    const changes = mergeBuiltinMetadata(target, [src]);
+    expect(changes.publisher).toBeUndefined();
+    expect(changes.rating).toBeUndefined();
+    expect(changes.series).toBeUndefined();
+    expect(changes.comments).toBeUndefined();
+  });
+
+  // Calibre's 0101-01-01 for no date reads as no date in the adapter (book-json.ts)
+  it("fills a missing pubdate, with its calendar day", () => {
+    const target = book();
+    const src = book({ id: 2, published: "2020-05-01T00:00:00+00:00" });
+    expect(mergeBuiltinMetadata(target, [src]).pubdate).toBe("2020-05-01");
+  });
+
+  it("fills series together with its index", () => {
+    const target = book();
+    const src = book({ id: 2, series: { name: "Saga", index: 3 } });
+    const changes = mergeBuiltinMetadata(target, [src]);
+    expect(changes.series).toBe("Saga");
+    expect(changes.series_index).toBe(3);
+  });
+
+  it("unions tags preserving target order first", () => {
+    const target = book({ tags: ["b", "a"] });
+    const src = book({ id: 2, tags: ["A", "c"] });
+    expect(mergeBuiltinMetadata(target, [src]).tags).toEqual(["b", "a", "c"]);
+  });
+
+  it("concatenates distinct comments with a blank line, skipping ones identical to the target's", () => {
+    const target = book({ comments: "dest" });
+    const s1 = book({ id: 2, comments: "dest" });
+    const s2 = book({ id: 3, comments: "src" });
+    expect(mergeBuiltinMetadata(target, [s1, s2]).comments).toBe("dest\n\nsrc");
+  });
+
+  it("unions identifiers with target precedence on conflicting schemes", () => {
+    const target = book({ identifiers: { isbn: "111" } });
+    const src = book({ id: 2, identifiers: { isbn: "222", doi: "d1" } });
+    expect(mergeBuiltinMetadata(target, [src]).identifiers).toEqual({ isbn: "111", doi: "d1" });
+  });
+
+  it("returns no change when nothing differs", () => {
+    const target = book({ tags: ["a"], identifiers: { isbn: "1" }, comments: "c" });
+    const src = book({ id: 2, tags: ["a"], identifiers: { isbn: "1" }, comments: "c" });
+    expect(mergeBuiltinMetadata(target, [src])).toEqual({});
+  });
+});

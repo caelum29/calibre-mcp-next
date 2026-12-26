@@ -132,6 +132,7 @@ describe("coverBoard failures (#24 survivors)", () => {
       dataFiles: (l, id) => fake.dataFiles(l, id),
       lookupMetadata: (l, id, q) => fake.lookupMetadata(l, id, q),
       coverThumbnail: (l, id) => fake.coverThumbnail(l, id),
+      cover: (l, id) => fake.cover(l, id),
       ftsSearch: (l, q) => fake.ftsSearch(l, q),
       ftsSnippets: (l, id, q) => fake.ftsSnippets(l, id, q),
       writeAccess: (l) => fake.writeAccess(l),

@@ -18,6 +18,7 @@ export interface ConfirmationSigner {
 /** The shapes a Confirmation of each purpose may have; a new Write call that confirms adds its row here. */
 const SHAPES = {
   remove_books: ["books"],
+  merge_books: ["books"],
   update_books: ["books", "search"],
   rename_category_item: ["carriers"],
   remove_category_item: ["carriers"],

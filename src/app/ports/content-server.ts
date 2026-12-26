@@ -110,6 +110,11 @@ export interface ContentServer {
    */
   coverThumbnail(libraryId: string, id: number): Promise<Result<BookCover | undefined, ContentServerError>>;
   /**
+   * A Book's cover as Calibre stores it, whole, for a Book merge to copy (`GET /get/cover`, #493). A Book
+   * without a cover gets an image Calibre generates (#177), so a caller asks only for one that has a cover.
+   */
+  cover(libraryId: string, id: number): Promise<Result<BookCover, ContentServerError>>;
+  /**
    * The Data files of one Book, by name inside its data folder, in Calibre's order; an empty list when
    * it has none (`GET /interface-data/book-metadata`, Calibre 7.23 and newer). As #177 recorded on
    * Calibre 9.20, it needs no write access.

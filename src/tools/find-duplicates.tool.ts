@@ -12,7 +12,6 @@ import {
   MAX_COMPARED_BOOKS,
   type DuplicateGroupReport,
   type DifferFact,
-  type DuplicateBook,
   type DuplicateRun,
   type GroupFact,
   type SharedFact,
@@ -25,6 +24,7 @@ import {
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
 import type { JsonObject } from "../domain/kernel/json.js";
 import type { Toolset } from "../domain/kernel/toolset.js";
+import { CHOSEN_BOOK_FIELDS, chosenBookWire } from "./kit/chosen-book-wire.js";
 import { CoercedInt, jsonArray, limitParam } from "./kit/coerce.js";
 import { failedLibraryId, toolError, toolOk } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
@@ -78,19 +78,7 @@ const findDuplicatesOutput = z.object({
   groups: z.array(
     z.object({
       verdict: z.string(),
-      books: z.array(
-        z.object({
-          book_id: z.number(),
-          title: z.string(),
-          authors: z.array(z.string()),
-          formats: z.array(z.string()),
-          isbn: z.string().optional(),
-          published: z.string().optional(),
-          languages: z.array(z.string()),
-          selected: z.boolean(),
-          annotation_count: z.number().optional(),
-        }),
-      ),
+      books: z.array(z.object({ ...CHOSEN_BOOK_FIELDS, selected: z.boolean() })),
       shared: z.array(factWire),
       differ: z.array(factWire),
       target_id: z.number(),
@@ -113,27 +101,11 @@ const factOf = ({ fact, bookIds, value, sizes }: GroupFact<SharedFact | DifferFa
   ...(sizes !== undefined && { sizes }),
 });
 
-/** One Book under its wire names; no ISBN or publication date is left out. */
-const bookWire = (book: DuplicateBook) => {
-  const { id, title, authors, formats, isbn, published, languages, selected, annotationCount } = book;
-  return {
-    book_id: id,
-    title,
-    authors,
-    formats,
-    ...(isbn !== null && { isbn }),
-    ...(published !== null && { published }),
-    languages,
-    selected,
-    ...(typeof annotationCount === "number" && { annotation_count: annotationCount }),
-  };
-};
-
 /** One group under its wire names. */
 function groupWire(group: DuplicateGroupReport): JsonObject {
   return {
     verdict: group.verdict,
-    books: group.books.map(bookWire),
+    books: group.books.map((book) => ({ ...chosenBookWire(book), selected: book.selected })),
     shared: group.shared.map(factOf),
     differ: group.differ.map(factOf),
     target_id: group.targetId,
@@ -196,7 +168,7 @@ export class FindDuplicatesTool {
       "languages that differ: likely a translation), each Book's Formats, ISBN, date and languages, and the Book " +
       "to keep with the rule that chose it. Compares the whole Library, or the Books a Calibre query or book_ids " +
       `select against the whole Library; a Library over ${MAX_COMPARED_BOOKS} Books cannot be compared whole and needs a query or book_ids. ` +
-      'Changes nothing: merge a group in Calibre with "Merge book records", deleting the other records. When more groups remain, the result ends with a cursor. ' +
+      "Changes nothing: the result says how to merge a group. When more groups remain, the result ends with a cursor. " +
       "Not for finding a Book by its Fields: use calibre_find_books instead.",
     inputSchema: findDuplicatesInput,
     outputSchema: findDuplicatesOutput,

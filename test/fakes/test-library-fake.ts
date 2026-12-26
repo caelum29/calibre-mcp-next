@@ -19,6 +19,10 @@ const ERRATA =
 /** The first bytes of a JPEG: what the contract checks of a recorded cover thumbnail. */
 const JPEG_START = new Uint8Array([0xff, 0xd8, 0xff, 0xe0]);
 
+/** A stand-in for Book 21's cover, of the size `/get/cover` serves (#493). */
+const COVER_21 = new Uint8Array(38_519);
+COVER_21.set(JPEG_START);
+
 /** Calibre's snippet of Book 8 for the query darcy, with its default highlight markers. */
 const DARCY_SNIPPET =
   "…Between him and \u001cDarcy\u001e there was a very steady friendship, in spite of a\ngreat opposition of character. Bingley was endeared to \u001cDarcy\u001e by the\n\neasiness, openness, and ductility of his temper…";
@@ -114,7 +118,10 @@ export function testLibraryFake(state: CalibreState = "allowed"): FakeContentSer
     // #177 recorded Book 12's Data file on Calibre 9.20
     dataFiles: { [library.id]: { 12: [{ name: "errata.txt", size: 111 }] } },
     dataFileBytes: { [dataFileKey(library.id, 12, "errata.txt")]: new TextEncoder().encode(ERRATA) },
-    covers: { [coverKey(library.id, 8)]: { mimeType: "image/jpeg", bytes: JPEG_START } },
+    covers: {
+      [coverKey(library.id, 8)]: { mimeType: "image/jpeg", bytes: JPEG_START },
+      [coverKey(library.id, 21)]: { mimeType: "image/jpeg", bytes: COVER_21 },
+    },
     files: {
       [formatFileKey(library.id, 10, "PDF")]: state === "book-10-edited" ? EDITED_BOOK_10_PDF : BOOK_10_PDF,
       ...SIZED_FILES(library.id),

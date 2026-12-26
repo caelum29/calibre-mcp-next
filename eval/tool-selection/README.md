@@ -182,7 +182,7 @@ code, on 2026-12-14 (Haiku 5.5, $0.14 for both modes): with the gate on, `tools/
 `calibre_manage_virtual_libraries`: 152 cases, 131 dev and 21 holdout.
 
 [#501](https://github.com/caelum29/calibre-mcp-next/issues/501) added 3 cases, for Saved search and Virtual
-library names in expressions and a Virtual library save: 155 cases now, 134 dev and 21 holdout, dataset
+library names in expressions and a Virtual library save: 155 cases, 134 dev and 21 holdout, dataset
 `ffc519493dae`. The 11 cases of #499, #500 and #501 were first run on 2026-12-23 (Haiku 5.5, both modes, $0.015),
 and the 4 that failed were run twice more ($0.0096). Passes out of the runs made:
 
@@ -222,6 +222,10 @@ The arguments of the two first-run failures were not recorded. In the 2 retries,
 searched for the tool and called `calibre_manage_virtual_libraries` with `action: "list"`;
 `en-topic-in-virtual-library` first tried `calibre_find_books` with `tags:"Leisure reading"` (then
 `tags:"=Leisure reading"`), then `calibre_list_libraries`, then `vl:"Leisure reading"`.
+
+[#493](https://github.com/caelum29/calibre-mcp-next/issues/493) added 4 write cases, for
+`calibre_merge_books`: 159 cases now, 138 dev and 21 holdout. They have not been run yet: the run is
+[#496](https://github.com/caelum29/calibre-mcp-next/issues/496)'s.
 
 ## Gate in deferred mode
 

@@ -67,7 +67,8 @@ function factsWords(facts: readonly GroupFact<SharedFact | DifferFact>[]): strin
   return facts.length === 0 ? "nothing" : facts.map(factWords).join("; ");
 }
 
-function factWords({ fact, bookIds, value, sizes }: GroupFact<SharedFact | DifferFact>): string {
+/** One fact as {@link factLines} puts it: `both_have_format PDF (Books 327, 1429)`. */
+export function factWords({ fact, bookIds, value, sizes }: GroupFact<SharedFact | DifferFact>): string {
   const translation = fact === "languages_differ" ? ", likely a translation" : "";
   const books =
     sizes === undefined

@@ -111,6 +111,7 @@ function salted(server: ContentServer): ContentServer {
     dataFile: (l, id, n) => server.dataFile(l, id, n),
     formatRange: (file, range) => server.formatRange(file, range),
     coverThumbnail: (l, id) => server.coverThumbnail(l, id),
+    cover: (l, id) => server.cover(l, id),
     // a Data file's name is the owner's own, as Book metadata is (#183)
     dataFiles: async (l, id) => {
       const r = await server.dataFiles(l, id);

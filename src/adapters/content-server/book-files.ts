@@ -1,10 +1,11 @@
-// The Book files capability of the ContentServer port (ADR-0046): a Book's cover thumbnail, the list of its Data
+// The Book files capability of the ContentServer port (ADR-0046): a Book's cover, whole or as a thumbnail, the list of its Data
 // files and one Data file's bytes (#489), and the bytes of one of its Formats, whole or a byte range of it (#712).
 import type { ContentServer } from "../../app/ports/content-server.js";
+import type { BookCover } from "../../domain/book/book.js";
 import { DATA_FILES_SINCE } from "../../domain/book/book-files.js";
 import type { FormatFile } from "../../domain/book/format-range.js";
 import type { ContentServerError } from "../../domain/content-server/content-server-error.js";
-import { err, ok } from "../../domain/kernel/result.js";
+import { err, ok, type Result } from "../../domain/kernel/result.js";
 import type { AdapterReads } from "./adapter-reads.js";
 import { parseDataFiles } from "./book-metadata-json.js";
 import type { Answer, Transport } from "./http/transport.js";
@@ -29,18 +30,23 @@ const formatTarget = ({ libraryId, bookId, format }: FormatFile): string =>
 export function bookFilesOver(
   transport: Transport,
   reads: AdapterReads,
-): Pick<ContentServer, "coverThumbnail" | "dataFiles" | "dataFile" | "formatFile" | "formatRange"> {
+): Pick<ContentServer, "coverThumbnail" | "cover" | "dataFiles" | "dataFile" | "formatFile" | "formatRange"> {
   const base = transport.url;
   const { get, getJson, unreadable } = reads;
+  const coverIn = ({ status, headers, bytes }: Answer): Result<BookCover, ContentServerError> =>
+    status === 200
+      ? ok({ bytes, mimeType: headers.get("content-type") ?? "image/jpeg" })
+      : err({ code: "bad_response", retryable: false, url: base, status });
   return {
     async coverThumbnail(libraryId, id) {
       // 268x356: twice the cover board's 134x178 tile, sharp on a Retina screen, as calibre-mcp asked for
       const outcome = await get(`/get/thumb/${id}/${encodeURIComponent(libraryId)}?sz=268x356`);
       if (!outcome.ok) return outcome;
-      const { status, headers, bytes } = outcome.value;
-      if (status === 404) return ok(undefined);
-      if (status !== 200) return err({ code: "bad_response", retryable: false, url: base, status });
-      return ok({ bytes, mimeType: headers.get("content-type") ?? "image/jpeg" });
+      return outcome.value.status === 404 ? ok(undefined) : coverIn(outcome.value);
+    },
+    async cover(libraryId, id) {
+      const outcome = await get(`/get/cover/${id}/${encodeURIComponent(libraryId)}`);
+      return outcome.ok ? coverIn(outcome.value) : outcome;
     },
     async dataFiles(libraryId, id) {
       const res = await getJson(`/interface-data/book-metadata/${id}?library_id=${encodeURIComponent(libraryId)}`);

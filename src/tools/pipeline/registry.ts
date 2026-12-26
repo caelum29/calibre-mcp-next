@@ -31,6 +31,7 @@ import { WidgetViews } from "../widget-views.tool.js";
 import { AddBooksTool } from "../add-books.tool.js";
 import { ManageSavedSearchesTool } from "../manage-saved-searches.tool.js";
 import { ManageVirtualLibrariesTool } from "../manage-virtual-libraries.tool.js";
+import { MergeBooksTool } from "../merge-books.tool.js";
 import { RemoveBooksTool } from "../remove-books.tool.js";
 import { RemoveCategoryItemTool } from "../remove-category-item.tool.js";
 import { RenameCategoryItemTool } from "../rename-category-item.tool.js";
@@ -73,6 +74,7 @@ export const curationToolProviders = [
 export const writeToolProviders = [
   AddBooksTool,
   RemoveBooksTool,
+  MergeBooksTool,
   RenameCategoryItemTool,
   RemoveCategoryItemTool,
   ManageSavedSearchesTool,

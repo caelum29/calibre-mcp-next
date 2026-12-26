@@ -24,6 +24,9 @@ export const dataFileKey = (libraryId: string, id: number, name: string): string
 /** The searches of one Book's cover, as get-book asks (`id:9 and cover:false`). */
 const COVER_SEARCH = /^id:(\d+) and cover:(true|false)$/;
 
+/** A stand-in for the image Calibre generates for a Book without a cover (#177). */
+const GENERATED_COVER: BookCover = { bytes: new Uint8Array([0xff, 0xd8, 0xff, 0xdb]), mimeType: "image/jpeg" };
+
 /** The options of the Book files part. */
 export interface BookFilesOptions extends LibraryOptions {
   /**
@@ -31,7 +34,7 @@ export interface BookFilesOptions extends LibraryOptions {
    * UTF-8 of "<FORMAT> of book <id>"; a Format the Book does not list is Calibre's 404.
    */
   files?: Record<string, Uint8Array>;
-  /** Cover thumbnails per {@link coverKey}; a Book not named here has no cover. */
+  /** Covers per {@link coverKey}, given as the thumbnail too; a Book not named here has no cover. */
   covers?: Record<string, BookCover>;
   /** Data files per Library ID then book id (#183); a Book not named here has none. */
   dataFiles?: Record<string, Record<number, DataFile[]>>;
@@ -39,7 +42,7 @@ export interface BookFilesOptions extends LibraryOptions {
   dataFileBytes?: Record<string, Uint8Array>;
 }
 
-/** `coverThumbnail`, `dataFiles` and `formatFile`. */
+/** `coverThumbnail`, `cover`, `dataFiles` and `formatFile`. */
 export class BookFilesPart extends BookRecordsPart {
   readonly #files: Map<string, Uint8Array>;
   readonly #covers: Map<string, BookCover>;
@@ -65,7 +68,7 @@ export class BookFilesPart extends BookRecordsPart {
     this.#dataFileBytes = mapOf(options.dataFileBytes);
   }
 
-  /** Make only `coverThumbnail` fail, as a slow cover does. */
+  /** Make only `coverThumbnail` and `cover` fail, as a slow cover does. */
   failCoverWith(error: ContentServerError): void {
     this.#coverFailure = error;
   }
@@ -104,6 +107,14 @@ export class BookFilesPart extends BookRecordsPart {
     if (failure) return Promise.resolve(err(failure));
     this.coverCalls.push(coverKey(libraryId, id));
     return Promise.resolve(ok(this.#covers.get(coverKey(libraryId, id))));
+  }
+
+  cover(libraryId: string, id: number): Promise<Result<BookCover, ContentServerError>> {
+    const failure = this.failure ?? this.#coverFailure;
+    if (failure) return Promise.resolve(err(failure));
+    const held = this.books.get(libraryId)?.some((book) => book.id === id);
+    if (!this.serves(libraryId) || !held) return Promise.resolve(this.notFound());
+    return Promise.resolve(ok(structuredClone(this.#covers.get(coverKey(libraryId, id)) ?? GENERATED_COVER)));
   }
 
   dataFiles(libraryId: string, id: number): Promise<Result<DataFile[], ContentServerError>> {
