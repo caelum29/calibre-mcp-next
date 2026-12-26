@@ -127,6 +127,16 @@ describe("mergePlan: Fields, as Calibre's own merge fills them", () => {
     expect(changesOf(into, source(1, { comments: "<p>last</p>\n" }))).toEqual({});
   });
 
+  it("adds nothing for a Source Book without Comments or with blank ones", () => {
+    const blank = [source(1), source(2, { comments: " " })];
+    expect(changesOf(target({ comments: "<p>mine</p>" }), ...blank)).toEqual({});
+  });
+
+  it("joins Comments that differ only in the line break at their end once", () => {
+    const texts = ["<p>one</p>\n", "<p>one</p>"].map((comments, i) => source(i + 1, { comments }));
+    expect(changesOf(target(), ...texts)).toEqual({ comments: "<p>one</p>\n" });
+  });
+
   it("leaves languages as the Target Book has them, none included", () => {
     expect(changesOf(target({ languages: [] }), source(1, { languages: ["fra"] }))).toEqual({});
   });
