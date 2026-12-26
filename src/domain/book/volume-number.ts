@@ -9,7 +9,7 @@ const KINDS = ["volume|vol|том", "book|книга", "part|часть|част
 
 // Roman numerals include the Cyrillic і and х, which a Ukrainian keyboard gives for I and X. Letters
 // need a separator after the word and digits do not: "vol2", but "booki" is no Book I. A lone і before
-// another word is the Ukrainian "and" ("Книга і фільм").
+// another word is read as the Ukrainian "and" ("Книга і фільм"), so "Том І Вибране" names no number.
 const KIND_PATTERNS = KINDS.map(
   (words) =>
     new RegExp(
