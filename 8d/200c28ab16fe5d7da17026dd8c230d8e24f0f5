@@ -1,0 +1,21 @@
+src/domain/book/volume-number.ts
+  s_9f43d1aaa161a5::t_3c5637c680dde3 12
+test/domain/kernel/roman-numeral.test.ts
+  s_9f43d1aaa161a5::t_8dc042f682e0b6 1-23
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8d200c28ab16fe5d7da17026dd8c230d8e24f0f5",
+  "prompts": {},
+  "sessions": {
+    "s_9f43d1aaa161a5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3610d03b-de52-4b63-a0a4-4aedb17fd2cd",
+        "model": "unknown"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
