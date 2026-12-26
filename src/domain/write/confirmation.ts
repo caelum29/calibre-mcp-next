@@ -27,7 +27,7 @@ const SHAPES = {
 } as const;
 
 /** Which Write call a Confirmation is for, so one call's Confirmation never applies another's change. */
-type ConfirmationPurpose = keyof typeof SHAPES;
+export type ConfirmationPurpose = keyof typeof SHAPES;
 
 type ShapeFor<P extends ConfirmationPurpose> = (typeof SHAPES)[P][number];
 
@@ -95,13 +95,16 @@ type PreviewedBooks =
   | ({ shape: "folder" } & FolderSize)
   | ({ shape: "definition" } & NamedDefinition);
 
+/** What a Preview of one purpose showed, in a shape its Confirmation may have. */
+export type PreviewShown<P extends ConfirmationPurpose> = Extract<PreviewedBooks, { shape: ShapeFor<P> }>;
+
 /** What a Preview showed, for its Confirmation to bind in the shape named. */
 export type PreviewToBind<P extends ConfirmationPurpose> = {
   purpose: P;
   libraryId: string;
   /** {@link callDigest} of the call the Preview is for. */
   call: string;
-} & Extract<PreviewedBooks, { shape: ShapeFor<P> }>;
+} & PreviewShown<P>;
 
 /** A folder's ebook files: how many, and their total size in bytes. */
 export interface FolderSize {

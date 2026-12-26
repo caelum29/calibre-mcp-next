@@ -9,7 +9,7 @@ import { isTemplateSearch, isWholeExpression } from "../domain/book/search-expre
 import { searchHintsOf } from "../domain/book/search-hints-of.js";
 import { templateSearchRefused, type ContentServerError } from "../domain/content-server/content-server-error.js";
 import { carriersQuery, type CategoryField } from "../domain/library/category-item.js";
-import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
+import type { InLibrary } from "../domain/library/in-library.js";
 import type { BoundToOtherLibrary } from "../domain/library/library-choice.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
 import { authorRenameOf, isAuthorRename, leavesOtherBooks } from "../domain/write/author-rename.js";
@@ -39,11 +39,10 @@ import {
 import {
   callDigest,
   carriersHeld,
-  issueBinding,
-  OTHER_CALL,
-  readBinding,
+  type CarriersBinding,
   type ConfirmationRefused,
 } from "../domain/write/confirmation.js";
+import { runConfirmationRoute, type ConfirmationAnswer, type RouteScope } from "../domain/write/confirmation-route.js";
 import type { CategoryItems } from "./ports/category-items.js";
 import type { ContentServer, ContentServerWrites } from "./ports/content-server.js";
 import type { LibraryResolutionError, LibraryResolver } from "./ports/library-resolver.js";
@@ -69,7 +68,7 @@ export interface ChangeCategoryItemRequest extends ItemChangeCall {
   /** Library ID or display name; omitted = the only Library or the Confirmation's (ADR-0026). */
   library?: string | undefined;
   /** The Confirmation token of the Preview and whether the human accepted it; absent = make a Preview. */
-  confirmation?: { token: string; accepted: boolean } | undefined;
+  confirmation?: ConfirmationAnswer | undefined;
 }
 
 /** Why a change fails once its Library is resolved. */
@@ -91,11 +90,7 @@ const PURPOSES = {
   remove: "remove_category_item",
 } as const satisfies Record<ItemAction, string>;
 
-/** A checked call with the digest its Confirmation binds. */
-interface DigestedPlan {
-  plan: ItemChangePlan;
-  call: string;
-}
+type ConfirmationPurpose = (typeof PURPOSES)[ItemAction];
 
 /** Preview the change `request` asks for, or apply the one its Confirmation accepted. */
 export async function changeCategoryItem(
@@ -106,13 +101,17 @@ export async function changeCategoryItem(
   const checked = checkedPlan(ports.settings.serverUrl, request);
   if (!checked.ok) return checked;
   const plan = checked.value;
-  const digested = { plan, call: callDigest(ports.signer, { change: canonicalItemChange(plan) }) };
-  const { library: requested, confirmation } = request;
-  if (confirmation) return answered(ports, digested, { library: requested, confirmation });
-  // A write may not fall back on the Default Library while more than one is served (ADR-0026).
-  const library = await ports.libraries.resolve({ requested, purpose: "write" });
-  if (!library.ok) return library;
-  return inLibrary(library.value, await preview({ ports, libraryId: library.value }, digested));
+  const { signer, clock, libraries } = ports;
+  const call = callDigest(signer, { change: canonicalItemChange(plan) });
+  return runConfirmationRoute(
+    { signer, now: () => clock.now(), resolve: (asked) => libraries.resolve(asked) },
+    { purpose: PURPOSES[plan.action], call, library: request.library, confirmation: request.confirmation },
+    {
+      preview: (route) => preview({ ...route, ports }, plan),
+      declined: (libraryId) => ({ outcome: "declined", libraryId, plan }),
+      confirm: (route, binding) => confirm({ ...route, ports }, plan, binding),
+    },
+  );
 }
 
 /** The plan of a call that needs no Library to be refused: its names, its query and a built-in Field's separator. */
@@ -136,52 +135,31 @@ function queryRefused(url: string, query: string): ContentServerError | undefine
   return { code: "invalid_query", retryable: false, url, query, reason: "its quotes or parentheses do not close" };
 }
 
-/** The human's answer to an earlier Preview, and the Library the call names. */
-interface HumanAnswer {
-  library?: string | undefined;
-  confirmation: { token: string; accepted: boolean };
-}
-
-/** A call that brings the human's answer: the accepted change, a new Preview, or the human's no. */
-async function answered(
-  ports: ChangeCategoryItemPorts,
-  digested: DigestedPlan,
-  { library: requested, confirmation }: HumanAnswer,
-): Outcome<ChangeCategoryItemError> {
-  const { plan, call } = digested;
-  const read = readBinding(ports.signer, confirmation.token, {
-    purpose: PURPOSES[plan.action],
-    call,
-    now: ports.clock.now(),
-  });
-  if (!read.ok) return read;
-  const binding = read.value;
-  // The Confirmation names its Library, so the confirming call counts as naming it (ADR-0026).
-  const library = await ports.libraries.resolve({ requested, boundLibraryId: binding.libraryId, purpose: "write" });
-  if (!library.ok) return library.error.code === "bound_to_other_library" ? err(OTHER_CALL) : err(library.error);
-  if (!confirmation.accepted) return ok({ outcome: "declined", libraryId: library.value, plan });
-  const scope = { ports, libraryId: library.value };
-  const found = await findChange(scope, plan);
-  if (!found.ok) return inLibrary(library.value, found);
-  const { change, bookIds } = found.value;
-  // Renamed to the new name since the Preview: reportFound says there is nothing to change.
-  const held = change.newName !== change.item && carriersHeld(ports.signer, binding, bookIds);
-  const done = held
-    ? await apply(scope, found.value)
-    : // The human's yes was for other Books: they are shown these, and nothing is written (ADR-0037).
-      await reportFound(scope, found.value, { ...digested, changedSincePreview: true });
-  return inLibrary(library.value, done);
-}
-
 /** The ports and the Library a call resolved: what every step after the resolution works in. */
 interface Scope {
   ports: ChangeCategoryItemPorts;
   libraryId: string;
 }
 
-async function preview(scope: Scope, digested: DigestedPlan): Outcome<ChangeFailure> {
-  const found = await findChange(scope, digested.plan);
-  return found.ok ? reportFound(scope, found.value, { ...digested, changedSincePreview: false }) : found;
+/** A scope that can issue the Confirmation of a Preview: a confirming call may answer with a new one. */
+type PreviewScope = Scope & RouteScope<ConfirmationPurpose>;
+
+async function preview(scope: PreviewScope, plan: ItemChangePlan): Outcome<ChangeFailure> {
+  const found = await findChange(scope, plan);
+  return found.ok ? reportFound(scope, found.value, { plan, changedSincePreview: false }) : found;
+}
+
+/** The accepted change on the Books the Preview counted, or a new Preview when other Books carry the item now. */
+async function confirm(scope: PreviewScope, plan: ItemChangePlan, binding: CarriersBinding): Outcome<ChangeFailure> {
+  const found = await findChange(scope, plan);
+  if (!found.ok) return found;
+  const { change, bookIds } = found.value;
+  // Renamed to the new name since the Preview: reportFound says there is nothing to change.
+  const held = change.newName !== change.item && carriersHeld(scope.ports.signer, binding, bookIds);
+  return held
+    ? apply(scope, found.value)
+    : // The human's yes was for other Books: they are shown these, and nothing is written (ADR-0037).
+      reportFound(scope, found.value, { plan, changedSincePreview: true });
 }
 
 /** The change as the Library spells it, and every Book it reaches now. */
@@ -261,16 +239,15 @@ async function carriersOf(
 
 /** The Preview of a found change with its signed Confirmation, or that the item has the new name already. */
 async function reportFound(
-  { ports, libraryId }: Scope,
+  { ports, libraryId, issue }: PreviewScope,
   { change, bookIds, otherBookCount }: FoundChange,
-  { plan, call, changedSincePreview }: DigestedPlan & { changedSincePreview: boolean },
+  { plan, changedSincePreview }: { plan: ItemChangePlan; changedSincePreview: boolean },
 ): Outcome<ContentServerError> {
   if (change.newName === change.item) return ok({ outcome: "nothing_to_change", change });
   const read = await carriersRead({ ports, libraryId }, change, { bookIds, otherBookCount });
   if (!read.ok) return read;
   const { first, authorRename } = read.value;
-  const binding = { purpose: PURPOSES[plan.action], shape: "carriers", libraryId, call, bookIds } as const;
-  const issued = issueBinding(ports.signer, binding, ports.clock.now());
+  const issued = issue({ shape: "carriers", bookIds });
   return ok({
     outcome: "preview",
     change,
@@ -281,8 +258,7 @@ async function reportFound(
     ...(authorRename && { authorRename }),
     ...(await queryHints({ ports, libraryId }, change, bookIds.length)),
     changedSincePreview,
-    confirmation: issued.token,
-    expiresAt: new Date(issued.expiresAt).toISOString(),
+    ...issued,
   });
 }
 

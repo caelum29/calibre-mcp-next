@@ -26,7 +26,8 @@ import type {
   NothingToChange,
   TagDiff,
 } from "./bulk-update-report.js";
-import { issueBinding, type BindingFor, type ConfirmationSigner, type IssuedConfirmation } from "./confirmation.js";
+import type { BindingFor } from "./confirmation.js";
+import type { RouteScope } from "./confirmation-route.js";
 import {
   changesHeld,
   dateColumnsOf,
@@ -51,26 +52,6 @@ export interface SelectedBooks {
   notFound: number[];
   /** The Search hints of a search's expression (#464). */
   hints?: string[];
-}
-
-/** What the Confirmation of a Preview binds: its Library, its Selection and the Books it read, its change. */
-export interface PreviewBinding {
-  libraryId: string;
-  /** The Selection, and the change when the Preview shows it: a whole tag list is warned about (#246). */
-  plan: SelectionPlan & { change?: BulkChange };
-  selected: SelectedBooks;
-  /** Digest of the call: its Selection and its change. */
-  call: string;
-}
-
-/** The signed Confirmation of a Preview, in its Selection's shape. */
-function confirmationOf(
-  signer: ConfirmationSigner,
-  { libraryId, plan, selected, call }: PreviewBinding,
-  now: number,
-): IssuedConfirmation {
-  const shape = "ids" in plan ? "books" : "search";
-  return issueBinding(signer, { purpose: "update_books", shape, libraryId, call, books: selected.books }, now);
 }
 
 /** One Book with what the change does to it: the tags it leaves, the other Fields that change, the write. */
@@ -148,8 +129,11 @@ export const declinedOf = (
   ...queryOf(plan),
 });
 
-/** What a Preview is made of: the binding its Confirmation signs, each Book's plan, the web UI. */
-export interface PreviewContent extends PreviewBinding {
+/** What a Preview is made of: the Selection with the Books it read, each Book's plan, the web UI. */
+export interface PreviewContent {
+  /** The Selection, and the change when the Preview shows it: a whole tag list is warned about (#246). */
+  plan: SelectionPlan & { change?: BulkChange };
+  selected: SelectedBooks;
   planned: readonly PlannedBook[];
   serverUrl: string;
   /** Each Category value of the change with the spelling it is written in (ADR-0039). */
@@ -161,11 +145,10 @@ export interface PreviewContent extends PreviewBinding {
  * PREVIEW_BOOKS and the rest counted. No Book changing asks no Confirmation.
  */
 export function previewOf(
-  signer: ConfirmationSigner,
+  { libraryId, issue }: RouteScope<"update_books">,
   content: PreviewContent,
-  now: number,
 ): BulkUpdatePreview | NothingToChange {
-  const { libraryId, plan, selected, planned } = content;
+  const { plan, selected, planned } = content;
   const unchanged = planned.filter((p) => !p.changes).map((p) => p.book.id);
   const changed = planned
     .filter((p) => p.changes)
@@ -176,13 +159,11 @@ export function previewOf(
     const search = { ...queryOf(plan), ...hints };
     return { outcome: "nothing_to_change", libraryId, unchanged, notFound: selected.notFound, ...search };
   }
-  const issued = confirmationOf(signer, content, now);
   const spellings = differingSpellings(content.librarySpellings);
   const base = {
     outcome: "preview",
     libraryId,
-    confirmation: issued.token,
-    expiresAt: new Date(issued.expiresAt).toISOString(),
+    ...issue({ shape: "ids" in plan ? "books" : "search", books: selected.books }),
     ...(spellings.length > 0 && { librarySpellings: spellings }),
     ...(plan.change?.replaceTags !== undefined && ({ replacesTags: true } as const)),
   } as const;

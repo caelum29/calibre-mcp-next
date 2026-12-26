@@ -9,6 +9,7 @@ import type { BoundToOtherLibrary } from "../domain/library/library-choice.js";
 import { leadsBackTo, type NamedDefinitions } from "../domain/library/named-search-references.js";
 import type { NamedDefinition } from "../domain/library/named-searches.js";
 import type { ConfirmationRefused } from "../domain/write/confirmation.js";
+import type { ConfirmationAnswer, Refusal } from "../domain/write/confirmation-route.js";
 import { removeDefinition, type RemovalCalls } from "../domain/write/definition-removal.js";
 import { COUNT_ONLY, landed, ranExpression } from "../domain/write/definition-write.js";
 import {
@@ -46,7 +47,7 @@ export interface ManageSavedSearchesRequest extends SavedSearchCall {
   /** Library ID or display name; omitted = the only Library, or the Confirmation's (ADR-0026). */
   library?: string | undefined;
   /** The Confirmation token of a removal's Preview and whether the human accepted it. */
-  confirmation?: { token: string; accepted: boolean } | undefined;
+  confirmation?: ConfirmationAnswer | undefined;
 }
 
 /** Every way a call can fail; after the Library is resolved, a failure names it (#138). */
@@ -161,11 +162,11 @@ const removalCalls = ({ server, writes, libraries, signer, clock }: ManageSavedS
     kind: "savedSearches",
     signer,
     now: () => clock.now(),
-    resolve: (choice) => libraries.resolve({ ...choice, purpose: "write" }),
+    resolve: (request) => libraries.resolve(request),
     read: (libraryId) => server.savedSearches(libraryId),
     withOthers: (libraryId, own) => withVirtualLibraries(server, libraryId, own),
     remove: (libraryId, name) => writes.removeSavedSearch(libraryId, name),
-  }) satisfies RemovalCalls<unknown>;
+  }) satisfies RemovalCalls<Refusal>;
 
 /** manageSavedSearches bound to its ports: what the tool injects (ADR-0021). */
 export type ManageSavedSearches = (
