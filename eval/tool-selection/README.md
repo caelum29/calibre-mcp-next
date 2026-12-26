@@ -265,6 +265,16 @@ at least 2 of 3 times were then run 3 more times on both. Passes out of 6 runs:
 | uk-notes-one-author         | 4/6               | 5/6    |
 | en-read-chapter             | 3/6               | 3/6    |
 
+The other 15 of the 22 failed at least 2 of 3 runs on `main` too: `en-curation-series-gaps`,
+`en-find-isbn-copyright-page`, `en-find-isbn-in-text`, `en-find-then-show`, `en-notes-rust-intro`,
+`ru-book-series-number`, `ru-find-duplicates-copy`, `ru-in-book-keyword`, `ru-show-book`, `uk-add-file`,
+`uk-annotations-habits`, `uk-curation-file-name-titles`, `uk-merge-books`, `uk-outline-compare` and
+`uk-show-book-page`.
+
+So the gate below is not met with the sentence: `en-merge-books` and `ru-categories-languages` regress clearly,
+`en-curation-detective-isbns` and `en-find-newest-published` less clearly (they fail on `main` as well, less often),
+and `calibre_merge_books` passes 1 of its 4 cases.
+
 The cases were picked because they failed with the sentence, so the gap is wider than a fresh sample would show.
 `en-merge-books` still calls `calibre_merge_books`; it fails on its budget, after two `calibre_get_book` calls.
 
