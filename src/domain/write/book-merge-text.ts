@@ -11,6 +11,7 @@ import { oneLine } from "../kernel/one-line.js";
 import {
   MAX_SOURCE_BOOKS,
   type BooksMerged,
+  type FailedStep,
   type MergeCall,
   type MergeDeclined,
   type MergeInvalid,
@@ -201,7 +202,7 @@ export function formatBooksMerged(merged: BooksMerged): string {
 }
 
 /** The step that failed and why, with its code, as a tool's error reads. */
-export const failureWords = ({ failed: { step, error } }: MergeStopped): string =>
+export const failureWords = ({ step, error }: FailedStep): string =>
   `${stepWords(step)}: [${error.code}] ${describeContentServerError(error)}`;
 
 /** A merge that wrote something and then failed. */
@@ -209,7 +210,7 @@ export function formatMergeStopped(stopped: MergeStopped): string {
   return [
     `The merge of ${mergeOf(stopped)} stopped part way. The user can check Book ${stopped.targetId} at ${stopped.link}.`,
     ...doneLines(stopped.steps),
-    `Failed: ${failureWords(stopped)}`,
+    ...("failed" in stopped ? [`Failed: ${failureWords(stopped.failed)}`] : []),
     `No step after it ran. To finish, call ${TOOL} again with the same target_id and source_ids: its new Preview shows what is left.`,
   ].join("\n");
 }

@@ -39,6 +39,9 @@ export function mergeCallOf(targetId: number, asked: readonly number[]): Result<
   return ok({ targetId, sourceIds });
 }
 
+/** A write with no answer, or answered 5xx. */
+export type WriteUnconfirmed = Extract<ContentServerError, { code: "write_unconfirmed" }>;
+
 /** What a Book merge does. */
 export interface MergePlan extends MergeCall {
   formats: FormatMove[];
@@ -106,23 +109,43 @@ export interface MergePreview extends MergeReportBase, PreviewConfirmation {
   /** The Target Book's Fields that change; Comments as their lengths, since they are Book text. */
   fields: FieldDiff[];
   coverFrom: number | null;
+  /** The Fields the Source Books have and the Target Book already holds, its cover among them: nothing to write. */
+  alreadyThere: string[];
   /** Why the Source Books have no Annotation counts; absent when they have them. */
   annotationsUnavailable?: AnnotationsUnavailable;
 }
 
+/** A step the Library holds; `confirmedByReRead` when Calibre's answer was lost and one read showed it (ADR-0027). */
+export type DoneStep = MergeStep & { confirmedByReRead?: true };
+
 /** A Book merge that ran to its end: the Source Books are in Calibre's trash. */
 export interface BooksMerged extends MergeReportBase {
   outcome: "merged";
-  steps: MergeStep[];
+  steps: DoneStep[];
 }
 
-/** A Book merge that wrote something and then failed: no step after the failed one ran (ADR-0043). */
-export interface MergeStopped extends MergeReportBase {
-  outcome: "stopped";
-  /** The steps done before. */
-  steps: MergeStep[];
-  failed: { step: MergeStep; error: ContentServerError };
+/** The step a merge stopped at because Calibre refused it, or because what it copies could not be read. */
+export interface FailedStep {
+  step: MergeStep;
+  error: ContentServerError;
 }
+
+/** The step a merge stopped at because no answer came and one read did not show it done (ADR-0027). */
+export interface UnconfirmedStep {
+  step: MergeStep;
+  error: WriteUnconfirmed;
+  /** The Source Books the read no longer found, when the step is their removal: those are in Calibre's trash. */
+  gone: number[];
+}
+
+/** A Book merge that stopped part way: no step after the one it stopped at ran (ADR-0043). */
+export type MergeStopped = MergeReportBase & {
+  outcome: "stopped";
+  /** The steps done before; may be empty when the first one is unconfirmed, since it may be written. */
+  steps: DoneStep[];
+  /** The steps after the one it stopped at. */
+  notRun: MergeStep[];
+} & ({ failed: FailedStep } | { unconfirmed: UnconfirmedStep });
 
 /** The human said no to the Preview: nothing changed. */
 export interface MergeDeclined extends MergeReportBase {
@@ -146,7 +169,7 @@ export function mergePreviewOf(
   target: BookSummaryRecord,
   sources: readonly BookSummaryRecord[],
   { plan, annotations, linkOf }: PreviewReads,
-): Pick<MergePreview, "facts" | "formats" | "fields" | "coverFrom" | "annotationsUnavailable"> {
+): Pick<MergePreview, "facts" | "formats" | "fields" | "coverFrom" | "alreadyThere" | "annotationsUnavailable"> {
   const facts = bookFacts([target, ...sources]);
   const counts = "counts" in annotations ? annotations.counts : new Map<number, number>();
   return {
@@ -161,6 +184,7 @@ export function mergePreviewOf(
     formats: plan.formats,
     fields: pendingDiff(storedFieldsOf(target), plan.changes, []).map(shownField),
     coverFrom: plan.coverFrom,
+    alreadyThere: [],
     ...("unavailable" in annotations && { annotationsUnavailable: annotations.unavailable }),
   };
 }

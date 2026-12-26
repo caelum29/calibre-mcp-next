@@ -72,7 +72,7 @@ export function mergeWireOf(report: MergeReport, wrap: WrapBookText): JsonObject
       return {
         ...base,
         steps_done: report.steps.map(stepWords),
-        failed: failureWords(report),
+        ...("failed" in report && { failed: failureWords(report.failed) }),
       };
     case "declined":
       return base;

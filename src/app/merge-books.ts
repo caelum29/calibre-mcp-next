@@ -171,7 +171,7 @@ async function apply(
     // No step is done, though this one may be an Unconfirmed write: its own failure is the answer. Later, what
     // was done is (ADR-0043).
     else if (done.length === 0) return written;
-    else return ok({ outcome: "stopped", ...report, steps: done, failed: { step, error: written.error } });
+    else return ok({ outcome: "stopped", ...report, steps: done, notRun: [], failed: { step, error: written.error } });
   }
   return ok({ outcome: "merged", ...report, steps: done });
 }
