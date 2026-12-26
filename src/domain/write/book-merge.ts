@@ -1,6 +1,10 @@
 // A Book merge (GLOSSARY; ADR-0043) as calibre_merge_books previews and runs it: the checks a call passes
 // before anything is read, the plan of what moves, and the steps that apply it, the trash always last. Pure.
+import type { ContentServerError } from "../content-server/content-server-error.js";
+import type { AnnotationsUnavailable, BookFacts } from "../curation/duplicate-run.js";
 import { err, ok, type Result } from "../kernel/result.js";
+import type { FieldDiff } from "./book-update.js";
+import type { PreviewConfirmation } from "./confirmation-route.js";
 import type { FieldChanges } from "./field-values.js";
 import { mergeBuiltinMetadata, planFormatMoves, type FormatMove, type MergedBook } from "./merge-rules.js";
 
@@ -68,3 +72,45 @@ export function mergeSteps({ sourceIds, formats, changes, coverFrom }: MergePlan
     { step: "trash", bookIds: sourceIds },
   ];
 }
+
+/** What every report of a Book merge names. */
+interface MergeReportBase extends MergeCall {
+  libraryId: string;
+  /** The Target Book in Calibre's web UI, for the human to check. */
+  link: string;
+}
+
+/** What a Book merge would do: shown before anything changes, with the Confirmation that applies it. */
+export interface MergePreview extends MergeReportBase, PreviewConfirmation {
+  outcome: "preview";
+  /** The verdict, the Books, what they share and where they differ; each Source Book's Annotation count. */
+  facts: BookFacts;
+  formats: FormatMove[];
+  /** The Target Book's Fields that change; Comments as their lengths, since they are Book text. */
+  fields: FieldDiff[];
+  coverFrom: number | null;
+  /** Why the Source Books have no Annotation counts; absent when they have them. */
+  annotationsUnavailable?: AnnotationsUnavailable;
+}
+
+/** A Book merge that ran to its end: the Source Books are in Calibre's trash. */
+export interface BooksMerged extends MergeReportBase {
+  outcome: "merged";
+  steps: MergeStep[];
+}
+
+/** A Book merge that wrote something and then failed: no step after the failed one ran (ADR-0043). */
+export interface MergeStopped extends MergeReportBase {
+  outcome: "stopped";
+  /** The steps done before. */
+  steps: MergeStep[];
+  failed: { step: MergeStep; error: ContentServerError };
+}
+
+/** The human said no to the Preview: nothing changed. */
+export interface MergeDeclined extends MergeReportBase {
+  outcome: "declined";
+}
+
+/** What one calibre_merge_books call did. */
+export type MergeReport = MergePreview | BooksMerged | MergeStopped | MergeDeclined;
