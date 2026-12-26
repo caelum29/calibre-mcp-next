@@ -245,7 +245,8 @@ run made; the 6 that failed were run twice more:
 | uk-merge-books            | 1/3      | `calibre_find_duplicates` and `calibre_get_book` first, no merge |
 
 So on this run `calibre_find_duplicates` does not meet the gate below (3 of its 8 cases: the three that ask about
-the whole Library), `calibre_merge_books` does not on the first run (3 of 4) and the 3 author cases all pass.
+the whole Library), `calibre_merge_books` does not meet it either on the
+first run (3 of its 4 cases) and the 3 author cases all pass.
 
 ## Gate in deferred mode
 
