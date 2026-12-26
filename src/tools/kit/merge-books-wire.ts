@@ -7,12 +7,13 @@ import { factWords } from "../../domain/curation/book-facts.js";
 import type { JsonObject } from "../../domain/kernel/json.js";
 import type { MergePreview, MergeReport } from "../../domain/write/book-merge.js";
 import {
+  doneWords,
   failureWords,
   fieldChanges,
   formatWords,
   mergeNotes,
-  stepWords,
   shownPreview,
+  stoppedNotes,
 } from "../../domain/write/book-merge-text.js";
 import { CHOSEN_BOOK_FIELDS, chosenBookWire } from "./chosen-book-wire.js";
 import type { WrapBookText } from "./fenced-result.js";
@@ -67,12 +68,14 @@ export function mergeWireOf(report: MergeReport, wrap: WrapBookText): JsonObject
     case "preview":
       return { ...base, ...previewWire(report, wrap) };
     case "merged":
-      return { ...base, steps_done: report.steps.map(stepWords) };
+      return { ...base, steps_done: report.steps.map(doneWords) };
     case "stopped":
       return {
         ...base,
-        steps_done: report.steps.map(stepWords),
+        steps_done: report.steps.map(doneWords),
         ...("failed" in report && { failed: failureWords(report.failed) }),
+        // steps unconfirmed and not done: fields of their own would pass the schema budget (ADR-0010)
+        notes: stoppedNotes(report),
       };
     case "declined":
       return base;

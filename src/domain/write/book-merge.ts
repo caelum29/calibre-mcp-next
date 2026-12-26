@@ -7,7 +7,7 @@ import { bookFacts, type AnnotationCounts } from "../curation/book-facts.js";
 import type { AnnotationsUnavailable, BookFacts, ChosenBook } from "../curation/duplicate-run.js";
 import type { JsonValue } from "../kernel/json.js";
 import { err, ok, type Result } from "../kernel/result.js";
-import { pendingDiff, storedFieldsOf, type FieldDiff } from "./book-update.js";
+import { changesHeld, pendingDiff, storedFieldsOf, type FieldDiff } from "./book-update.js";
 import type { PreviewConfirmation } from "./confirmation-route.js";
 import type { FieldChanges } from "./field-values.js";
 import { mergeBuiltinMetadata, planFormatMoves, type FormatMove, type MergeInputBook } from "./merge-rules.js";
@@ -49,6 +49,8 @@ export interface MergePlan extends MergeCall {
   changes: FieldChanges;
   /** The Source Book whose cover the Target Book gets; null when it keeps its own or none has one. */
   coverFrom: number | null;
+  /** The Target Book has a cover of its own, or from a merge that stopped. */
+  hasCover?: true;
 }
 
 /** The plan of merging `sources` into `target`; `coverFrom` is the Source Book whose cover it takes. */
@@ -82,6 +84,56 @@ export function mergeSteps({ sourceIds, formats, changes, coverFrom }: MergePlan
     // Last, so a Source Book is never trashed before what it has is on the Target Book (ADR-0043)
     { step: "trash", bookIds: sourceIds },
   ];
+}
+
+/**
+ * Whether the Target Book, read after a write with no answer, holds what `step` sent (ADR-0027). A cover sent with
+ * Fields needs no look of its own: Calibre's set-fields stores the cover before the first Field (docs/research/write-path.md,
+ * section 8).
+ */
+export function holdsStep(target: BookSummaryRecord, step: Exclude<MergeStep, { step: "trash" }>): boolean {
+  return step.step === "format"
+    ? (target.formats ?? []).includes(step.format)
+    : changesHeld(storedFieldsOf(target), step.changes, []);
+}
+
+/** A Book with no value in any Field a merge writes: merged into it, a Source Book gives all it has. */
+const EMPTY_BOOK: MergeInputBook = { id: 0, title: "", authors: [], tags: [], identifiers: {}, rating: 0 };
+
+/** The Fields a Preview may name as already there; title and authors stand on each Book's own line. */
+const SHOWN_IF_THERE = ["publisher", "rating", "pubdate", "series", "tags", "comments", "identifiers"];
+
+/** Whether the Target Book holds what a Source Book gives `field`, a Field the merge does not change. */
+function holdsGiven(target: BookSummaryRecord, given: FieldChanges, field: string): boolean {
+  const stored = storedFieldsOf(target);
+  const value = given[field];
+  if (value === undefined) return false;
+  switch (field) {
+    // had they lacked a part, the merge would change them
+    case "tags":
+    case "comments":
+      return true;
+    // one type may differ, where the Target Book's own value wins
+    case "identifiers":
+      return Object.entries(value ?? {}).some(([type, id]) => target.identifiers[type] === id);
+    case "series":
+      return changesHeld(stored, { series: value, series_index: given["series_index"] ?? null }, []);
+    default:
+      return changesHeld(stored, { [field]: value }, []);
+  }
+}
+
+/** The Fields of the Source Books the Target Book already holds, as after a merge that stopped, and its cover. */
+function alreadyOnTarget(
+  target: BookSummaryRecord,
+  sources: readonly BookSummaryRecord[],
+  { changes, hasCover }: MergePlan,
+): string[] {
+  const given = sources.map((source) => mergeBuiltinMetadata(EMPTY_BOOK, [source]));
+  const fields = SHOWN_IF_THERE.filter(
+    (field) => !(field in changes) && given.some((values) => holdsGiven(target, values, field)),
+  );
+  return hasCover ? [...fields, "cover"] : fields;
 }
 
 /** What every report of a Book merge names. */
@@ -184,7 +236,7 @@ export function mergePreviewOf(
     formats: plan.formats,
     fields: pendingDiff(storedFieldsOf(target), plan.changes, []).map(shownField),
     coverFrom: plan.coverFrom,
-    alreadyThere: [],
+    alreadyThere: alreadyOnTarget(target, sources, plan),
     ...("unavailable" in annotations && { annotationsUnavailable: annotations.unavailable }),
   };
 }

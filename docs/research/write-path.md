@@ -363,6 +363,10 @@ with `--disable-local-write`, one with `--max-request-body-size 1`, each on its 
   `/cdb/set-cover` (old #599); it is safe for a merge only because the merge sets a cover on a Target Book
   that has none, checked with `cover:false` and bound to `last_modified` by its Preview. Setting a cover
   moves `last_modified`, so a cover added between the Preview and the merge fails the Confirmation.
+- In one set-fields write Calibre stores the cover first, then the Formats, then each Field in the order sent
+  (read in `srv/cdb.py` at `v9.18.0` and `v9.21.0`). So when a write of Fields and a cover got no answer, a read
+  that shows every Field shows that the cover was stored too: one read settles the step
+  ([#494](https://github.com/caelum29/calibre-mcp-next/issues/494)).
 - A merge needs the Source Book's full cover bytes; the port reads only a thumbnail (`coverThumbnail`).
   `/get/cover/<id>` gives the stored file (124,094 bytes for Book 3, the size of its `cover.jpg`), and a
   generated image for a Book without one (#177). The port's `cover` reads it for the merge (#493).
