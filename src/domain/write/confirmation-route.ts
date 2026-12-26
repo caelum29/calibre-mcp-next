@@ -1,15 +1,18 @@
 // The route every confirmed write takes (ADR-0003): no Confirmation makes a Preview; a Confirmation is
 // read for this call, its Library resolved, and the human's answer followed. A use-case gives only what
 // differs. A domain service over the calls it is given, since use-cases never call each other (ADR-0019).
-import type { Result } from "../kernel/result.js";
-import type { InLibrary } from "../library/in-library.js";
+import { err, ok, type Result } from "../kernel/result.js";
+import { inLibrary, type InLibrary } from "../library/in-library.js";
 import type { BoundToOtherLibrary, LibraryRequest } from "../library/library-choice.js";
-import type {
-  BindingFor,
-  ConfirmationPurpose,
-  ConfirmationRefused,
-  ConfirmationSigner,
-  PreviewShown,
+import {
+  issueBinding,
+  OTHER_CALL,
+  readBinding,
+  type BindingFor,
+  type ConfirmationPurpose,
+  type ConfirmationRefused,
+  type ConfirmationSigner,
+  type PreviewShown,
 } from "./confirmation.js";
 
 /** The human's answer to a Preview: its Confirmation token and whether they said yes. */
@@ -63,11 +66,30 @@ export interface ConfirmationSteps<P extends ConfirmationPurpose, Report, Failur
 /** Every way the route can fail; after the Library is resolved, a failure names it (#138). */
 export type RouteError<Refused, Failure> = Refused | ConfirmationRefused | InLibrary<Failure>;
 
+const isBoundElsewhere = (error: unknown): error is BoundToOtherLibrary =>
+  typeof error === "object" && error !== null && "code" in error && error.code === "bound_to_other_library";
+
 /** Runs the step `request` is at: its Preview, the human's no, or the write their yes applies. */
-export function runConfirmationRoute<P extends ConfirmationPurpose, Report, Failure extends object, Refused>(
-  _calls: RouteCalls<Refused>,
-  _request: ConfirmedRequest<P>,
-  _steps: ConfirmationSteps<P, Report, Failure>,
+export async function runConfirmationRoute<P extends ConfirmationPurpose, Report, Failure extends object, Refused>(
+  { signer, now, resolve }: RouteCalls<Refused>,
+  { purpose, call, library: requested, confirmation }: ConfirmedRequest<P>,
+  steps: ConfirmationSteps<P, Report, Failure>,
 ): Promise<Result<Report, RouteError<Refused, Failure>>> {
-  throw new Error("not implemented");
+  const read = confirmation ? readBinding(signer, confirmation.token, { purpose, call, now: now() }) : ok(undefined);
+  if (!read.ok) return read;
+  const binding = read.value;
+  // The Confirmation names its Library, so the confirming call counts as naming it (ADR-0026).
+  const bound = binding && { boundLibraryId: binding.libraryId };
+  const library = await resolve({ requested, ...bound, purpose: "write" });
+  if (!library.ok) return err(isBoundElsewhere(library.error) ? OTHER_CALL : library.error);
+  const libraryId = library.value;
+  const issue = (shown: PreviewShown<P>): PreviewConfirmation => {
+    // The route's own claims come last, so nothing a Preview shows can issue a token for another call.
+    const issued = issueBinding(signer, { ...shown, purpose, libraryId, call }, now());
+    return { confirmation: issued.token, expiresAt: new Date(issued.expiresAt).toISOString() };
+  };
+  const scope = { libraryId, issue };
+  if (!binding) return inLibrary(libraryId, await steps.preview(scope));
+  if (!confirmation?.accepted) return ok(steps.declined(libraryId, binding));
+  return inLibrary(libraryId, await steps.confirm(scope, binding));
 }

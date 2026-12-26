@@ -8,7 +8,7 @@ import type { BookSnapshot, BookVersion } from "../domain/book/book.js";
 import { searchHintsOf } from "../domain/book/search-hints-of.js";
 import { escapeRegexParens } from "../domain/book/search-expression.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
-import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
+import type { InLibrary } from "../domain/library/in-library.js";
 import { ratingColumnsOf, type FieldEdits, type InvalidInput } from "../domain/write/book-update.js";
 import type { BoundToOtherLibrary } from "../domain/library/library-choice.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
@@ -40,18 +40,16 @@ import type {
   BulkBook,
   BulkUpdate,
   ChangedBook,
-  BulkUpdatePreview,
   BulkUpdateReport,
-  NothingToChange,
 } from "../domain/write/bulk-update-report.js";
 import {
   callDigest,
   heldSince,
   OTHER_CALL,
-  readBinding,
   type BindingFor,
   type ConfirmationRefused,
 } from "../domain/write/confirmation.js";
+import { runConfirmationRoute, type ConfirmationAnswer, type RouteScope } from "../domain/write/confirmation-route.js";
 import type { NoBookFound } from "../domain/write/removal.js";
 import { missingFrom } from "../domain/write/report-lines.js";
 import type { TagRename } from "../domain/write/tag-ops.js";
@@ -91,7 +89,7 @@ export interface UpdateBooksRequest {
   /** The Fields to set on every Book, as calibre_update_book names them (#246). */
   fields?: FieldEdits | undefined;
   /** The Confirmation token of the Preview and whether the human accepted it; absent = make a Preview. */
-  confirmation?: { token: string; accepted: boolean } | undefined;
+  confirmation?: ConfirmationAnswer | undefined;
 }
 
 /** Every way the call can fail as a whole; after the Library is resolved, a failure names it (#138). */
@@ -99,7 +97,10 @@ export type UpdateBooksError =
   | BulkUpdateInvalid
   | Exclude<LibraryResolutionError, BoundToOtherLibrary>
   | ConfirmationRefused
-  | InLibrary<SelectionError | ConfirmationRefused>;
+  | InLibrary<UpdateFailure>;
+
+/** Why the call fails once its Library is resolved. */
+type UpdateFailure = SelectionError | ConfirmationRefused;
 
 /** Preview the change `request` asks for, or apply the one its Confirmation accepted. */
 export async function updateBooks(
@@ -111,23 +112,16 @@ export async function updateBooks(
   if (!plan.ok) return plan;
   // The Confirmation binds the change too, so it cannot apply another change to the same Books.
   const call = callDigest(ports.signer, { ...plan.value, change: canonicalChange(plan.value.change) });
-  if (!request.confirmation) return preview(ports, { ...plan.value, call }, request.library);
-  const read = readBinding(ports.signer, request.confirmation.token, {
-    purpose: "update_books",
-    call,
-    now: ports.clock.now(),
-  });
-  if (!read.ok) return read;
-  const binding = read.value;
-  // The Confirmation names its Library, so the confirming call counts as naming it (ADR-0026).
-  const library = await ports.libraries.resolve({
-    requested: request.library,
-    boundLibraryId: binding.libraryId,
-    purpose: "write",
-  });
-  if (!library.ok) return library.error.code === "bound_to_other_library" ? err(OTHER_CALL) : err(library.error);
-  if (!request.confirmation.accepted) return ok(declinedOf(library.value, binding, plan.value));
-  return inLibrary(library.value, await apply({ ports, libraryId: library.value }, binding, plan.value));
+  const { signer, clock, libraries } = ports;
+  return runConfirmationRoute(
+    { signer, now: () => clock.now(), resolve: (asked) => libraries.resolve(asked) },
+    { purpose: "update_books", call, library: request.library, confirmation: request.confirmation },
+    {
+      preview: (scope) => preview(ports, scope, plan.value),
+      declined: (libraryId, binding) => declinedOf(libraryId, binding, plan.value),
+      confirm: ({ libraryId }, binding) => apply({ ports, libraryId }, binding, plan.value),
+    },
+  );
 }
 
 /** The ports and the Library a call resolved: what every step after the resolution works in. */
@@ -136,34 +130,21 @@ interface Scope {
   libraryId: string;
 }
 
-/** A checked call with its digest. */
-type DigestedPlan = BulkUpdatePlan & { call: string };
-
-/** The Preview of the change in the Library the call names, with its signed Confirmation. */
+/** The Preview of the change, with its signed Confirmation unless no Book changes. */
 async function preview(
   ports: UpdateBooksPorts,
-  plan: DigestedPlan,
-  requested: string | undefined,
-): Promise<Result<BulkUpdatePreview | NothingToChange, UpdateBooksError>> {
-  // A write may not fall back on the Default Library while more than one is served (ADR-0026).
-  const library = await ports.libraries.resolve({ requested, purpose: "write" });
-  if (!library.ok) return library;
-  return inLibrary(library.value, await previewIn({ ports, libraryId: library.value }, plan));
-}
-
-async function previewIn(
-  scope: Scope,
-  plan: DigestedPlan,
-): Promise<Result<BulkUpdatePreview | NothingToChange, SelectionError>> {
-  const { ports, libraryId } = scope;
+  route: RouteScope<"update_books">,
+  plan: BulkUpdatePlan,
+): Promise<Result<BulkUpdateReport, UpdateFailure>> {
+  const scope = { ports, libraryId: route.libraryId };
   const selected = await selectBooks(scope, plan);
   if (!selected.ok) return selected;
   const planned = await plannedBooks(scope, selected.value.books, plan.change);
   if (!planned.ok) return planned;
   const { books, spellings } = planned.value;
-  const content = { libraryId, plan, selected: selected.value, call: plan.call, planned: books };
-  const report = { serverUrl: ports.settings.serverUrl, librarySpellings: spellings };
-  return ok(previewOf(ports.signer, { ...content, ...report }, ports.clock.now()));
+  const { serverUrl } = ports.settings;
+  const content = { plan, selected: selected.value, planned: books, serverUrl, librarySpellings: spellings };
+  return ok(previewOf(route, content));
 }
 
 /** Why a Selection gives no Books to preview. */

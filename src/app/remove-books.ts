@@ -5,17 +5,10 @@
 import type { BookVersion } from "../domain/book/book.js";
 import { webUiLink } from "../domain/book/book-details.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
-import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
+import type { InLibrary } from "../domain/library/in-library.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
-import {
-  callDigest,
-  heldSince,
-  issueBinding,
-  OTHER_CALL,
-  readBinding,
-  type BooksBinding,
-  type ConfirmationRefused,
-} from "../domain/write/confirmation.js";
+import { callDigest, heldSince, type BooksBinding, type ConfirmationRefused } from "../domain/write/confirmation.js";
+import { runConfirmationRoute, type ConfirmationAnswer, type RouteScope } from "../domain/write/confirmation-route.js";
 import type { NoBookFound, Removal, RemovalBook, RemovalReport, RemovalUnconfirmed } from "../domain/write/removal.js";
 import { missingFrom } from "../domain/write/report-lines.js";
 import type { ContentServer, ContentServerWrites } from "./ports/content-server.js";
@@ -42,67 +35,51 @@ export interface RemoveBooksRequest {
   /** Library ID or display name; omitted = the only Library or the Confirmation's (ADR-0026). */
   library?: string | undefined;
   /** The Confirmation token of the Preview and whether the human accepted it; absent = make a Preview. */
-  confirmation?: { token: string; accepted: boolean } | undefined;
+  confirmation?: ConfirmationAnswer | undefined;
 }
 
 /** Every way a removal can fail; after the Library is resolved, a failure names it (#138). */
 export type RemoveBooksError =
   // A Confirmation bound to another Library is refused as other_call, in the Confirmation's terms.
-  | Exclude<LibraryResolutionError, BoundToOtherLibrary>
-  | ConfirmationRefused
-  | InLibrary<ContentServerError | NoBookFound | ConfirmationRefused | RemovalUnconfirmed>;
+  Exclude<LibraryResolutionError, BoundToOtherLibrary> | ConfirmationRefused | InLibrary<RemovalFailure>;
+
+/** Why a removal fails once its Library is resolved. */
+type RemovalFailure = ContentServerError | NoBookFound | ConfirmationRefused | RemovalUnconfirmed;
 
 /** Preview the removal `request` asks for, or apply the one its Confirmation accepted. */
-export async function removeBooks(
+export function removeBooks(
   ports: RemoveBooksPorts,
-  request: RemoveBooksRequest,
+  { ids: asked, library, confirmation }: RemoveBooksRequest,
 ): Promise<Result<RemovalReport, RemoveBooksError>> {
-  const ids = [...new Set(request.ids)];
-  const call = callDigest(ports.signer, { ids });
-  if (!request.confirmation) return preview(ports, { ids, call }, request.library);
-  const read = readBinding(ports.signer, request.confirmation.token, {
-    purpose: "remove_books",
-    call,
-    now: ports.clock.now(),
-  });
-  if (!read.ok) return read;
-  const binding = read.value;
-  // The Confirmation names its Library, so the confirming call counts as naming it (ADR-0026).
-  const library = await ports.libraries.resolve({
-    requested: request.library,
-    boundLibraryId: binding.libraryId,
-    purpose: "write",
-  });
-  if (!library.ok) return library.error.code === "bound_to_other_library" ? err(OTHER_CALL) : err(library.error);
-  if (!request.confirmation.accepted) {
-    return ok({ outcome: "declined", libraryId: library.value, bookIds: binding.books.map((b) => b.id) });
-  }
-  return inLibrary(library.value, await apply(ports, library.value, { ids, binding }));
+  const { signer, clock, libraries } = ports;
+  const ids = [...new Set(asked)];
+  return runConfirmationRoute(
+    { signer, now: () => clock.now(), resolve: (request) => libraries.resolve(request) },
+    { purpose: "remove_books", call: callDigest(signer, { ids }), library, confirmation },
+    {
+      preview: (scope) => preview(ports, scope, ids),
+      declined: (libraryId, { books }) => ({ outcome: "declined", libraryId, bookIds: books.map((book) => book.id) }),
+      confirm: ({ libraryId }, binding) => apply(ports, libraryId, { ids, binding }),
+    },
+  );
 }
 
-/** The Preview of removing `ids` from the Library the call names, with its signed Confirmation. */
+/** The Preview of removing `ids`, with its signed Confirmation. */
 async function preview(
   ports: RemoveBooksPorts,
-  { ids, call }: { ids: number[]; call: string },
-  requested: string | undefined,
-): Promise<Result<RemovalReport, RemoveBooksError>> {
-  // A write may not fall back on the Default Library while more than one is served (ADR-0026).
-  const library = await ports.libraries.resolve({ requested, purpose: "write" });
-  if (!library.ok) return library;
-  const libraryId = library.value;
+  { libraryId, issue }: RouteScope<"remove_books">,
+  ids: number[],
+): Promise<Result<RemovalReport, RemovalFailure>> {
   const found = await ports.server.bookSummaries(libraryId, ids);
   // Calibre's delete-books answers the same for a missing id, so existence is settled here (#31).
-  if (!found.ok) return inLibrary(libraryId, found);
-  if (found.value.length === 0) return err({ code: "book_not_found", ids, libraryId });
-  const binding = { purpose: "remove_books", shape: "books", libraryId, call, books: found.value } as const;
-  const issued = issueBinding(ports.signer, binding, ports.clock.now());
+  if (!found.ok) return found;
+  if (found.value.length === 0) return err({ code: "book_not_found", ids });
   return ok({
     outcome: "preview",
     libraryId,
     books: found.value.map((book) => removalBook(ports.settings.serverUrl, libraryId, book)),
     notFound: missingFrom(ids, found.value),
-    confirmation: issued.token,
-    expiresAt: new Date(issued.expiresAt).toISOString(),
+    ...issue({ shape: "books", books: found.value }),
   });
 }
 
