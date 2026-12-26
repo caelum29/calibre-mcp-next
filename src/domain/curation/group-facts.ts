@@ -1,4 +1,4 @@
-// What a set of Books shares and where they differ (Spec #483 Q3): closed lists of facts, each naming
+// What a set of Books share and where they differ (Spec #483 Q3): closed lists of facts, each naming
 // the Books it holds for, so the model can explain a verdict without a score. Pure.
 import type { BookSummaryRecord } from "../book/book.js";
 import { pubYear } from "../book/edition.js";

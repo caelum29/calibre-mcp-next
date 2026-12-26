@@ -16,7 +16,7 @@ import type {
 import { groupVerdict } from "./duplicates.js";
 import { differFacts, sharedFacts, summaryCandidate } from "./group-facts.js";
 
-function knownBook(record: BookSummaryRecord): ChosenBook {
+function chosenBook(record: BookSummaryRecord): ChosenBook {
   const isbn = record.identifiers["isbn"]?.trim();
   return {
     id: record.id,
@@ -37,7 +37,7 @@ export function bookFacts(records: readonly BookSummaryRecord[]): BookFacts {
   const books = records.toSorted((a, b) => a.id - b.id).map(summaryCandidate);
   return {
     verdict: groupVerdict(books),
-    books: books.map((book) => knownBook(book.record)),
+    books: books.map((book) => chosenBook(book.record)),
     shared: sharedFacts(books),
     differ: differFacts(books),
   };
