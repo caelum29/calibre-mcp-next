@@ -29,7 +29,12 @@ export default defineConfig({
   overrides: [
     {
       files: ["test/**/*.ts", "vitest.config.ts"],
-      rules: { "max-lines": "off", "quality/no-object-parameters": "off" },
+      rules: {
+        "max-lines": "off",
+        "quality/no-object-parameters": "off",
+        // fast-check 5 has no default export, so tests take it as `import * as fc`.
+        "import/no-namespace": ["error", { ignore: ["fast-check"] }],
+      },
     },
   ],
 });

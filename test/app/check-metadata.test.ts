@@ -1,7 +1,7 @@
 // Use-case seam: the ISBN Metadata checks of calibre_check_metadata over FakeContentServer (#456):
 // which Books each check lists, counts over the whole run, the cap, a query or book_ids selection,
 // pages continued by a Cursor, and a Cursor reused with other arguments refused.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { checkMetadata, type CheckMetadataRequest } from "../../src/app/check-metadata.js";
 import { createLibraryResolver } from "../../src/app/library-resolver.js";

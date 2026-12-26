@@ -1,7 +1,7 @@
 // The Passage Cursor (#148): an opaque token for the next page of one search inside a Book text,
 // bound to its Library, Book, Format, query, mode and text length. Edited, hand-made, older and
 // foreign tokens decode to nothing.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import {
@@ -90,8 +90,8 @@ describe("Passage Cursor", () => {
     expect(decodePassageCursor(b64({ ...fields, f: 7 }))).toEqual(UNREADABLE);
   });
 
-  it("decodes to the position it was made from, for any search", () => {
-    fc.assert(
+  it("decodes to the position it was made from, for any search", async () => {
+    await fc.assert(
       fc.property(
         fc.record({
           libraryId: fc.string({ unit: "grapheme" }),
@@ -109,8 +109,8 @@ describe("Passage Cursor", () => {
     );
   });
 
-  it("refuses rather than throws on any other string", () => {
-    fc.assert(
+  it("refuses rather than throws on any other string", async () => {
+    await fc.assert(
       fc.property(fc.string(), (token) => {
         expect(() => decodePassageCursor(token)).not.toThrow();
       }),

@@ -1,7 +1,7 @@
 // Domain seam (#34, #288): the Confirmation token over a fake Signer. Issued and read, it gives back
 // the binding of the Preview under an explicit shape, and it is refused without a throw when forged,
 // foreign, expired, of an older version or issued for another call (ADR-0003 point 2).
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { callDigest, CONFIRMATION_TTL_MS, issueBinding, readBinding } from "../../../src/domain/write/confirmation.js";
 import { fromBase64Url, toBase64Url } from "../../../src/domain/kernel/base64url.js";
@@ -77,8 +77,8 @@ describe("Confirmation token", () => {
     expect(read(issueBinding(new FakeSigner("test-key"), preview, NOW).token).ok).toBe(true);
   });
 
-  it("refuses rather than throws on any other string", () => {
-    fc.assert(
+  it("refuses rather than throws on any other string", async () => {
+    await fc.assert(
       fc.property(fc.string(), (token) => {
         expect(read(token)).toEqual(UNREADABLE);
       }),

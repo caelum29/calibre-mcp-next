@@ -1,7 +1,7 @@
 // Normalising is a fixed point (ADR-0018): already normalised text comes back unchanged, so a Book
 // text read from the cache and normalised again never shifts an offset. Also the one character-clean
 // helper (calibre-mcp #718) that short strings outside Book text use.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   CHARACTER_RULES,
@@ -48,9 +48,9 @@ const text = fc
 // their output can read as Markdown again; normalise-epub-once.test.ts pins that on purpose
 // (Artem decided, 2026-11-26).
 describe("normaliseText", () => {
-  it("is a fixed point for pdftotext output", () => {
+  it("is a fixed point for pdftotext output", async () => {
     const sets = ruleSetsFor("pdftotext");
-    fc.assert(
+    await fc.assert(
       fc.property(text, (raw) => {
         const once = normaliseText(raw, sets).text;
         expect(normaliseText(once, sets).text).toBe(once);
@@ -69,8 +69,8 @@ describe("characterClean", () => {
     expect(characterClean("Plain text, 42 (ok).")).toBe("Plain text, 42 (ok).");
   });
 
-  it("gives the same text as the character rule set, for any input", () => {
-    fc.assert(
+  it("gives the same text as the character rule set, for any input", async () => {
+    await fc.assert(
       fc.property(text, (raw) => {
         expect(characterClean(raw)).toBe(normaliseText(raw, [CHARACTER_RULES]).text);
       }),

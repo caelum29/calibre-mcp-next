@@ -2,7 +2,7 @@
 // which Duplicate groups with which verdict, what they share and where they differ, the Target Book
 // and the rule that decided it, a query or book_ids selection compared with the whole Library, the
 // cap, pages continued by a Cursor, and a Cursor reused with other arguments refused.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { findDuplicates, type FindDuplicatesRequest } from "../../src/app/find-duplicates.js";
 import { createLibraryResolver } from "../../src/app/library-resolver.js";
