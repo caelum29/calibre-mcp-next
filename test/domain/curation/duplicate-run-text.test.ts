@@ -57,7 +57,7 @@ describe("formatDuplicateRun", () => {
   it("shows each group with its verdict, Books, facts and Target Book", () => {
     expect(formatDuplicateRun(run({ bookIds: [8], selected: 1 })).split("\n")).toEqual([
       "Compared 2 of the 2 Books in Library My_Books to find the Duplicates of book_ids 8 (1 in the Library): 1 Duplicate group.",
-      'Showing 1 of 1 group. Merge a group in Calibre with "Merge book records", deleting the other records: select its Target Book first, then its Source Books.',
+      "Showing 1 of 1 group. Merge a group with calibre_merge_books: its Target Book as target_id, its Source Books as source_ids.",
       "Group of Books 8, 16: verdict same",
       "- Book 8: Pride and Prejudice — Jane Austen & Anon | Formats EPUB, PDF | ISBN 9780141439518 | published 1998-06-01 | languages eng, fra",
       "- Book 16: Pride & Prejudice — no authors | no Formats | no ISBN (outside the selection)",
@@ -65,6 +65,15 @@ describe("formatDuplicateRun", () => {
       "  Differ: languages_differ (Books 8, 16), likely a translation",
       "  Target Book 8 (rule formats: most Formats); Source Books 16.",
     ]);
+  });
+
+  // Spec #483 Q14: with the Write gate off calibre_merge_books is not listed, so only the note names it
+  it("says how to merge a group with writes off in the closing note alone", () => {
+    const lines = formatDuplicateRun(run({ writesOff: true })).split("\n");
+    expect(lines[1]).toBe("Showing 1 of 1 group.");
+    expect(lines.at(-1)).toBe(
+      'Writes are off, so this server merges no Books: merge a group with calibre_merge_books once writes are on, or in Calibre with "Merge book records", deleting the other records, its Target Book selected first.',
+    );
   });
 
   it("marks no Book outside the selection when the whole Library was asked for", () => {

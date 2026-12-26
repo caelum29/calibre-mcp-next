@@ -4,7 +4,7 @@ import type { BookSummaryRecord } from "../book/book.js";
 import { charCount } from "../book/long-text.js";
 import type { ContentServerError } from "../content-server/content-server-error.js";
 import { bookFacts, type AnnotationCounts } from "../curation/book-facts.js";
-import type { AnnotationsUnavailable, BookFacts } from "../curation/duplicate-run.js";
+import type { AnnotationsUnavailable, BookFacts, ChosenBook } from "../curation/duplicate-run.js";
 import type { JsonValue } from "../kernel/json.js";
 import { err, ok, type Result } from "../kernel/result.js";
 import { pendingDiff, storedFieldsOf, type FieldDiff } from "./book-update.js";
@@ -84,11 +84,20 @@ interface MergeReportBase extends MergeCall {
   link: string;
 }
 
+/** One Book of a merge's Preview, with its page in Calibre's web UI for the human to check. */
+export interface PreviewedBook extends ChosenBook {
+  link: string;
+}
+
+/** The facts of a merge's Books: the verdict, what they share, where they differ, each Source Book's Annotation count. */
+interface MergeFacts extends BookFacts {
+  books: PreviewedBook[];
+}
+
 /** What a Book merge would do: shown before anything changes, with the Confirmation that applies it. */
 export interface MergePreview extends MergeReportBase, PreviewConfirmation {
   outcome: "preview";
-  /** The verdict, the Books, what they share and where they differ; each Source Book's Annotation count. */
-  facts: BookFacts;
+  facts: MergeFacts;
   formats: FormatMove[];
   /** The Target Book's Fields that change; Comments as their lengths, since they are Book text. */
   fields: FieldDiff[];
@@ -124,18 +133,27 @@ interface PreviewReads {
   plan: MergePlan;
   /** The Source Books' Annotations, which go to the trash with them (#481). */
   annotations: AnnotationCounts;
+  /** A Book's page in Calibre's web UI. */
+  linkOf: (bookId: number) => string;
 }
 
 /** What the Preview shows of a merge, before the use-case names the Library and issues the Confirmation. */
 export function mergePreviewOf(
   target: BookSummaryRecord,
   sources: readonly BookSummaryRecord[],
-  { plan, annotations }: PreviewReads,
+  { plan, annotations, linkOf }: PreviewReads,
 ): Pick<MergePreview, "facts" | "formats" | "fields" | "coverFrom" | "annotationsUnavailable"> {
   const facts = bookFacts([target, ...sources]);
   const counts = "counts" in annotations ? annotations.counts : new Map<number, number>();
   return {
-    facts: { ...facts, books: facts.books.map((book) => ({ ...book, annotationCount: counts.get(book.id) ?? null })) },
+    facts: {
+      ...facts,
+      books: facts.books.map((book) => ({
+        ...book,
+        annotationCount: counts.get(book.id) ?? null,
+        link: linkOf(book.id),
+      })),
+    },
     formats: plan.formats,
     fields: pendingDiff(storedFieldsOf(target), plan.changes, []).map(shownField),
     coverFrom: plan.coverFrom,

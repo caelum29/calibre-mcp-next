@@ -60,6 +60,8 @@ export const BOOK_RECORD_OPEN_TARGETS: readonly string[] = [
   TEMPLATE_SEARCH,
   `/ajax/books/${LIBRARY}?ids=3,10`,
   `/ajax/books/${LIBRARY}?ids=${BOOK_IDS.join(",")}`,
+  // calibre_merge_books (#493): Book 12 merged into its copy, Book 21
+  `/ajax/books/${LIBRARY}?ids=21,12`,
   ...BOOK_IDS.map((id) => `/ajax/book/${id}/${LIBRARY}`),
   // calibre_get_book (#18): a Book found by its uuid (Book 3).
   `/ajax/search/${LIBRARY}?query=${q('uuid:"=7daa1264-a587-4de8-9f94-0939b63d9890"')}&num=1`,

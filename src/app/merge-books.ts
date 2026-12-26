@@ -113,7 +113,11 @@ async function preview(
   return ok({
     outcome: "preview",
     ...namedIn(ports, libraryId, call),
-    ...mergePreviewOf(target, sources, { plan: plan.value, annotations: counts.value }),
+    ...mergePreviewOf(target, sources, {
+      plan: plan.value,
+      annotations: counts.value,
+      linkOf: (id) => webUiLink(ports.settings.serverUrl, libraryId, id),
+    }),
     ...issue({ shape: "books", books: found.value }),
   });
 }
