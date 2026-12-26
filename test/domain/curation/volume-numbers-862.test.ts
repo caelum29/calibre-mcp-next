@@ -76,6 +76,23 @@ describe("the Duplicate rule on numbered volumes (#862)", () => {
     expect(judged(a, b)).toEqual(COPIES);
   });
 
+  // a title may number the work and the collection it is in, in either order
+  it.each([
+    ["Candide (Volume 2)", "Candide (Complete Works, Volume 5) (Volume 2)"],
+    ["Candide (Volume 1) (Works, Volume 5)", "Candide (Works, Volume 5) (Volume 1)"],
+    ["Candide (Volume 2) (Works, Volume 5)", "Candide (Works, Volume 5)"],
+  ])("should_find_the_copy_of_%s_titled_%s_with_a_collection_number", (a, b) => {
+    expect(judged(a, b)).toEqual(COPIES);
+  });
+
+  it("should_tell_two_volumes_apart_when_one_has_the_number_of_their_collection", () => {
+    expect(judged("Candide (Volume 1) (Works, Volume 1)", "Candide (Volume 2) (Works, Volume 1)")).toEqual(APART);
+  });
+
+  it("should_not_read_the_ukrainian_and_as_the_numeral_one", () => {
+    expect(judged("Кандід (Книга і фільм)", "Кандід (Книга 2)")).toEqual(COPIES);
+  });
+
   it("should_never_join_two_numbers_through_a_book_that_names_none", () => {
     const books = [titled(1, "Candide"), titled(2, "Candide (Book 1)"), titled(3, "Candide (Book 2)")];
     expect(idsOf(books)).toEqual([[1, 2]]);

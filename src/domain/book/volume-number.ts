@@ -8,11 +8,12 @@ const NUMBER_WORDS = ["one", "two", "three", "four", "five", "six", "seven", "ei
 const KINDS = ["volume|vol|том", "book|книга", "part|часть|частина"];
 
 // Roman numerals include the Cyrillic і and х, which a Ukrainian keyboard gives for I and X. Letters
-// need a separator after the word and digits do not: "vol2", but "booki" is no Book I.
+// need a separator after the word and digits do not: "vol2", but "booki" is no Book I. A lone і before
+// another word is the Ukrainian "and" ("Книга і фільм").
 const KIND_PATTERNS = KINDS.map(
   (words) =>
     new RegExp(
-      String.raw`(?<![\p{L}\p{N}])(?:${words})(?:[\s.-]*(\d+)|[\s.-]+([ivxlcdmіх]+|${NUMBER_WORDS.join("|")}))(?![\p{L}\p{N}])`,
+      String.raw`(?<![\p{L}\p{N}])(?:${words})(?:[\s.-]*(\d+)|[\s.-]+(?!і\s+\p{L})([ivxlcdmіх]+|${NUMBER_WORDS.join("|")}))(?![\p{L}\p{N}])`,
       "gu",
     ),
 );
@@ -36,15 +37,23 @@ export function volumeNumbers(title: string): VolumeNumbers {
   );
 }
 
+/** The numbers of `own` left over once each number of `other` is paired with one equal to it. */
+function unpaired(own: readonly number[], other: readonly number[]): number[] {
+  const left = [...other];
+  return own.filter((number) => {
+    const at = left.indexOf(number);
+    if (at !== -1) left.splice(at, 1);
+    return at === -1;
+  });
+}
+
 /**
- * True when both titles name a number of one kind and the numbers differ. The first is compared with the
- * first and so on, so "Volume 1 (Complete Works, Volume 5)" is still a copy of "Volume 1".
+ * True when both titles name a number of one kind and the numbers differ. A number only one title has
+ * more of tells nothing: "Volume 2 (Complete Works, Volume 5)" is still a copy of "Volume 2".
  */
 export function volumeNumbersConflict(a: VolumeNumbers, b: VolumeNumbers): boolean {
-  return a.some((numbers, kind) =>
-    numbers.some((number, at) => {
-      const other = b[kind]?.[at];
-      return other !== undefined && other !== number;
-    }),
-  );
+  return a.some((own, kind) => {
+    const other = b[kind] ?? [];
+    return unpaired(own, other).length > 0 && unpaired(other, own).length > 0;
+  });
 }

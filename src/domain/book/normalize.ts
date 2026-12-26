@@ -1,6 +1,7 @@
 // Normalization helpers for curation (duplicate detection). Pure, SDK-free, clean-room. Keys
 // collapse cosmetic differences so the same work groups together. Ported from calibre-mcp
 // src/domain/curation/normalize.ts (ADR-0017): the fuzzy key and its edition signals only.
+// The volume numbers (#862) are not from there.
 
 import { pubYear, splitEdition, splitTrailingYear } from "./edition.js";
 import { volumeNumbers, volumeNumbersConflict, type VolumeNumbers } from "./volume-number.js";

@@ -96,11 +96,11 @@ function keptApart(a: Profile, b: Profile): boolean {
   if (parts === undefined) return false;
   const [pa, pb] = parts;
   const namedEditions = pa.edition !== undefined && pb.edition !== undefined && pa.edition !== pb.edition;
-  const namedVolumes = volumeNumbersConflict(pa.volumeNumbers, pb.volumeNumbers);
+  const volumeConflict = volumeNumbersConflict(pa.volumeNumbers, pb.volumeNumbers);
   const editionConflict = pa.key === pb.key && !editionsCompatible(pa, pb);
   const byAuthors = a.book.authors.length > 0 && b.book.authors.length > 0;
   const otherAuthors = a.fuzzy?.titleOnly.key === b.fuzzy?.titleOnly.key && pa.key !== pb.key;
-  return namedEditions || namedVolumes || editionConflict || (byAuthors && otherAuthors);
+  return namedEditions || volumeConflict || editionConflict || (byAuthors && otherAuthors);
 }
 
 function verdictOf(a: Profile, b: Profile): DuplicateVerdict {
