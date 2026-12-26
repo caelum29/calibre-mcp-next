@@ -145,6 +145,19 @@ describe("calibre_merge_books stopped part way", () => {
     expect(parityGaps(structured, text)).toEqual([]);
   });
 
+  it("names every Source Book that is left, and nothing as failed", async () => {
+    const shelf3 = structuredClone(SHELF);
+    shelf3?.books?.["test-library"]?.push(aBook({ id: 6, ...emma, formats: ["PDF"] }));
+    const { text } = await confirmed(await connect(new TrashesOnlyFirst(shelf3)), { source_ids: [4, 5, 6] });
+    expect(text.split("\n").slice(1)).toEqual([
+      "Done:",
+      "- add EPUB of Book 4",
+      `- ${FIELDS}`,
+      `Unconfirmed: send Books 4, 5, 6 to Calibre's trash: ${NO_ANSWER}, and one read afterwards found Book 4 gone and Books 5, 6 still in the Library.`,
+      "To finish, call calibre_merge_books again with the same target_id and source_ids [5, 6]: its new Preview shows what Book 3 already has and what is left.",
+    ]);
+  });
+
   it("does not say the Source Books are still there when their removal is unconfirmed", async () => {
     const server = shelf();
     server.failNext("deleteBooks", dropped);

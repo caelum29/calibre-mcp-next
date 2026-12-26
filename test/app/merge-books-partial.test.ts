@@ -193,6 +193,12 @@ describe("mergeBooks: a step with no answer that writes only the cover", () => {
     });
     expect([server.deletions, await left(server)]).toEqual([[], [327, 1429, 1500]]);
   });
+
+  it("names no Source Book as gone", async () => {
+    const server = coverShelf();
+    server.failNext("setFields", dropped);
+    expect(await confirmed(server, ONE)).toMatchObject({ ok: true, value: { unconfirmed: { gone: [] } } });
+  });
 });
 
 describe("mergeBooks: a step with no answer that the read does not confirm", () => {
@@ -303,6 +309,22 @@ describe("mergeBooks: a re-run after a merge that stopped", () => {
       bookId: 327,
       changes: { publisher: "Vintage", identifiers: { isbn: "9780307386861" }, series: "Works", series_index: 4 },
     });
+    expect((await previewOf(server)).alreadyThere).toEqual([]);
+  });
+
+  it("names tags and identifiers as already there beside more of the Target Book's own, one of them another value", async () => {
+    const server = shelf({ tags: ["Classic"], identifiers: { isbn: "9780141439587", goodreads: "6969" } });
+    await server.setFields({
+      libraryId: LIBRARY,
+      bookId: 327,
+      changes: { tags: ["Classic", "Novel"], identifiers: { isbn: "9780307386861", goodreads: "6969", doi: "10/1" } },
+    });
+    expect((await previewOf(server)).alreadyThere).toEqual(["tags", "identifiers"]);
+  });
+
+  it("does not name a series as already there when its index differs", async () => {
+    const server = shelf({ series: { name: "Austen", index: 4 } });
+    await server.setFields({ libraryId: LIBRARY, bookId: 327, changes: { series: "Austen", series_index: 1 } });
     expect((await previewOf(server)).alreadyThere).toEqual([]);
   });
 
