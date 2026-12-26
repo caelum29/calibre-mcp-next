@@ -1,5 +1,5 @@
-// What the Books of a Duplicate group share and where they differ (Spec #483 Q3): closed lists of
-// facts, each naming the Books it holds for, so the model can explain a verdict without a score. Pure.
+// What a set of Books shares and where they differ (Spec #483 Q3): closed lists of facts, each naming
+// the Books it holds for, so the model can explain a verdict without a score. Pure.
 import type { BookSummaryRecord } from "../book/book.js";
 import { pubYear } from "../book/edition.js";
 import { toIsbn13 } from "../book/isbn.js";
@@ -8,7 +8,7 @@ import { hasRealAuthor } from "./authors.js";
 import type { DifferFact, GroupFact, SharedFact } from "./duplicate-run.js";
 import { isSameWork, namedEdition } from "./duplicates.js";
 
-/** A Book of a group as the facts read it: its summary and the Duplicate rule's view of it. */
+/** A Book as the facts read it: its summary and the Duplicate rule's view of it. */
 export interface FactBook {
   record: BookSummaryRecord;
   candidate: CandidateBook;
@@ -91,7 +91,7 @@ function sameWorkSets(books: readonly FactBook[]): GroupFact<"same_work">[] {
     .map((bookIds) => ({ fact: "same_work", bookIds, value: null }));
 }
 
-/** What the Books of a group (ordered by id) have in common, in SHARED_FACTS order. */
+/** What the Books (ordered by id) have in common, in SHARED_FACTS order. */
 export function sharedFacts(books: readonly FactBook[]): GroupFact<SharedFact>[] {
   return [
     ...sharedValues("same_isbn", byValue(books, isbnOf), true),
@@ -128,7 +128,7 @@ function editionOnOneSide(books: readonly FactBook[]): GroupFact<"edition_on_one
   return unmarked ? [...holders].map(([value, bookIds]) => ({ fact: "edition_on_one_side", bookIds, value })) : [];
 }
 
-/** Where the Books of a group (ordered by id) differ, in DIFFER_FACTS order. */
+/** Where the Books (ordered by id) differ, in DIFFER_FACTS order. */
 export function differFacts(books: readonly FactBook[]): GroupFact<DifferFact>[] {
   const titles = byValue(books, ({ record }) => record.title);
   return [

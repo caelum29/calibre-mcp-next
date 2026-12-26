@@ -25,4 +25,23 @@ describe("bookFacts", () => {
       "  Differ: both_have_format PDF (Books 327, 1429); titles_differ (Books 327, 1429)",
     ]);
   });
+
+  it("reads editions published years apart as different works", () => {
+    const first = aBook({ id: 1, title: "Emma", authors: ["Jane Austen"], published: "1995-06-01T00:00:00+00:00" });
+    const later = aBook({ id: 2, title: "Emma", authors: ["Jane Austen"], published: "2015-06-01T00:00:00+00:00" });
+    expect(bookFacts([first, later]).verdict).toBe("different");
+  });
+});
+
+describe("bookLine", () => {
+  it("says a Book without Formats has none and counts its Annotations, one or more", () => {
+    const { formats: _formats, ...bare } = aBook({ id: 8, title: "Emma", authors: ["Jane Austen"] });
+    const [book] = bookFacts([bare]).books;
+    if (book === undefined) throw new Error("one Book in, one Book out");
+    expect(book.formats).toEqual([]);
+    expect(bookLine({ ...book, annotationCount: 1 })).toBe(
+      "- Book 8: Emma — Jane Austen | no Formats | no ISBN | languages eng | 1 Annotation",
+    );
+    expect(bookLine({ ...book, annotationCount: 2 })).toContain("| 2 Annotations");
+  });
 });

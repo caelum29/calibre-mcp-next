@@ -1,5 +1,5 @@
 // What is known about any chosen Books, Duplicates or not (#839): the verdict, a line per Book, what
-// they share and where they differ, and their Annotation counts. Pure.
+// they share and where they differ, and their Annotation counts. Pure: the use-case hands in the read.
 import { visibleAnnotations, type StoredAnnotation } from "../annotations/annotation.js";
 import type { BookSummaryRecord } from "../book/book.js";
 import { calendarDay } from "../book/calendar-day.js";
@@ -10,13 +10,13 @@ import type {
   BookFacts,
   DifferFact,
   GroupFact,
-  KnownBook,
+  ChosenBook,
   SharedFact,
 } from "./duplicate-run.js";
 import { groupVerdict } from "./duplicates.js";
 import { differFacts, sharedFacts, summaryCandidate } from "./group-facts.js";
 
-function knownBook(record: BookSummaryRecord): KnownBook {
+function knownBook(record: BookSummaryRecord): ChosenBook {
   const isbn = record.identifiers["isbn"]?.trim();
   return {
     id: record.id,
@@ -44,7 +44,7 @@ export function bookFacts(records: readonly BookSummaryRecord[]): BookFacts {
 }
 
 /** One Book as the model reads it. */
-export function bookLine(book: KnownBook): string {
+export function bookLine(book: ChosenBook): string {
   const parts = [
     `${book.title} — ${book.authors.join(" & ") || "no authors"}`,
     book.formats.length === 0 ? "no Formats" : `Formats ${book.formats.join(", ")}`,

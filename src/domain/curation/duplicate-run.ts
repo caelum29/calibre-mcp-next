@@ -14,10 +14,10 @@ export const MAX_COMPARED_BOOKS = 2000;
 /** Duplicate groups per page, within the ADR-0010 budget of about 8K tokens over both channels. */
 export const DUPLICATE_GROUPS_LIMIT = { max: 20, default: 20, min: 1 } as const satisfies Limit;
 
-/** What the Books of a group have in common, each fact naming the Books it holds for. */
+/** What chosen Books have in common, each fact naming the Books it holds for. */
 export const SHARED_FACTS = ["same_isbn", "same_work", "same_authors", "same_published_year"] as const;
 
-/** Where the Books of a group differ, each fact naming the Books it holds for. */
+/** Where chosen Books differ, each fact naming the Books it holds for. */
 export const DIFFER_FACTS = [
   "isbns_differ",
   "both_have_format",
@@ -30,7 +30,7 @@ export const DIFFER_FACTS = [
 export type SharedFact = (typeof SHARED_FACTS)[number];
 export type DifferFact = (typeof DIFFER_FACTS)[number];
 
-/** One fact of a group: what it is, the Books it names, and its value where it has one (an ISBN, a Format). */
+/** One shared or differing fact: what it is, the Books it names, and its value where it has one (an ISBN, a Format). */
 export interface GroupFact<F extends SharedFact | DifferFact> {
   fact: F;
   bookIds: number[];
@@ -45,7 +45,7 @@ export const TARGET_RULES = ["formats", "isbn", "fields", "annotations", "lowest
 export type TargetRule = (typeof TARGET_RULES)[number];
 
 /** One Book of a chosen set, with what the model needs to decide without calibre_get_book. */
-export interface KnownBook {
+export interface ChosenBook {
   id: number;
   title: string;
   authors: string[];
@@ -65,13 +65,13 @@ export interface BookFacts {
   /** The worst pairwise verdict of the set. */
   verdict: DuplicateVerdict;
   /** Every Book of the set, by id. */
-  books: KnownBook[];
+  books: ChosenBook[];
   shared: GroupFact<SharedFact>[];
   differ: GroupFact<DifferFact>[];
 }
 
 /** One Book of a Duplicate group. */
-export interface DuplicateBook extends KnownBook {
+export interface DuplicateBook extends ChosenBook {
   /** Whether the call's selection names this Book; false for a Book found only as its Duplicate. */
   selected: boolean;
 }
