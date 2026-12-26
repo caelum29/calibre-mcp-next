@@ -259,6 +259,33 @@ describe("mergeBooks: a step with no answer that the read does not confirm", () 
   });
 });
 
+// a 2xx is a Committed write, even when this server cannot read what it says
+describe("mergeBooks: a step whose answer cannot be read", () => {
+  const unreadable: ContentServerError = { code: "bad_response", retryable: false, url, status: 200 };
+
+  it("is done when one read shows it", async () => {
+    const server = shelf();
+    server.failNext("addFormat", unreadable, { afterApplying: true });
+    expect(await confirmed(server)).toMatchObject({ ok: true, value: { outcome: "merged" } });
+    expect(await targetNow(server)).toEqual(await targetMerged());
+  });
+
+  it("is unconfirmed, not an error, when the read does not show it", async () => {
+    const server = shelf();
+    server.failNext("addFormat", unreadable);
+    expect(await confirmed(server)).toMatchObject({
+      ok: true,
+      value: { outcome: "stopped", steps: [], unconfirmed: { step: EPUB, error: unreadable } },
+    });
+  });
+
+  it("fails when Calibre answered that it did not take the write", async () => {
+    const server = shelf();
+    server.failNext("addFormat", { ...unreadable, status: 400 });
+    expect(await confirmed(server)).toMatchObject({ ok: false, error: { code: "bad_response", status: 400 } });
+  });
+});
+
 describe("mergeBooks: a step Calibre refuses", () => {
   it.each(STEPS.slice(1))("lists the steps after %s as not run", async (method, step, { done, after }) => {
     const server = shelf();
@@ -319,7 +346,7 @@ describe("mergeBooks: a re-run after a merge that stopped", () => {
       bookId: 327,
       changes: { tags: ["Classic", "Novel"], identifiers: { isbn: "9780307386861", goodreads: "6969", doi: "10/1" } },
     });
-    expect((await previewOf(server)).alreadyThere).toEqual(["tags", "identifiers"]);
+    expect((await previewOf(server)).alreadyThere).toEqual(["tags", "identifiers goodreads"]);
   });
 
   it("does not name a series as already there when its index differs", async () => {
@@ -359,6 +386,27 @@ describe("mergeBooks: a re-run after a merge that stopped", () => {
     expect((await previewOf(server)).alreadyThere).toEqual(["publisher", "tags", "cover"]);
     await confirmed(server);
     expect(await targetNow(server)).toEqual(await targetMerged());
+  });
+
+  // Calibre stores the Fields of one write one by one, in the order sent (docs/research/write-path.md, section 9)
+  it("finishes the Fields wherever Calibre was cut off between them", async () => {
+    const merged = await targetMerged();
+    for (let stored = 0; stored <= 8; stored += 1) {
+      const server = shelf();
+      let sent = 0;
+      const setFields: Writes["setFields"] = async (call) => {
+        const fields = Object.entries(call.changes);
+        sent = fields.length;
+        await server.setFields({ ...call, changes: Object.fromEntries(fields.slice(0, stored)) });
+        return err({ ...dropped, status: 500 });
+      };
+      await confirmed(server, BOTH, { writes: writesOf(server, { setFields }) });
+      expect(sent).toBe(8);
+      // with all eight stored, the read confirmed the step and the merge ran to its end
+      if (stored < 8) await confirmed(server);
+      expect(await targetNow(server)).toEqual(merged);
+      expect(await left(server)).toEqual([327]);
+    }
   });
 
   it("refuses a Source Book that is in the trash already, and finishes with the one left", async () => {

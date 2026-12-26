@@ -405,3 +405,10 @@ its source was not read. The second is `/cdb/set-fields` on a copy of the Test l
   `2020-04-29T21:00:00+00:00`.
 - So a merge sends the **calendar day**, not the stored timestamp: 1 May then comes back as 2 May, never as April. The
   same shift is known for `calibre_update_book` (#423, #431).
+- **A Field write that is cut off keeps the Fields before the cut** (2026-12-26, Calibre 9.21.0, for
+  [#494](https://github.com/caelum29/calibre-mcp-next/issues/494)): `{"publisher": "First", "nosuch": 1, "rating": 2}`
+  answered 500, and Book 10 had the new publisher and its old rating.
+- **A series index may be sent before its series**: `{"series_index": 4}` on a Book in no series stores 4, which
+  `/ajax/book` then shows as null; `{"series_index": 4, "series": "Austen"}` gives Austen 4. A merge sends the index
+  first: a write cut off after `series` alone would leave Austen 1, which a re-run could not tell from the Target
+  Book's own.

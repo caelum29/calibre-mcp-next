@@ -9,7 +9,7 @@ import type { JsonValue } from "../kernel/json.js";
 import { err, ok, type Result } from "../kernel/result.js";
 import { changesHeld, pendingDiff, storedFieldsOf, type FieldDiff } from "./book-update.js";
 import type { PreviewConfirmation } from "./confirmation-route.js";
-import type { FieldChanges } from "./field-values.js";
+import type { ChangeValue, FieldChanges } from "./field-values.js";
 import { mergeBuiltinMetadata, planFormatMoves, type FormatMove, type MergeInputBook } from "./merge-rules.js";
 
 /** The most Source Books of one call: a human reads the whole Preview of one merge (ADR-0043). */
@@ -39,8 +39,8 @@ export function mergeCallOf(targetId: number, asked: readonly number[]): Result<
   return ok({ targetId, sourceIds });
 }
 
-/** A write with no answer, or answered 5xx. */
-export type WriteUnconfirmed = Extract<ContentServerError, { code: "write_unconfirmed" }>;
+/** The failures of a write that may still be stored. */
+export type MayBeWritten = Extract<ContentServerError, { code: "write_unconfirmed" | "bad_response" }>;
 
 /** What a Book merge does. */
 export interface MergePlan extends MergeCall {
@@ -87,14 +87,28 @@ export function mergeSteps({ sourceIds, formats, changes, coverFrom }: MergePlan
 }
 
 /**
- * Whether the Target Book, read after a write with no answer, holds what `step` sent (ADR-0027). A cover sent with
+ * The Fields in the order they are sent. Calibre stores them one by one, so a write cut off between a series and its
+ * index would leave the series at 1, which a re-run reads as the Target Book's own. An index stored without a series
+ * shows nowhere, and the series that comes after keeps it (docs/research/write-path.md, section 9).
+ */
+export function sendOrder({ series_index: index, ...others }: FieldChanges): FieldChanges {
+  return index === undefined ? others : { series_index: index, ...others };
+}
+
+/** A write that may be stored: no answer or a 5xx, or a 2xx this server cannot read, which is a Committed write. */
+export function mayBeWritten(error: ContentServerError): error is MayBeWritten {
+  return error.code === "write_unconfirmed" || (error.code === "bad_response" && error.status < 300);
+}
+
+/**
+ * Whether the Target Book, read after a write that may be stored, holds what `step` sent (ADR-0027). A cover sent with
  * Fields needs no look of its own: Calibre's set-fields stores the cover before the first Field (docs/research/write-path.md,
- * section 8).
+ * section 8). A cover sent alone is never held here, since no Book read says whether there is one.
  */
 export function holdsStep(target: BookSummaryRecord, step: Exclude<MergeStep, { step: "trash" }>): boolean {
   return step.step === "format"
     ? (target.formats ?? []).includes(step.format)
-    : changesHeld(storedFieldsOf(target), step.changes, []);
+    : Object.keys(step.changes).length > 0 && changesHeld(storedFieldsOf(target), step.changes, []);
 }
 
 /** A Book with no value in any Field a merge writes: merged into it, a Source Book gives all it has. */
@@ -103,37 +117,37 @@ const EMPTY_BOOK: MergeInputBook = { id: 0, title: "", authors: [], tags: [], id
 /** The Fields a Preview may name as already there; title and authors stand on each Book's own line. */
 const SHOWN_IF_THERE = ["publisher", "rating", "pubdate", "series", "tags", "comments", "identifiers"];
 
-/** Whether the Target Book holds what a Source Book gives `field`, a Field the merge does not change. */
-function holdsGiven(target: BookSummaryRecord, given: FieldChanges, field: string): boolean {
-  const stored = storedFieldsOf(target);
-  const value = given[field];
-  if (value === undefined) return false;
-  switch (field) {
-    // had they lacked a part, the merge would change them
-    case "tags":
-    case "comments":
-      return true;
-    // one type may differ, where the Target Book's own value wins
-    case "identifiers":
-      return Object.entries(value ?? {}).some(([type, id]) => target.identifiers[type] === id);
-    case "series":
-      return changesHeld(stored, { series: value, series_index: given["series_index"] ?? null }, []);
-    default:
-      return changesHeld(stored, { [field]: value }, []);
-  }
+/** The identifier types of `given` whose value the Target Book holds, named only when it lacks or differs in another. */
+function identifiersHeld(target: BookSummaryRecord, given: ChangeValue): string[] {
+  const entries = Object.entries(given ?? {});
+  const held = entries.flatMap(([type, id]) => (target.identifiers[type] === id ? [type] : []));
+  if (held.length === 0) return [];
+  return [held.length === entries.length ? "identifiers" : `identifiers ${held.join(", ")}`];
 }
 
-/** The Fields of the Source Books the Target Book already holds, as after a merge that stopped, and its cover. */
+/** What the Target Book holds of a Field a Source Book gives and the merge does not change, as the Preview names it. */
+function heldOf(target: BookSummaryRecord, given: FieldChanges, field: string): string[] {
+  const value = given[field];
+  if (value === undefined) return [];
+  // had the Target Book lacked a part of these two, the merge would change them
+  if (field === "tags" || field === "comments") return [field];
+  if (field === "identifiers") return identifiersHeld(target, value);
+  const wanted =
+    field === "series" ? { series: value, series_index: given["series_index"] ?? null } : { [field]: value };
+  return changesHeld(storedFieldsOf(target), wanted, []) ? [field] : [];
+}
+
+/** What the Target Book already holds of the Source Books' Fields, as after a merge that stopped, and its cover. */
 function alreadyOnTarget(
   target: BookSummaryRecord,
   sources: readonly BookSummaryRecord[],
   { changes, hasCover }: MergePlan,
 ): string[] {
   const given = sources.map((source) => mergeBuiltinMetadata(EMPTY_BOOK, [source]));
-  const fields = SHOWN_IF_THERE.filter(
-    (field) => !(field in changes) && given.some((values) => holdsGiven(target, values, field)),
+  const held = SHOWN_IF_THERE.filter((field) => !(field in changes)).flatMap((field) =>
+    given.flatMap((values) => heldOf(target, values, field)),
   );
-  return hasCover ? [...fields, "cover"] : fields;
+  return [...new Set(hasCover ? [...held, "cover"] : held)];
 }
 
 /** What every report of a Book merge names. */
@@ -182,10 +196,10 @@ export interface FailedStep {
   error: ContentServerError;
 }
 
-/** The step a merge stopped at because no answer came and one read did not show it done (ADR-0027). */
+/** The step a merge stopped at because its write may be stored and one read did not show it done (ADR-0027). */
 export interface UnconfirmedStep {
   step: MergeStep;
-  error: WriteUnconfirmed;
+  error: MayBeWritten;
   /** The Source Books the read no longer found, when the step is their removal: those are in Calibre's trash. */
   gone: number[];
 }

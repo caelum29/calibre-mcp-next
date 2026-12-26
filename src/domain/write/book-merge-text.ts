@@ -58,7 +58,7 @@ const verdictWarning = ({ facts }: MergePreview): string[] =>
   facts.verdict === "same" ? [] : [VERDICT_WARNINGS[facts.verdict]];
 
 /** What the Target Book already holds of the Source Books, so a re-run after a merge that stopped shows it as there. */
-const alreadyThere = ({ targetId, alreadyThere: fields }: MergePreview): string[] =>
+const alreadyThereLine = ({ targetId, alreadyThere: fields }: MergePreview): string[] =>
   fields.length === 0 ? [] : [`Already on Book ${targetId}, so not written: ${fields.join(", ")}.`];
 
 /** What goes to the trash with the Source Books: their Annotations, and what this server does not merge. */
@@ -80,7 +80,7 @@ function lossNotes({ facts, annotationsUnavailable }: MergePreview): string[] {
 export const mergeNotes = (preview: MergePreview): string[] => [
   ...verdictWarning(preview),
   ...lossNotes(preview),
-  ...alreadyThere(preview),
+  ...alreadyThereLine(preview),
 ];
 
 /** `value` with each of its strings put through `show`. */
@@ -155,7 +155,7 @@ function planLines(preview: MergePreview): string[] {
       `Fields of Book ${targetId} that change`,
       fieldChanges(preview).map(({ field, before, after }) => `${field}: ${valueWords(before)} → ${valueWords(after)}`),
     ),
-    ...alreadyThere(preview),
+    ...alreadyThereLine(preview),
     ...lossNotes(preview),
   ];
 }

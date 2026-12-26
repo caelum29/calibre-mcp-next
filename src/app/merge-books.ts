@@ -12,10 +12,12 @@ import type { InLibrary } from "../domain/library/in-library.js";
 import type { BoundToOtherLibrary } from "../domain/library/library-choice.js";
 import {
   holdsStep,
+  mayBeWritten,
   mergeCallOf,
   mergePlan,
   mergePreviewOf,
   mergeSteps,
+  sendOrder,
   type DoneStep,
   type FailedStep,
   type MergeCall,
@@ -196,12 +198,12 @@ interface MergeTarget {
 /** How one step ended. */
 type StepEnd = { done: DoneStep } | { failed: FailedStep } | { unconfirmed: UnconfirmedStep };
 
-/** One step written once, and when no answer came, checked by one read, which is not a retry (ADR-0027). */
+/** One step written once, and when it may be stored though no good answer came, checked by one read, which is not a retry (ADR-0027). */
 async function settleStep(ports: MergeBooksPorts, at: MergeTarget, step: MergeStep): Promise<StepEnd> {
   const written = await runStep(ports, at, step);
   if (written.ok) return { done: step };
   const { error } = written;
-  if (error.code !== "write_unconfirmed") return { failed: { step, error } };
+  if (!mayBeWritten(error)) return { failed: { step, error } };
   const { landed, gone } = await readBack(ports.server, at, step);
   return landed ? { done: { ...step, confirmedByReRead: true } } : { unconfirmed: { step, error, gone } };
 }
@@ -239,7 +241,8 @@ async function runStep(
       return file.ok ? writes.addFormat({ libraryId, bookId, format, bytes: file.value }) : file;
     }
     case "fields": {
-      const { changes, coverFrom } = step;
+      const { coverFrom } = step;
+      const changes = sendOrder(step.changes);
       if (coverFrom === null) return writes.setFields({ libraryId, bookId, changes });
       const cover = await server.cover(libraryId, coverFrom);
       return cover.ok ? writes.setFields({ libraryId, bookId, changes, cover: cover.value }) : cover;
