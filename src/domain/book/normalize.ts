@@ -1,8 +1,10 @@
 // Normalization helpers for curation (duplicate detection). Pure, SDK-free, clean-room. Keys
 // collapse cosmetic differences so the same work groups together. Ported from calibre-mcp
 // src/domain/curation/normalize.ts (ADR-0017): the fuzzy key and its edition signals only.
+// The volume numbers (#862) are not from there.
 
 import { pubYear, splitEdition, splitTrailingYear } from "./edition.js";
+import { volumeNumbers, volumeNumbersConflict, type VolumeNumbers } from "./volume-number.js";
 
 /** What the matcher reads of a Book: the Old server's Book, cut to these Fields. */
 export interface CandidateBook {
@@ -51,8 +53,8 @@ function squash(s: string): string {
 }
 
 /**
- * Fuzzy grouping key plus the edition signals that may still tell two same-key books
- * apart (#242). Every signal is optional: absent means "unknown", not "different".
+ * Fuzzy grouping key plus the signals that may still tell two same-key books apart: the edition's
+ * (#242) and the volume numbers (#862). Every signal may be absent: that means "unknown", not "different".
  */
 export interface SimilarParts {
   /** Main title (no subtitle/edition/year) + sorted normalized authors. */
@@ -65,7 +67,11 @@ export interface SimilarParts {
   titleYear?: number | undefined;
   /** Year of the Calibre pubdate. */
   pubYear?: number | undefined;
+  /** Volume, book and part numbers of the whole title, asides and edition tail included. */
+  volumeNumbers: VolumeNumbers;
 }
+
+const foldTitle = (title: string): string => foldAccents(title.toLowerCase());
 
 /** A folded title without its edition phrase, asides and trailing year, the last two kept beside it. */
 function strippedTitle(title: string): {
@@ -73,8 +79,9 @@ function strippedTitle(title: string): {
   edition?: number | undefined;
   titleYear?: number | undefined;
 } {
-  const { rest: noEdition, edition } = splitEdition(foldAccents(title.toLowerCase()));
-  // Parenthetical/bracketed asides ("(Special Edition)", "[print PDF]") never discriminate.
+  const { rest: noEdition, edition } = splitEdition(foldTitle(title));
+  // Parenthetical/bracketed asides ("(Special Edition)", "[print PDF]") never discriminate, but for a
+  // volume number, which similarParts reads from the whole title.
   const paren = noEdition.search(/[([]/);
   const noParen = paren > 0 ? noEdition.slice(0, paren) : noEdition;
   const { rest: noYear, year: titleYear } = splitTrailingYear(noParen);
@@ -120,6 +127,7 @@ export function similarParts(book: CandidateBook): SimilarParts | undefined {
     edition,
     titleYear,
     pubYear: pubYear(book.pubdate),
+    volumeNumbers: volumeNumbers(foldTitle(book.title)),
   };
 }
 
@@ -140,8 +148,9 @@ const EDITION_YEAR_GAP = 2;
 
 const differ = <T>(x: T | undefined, y: T | undefined) => x !== undefined && y !== undefined && x !== y;
 
-/** True when two same-key parts carry no conflicting edition signal. */
+/** True when two same-key parts carry no conflicting edition signal and no conflicting volume number. */
 export function editionsCompatible(a: SimilarParts, b: SimilarParts): boolean {
+  if (volumeNumbersConflict(a.volumeNumbers, b.volumeNumbers)) return false;
   if (differ(a.subtitle, b.subtitle) || differ(a.edition, b.edition) || differ(a.titleYear, b.titleYear)) {
     return false;
   }

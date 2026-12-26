@@ -70,6 +70,17 @@ describe("findDuplicates: the Duplicate groups", () => {
     expect(result).toMatchObject({ total: 3, compared: 7, libraryBooks: 7, selected: 7, capped: false });
   });
 
+  it("reports no group for two volumes of one work, whose titles number them in an aside (#862)", async () => {
+    const books = [
+      aBook({ id: 19, title: "Candide (Book 1)", authors: ["Voltaire"] }),
+      aBook({ id: 20, title: "Candide (Book 2)", authors: ["Voltaire"] }),
+      aBook({ id: 21, title: "Candide [Book II]", authors: ["Voltaire"] }),
+    ];
+    const whole = await run(serving(books));
+    const chosen = await run(serving(books), { bookIds: [19] });
+    expect([whole.groups.map(shapeOf), chosen.groups]).toEqual([[{ ids: [20, 21], verdict: "same" }], []]);
+  });
+
   it("gives each Book of a group its id, title, authors, Formats, ISBN, publication day and languages", async () => {
     const books = [
       aBook({
