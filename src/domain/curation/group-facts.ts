@@ -14,6 +14,14 @@ export interface FactBook {
   candidate: CandidateBook;
 }
 
+/** A Book summary as the Duplicate rule reads it, with the summary beside it. */
+export function summaryCandidate(record: BookSummaryRecord): CandidateBook & FactBook {
+  const { id, title, authors, identifiers, published } = record;
+  const candidate: CandidateBook = { id, title, authors, identifiers };
+  if (published !== undefined) candidate.pubdate = published;
+  return { ...candidate, record, candidate };
+}
+
 /** What one fact reads of a Book; undefined when the Book has no value for it. */
 type KeyOf = (book: FactBook) => string | undefined;
 
