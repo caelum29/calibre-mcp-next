@@ -91,6 +91,21 @@ describe("formatMergePreview", () => {
     expect(formatMergePreview(previewOf({ source }), wrap)).toMatch(first);
   });
 
+  it("gives one verdict only", () => {
+    const text = formatMergePreview(previewOf({ source: { title: "Persuasion" } }), wrap);
+    expect(text.match(/Verdict /g)).toHaveLength(1);
+  });
+
+  it("shows a number as it is, an empty list as none, and fences a long identifier", () => {
+    const long = "9".repeat(201);
+    const source = { rating: 4.5, series: { name: "Austen", index: 4 }, tags: ["Classic"], identifiers: { url: long } };
+    const text = formatMergePreview(previewOf({ target: { tags: [] }, source }), wrap);
+    expect(text).toContain("\n- rating: 0 → 4.5\n");
+    expect(text).toContain("\n- series_index: none → 4\n");
+    expect(text).toContain("\n- tags: none → Classic\n");
+    expect(text).toContain(`\n- identifiers: none → url ${fence.wrap(long)}\n`);
+  });
+
   it("names the Source Book whose copy of a Format the merge keeps, and says when nothing changes", () => {
     const more = [aBook({ id: 1500, ...emma, formats: ["EPUB"] })];
     const text = formatMergePreview(previewOf({ more, annotations: new Map([[1429, 1]]) }), wrap);
@@ -156,6 +171,11 @@ describe("the texts of a merge that was answered", () => {
       "- write publisher, tags and the cover of Book 1429",
       "- send Book 1429 to Calibre's trash",
     ]);
+  });
+
+  it("names no cover when only Fields were written", () => {
+    const steps: MergeStep[] = [{ step: "fields", changes: { publisher: "P", tags: ["a"] }, coverFrom: null }];
+    expect(formatBooksMerged({ outcome: "merged", ...named, steps })).toMatch(/\n- write publisher, tags$/);
   });
 
   it("names the step that failed, why, and how to finish", () => {

@@ -252,6 +252,18 @@ describe("mergeBooks: the accepted merge", () => {
     ]);
   });
 
+  it("writes the Fields and leaves the Target Book's own cover alone", async () => {
+    const server = shelf({ coverless: [] });
+    const cover = { bytes: bytesOf("the cover of Book 327"), mimeType: "image/png" };
+    await server.setFields({ libraryId: testLibrary.id, bookId: 327, changes: {}, cover });
+    expect(await confirmed(server)).toMatchObject({
+      ok: true,
+      value: { outcome: "merged", steps: [{ step: "format" }, { step: "fields", coverFrom: null }, { step: "trash" }] },
+    });
+    expect((await bookNow(server))?.publisher).toBe("Penguin");
+    expect(await server.cover(testLibrary.id, 327)).toEqual({ ok: true, value: cover });
+  });
+
   it("only sends the Source Book to the trash when the Target Book has everything it has", async () => {
     const target = { publisher: "P", published: PREVIEWED, series: { name: "S", index: 1 }, rating: 5 };
     const source = { formats: ["PDF"], tags: ["Novel"], comments: "<p>mine</p>", identifiers: {} };
@@ -396,6 +408,46 @@ describe("mergeBooks: a step that fails", () => {
         failed: { step: { step: "trash", bookIds: [1429] }, error: refused },
       },
     });
+  });
+});
+
+describe("mergeBooks: a read that fails", () => {
+  const slow: ContentServerError = { code: "timeout", retryable: true, url, attempts: 3 };
+  const failure = err({ ...slow, libraryId: "test-library" });
+
+  it.each<[string, (server: FakeContentServer) => void]>([
+    ["the Books", (server) => server.failSummariesWith(slow)],
+    ["whether a Book has a cover", (server) => server.failSearchWith(slow)],
+    ["the Source Books' Annotations", (server) => server.failAnnotationsWith(slow)],
+  ])("fails the Preview with the error of reading %s", async (_, fail) => {
+    const server = shelf();
+    fail(server);
+    expect(await run(server, MERGE)).toEqual(failure);
+  });
+
+  it("fails the Preview when a Source Book's cover search fails after the Target Book's", async () => {
+    const server = shelf();
+    const search: FakeContentServer["search"] = (libraryId, query, page) =>
+      query === withoutCoverQuery(1429) ? Promise.resolve(err(slow)) : server.search(libraryId, query, page);
+    const reads = {
+      search,
+      cover: () => server.cover(testLibrary.id, 1429),
+      annotations: () => server.annotations(testLibrary.id, {}),
+      formatFile: () => server.formatFile(testLibrary.id, 1429, "EPUB"),
+      bookSummaries: (libraryId: string, ids: readonly number[]) => server.bookSummaries(libraryId, ids),
+    };
+    expect(await mergeBooks({ ...portsOver(server), server: reads }, MERGE)).toEqual(failure);
+  });
+
+  it.each<[string, (server: FakeContentServer) => void]>([
+    ["the Books again", (server) => server.failSummariesWith(slow)],
+    ["whether a Book has a cover", (server) => server.failSearchWith(slow)],
+  ])("writes nothing when a confirmed merge cannot read %s", async (_, fail) => {
+    const server = shelf();
+    const { confirmation } = await previewOf(server);
+    fail(server);
+    expect(await run(server, { ...MERGE, confirmation: accepted(confirmation) })).toEqual(failure);
+    expect(written(server)).toEqual(NOTHING_WRITTEN);
   });
 });
 

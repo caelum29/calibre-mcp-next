@@ -56,11 +56,25 @@ describe("mergePlan: Formats", () => {
   });
 });
 
+describe("mergePlan: a Book whose read lists no Formats", () => {
+  it("reads it as a Book without Formats", () => {
+    const { formats: _formats, ...bare } = source(1429);
+    expect(mergePlan(target(), [bare, source(1500, { formats: ["EPUB"] })], null).formats).toEqual([
+      { format: "EPUB", sourceId: 1500, action: "moves" },
+    ]);
+  });
+});
+
 describe("mergePlan: Fields, as Calibre's own merge fills them", () => {
   it("reads Calibre's title for a Book without one, Unknown, as empty", () => {
     expect(changesOf(target({ title: "Unknown" }), source(1, { title: "Unknown" }), source(2))).toEqual({
       title: "Emma",
     });
+  });
+
+  it("reads a blank title as empty, and authors as filled when one of them is a person", () => {
+    expect(changesOf(target({ title: " " }), source(1))).toEqual({ title: "Emma" });
+    expect(changesOf(target({ authors: ["Unknown", "Anne"] }), source(1))).toEqual({});
   });
 
   it("takes an identifier type two Source Books have from the first one", () => {
@@ -114,6 +128,13 @@ describe("mergeSteps", () => {
       { step: "format", format: "MOBI", sourceId: 2 },
       { step: "fields", changes: { publisher: "P" }, coverFrom: 2 },
       { step: "trash", bookIds: [1, 2] },
+    ]);
+  });
+
+  it("writes the Fields alone when no cover moves", () => {
+    expect(mergeSteps(mergePlan(target(), [source(1, { publisher: "P" })], null))).toEqual([
+      { step: "fields", changes: { publisher: "P" }, coverFrom: null },
+      { step: "trash", bookIds: [1] },
     ]);
   });
 

@@ -153,6 +153,29 @@ describe("calibre_merge_books with elicitation", () => {
     expect(await left(server)).toEqual([[3, ["PDF", "EPUB"], "Penguin"]]);
   });
 
+  // #120: the Server log's tool call line takes these from the result, the form round's too
+  it("logs the Library and the Books of the form round as well as of the merge", async () => {
+    const metas: unknown[] = [];
+    const toolCall = z.object({
+      msg: z.literal("tool call"),
+      meta: z.object({ libraryId: z.string(), bookIds: z.array(z.number()) }),
+    });
+    const client = await connectWith({
+      server: shelf(),
+      clientCapabilities: { elicitation: { form: {} } },
+      logWriter: (line) => {
+        const parsed = toolCall.safeParse(JSON.parse(line.slice(line.indexOf("{"))));
+        if (parsed.success) metas.push(parsed.data.meta);
+      },
+    });
+    client.setRequestHandler("elicitation/create", () => ({ action: "accept", content: { confirm: true } }));
+    await merge(client);
+    expect(metas).toEqual([
+      { libraryId: "test-library", bookIds: [3, 4] },
+      { libraryId: "test-library", bookIds: [3, 4] },
+    ]);
+  });
+
   it("merges nothing when the human declines", async () => {
     const server = shelf();
     const { client } = await connectAsking(server, { action: "decline" });
