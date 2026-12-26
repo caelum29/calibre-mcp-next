@@ -2,16 +2,8 @@
 // some clients show only the text. Each group carries its verdict, its Books, what they share and
 // where they differ, its Target Book and how to merge it. Pure.
 import { sentExpressionLine } from "../book/sent-expression.js";
-import type {
-  DuplicateBook,
-  DuplicateGroupReport,
-  AnnotationsUnavailable,
-  DuplicateRun,
-  GroupFact,
-  TargetRule,
-  DifferFact,
-  SharedFact,
-} from "./duplicate-run.js";
+import { ANNOTATIONS_UNAVAILABLE_REASONS, bookLine, factLines } from "./book-facts.js";
+import type { DuplicateGroupReport, AnnotationsUnavailable, DuplicateRun, TargetRule } from "./duplicate-run.js";
 import { MAX_COMPARED_BOOKS } from "./duplicate-run.js";
 
 /**
@@ -25,12 +17,13 @@ export const DUPLICATES_WRITES_OFF_NOTE =
 const MERGE_IN_CALIBRE =
   'Merge a group in Calibre with "Merge book records", deleting the other records: select its Target Book first, then its Source Books.';
 
+// no counts, so the Target Book rule that reads them could not run
+const UNKNOWN_COUNTS = "Annotation counts are unknown, so no Target Book was chosen by them:";
+
 /** What a run says when its Books have no Annotation counts (#491). */
 export const ANNOTATIONS_UNAVAILABLE_NOTES: Record<AnnotationsUnavailable, string> = {
-  write_access_denied:
-    "Annotation counts are unknown, so no Target Book was chosen by them: Calibre lets this login read no Annotations without write access.",
-  calibre_too_old:
-    "Annotation counts are unknown, so no Target Book was chosen by them: reading Annotations needs Calibre 9.18 or newer.",
+  write_access_denied: `${UNKNOWN_COUNTS} ${ANNOTATIONS_UNAVAILABLE_REASONS.write_access_denied}`,
+  calibre_too_old: `${UNKNOWN_COUNTS} ${ANNOTATIONS_UNAVAILABLE_REASONS.calibre_too_old}`,
 };
 
 /** Why a Target Book was chosen, in the model's words. */
@@ -66,37 +59,10 @@ function groupLines(group: DuplicateGroupReport, narrowed: boolean): string[] {
   const sources = group.sourceIds.join(", ");
   return [
     `Group of Books ${ids.join(", ")}: verdict ${group.verdict}`,
-    ...group.books.map((book) => bookLine(book, narrowed)),
-    `  Shared: ${factsWords(group.shared)}`,
-    `  Differ: ${factsWords(group.differ)}`,
+    ...group.books.map((book) => `${bookLine(book)}${narrowed && !book.selected ? " (outside the selection)" : ""}`),
+    ...factLines(group),
     `  Target Book ${group.targetId} (rule ${group.targetRule}: ${RULE_WORDS[group.targetRule]}); Source Books ${sources}.`,
   ];
-}
-
-function bookLine(book: DuplicateBook, narrowed: boolean): string {
-  const parts = [
-    `${book.title} — ${book.authors.join(" & ") || "no authors"}`,
-    book.formats.length === 0 ? "no Formats" : `Formats ${book.formats.join(", ")}`,
-    book.isbn === null ? "no ISBN" : `ISBN ${book.isbn}`,
-    ...(book.published === null ? [] : [`published ${book.published}`]),
-    ...(book.languages.length === 0 ? [] : [`languages ${book.languages.join(", ")}`]),
-    ...(typeof book.annotationCount === "number" ? [plural(book.annotationCount, "Annotation")] : []),
-  ];
-  const outside = narrowed && !book.selected ? " (outside the selection)" : "";
-  return `- Book ${book.id}: ${parts.join(" | ")}${outside}`;
-}
-
-function factsWords(facts: readonly GroupFact<SharedFact | DifferFact>[]): string {
-  return facts.length === 0 ? "nothing" : facts.map(factWords).join("; ");
-}
-
-function factWords({ fact, bookIds, value, sizes }: GroupFact<SharedFact | DifferFact>): string {
-  const translation = fact === "languages_differ" ? ", likely a translation" : "";
-  const books =
-    sizes === undefined
-      ? `Books ${bookIds.join(", ")}`
-      : bookIds.map((id, i) => `Book ${id}: ${sizes[i]} bytes`).join(", ");
-  return `${fact}${value === null ? "" : ` ${value}`} (${books})${translation}`;
 }
 
 function selectionWords({ query, bookIds, selected, capped }: DuplicateRun): string {

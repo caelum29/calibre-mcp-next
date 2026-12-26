@@ -5,9 +5,9 @@ import type { BookSummaryRecord } from "../book/book.js";
 import type { SearchPage } from "../book/search.js";
 import type { ContentServerError } from "../content-server/content-server-error.js";
 import { ok, type Result } from "../kernel/result.js";
-import { summaryCandidate } from "./duplicate-report.js";
 import { duplicateSearches } from "./duplicate-searches.js";
 import { duplicateReason } from "./duplicates.js";
+import { summaryCandidate } from "./group-facts.js";
 
 /** The reads of the Library the search goes through. */
 export interface ComponentCalls {
