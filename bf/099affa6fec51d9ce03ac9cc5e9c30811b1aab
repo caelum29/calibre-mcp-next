@@ -1,0 +1,23 @@
+src/domain/curation/duplicate-run.ts
+  s_18b6b53560845e::t_7147e276b63814 47-48,63-65,67-68,71-81
+test/domain/curation/book-facts.test.ts
+  s_18b6b53560845e::t_7147e276b63814 1-28
+src/domain/curation/book-facts.ts
+  s_18b6b53560845e::t_7147e276b63814 1-19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "bf099affa6fec51d9ce03ac9cc5e9c30811b1aab",
+  "prompts": {},
+  "sessions": {
+    "s_18b6b53560845e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "77311dd2-8a71-48df-8853-7266da6b96c6",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
