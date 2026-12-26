@@ -1,7 +1,7 @@
 // The window chunker never splits an astral character (#21 review): a window edge that falls
 // between the two UTF-16 halves of one character backs off by one, so no window ends with a lone
 // high surrogate, none starts with a lone low one, and following the windows gives the text back.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { chunkText } from "../../../src/domain/reading/content-chunk.js";
 
@@ -28,9 +28,9 @@ describe("chunkText at an astral character", () => {
     expect(walk(text, 10, true)).toEqual(["a".repeat(9), "😀b"]);
   });
 
-  it("for any text of astral and plain characters, no window splits a character and the windows give the text back", () => {
+  it("for any text of astral and plain characters, no window splits a character and the windows give the text back", async () => {
     const unit = fc.constantFrom("a", " ", ".", "\n", "é", "😀", "𝄞", "𠜎", "👍🏽");
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.record({
           text: fc.string({ unit, minLength: 1, maxLength: 400 }),

@@ -2,7 +2,7 @@
 // Field, with quotes and backslashes escaped; a name that starts with `.`, which Calibre reads after
 // `=` as a hierarchy, gets an anchored regex. The property reads each query back the way Calibre's
 // tokenizer does (calibre 9.19.0, utils/search_query_parser.py, probed with calibre-debug on 2026-12-01).
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { BookSnapshot } from "../../../src/domain/book/book.js";
 import {
@@ -73,8 +73,8 @@ const name = fc.string({
 });
 
 describe("categoryItemQuery, as Calibre reads it back", () => {
-  it("gives `=name` for any name that does not start with a dot", () => {
-    fc.assert(
+  it("gives `=name` for any name that does not start with a dot", async () => {
+    await fc.assert(
       fc.property(name, (given) => {
         fc.pre(!given.startsWith("."));
         expect(calibreValue(categoryItemQuery("tags", given), "tags")).toBe(`=${given}`);
@@ -82,8 +82,8 @@ describe("categoryItemQuery, as Calibre reads it back", () => {
     );
   });
 
-  it("gives an anchored regex that matches only the name, in any case, for a dot-name", () => {
-    fc.assert(
+  it("gives an anchored regex that matches only the name, in any case, for a dot-name", async () => {
+    await fc.assert(
       fc.property(name, (rest) => {
         const given = `.${rest}`;
         const value = calibreValue(categoryItemQuery("#shelf", given), "#shelf");
@@ -185,8 +185,8 @@ describe("browsedItemQuery (#182)", () => {
     expect(browsedItemQuery("tags", "★★")).toBe('tags:"=★★"');
   });
 
-  it("is categoryItemQuery for every name of a Field both know", () => {
-    fc.assert(
+  it("is categoryItemQuery for every name of a Field both know", async () => {
+    await fc.assert(
       fc.property(
         fc.constantFrom<CategoryField>("tags", "authors", "series", "publisher", "#shelf"),
         name,
@@ -197,8 +197,8 @@ describe("browsedItemQuery (#182)", () => {
     );
   });
 
-  it("round-trips any name of languages and formats through Calibre's quotes", () => {
-    fc.assert(
+  it("round-trips any name of languages and formats through Calibre's quotes", async () => {
+    await fc.assert(
       fc.property(fc.constantFrom("languages", "formats"), name, (category, given) => {
         fc.pre(!given.startsWith("."));
         expect(calibreValue(browsedItemQuery(category, given) ?? "", category)).toBe(`=${given}`);

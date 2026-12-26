@@ -3,7 +3,7 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, describe, expect, it } from "vitest";
 import { createHmacSigner } from "../../../src/adapters/runtime/hmac-signer.js";
 import { issueWidgetHandle, readWidgetHandle } from "../../../src/domain/widget/widget-handle.js";
@@ -14,8 +14,8 @@ afterAll(() => rmSync(root, { recursive: true, force: true }));
 const signer = createHmacSigner({ env: {}, dataDir: { root: () => root } });
 
 describe("Widget handle with the HMAC Signer", () => {
-  it("is refused when any one character is changed", () => {
-    fc.assert(
+  it("is refused when any one character is changed", async () => {
+    await fc.assert(
       fc.property(
         fc.uniqueArray(fc.integer({ min: 1, max: 100_000 }), { minLength: 1, maxLength: 20 }),
         fc.nat(),
