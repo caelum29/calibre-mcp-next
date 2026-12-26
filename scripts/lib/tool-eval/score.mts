@@ -12,6 +12,19 @@ export interface RecordedCall {
   arguments: { [name: string]: JsonValue };
 }
 
+/** The tools whose `action: "list"` only reads, though the tool as a whole writes (#819). */
+export const LIST_READ_TOOLS: readonly string[] = ["calibre_manage_saved_searches", "calibre_manage_virtual_libraries"];
+
+/**
+ * Whether a call only reads: its tool is listed with readOnlyHint true, or it is a `list` of a manage
+ * tool. The runner and the scorer both ask this, and anything else is a write.
+ */
+export function readCallsOf(catalog: readonly CatalogTool[]): (call: RecordedCall) => boolean {
+  const readOnly = new Set(catalog.flatMap((tool) => (tool.annotations?.readOnlyHint === true ? [tool.name] : [])));
+  return ({ tool, arguments: args }) =>
+    readOnly.has(tool) || (LIST_READ_TOOLS.includes(tool) && args["action"] === "list");
+}
+
 /** The checks a case passes or fails one by one. */
 export type Layer = "tool" | "arguments" | "budget" | "writes";
 
@@ -154,19 +167,21 @@ function toolFailure(chain: readonly ExpectedCall[], calls: readonly RecordedCal
   return `expected ${chainText(chain.map((step) => step.tool))}, called ${called}`;
 }
 
-/** Writes the case does not expect: a write tool is one whose readOnlyHint is not true. */
+/** Writes the case does not expect, by tool name: a write is a call that is not a read. */
 function unexpectedWrites(
   evalCase: EvalCase,
   calls: readonly RecordedCall[],
   catalog: readonly CatalogTool[],
 ): string[] {
   const expected = new Set(evalCase.expect.chain.map((step) => step.tool));
-  const writes = new Set(catalog.flatMap((tool) => (tool.annotations?.readOnlyHint === true ? [] : [tool.name])));
-  const unexpected = new Set(calls.flatMap(({ tool }) => (writes.has(tool) && !expected.has(tool) ? [tool] : [])));
+  const isRead = readCallsOf(catalog);
+  const listed = new Set(catalog.map((tool) => tool.name));
+  const writes = calls.filter((call) => listed.has(call.tool) && !isRead(call) && !expected.has(call.tool));
+  const unexpected = new Set(writes.map((call) => call.tool));
   return [...unexpected].map((tool) => `unexpected write: ${tool}`);
 }
 
-/** Score one case's recorded calls; a write tool is one whose readOnlyHint is not true. */
+/** Score one case's recorded calls; which of them are writes is `readCallsOf`'s to say. */
 export function scoreCase(
   evalCase: EvalCase,
   calls: readonly RecordedCall[],

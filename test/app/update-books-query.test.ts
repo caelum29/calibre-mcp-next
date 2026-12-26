@@ -8,7 +8,6 @@ import { createCategoryItems } from "../../src/app/category-items.js";
 import { createLibraryResolver } from "../../src/app/library-resolver.js";
 import { updateBooks, type UpdateBooksRequest } from "../../src/app/update-books.js";
 import type { Book } from "../../src/domain/book/book.js";
-import type { PageRequest } from "../../src/domain/book/search.js";
 import type { ContentServerError } from "../../src/domain/content-server/content-server-error.js";
 import { err } from "../../src/domain/kernel/result.js";
 import { CONFIRMATION_TTL_MS } from "../../src/domain/write/confirmation.js";
@@ -136,8 +135,8 @@ describe("updateBooks over a query: the Preview", () => {
     expect(await run(server, { ...toCheck, query: "(" })).toEqual(err({ ...refused, libraryId: LIB }));
   });
 
-  it("reads every page of a search Calibre answers 100 ids at a time", async () => {
-    const server = new HundredAPage(library(range(1, 250).map((id) => book(id))));
+  it("reads every Book of a search past 100 hits", async () => {
+    const server = library(range(1, 250).map((id) => book(id)));
     expect(await run(server, toCheck)).toMatchObject({ ok: true, value: { found: 250, unlistedCount: 230 } });
   });
 
@@ -269,25 +268,6 @@ describe("updateBooks over a query: the Confirmation", () => {
     expect(server.writes).toEqual([]);
   });
 });
-
-/** A Calibre that answers at most 100 ids per search page. */
-class HundredAPage extends FakeContentServer {
-  constructor(private readonly inner: FakeContentServer) {
-    super();
-  }
-
-  override libraryInfo() {
-    return this.inner.libraryInfo();
-  }
-
-  override bookSummaries(libraryId: string, ids: readonly number[]) {
-    return this.inner.bookSummaries(libraryId, ids);
-  }
-
-  override search(libraryId: string, query: string, page: PageRequest) {
-    return this.inner.search(libraryId, query, { ...page, limit: Math.min(page.limit, 100) });
-  }
-}
 
 /** A Library whose `genre:x`, a word that names no Field, finds `count` Books. */
 const genreShelf = (count: number): FakeContentServer =>

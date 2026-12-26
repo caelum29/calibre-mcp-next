@@ -16,7 +16,7 @@
 - **Claude Code hooks** (`.claude/settings.json`) format and lint each edited file, refuse git
   commands that bypass review or discard work (force-push, push to `main`, `--no-verify`,
   `reset --hard`, `clean -f`, a whole-tree `checkout`/`restore` of `.` or `:/`, `checkout -f`),
-  refuse running prettier (this repo formats with `pnpm exec oxfmt <files>`), refuse an agent's read of an env file (`.env` or `.env.<suffix>`, not `.env.example`: a Read or Grep call on one, or `cat`, `sed`, `grep`, `rg`, `head`, `tail`, `awk`, `less`, `more`, `source` or `.` taking one as input; `grep -o '^[A-Z_]*=' <env file>` lists the variable names; a script that opens the file and a file added to a prompt with `@` are not covered), refuse a Remote Control `send_message` report to Artem that is not written in Ukrainian (fewer than half
+  refuse running prettier (this repo formats with `pnpm exec oxfmt <files>`), refuse a recursive `cp` of `assets/test-library` that keeps its symlink, so a write to the copy would change the real library (use `cp -RL`; #834), refuse an agent's read of an env file (`.env` or `.env.<suffix>`, not `.env.example`: a Read or Grep call on one, or `cat`, `sed`, `grep`, `rg`, `head`, `tail`, `awk`, `less`, `more`, `source` or `.` taking one as input; `grep -o '^[A-Z_]*=' <env file>` lists the variable names; a script that opens the file and a file added to a prompt with `@` are not covered), refuse a Remote Control `send_message` report to Artem that is not written in Ukrainian (fewer than half
   of its plain words outside code are Cyrillic; status checklists and short acks pass), refuse a
   `gh pr create` or `gh pr edit` whose body (`--body-file`/`-F`, its `$VAR`s expanded from the same
   command or the hook's environment, or a heredoc or quoted `--body`, or a body file the same
@@ -100,8 +100,10 @@
   rebuilds `dist/`. For a hands-on check of a branch in Desktop, Artem runs
   `pnpm desktop origin/<branch>` before the check and `pnpm desktop` after the merge. Hook files are
   read from the main checkout too, so until the next `pnpm desktop` every session runs that ref's
-  hooks. The SessionStart hook warns a session that works in the main checkout itself, and every
-  session when the main checkout is behind the last fetched `origin/main`.
+  hooks and loads that ref's skills. The SessionStart hook warns a session that works in the main
+  checkout itself, and every session when the main checkout is behind the last fetched `origin/main`.
+  When `.claude/skills` differs between the two, behind or not, it also names each differing skill:
+  read it from your worktree with the Read tool, once the worktree is on a fresh `origin/main` (#833).
 - **One session per worktree.** The SessionStart hook lists each session in
   `$(git rev-parse --git-dir)/claude-sessions.json` with the pid of its Claude Code process, and
   warns a session that starts where another live one works: leave that worktree's branch and files

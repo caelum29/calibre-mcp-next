@@ -70,13 +70,7 @@ describe("findDuplicates: Content Server failures", () => {
     expect(await findDuplicates(over(server), { limit: 20 })).toEqual(failed);
   });
 
-  it("answers a failed second search page, and a failed query search, with the failure", async () => {
-    const many = Array.from({ length: 101 }, (_, i) => aBook({ id: i + 1 }));
-    const books = new SecondSearchFails({
-      info: { libraries: [myBooks], defaultLibraryId: myBooks.id },
-      books: { [myBooks.id]: many },
-    });
-    expect(await findDuplicates(over(books), { limit: 20 })).toEqual(failed);
+  it("answers a failed query search with the failure", async () => {
     const query = new SecondSearchFails({
       info: { libraries: [myBooks], defaultLibraryId: myBooks.id },
       books: { [myBooks.id]: [aBook({ id: 1 })] },

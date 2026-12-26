@@ -36,8 +36,11 @@ It is a report, never a CI gate: a model run is nondeterministic and costs money
      (`scripts/lib/tool-eval/path-filter.mts`).
 
 The runner starts this server from `src/` with the Write gate on, so write tools are listed and a
-wrong pick shows. It sends the server **read calls only**. A case ends at the first turn that holds a
-write call (any tool not annotated read-only): every call of that turn is recorded and scored, none
+wrong pick shows. It sends the server **read calls only**. A call is a read when its tool is annotated
+read-only, or it is `action: "list"` of `calibre_manage_saved_searches` or
+`calibre_manage_virtual_libraries`; the runner and the scorer ask the same question
+([#819](https://github.com/caelum29/calibre-mcp-next/issues/819)). Every other call is a write. A case ends
+at the first turn that holds a write call: every call of that turn is recorded and scored, none
 of them runs, the write gets no reply and the model is not asked for another turn
 ([#646](https://github.com/caelum29/calibre-mcp-next/issues/646)).
 
@@ -199,8 +202,26 @@ and the 4 that failed were run twice more ($0.0096). Passes out of the runs made
 
 Held to the deferred-mode gate below on the first run, `calibre_manage_saved_searches` does not meet it (2 of
 its 4 cases) and `calibre_manage_virtual_libraries` does not either on the 4 cases of #500 (3 of 4). Counting
-`en-make-virtual-library` of #501 as its fifth case, it passes 4 of 5 and meets the gate. The failures are
-[#819](https://github.com/caelum29/calibre-mcp-next/issues/819).
+`en-make-virtual-library` of #501 as its fifth case, it passes 4 of 5 and meets the gate.
+
+[#819](https://github.com/caelum29/calibre-mcp-next/issues/819) made a manage tool's `list` a read, so scores of
+cases that reach a manage tool do not compare across that change. It also added the `list` step to
+`ru-replace-saved-search`, asked `en-topic-in-virtual-library` for short stories (dataset `6748d88ac568`) and
+told `calibre_list_libraries` where the expressions are. The same 11 cases were run on 2026-12-24 (Haiku 5.5,
+both modes, $0.016), and the 2 that failed were run twice more ($0.0062). The other 9 passed in both modes:
+
+| case                        | all | deferred | first-run failure (deferred)                    |
+| --------------------------- | --- | -------- | ----------------------------------------------- |
+| en-list-virtual-libraries   | 3/3 | 2/3      | `calibre_list_libraries` → `calibre_find_books` |
+| en-topic-in-virtual-library | 3/3 | 2/3      | 4 calls, over the 3-call budget                 |
+
+In deferred mode, on the first run, `calibre_manage_saved_searches` passed 4 of its 4 cases and
+`calibre_manage_virtual_libraries` 4 of its 5 (3 of the 4 of #500): both meet the gate below.
+
+The arguments of the two first-run failures were not recorded. In the 2 retries, `en-list-virtual-libraries`
+searched for the tool and called `calibre_manage_virtual_libraries` with `action: "list"`;
+`en-topic-in-virtual-library` first tried `calibre_find_books` with `tags:"Leisure reading"` (then
+`tags:"=Leisure reading"`), then `calibre_list_libraries`, then `vl:"Leisure reading"`.
 
 ## Gate in deferred mode
 

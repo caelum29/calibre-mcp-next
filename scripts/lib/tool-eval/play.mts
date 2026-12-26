@@ -3,7 +3,7 @@
 // write (never run) or goes one call past its budget.
 import type { CatalogTool } from "./case.mjs";
 import type { LateSearchResult, Mode, ServerSide, ToolEvalPorts, ToolOutcome, ToolSearch, Usage } from "./run.mjs";
-import type { RecordedCall } from "./score.mjs";
+import { readCallsOf, type RecordedCall } from "./score.mjs";
 import { addUsage, ZERO_USAGE } from "./usage.mjs";
 
 /** What one conversation plays: a request, its call budget and which server it runs against. */
@@ -28,10 +28,6 @@ export interface Played {
   /** The calls that ran: not the ones of a turn that held a write, nor one past the budget. */
   ran: RecordedCall[];
 }
-
-/** The tools the runner may run: listed, with readOnlyHint true. Anything else is never sent. */
-const readTools = (catalog: readonly CatalogTool[]): ReadonlySet<string> =>
-  new Set(catalog.flatMap((tool) => (tool.annotations?.readOnlyHint === true ? [tool.name] : [])));
 
 /** The searches so far with a turn's late results put on the ones that waited for them. */
 function settle(searches: readonly ToolSearch[], late: readonly LateSearchResult[] = []): ToolSearch[] {
@@ -62,7 +58,8 @@ export async function playCase(
   const session = ports.model.start({ request: task.request, mode, catalog: side.catalog, instructions });
   // one call past the budget is enough to fail it; more would only cost tokens
   const cap = task.budget + 1;
-  const reads = readTools(side.catalog);
+  // only a read is ever sent to the server
+  const isRead = readCallsOf(side.catalog);
   let answerText = "";
   const calls: RecordedCall[] = [];
   const toolResults: { tool: string; text: string }[] = [];
@@ -81,7 +78,7 @@ export async function playCase(
     calls.push(...turn.calls.map(({ tool, arguments: args }) => ({ tool, arguments: args })));
     // a case expects nothing after its write, and any reply to one would draw calls a real client never sees;
     // this is also what keeps a write off the server
-    const holdsWrite = turn.calls.some(({ tool }) => !reads.has(tool));
+    const holdsWrite = turn.calls.some((call) => !isRead(call));
     if (holdsWrite || calls.length >= cap) break;
     results = [];
     for (const { id, tool, arguments: args } of turn.calls) {

@@ -4,6 +4,7 @@
 // `items` write, other Books a new Preview. One read checks a lost answer (ADR-0027). Domain + ports only.
 import type { BookSnapshot } from "../domain/book/book.js";
 import { webUiLink } from "../domain/book/book-details.js";
+import { EVERY_HIT } from "../domain/book/search.js";
 import { isTemplateSearch, isWholeExpression } from "../domain/book/search-expression.js";
 import { searchHintsOf } from "../domain/book/search-hints-of.js";
 import { templateSearchRefused, type ContentServerError } from "../domain/content-server/content-server-error.js";
@@ -248,24 +249,14 @@ async function fieldOf(
   return read.ok ? supportedField(plan, read.value[0]?.customFields ?? []) : read;
 }
 
-/** Ids per page of the carrier search. */
-const CARRIERS_PAGE = 1000;
-
-/** The ids of every Book the change reaches, every page of them: there is no cap (ADR-0037). */
+/** The ids of every Book the change reaches: there is no cap (ADR-0037). */
 async function carriersOf(
   { ports, libraryId }: Scope,
   { field, item, query }: ItemChange,
 ): Promise<Result<number[], ContentServerError>> {
   const search = carriersQuery({ field, name: item }, query);
-  const ids: number[] = [];
-  for (;;) {
-    // Sequential on purpose: each page starts where the last one ended.
-    const page = await ports.server.search(libraryId, search, { offset: ids.length, limit: CARRIERS_PAGE });
-    if (!page.ok) return page;
-    ids.push(...page.value.bookIds);
-    // An empty page ends it too: the search found fewer Books while it was paged.
-    if (page.value.bookIds.length === 0 || ids.length >= page.value.total) return ok(ids);
-  }
+  const found = await ports.server.search(libraryId, search, { offset: 0, limit: EVERY_HIT });
+  return found.ok ? ok(found.value.bookIds) : found;
 }
 
 /** The Preview of a found change with its signed Confirmation, or that the item has the new name already. */
@@ -301,7 +292,7 @@ interface CarriersRead {
   authorRename?: AuthorRenamePreview;
 }
 
-/** The first Books to list; for an author, every Book's authors, read in batches: there is no cap (ADR-0037). */
+/** The first Books to list; for an author, every Book's authors: there is no cap (ADR-0037). */
 async function carriersRead(
   { ports, libraryId }: Scope,
   change: ItemChange,
@@ -313,7 +304,7 @@ async function carriersRead(
     return first.ok ? ok({ first: first.value }) : first;
   }
   const split = leavesOtherBooks(change.query, otherBookCount);
-  const carriers = await summariesInBatches({ ports, libraryId }, bookIds);
+  const carriers = await ports.server.bookSummaries(libraryId, bookIds);
   if (!carriers.ok) return carriers;
   // In Calibre's order, as the search found them: the first moved Book is the first one listed.
   const byId = new Map(carriers.value.map((book) => [book.id, book]));
@@ -322,24 +313,6 @@ async function carriersRead(
   const moved = rename.firstMovedId;
   const link = moved === undefined ? {} : { firstMovedLink: webUiLink(ports.settings.serverUrl, libraryId, moved) };
   return ok({ first: ordered.filter((book) => listed.includes(book.id)), authorRename: { ...rename, ...link } });
-}
-
-/** Ids per Book summaries read: keeps each request's URL short. */
-const SUMMARY_BATCH = 100;
-
-/** The Books of `ids` that exist, a batch at a time, never one request per Book. */
-async function summariesInBatches(
-  { ports, libraryId }: Scope,
-  ids: readonly number[],
-): Promise<Result<BookSnapshot[], ContentServerError>> {
-  const books: BookSnapshot[] = [];
-  for (let at = 0; at < ids.length; at += SUMMARY_BATCH) {
-    // Sequential on purpose: one request at a time on the Content Server.
-    const batch = await ports.server.bookSummaries(libraryId, ids.slice(at, at + SUMMARY_BATCH));
-    if (!batch.ok) return batch;
-    books.push(...batch.value);
-  }
-  return ok(books);
 }
 
 /** The accepted change: one `items` write, and when no answer came, one read of the item (ADR-0027). */

@@ -160,7 +160,7 @@ async function compare(
   if (!library.ok) return library;
   const { total: libraryBooks, ids } = library.value;
   if (ids === undefined) return compareBySearch(server, start, libraryBooks);
-  const books = await summariesOf(server, start.libraryId, ids);
+  const books = await server.bookSummaries(start.libraryId, ids);
   if (!books.ok) return books;
   const chosen = await selection(server, start, books.value);
   if (!chosen.ok) return chosen;
@@ -207,8 +207,7 @@ async function compareBySearch(
   if (!named.ok) return named;
   const { total } = named.value;
   if (total > MAX_COMPARED_BOOKS) return ok(capped(libraryBooks, total));
-  const books = await summariesOf(
-    server,
+  const books = await server.bookSummaries(
     libraryId,
     named.value.bookIds.toSorted((a, b) => a - b),
   );
@@ -216,7 +215,7 @@ async function compareBySearch(
   const linked = await duplicateComponents(books.value, {
     // Every hit: a cut-off list could drop the one copy.
     hitsOf: (expression) => server.search(libraryId, expression, { offset: 0, limit: libraryBooks }),
-    summariesOf: (ids) => summariesOf(server, libraryId, ids),
+    summariesOf: (ids) => server.bookSummaries(libraryId, ids),
   });
   if (!linked.ok) return linked;
   const selected = new Set(books.value.map((book) => book.id));
@@ -270,45 +269,15 @@ async function selection(
   return ok({ selected: new Set(found.value.bookIds), notFound: [], hints });
 }
 
-/** The first search page: it gives the Library's size, so the rest comes in one more request. */
-const FIRST_SEARCH_PAGE = 100;
-
 /** How many Books the Library holds and, up to MAX_COMPARED_BOOKS of them, their ids, ascending. */
 async function libraryIds(
   server: FindDuplicatesServer,
   libraryId: string,
 ): Promise<Result<{ total: number; ids?: number[] }, ContentServerError>> {
-  const first = await server.search(libraryId, "", { offset: 0, limit: FIRST_SEARCH_PAGE });
-  if (!first.ok) return first;
-  const { total } = first.value;
-  if (total > MAX_COMPARED_BOOKS) return ok({ total });
-  const ids = [...first.value.bookIds];
-  // One more page for the rest: Calibre answers a page of up to the cap in one request.
-  if (ids.length < total) {
-    const rest = await server.search(libraryId, "", { offset: ids.length, limit: total - ids.length });
-    if (!rest.ok) return rest;
-    ids.push(...rest.value.bookIds);
-  }
-  return ok({ total, ids: ids.toSorted((a, b) => a - b) });
-}
-
-/** Ids per Book summaries read: keeps each request's URL short. */
-const SUMMARY_BATCH = 100;
-
-/** The Books of `ids` that exist, read in batches, in the order given. */
-async function summariesOf(
-  server: FindDuplicatesServer,
-  libraryId: string,
-  ids: readonly number[],
-): Promise<Result<BookSummaryRecord[], ContentServerError>> {
-  const books: BookSummaryRecord[] = [];
-  for (let at = 0; at < ids.length; at += SUMMARY_BATCH) {
-    // Sequential on purpose: one request at a time on the Content Server.
-    const batch = await server.bookSummaries(libraryId, ids.slice(at, at + SUMMARY_BATCH));
-    if (!batch.ok) return batch;
-    books.push(...batch.value);
-  }
-  return ok(books);
+  const found = await server.search(libraryId, "", { offset: 0, limit: MAX_COMPARED_BOOKS });
+  if (!found.ok) return found;
+  const { total, bookIds } = found.value;
+  return ok(total > MAX_COMPARED_BOOKS ? { total } : { total, ids: bookIds.toSorted((a, b) => a - b) });
 }
 
 /** findDuplicates bound to its ports: what the tool injects (ADR-0021). */

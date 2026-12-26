@@ -544,3 +544,50 @@ describe("search, a Sort by Title as written", () => {
     ]);
   });
 });
+
+// #837: a use-case names any number of Books; the adapter keeps each request's URL short
+const idsOf = (target: string): number[] => (target.split("?ids=")[1] ?? "").split(",").map(Number);
+const entryOf = (id: number) => ({
+  title: `Book ${id}`,
+  authors: ["B"],
+  last_modified: "2026-11-26T07:50:17+00:00",
+  timestamp: "2026-11-26T07:39:59+00:00",
+  tags: [],
+});
+/** `/ajax/books` for the ids one request names. */
+const answerTo = (target: string): string =>
+  JSON.stringify(Object.fromEntries(idsOf(target).map((id) => [id, entryOf(id)])));
+
+describe("bookSummaries of more than 100 ids", () => {
+  const ids = Array.from({ length: 250 }, (_, i) => 250 - i);
+
+  it("reads them in requests of at most 100, in order, and answers them in the order asked", async () => {
+    const server = await replay({ intercept: (target) => ({ body: answerTo(target) }) });
+    const result = await createContentServer(settings(server.url)).bookSummaries("test-library", ids);
+    expect(result.ok && result.value.map((book) => book.id)).toEqual(ids);
+    expect(server.requests.map((r) => idsOf(r.target))).toEqual([
+      ids.slice(0, 100),
+      ids.slice(100, 200),
+      ids.slice(200),
+    ]);
+  });
+
+  it.each([
+    ["failed", { status: 404, body: "Not found" }],
+    ["unreadable", { body: "[]" }],
+  ])("ends the call at the first %s request", async (_, answer) => {
+    const server = await replay({
+      intercept: (target) => (idsOf(target).includes(150) ? answer : { body: answerTo(target) }),
+    });
+    const result = await createContentServer(settings(server.url)).bookSummaries("test-library", ids);
+    expect(result).toMatchObject({ ok: false, error: { code: "bad_response" } });
+    expect(server.requests).toHaveLength(2);
+  });
+
+  it("sends no request for no ids", async () => {
+    const server = await replay();
+    const result = await createContentServer(settings(server.url)).bookSummaries("test-library", []);
+    expect(result).toEqual({ ok: true, value: [] });
+    expect(server.requests).toEqual([]);
+  });
+});

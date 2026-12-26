@@ -19,9 +19,9 @@ export const SORT_TARGETS: readonly string[] = [
 
 /**
  * #570, the forms a folder import's closing line may select the Books it added by, each with `num=0`
- * and with `num=100`, the first page calibre_check_metadata asks for. Calibre 9.20.0 takes `id:>=N`,
- * `id:>N`, a bounded `id:>=N and id:<=M` and a list of ids, and answers the range `id:N..M` with 500
- * and no body.
+ * and with `num=100`. Whether Calibre takes an expression does not depend on `num`, so the two stand
+ * for whatever `num` a use-case asks. Calibre 9.20.0 takes `id:>=N`, `id:>N`, a bounded
+ * `id:>=N and id:<=M` and a list of ids, and answers the range `id:N..M` with 500 and no body.
  */
 export const ID_SEARCH_TARGETS: readonly string[] = [
   "id:>=18",
@@ -46,6 +46,8 @@ export const DUPLICATE_SEARCH_TARGETS: readonly string[] = [
 /** What the Book records capability reads. */
 export const BOOK_RECORD_OPEN_TARGETS: readonly string[] = [
   `/ajax/search/${LIBRARY}?num=100`,
+  // #837: the whole Library in one request, up to the cap of calibre_find_duplicates and calibre_check_metadata
+  `/ajax/search/${LIBRARY}?num=2000`,
   `/ajax/search/${LIBRARY}?query=${q("tags:detective")}&num=100`,
   `/ajax/search/${LIBRARY}?query=${q('series:"=Sherlock Holmes"')}&num=100`,
   `/ajax/search/${LIBRARY}?query=${q("title:nosuchbook")}&num=100`,

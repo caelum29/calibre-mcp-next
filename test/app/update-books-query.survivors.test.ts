@@ -1,6 +1,6 @@
 // Added after the #244 mutation run: how updateBooks reads a search Selection from the Content
-// Server: the pages it asks for, the batches of Book summaries, a search that shrinks while it is
-// paged, and each read that fails, at the Preview and on Apply.
+// Server: the search it asks, a search that finds fewer Books than it says, and each read that fails,
+// at the Preview and on Apply.
 import { describe, expect, it } from "vitest";
 import { createCategoryItems } from "../../src/app/category-items.js";
 import { createLibraryResolver } from "../../src/app/library-resolver.js";
@@ -23,9 +23,7 @@ const range = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
 const book = (id: number): Book => aBook({ id, tags: ["Python"], lastModified: "2026-11-26T07:50:17+00:00" });
 
 interface Script {
-  /** Ids per search page at most, as a Calibre that caps `num`. */
-  pageCap?: number;
-  /** The total the first page reports, when it differs from the Books it then pages through. */
+  /** The total the search reports, when it differs from the Books it gives. */
   claimedTotal?: number;
   /** Fail the nth search of QUERY (1-based). */
   failSearch?: number;
@@ -33,7 +31,7 @@ interface Script {
   failSummaries?: number;
 }
 
-/** A Calibre with `n` Books matching QUERY, recording each search of it and each summaries batch. */
+/** A Calibre with `n` Books matching QUERY, recording each search of it and each summaries read. */
 class Scripted extends FakeContentServer {
   readonly pages: PageRequest[] = [];
   readonly batches: number[] = [];
@@ -63,8 +61,7 @@ class Scripted extends FakeContentServer {
     if (query !== QUERY) return this.#inner.search(libraryId, query, page);
     this.pages.push(page);
     if (this.pages.length === this.script.failSearch) return err(timeout);
-    const cap = this.script.pageCap ?? page.limit;
-    const found = await this.#inner.search(libraryId, query, { ...page, limit: Math.min(page.limit, cap) });
+    const found = await this.#inner.search(libraryId, query, page);
     const total = this.script.claimedTotal;
     return found.ok && total !== undefined ? ok({ ...found.value, total }) : found;
   }
@@ -105,42 +102,25 @@ async function tokenOver(server: FakeContentServer): Promise<string> {
 const confirmed = (token: string): UpdateBooksRequest => ({ ...toCheck, confirmation: { token, accepted: true } });
 
 describe("updateBooks reading a search Selection", () => {
-  it("asks for one page of up to 500, then each page from where the last ended", async () => {
-    const server = new Scripted(250, { pageCap: 100 });
-    await run(server, toCheck);
-    expect(server.pages).toEqual([
-      { offset: 0, limit: 500 },
-      { offset: 100, limit: 150 },
-      { offset: 200, limit: 50 },
-    ]);
-  });
-
-  it("asks for one page only when the first holds every Book", async () => {
+  it("asks one search, for up to 500 ids", async () => {
     const server = new Scripted(37);
     await run(server, toCheck);
     expect(server.pages).toEqual([{ offset: 0, limit: 500 }]);
   });
 
-  it("asks for no second page of a search over the cap", async () => {
+  it("asks one search when it finds more Books than the cap", async () => {
     const server = new Scripted(501);
     await run(server, toCheck);
     expect(server.pages).toHaveLength(1);
   });
 
-  it("reads the Book summaries 100 ids at a time, and no empty batch", async () => {
-    const server = new Scripted(200);
-    await run(server, toCheck);
-    expect(server.batches.slice(0, 2)).toEqual([100, 100]);
-    expect(server.batches).not.toContain(0);
-  });
-
-  it("takes the Books a search pages through when it finds fewer than its first page said", async () => {
-    const server = new Scripted(100, { pageCap: 100, claimedTotal: 150 });
+  it("counts the Books it read when a search claims more than it gives", async () => {
+    const server = new Scripted(100, { claimedTotal: 150 });
     expect(await run(server, toCheck)).toMatchObject({ ok: true, value: { found: 100 } });
   });
 
   it.each<[string, Script]>([
-    ["a later search page", { pageCap: 100, failSearch: 2 }],
+    ["the search", { failSearch: 1 }],
     ["the Book summaries", { failSummaries: 1 }],
   ])("fails with the error of %s at the Preview, naming the Library", async (_, script) => {
     expect(await run(new Scripted(150, script), toCheck)).toEqual(err({ ...timeout, libraryId: LIB }));
