@@ -1,6 +1,6 @@
 // The route of a confirmed write (ADR-0003): its Preview, or a Confirmation read, its Library resolved and
-// the human's answer followed; a use-case gives only what differs (ADR-0019). A Folder import has its own
-// (add-confirmation.ts): its Confirmation is optional and renewed in the Cursor on every page.
+// the human's answer followed. A domain service, since use-cases never call each other (ADR-0019). A Folder
+// import has its own (add-confirmation.ts): its Confirmation is optional and renewed in the Cursor on every page.
 import { err, ok, type Result } from "../kernel/result.js";
 import { inLibrary, type InLibrary } from "../library/in-library.js";
 import type { BoundToOtherLibrary, LibraryRequest } from "../library/library-choice.js";
