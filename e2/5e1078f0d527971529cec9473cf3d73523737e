@@ -1,0 +1,21 @@
+test/catalog/catalog-lint.ts
+  s_5248b2564f9f33::t_28ff9cf0e97bf5 29,31
+src/tools/find-books.tool.ts
+  s_5248b2564f9f33::t_28ff9cf0e97bf5 184
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e25e1078f0d527971529cec9473cf3d73523737e",
+  "prompts": {},
+  "sessions": {
+    "s_5248b2564f9f33": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4ae2b865-6ada-4037-943d-078c85c8f908",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
