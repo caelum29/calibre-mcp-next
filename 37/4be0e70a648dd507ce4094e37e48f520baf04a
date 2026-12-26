@@ -1,0 +1,23 @@
+src/app/merge-books.ts
+  s_3746bcab0a3a5f::t_42a0ac61a0a1b5 3,208-210
+src/domain/write/book-merge.ts
+  s_3746bcab0a3a5f::t_06e801e95b1ed8 12,117-118,120-123,125-126,129-130,132,134,137,147-148,150
+test/app/merge-books-partial.test.ts
+  s_3746bcab0a3a5f::t_b2f7bd8747a5d9 269-272,276-282,362-373
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "374be0e70a648dd507ce4094e37e48f520baf04a",
+  "prompts": {},
+  "sessions": {
+    "s_3746bcab0a3a5f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ecf55b5f-3509-4941-ac1a-033eda68326e",
+        "model": "unknown"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
