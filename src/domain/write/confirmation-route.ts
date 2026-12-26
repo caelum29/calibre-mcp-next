@@ -1,6 +1,6 @@
-// The route every confirmed write takes (ADR-0003): no Confirmation makes a Preview; a Confirmation is
-// read for this call, its Library resolved, and the human's answer followed. A use-case gives only what
-// differs. A domain service over the calls it is given, since use-cases never call each other (ADR-0019).
+// The route of a confirmed write (ADR-0003): its Preview, or a Confirmation read, its Library resolved and
+// the human's answer followed; a use-case gives only what differs (ADR-0019). A Folder import has its own
+// (add-confirmation.ts): its Confirmation is optional and renewed in the Cursor on every page.
 import { err, ok, type Result } from "../kernel/result.js";
 import { inLibrary, type InLibrary } from "../library/in-library.js";
 import type { BoundToOtherLibrary, LibraryRequest } from "../library/library-choice.js";
@@ -59,7 +59,7 @@ export interface ConfirmationSteps<P extends ConfirmationPurpose, Report, Failur
   preview: (scope: RouteScope<P>) => Promise<Result<Report, Failure>>;
   /** The human said no: nothing is read or written. */
   declined: (libraryId: string, binding: BindingFor<P>) => Report;
-  /** The human said yes. Whether the Books are still the Preview's is for this step to check. */
+  /** The human said yes. Whether what the Preview showed still holds is for this step to check. */
   confirm: (scope: RouteScope<P>, binding: BindingFor<P>) => Promise<Result<Report, Failure>>;
 }
 

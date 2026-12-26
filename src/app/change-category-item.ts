@@ -247,6 +247,7 @@ async function reportFound(
   const read = await carriersRead({ ports, libraryId }, change, { bookIds, otherBookCount });
   if (!read.ok) return read;
   const { first, authorRename } = read.value;
+  const issued = issue({ shape: "carriers", bookIds });
   return ok({
     outcome: "preview",
     change,
@@ -257,7 +258,7 @@ async function reportFound(
     ...(authorRename && { authorRename }),
     ...(await queryHints({ ports, libraryId }, change, bookIds.length)),
     changedSincePreview,
-    ...issue({ shape: "carriers", bookIds }),
+    ...issued,
   });
 }
 
