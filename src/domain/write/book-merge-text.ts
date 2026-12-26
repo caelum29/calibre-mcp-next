@@ -80,7 +80,7 @@ function mapText(value: JsonValue, show: (text: string) => string): JsonValue {
 }
 
 /** The Preview as both channels show its values from outside the Library: a long one in the fence, any other on one line. */
-export function withLongValues(preview: MergePreview, fenceLong: FenceLongValue): MergePreview {
+export function shownPreview(preview: MergePreview, fenceLong: FenceLongValue): MergePreview {
   const show = (value: string): string => (isLongValue(value) ? fenceLong(value) : oneLine(value));
   const { facts, fields } = preview;
   return {
@@ -150,7 +150,7 @@ function planLines(preview: MergePreview): string[] {
 /** The in-band Preview: the whole merge, and how to apply it once the user says yes. */
 export function formatMergePreview(preview: MergePreview, wrap: WrapMetadata): string {
   let fenced = false;
-  const shown = withLongValues(
+  const shown = shownPreview(
     preview,
     fenceLongValues((text) => {
       fenced = true;
@@ -171,7 +171,7 @@ export function formatMergeQuestion(preview: MergePreview): string {
   return [
     ...verdictWarning(preview),
     `Merge ${mergeOf(preview)}? The Source Books then go to Calibre's trash, where you can restore them.`,
-    ...planLines(withLongValues(preview, (value) => value)),
+    ...planLines(shownPreview(preview, (value) => value)),
   ].join("\n");
 }
 

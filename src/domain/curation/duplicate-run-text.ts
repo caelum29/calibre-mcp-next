@@ -7,8 +7,8 @@ import type { DuplicateGroupReport, AnnotationsUnavailable, DuplicateRun, Target
 import { MAX_COMPARED_BOOKS } from "./duplicate-run.js";
 
 /**
- * What a run says when the Write gate is off (Spec #483 Q14): the groups stand, and the human merges them in
- * Calibre, which merges into the first Book selected, or turns writes on.
+ * What a run says when the Write gate is off (Spec #483 Q14): the human turns writes on, or merges in Calibre,
+ * whose merge keeps the first Book selected.
  */
 export const DUPLICATES_WRITES_OFF_NOTE =
   'Writes are off, so this server merges no Books: merge a group with calibre_merge_books once writes are on, or in Calibre with "Merge book records", deleting the other records, its Target Book selected first.';

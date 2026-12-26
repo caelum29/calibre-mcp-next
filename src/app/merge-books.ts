@@ -1,7 +1,6 @@
-// Use-case: merge Source Books into a Target Book (calibre_merge_books, #493, ADR-0043). A call without a
-// Confirmation makes the Preview of the whole merge; a call with an accepted one re-reads the Books and, only
-// if none changed since, adds the missing Formats, writes the Fields and the cover, and sends the Source
-// Books to Calibre's trash last. A step that fails stops the steps after it. Domain + ports only.
+// Use-case: merge Source Books into a Target Book (calibre_merge_books, ADR-0043): the Preview of the whole merge,
+// or, once confirmed and only if no Book changed since, the missing Formats, the Fields with the cover, and the
+// Source Books to Calibre's trash last. A step that fails stops the steps after it. Domain + ports only.
 import type { BookSummaryRecord } from "../domain/book/book.js";
 import { webUiLink } from "../domain/book/book-details.js";
 import { withoutCoverQuery } from "../domain/book/book-files.js";
@@ -52,7 +51,7 @@ export interface MergeBooksRequest {
   confirmation?: ConfirmationAnswer | undefined;
 }
 
-/** Every way a merge can fail with nothing written; after the Library is resolved, a failure names it (#138). */
+/** Every way a merge can fail before any step is done; after the Library is resolved, a failure names it (#138). */
 export type MergeBooksError =
   | MergeInvalid
   // A Confirmation bound to another Library is refused as other_call, in the Confirmation's terms.
@@ -142,7 +141,7 @@ async function planOf(
   if (!own.ok) return own;
   if (own.value) return ok(mergePlan(target, sources, null));
   for (const { id } of sources) {
-    // Sequential on purpose: the first Source Book with a cover gives it, and most merges have one Source Book.
+    // One at a time: the first Source Book with a cover ends the search, so the rest cost no request.
     const has = await covered(id);
     if (!has.ok) return has;
     if (has.value) return ok(mergePlan(target, sources, id));
@@ -169,7 +168,8 @@ async function apply(
   for (const step of mergeSteps(plan.value)) {
     const written = await runStep(ports, { libraryId, targetId: call.targetId }, step);
     if (written.ok) done.push(step);
-    // Nothing written yet: a plain failure. Else what was done is the answer (ADR-0043).
+    // No step is done, though this one may be an Unconfirmed write: its own failure is the answer. Later, what
+    // was done is (ADR-0043).
     else if (done.length === 0) return written;
     else return ok({ outcome: "stopped", ...report, steps: done, failed: { step, error: written.error } });
   }

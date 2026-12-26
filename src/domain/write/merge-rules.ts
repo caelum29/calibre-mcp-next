@@ -8,7 +8,7 @@ import { mergeIdentifierChanges } from "./merge-identifiers.js";
 import { mergeTags } from "./tag-ops.js";
 
 /** A Book as the merge rules read it. */
-export type MergedBook = Pick<
+export type MergeInputBook = Pick<
   BookSummaryRecord,
   | "id"
   | "title"
@@ -37,7 +37,7 @@ export interface FormatMove {
  * Where each Format of the Source Books goes: the Target Book's copy of a Format always wins, and among
  * Source Books the first one's.
  */
-export function planFormatMoves(target: MergedBook, sources: readonly MergedBook[]): FormatMove[] {
+export function planFormatMoves(target: MergeInputBook, sources: readonly MergeInputBook[]): FormatMove[] {
   const claimed = new Set(target.formats);
   const moves: FormatMove[] = [];
   for (const { id: sourceId, formats = [], formatSizes = [] } of sources) {
@@ -55,7 +55,7 @@ export function planFormatMoves(target: MergedBook, sources: readonly MergedBook
 const isUnknown = (value: string): boolean => ["", "unknown"].includes(value.trim().toLowerCase());
 
 /** The Fields filled when the Target Book's is empty, by Calibre's names; each gives undefined for an empty value. */
-const FILLED: Record<string, (book: MergedBook) => ChangeValue | undefined> = {
+const FILLED: Record<string, (book: MergeInputBook) => ChangeValue | undefined> = {
   title: ({ title }) => (isUnknown(title) ? undefined : title),
   authors: ({ authors }) => (authors.every(isUnknown) ? undefined : authors),
   publisher: ({ publisher }) => publisher || undefined,
@@ -67,7 +67,7 @@ const FILLED: Record<string, (book: MergedBook) => ChangeValue | undefined> = {
 };
 
 /** Each empty Field of the Target Book, from the first Source Book that has one. */
-function filledFields(target: MergedBook, sources: readonly MergedBook[]): FieldChanges {
+function filledFields(target: MergeInputBook, sources: readonly MergeInputBook[]): FieldChanges {
   const changes: FieldChanges = {};
   for (const [field, valueOf] of Object.entries(FILLED)) {
     if (valueOf(target) !== undefined) continue;
@@ -78,13 +78,13 @@ function filledFields(target: MergedBook, sources: readonly MergedBook[]): Field
 }
 
 /** The series of the first Source Book that has one, with its index, for a Target Book in no series. */
-function filledSeries(target: MergedBook, sources: readonly MergedBook[]): FieldChanges {
+function filledSeries(target: MergeInputBook, sources: readonly MergeInputBook[]): FieldChanges {
   const series = target.series ? undefined : sources.find((source) => source.series)?.series;
   return series ? { series: series.name, series_index: series.index } : {};
 }
 
 /** The Target Book's tags in their order, then what the Source Books add. */
-function mergedTags(target: MergedBook, sources: readonly MergedBook[]): FieldChanges {
+function mergedTags(target: MergeInputBook, sources: readonly MergeInputBook[]): FieldChanges {
   const merged = mergeTags(
     target.tags,
     sources.flatMap((source) => source.tags),
@@ -94,14 +94,14 @@ function mergedTags(target: MergedBook, sources: readonly MergedBook[]): FieldCh
 }
 
 /** The Comments joined with a blank line, the Target Book's first, each text once. */
-function mergedComments(target: MergedBook, sources: readonly MergedBook[]): FieldChanges {
+function mergedComments(target: MergeInputBook, sources: readonly MergeInputBook[]): FieldChanges {
   const texts = new Set([target, ...sources].flatMap(({ comments }) => comments || []));
   const comments = [...texts].join("\n\n");
   return comments === (target.comments ?? "") ? {} : { comments };
 }
 
 /** The Target Book's identifiers, and each type it lacks from the first Source Book that has it. */
-function mergedIdentifiers(target: MergedBook, sources: readonly MergedBook[]): FieldChanges {
+function mergedIdentifiers(target: MergeInputBook, sources: readonly MergeInputBook[]): FieldChanges {
   const added = new Map<string, string>();
   for (const [type, value] of sources.flatMap((source) => Object.entries(source.identifiers))) {
     if (!Object.hasOwn(target.identifiers, type) && !added.has(type)) added.set(type, value);
@@ -113,7 +113,7 @@ function mergedIdentifiers(target: MergedBook, sources: readonly MergedBook[]): 
  * The built-in Fields the Source Books change on the Target Book, whole new values under Calibre's names:
  * an empty one filled, tags and identifiers added to, Comments joined. Only the Fields that change.
  */
-export function mergeBuiltinMetadata(target: MergedBook, sources: readonly MergedBook[]): FieldChanges {
+export function mergeBuiltinMetadata(target: MergeInputBook, sources: readonly MergeInputBook[]): FieldChanges {
   return {
     ...filledFields(target, sources),
     ...filledSeries(target, sources),

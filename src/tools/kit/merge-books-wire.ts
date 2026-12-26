@@ -12,7 +12,7 @@ import {
   formatWords,
   mergeNotes,
   stepWords,
-  withLongValues,
+  shownPreview,
 } from "../../domain/write/book-merge-text.js";
 import { CHOSEN_BOOK_FIELDS, chosenBookWire } from "./chosen-book-wire.js";
 import type { WrapBookText } from "./fenced-result.js";
@@ -39,7 +39,7 @@ export const mergeBooksOutput = z.object({
 
 /** The Preview's own fields; long titles, authors and Field values fenced as its text fences them (#478). */
 function previewWire(preview: MergePreview, wrap: WrapBookText): JsonObject {
-  const shown = withLongValues(preview, fenceLongValues(wrap));
+  const shown = shownPreview(preview, fenceLongValues(wrap));
   const { facts, confirmation, expiresAt } = shown;
   return {
     verdict: facts.verdict,

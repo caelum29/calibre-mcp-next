@@ -10,7 +10,7 @@ import { err, ok, type Result } from "../kernel/result.js";
 import { pendingDiff, storedFieldsOf, type FieldDiff } from "./book-update.js";
 import type { PreviewConfirmation } from "./confirmation-route.js";
 import type { FieldChanges } from "./field-values.js";
-import { mergeBuiltinMetadata, planFormatMoves, type FormatMove, type MergedBook } from "./merge-rules.js";
+import { mergeBuiltinMetadata, planFormatMoves, type FormatMove, type MergeInputBook } from "./merge-rules.js";
 
 /** The most Source Books of one call: a human reads the whole Preview of one merge (ADR-0043). */
 export const MAX_SOURCE_BOOKS = 10;
@@ -49,7 +49,11 @@ export interface MergePlan extends MergeCall {
 }
 
 /** The plan of merging `sources` into `target`; `coverFrom` is the Source Book whose cover it takes. */
-export function mergePlan(target: MergedBook, sources: readonly MergedBook[], coverFrom: number | null): MergePlan {
+export function mergePlan(
+  target: MergeInputBook,
+  sources: readonly MergeInputBook[],
+  coverFrom: number | null,
+): MergePlan {
   return {
     targetId: target.id,
     sourceIds: sources.map((source) => source.id),
