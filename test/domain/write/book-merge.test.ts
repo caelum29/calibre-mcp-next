@@ -93,6 +93,13 @@ describe("mergePlan: Fields, as Calibre's own merge fills them", () => {
     expect(changesOf(target(), ...texts)).toEqual({ comments: "<p>one</p>\n\n<p>two</p>" });
   });
 
+  // A merge that stopped before the trash left them there, and its re-run must not add them again (ADR-0043)
+  it("adds no Comments the Target Book's already hold", () => {
+    const merged = "<p>mine</p>\n\n<p>theirs</p>\n\n<p>last</p>";
+    const theirs = source(1, { comments: "<p>theirs</p>\n" });
+    expect(changesOf(target({ comments: merged }), theirs)).toEqual({});
+  });
+
   it("leaves languages as the Target Book has them, none included", () => {
     expect(changesOf(target({ languages: [] }), source(1, { languages: ["fra"] }))).toEqual({});
   });
