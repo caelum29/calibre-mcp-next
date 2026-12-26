@@ -93,12 +93,15 @@ function mergedTags(target: MergeInputBook, sources: readonly MergeInputBook[]):
   return merged.added.length === 0 ? {} : { tags: merged.tags };
 }
 
+/** Whether `text` is one of the blank-line-parted texts of `joined`, their ends aside: Calibre strips those of what it stores. */
+const holdsComments = (joined: string, text: string): boolean =>
+  `\n\n${joined.trim()}\n\n`.includes(`\n\n${text.trim()}\n\n`);
+
 /** The Comments joined with a blank line, the Target Book's first; a text they already hold is not added again. */
 function mergedComments(target: MergeInputBook, sources: readonly MergeInputBook[]): FieldChanges {
   const own = target.comments ?? "";
   const comments = sources.reduce((joined, { comments: text = "" }) => {
-    // trimmed: Calibre strips the ends of what a merge wrote, so a re-run finds the last text without them
-    if (joined.includes(text.trim())) return joined;
+    if (text.trim() === "" || holdsComments(joined, text)) return joined;
     return joined === "" ? text : `${joined}\n\n${text}`;
   }, own);
   return comments === own ? {} : { comments };

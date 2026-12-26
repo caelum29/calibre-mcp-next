@@ -388,7 +388,8 @@ its source was not read. The second is `/cdb/set-fields` on a copy of the Test l
   no real author is dropped.
 - Tags are a union that ignores case (`b, a` with `A, c` and `d, C` gives `b, a, c, d`).
 - Comments are joined with a blank line; one equal to the Target Book's is skipped. Two Source Books with the same
-  Comments give the text **twice**; ours gives it once, as the Old server did.
+  Comments give the text **twice**; ours gives it once, as the Old server did, and adds no text the Target Book's
+  Comments already hold as a whole paragraph block, so a merge that stopped before the trash can be run again.
 - Identifiers are a union: the Target Book's value wins, then the **first** Source Book's. The Old server took the last.
 - Languages stay as they are, also when the Target Book has none.
 
