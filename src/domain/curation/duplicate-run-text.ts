@@ -7,15 +7,15 @@ import type { DuplicateGroupReport, AnnotationsUnavailable, DuplicateRun, Target
 import { MAX_COMPARED_BOOKS } from "./duplicate-run.js";
 
 /**
- * What a run says when the Write gate is off (Spec #483 Q14): the groups stand, and the human merges
- * them in Calibre. #493 names calibre_merge_books here once that tool exists.
+ * What a run says when the Write gate is off (Spec #483 Q14): the groups stand, and the human merges them in
+ * Calibre, which merges into the first Book selected, or turns writes on.
  */
 export const DUPLICATES_WRITES_OFF_NOTE =
-  'Writes are off, so this server merges no Books: merge a group in Calibre with "Merge book records", deleting the other records, its Target Book selected first.';
+  'Writes are off, so this server merges no Books: merge a group with calibre_merge_books once writes are on, or in Calibre with "Merge book records", deleting the other records, its Target Book selected first.';
 
-/** How a group is merged until this server can (#493): Calibre merges into the first Book selected. */
-const MERGE_IN_CALIBRE =
-  'Merge a group in Calibre with "Merge book records", deleting the other records: select its Target Book first, then its Source Books.';
+/** How a group is merged; with writes off the tool is not listed, and the note above says what to do. */
+const MERGE_A_GROUP =
+  " Merge a group with calibre_merge_books: its Target Book as target_id, its Source Books as source_ids.";
 
 // no counts, so the Target Book rule that reads them could not run
 const UNKNOWN_COUNTS = "Annotation counts are unknown, so no Target Book was chosen by them:";
@@ -46,7 +46,7 @@ export function formatDuplicateRun(run: DuplicateRun): string {
     ...notFoundLine(run),
     ...(run.annotationsUnavailable === undefined ? [] : [ANNOTATIONS_UNAVAILABLE_NOTES[run.annotationsUnavailable]]),
     ...(run.total === 0 && !run.capped ? [`No Duplicates found among the ${run.compared} Books compared.`] : []),
-    ...(shown === 0 ? [] : [`Showing ${shown} of ${plural(run.total, "group")}. ${MERGE_IN_CALIBRE}`]),
+    ...(shown === 0 ? [] : [`Showing ${shown} of ${plural(run.total, "group")}.${run.writesOff ? "" : MERGE_A_GROUP}`]),
     ...run.groups.flatMap((group) => groupLines(group, run.bookIds !== null || run.query !== null)),
     ...(run.writesOff ? [DUPLICATES_WRITES_OFF_NOTE] : []),
     ...(run.nextCursor === null ? [] : [`Next: cursor ${run.nextCursor}`]),

@@ -365,10 +365,38 @@ with `--disable-local-write`, one with `--max-request-body-size 1`, each on its 
   moves `last_modified`, so a cover added between the Preview and the merge fails the Confirmation.
 - A merge needs the Source Book's full cover bytes; the port reads only a thumbnail (`coverThumbnail`).
   `/get/cover/<id>` gives the stored file (124,094 bytes for Book 3, the size of its `cover.jpg`), and a
-  generated image for a Book without one (#177): reading it is left to #493.
+  generated image for a Book without one (#177). The port's `cover` reads it for the merge (#493).
 
 **Access**: every write above needs write access and nothing more: without `--enable-local-write` each is the
 anonymous 403 `Anonymous users are not allowed to make changes` (recorded for set-fields with a Format, with a
 cover, and for `/data-files/upload`), the same check as `calibre_update_book` and `calibre_remove_books`.
 `/data-files/get` is a GET and needs none. Not tried: a logged-in user (digest), whose 403 has the same shape
 (section 4).
+
+### 9. A Book merge's Field rules: what Calibre's own merge does, and a published date through `set-fields`
+
+2026-12-26, Calibre 9.21.0, macOS, for [#493](https://github.com/caelum29/calibre-mcp-next/issues/493)
+([ADR-0043](../adr/0043-book-merge-rebuilds-calibres-gui-merge-from-content-server-steps.md)). The first list is the
+behaviour of the desktop app's merge, called through `calibre-debug` on throwaway libraries of two to four Books;
+its source was not read. The second is `/cdb/set-fields` on a copy of the Test library.
+
+**The desktop app's merge** (rules in `src/domain/write/merge-rules.ts`):
+
+- Title, authors, publisher, rating, series with its index and published date are filled from the first Source Book
+  that has one, only when the Target Book's is empty. `Unknown` counts as empty for the authors and for the
+  **title** too. Authors that start with `Unknown` and name a second person count as empty as well; ours do not, so
+  no real author is dropped.
+- Tags are a union that ignores case (`b, a` with `A, c` and `d, C` gives `b, a, c, d`).
+- Comments are joined with a blank line; one equal to the Target Book's is skipped. Two Source Books with the same
+  Comments give the text **twice**; ours gives it once, as the Old server did.
+- Identifiers are a union: the Target Book's value wins, then the **first** Source Book's. The Old server took the last.
+- Languages stay as they are, also when the Target Book has none.
+
+**A published date through `set-fields`** (the desktop app's merge copies it exactly; this route cannot):
+
+- Calibre moves a value whose UTC date is the 1st of a month one day on, and one on a month's last day one day back
+  (31 December excepted), whether it comes as a day or as a timestamp: `2020-05-01` is stored as
+  `2020-05-02T00:00:00+00:00`, and `2020-04-30T21:00:00+00:00`, a 1 May midnight in Kyiv, as
+  `2020-04-29T21:00:00+00:00`.
+- So a merge sends the **calendar day**, not the stored timestamp: 1 May then comes back as 2 May, never as April. The
+  same shift is known for `calibre_update_book` (#423, #431).

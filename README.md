@@ -34,6 +34,7 @@ In `tools/list` order (`test/readme-tools.test.ts` keeps this list equal to `src
 - `calibre_find_duplicates`: the Duplicate groups of a Library of up to 2000 Books, or of the Books a query or book_ids name, each compared with the whole Library: same ISBN or same work, with a verdict (`same`, `edition?`, `different`), what the Books share and where they differ, and the recommended Target Book with the rule that chose it; changes nothing, so listed whatever the Write gate says.
 - `calibre_add_books`: add local ebook files, or the ebook files of a folder inside `CALIBRE_MCP_ADD_ROOTS` (up to 20 for now), as new Books, each checked for a duplicate before it is uploaded; listed only with the Write gate on.
 - `calibre_remove_books`: move Books to Calibre's trash, only after the user confirms the Preview (through elicitation where the client supports it, else in-band); listed only with the Write gate on.
+- `calibre_merge_books`: merge up to 10 Source Books into the Target Book, as Calibre's own merge does: the Formats, empty Fields, tags, identifiers, Comments and cover it lacks move to it, then the Source Books go to Calibre's trash, only after the user confirms the Preview, which shows all of it, the verdict and the Annotations that go to the trash; custom columns and Data files are not merged yet; listed only with the Write gate on.
 - `calibre_rename_category_item`: rename one tag, series, publisher or custom column value on every Book that carries it, or merge it into another, only after the user confirms the Preview; needs Calibre 9.18; listed only with the Write gate on.
 - `calibre_remove_category_item`: take one tag, series, publisher or custom column value off every Book that carries it, only after the user confirms the Preview; needs Calibre 9.18; listed only with the Write gate on.
 - `calibre_manage_saved_searches`: list a Library's Saved searches with how many Books each finds, save one (create it, or replace its expression) once Calibre has run it, or remove one after the user confirms the Preview, which names the Saved searches and Virtual libraries that use it; needs Calibre 9.18; listed only with the Write gate on.
@@ -79,7 +80,7 @@ Toolsets that are on, and marks one with no tools yet.
 - `annotations`: `calibre_search_annotations`, `calibre_search_notes`.
 - `curation`: `calibre_check_metadata`, `calibre_find_isbn`, `calibre_find_duplicates`.
 - `trash`: none yet.
-- `write`: `calibre_add_books`, `calibre_remove_books`, `calibre_rename_category_item`, `calibre_remove_category_item`, `calibre_manage_saved_searches`, `calibre_manage_virtual_libraries`, `calibre_update_books`, `calibre_update_book`; only with `CALIBRE_MCP_ENABLE_WRITE` on too.
+- `write`: `calibre_add_books`, `calibre_remove_books`, `calibre_merge_books`, `calibre_rename_category_item`, `calibre_remove_category_item`, `calibre_manage_saved_searches`, `calibre_manage_virtual_libraries`, `calibre_update_books`, `calibre_update_book`; only with `CALIBRE_MCP_ENABLE_WRITE` on too.
 
 Until it ships as `calibre-mcp` 1.0 (`docs/adr/0006-next-becomes-calibre-mcp-1-0.md`), it runs
 beside the old server under its own name, `calibre-mcp-next`, with its own data directory, so both

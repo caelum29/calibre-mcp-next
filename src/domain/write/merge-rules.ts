@@ -104,7 +104,7 @@ function mergedComments(target: MergedBook, sources: readonly MergedBook[]): Fie
 function mergedIdentifiers(target: MergedBook, sources: readonly MergedBook[]): FieldChanges {
   const added = new Map<string, string>();
   for (const [type, value] of sources.flatMap((source) => Object.entries(source.identifiers))) {
-    if (target.identifiers[type] === undefined && !added.has(type)) added.set(type, value);
+    if (!Object.hasOwn(target.identifiers, type) && !added.has(type)) added.set(type, value);
   }
   return added.size === 0 ? {} : mergeIdentifierChanges(target, { identifiers: Object.fromEntries(added) });
 }

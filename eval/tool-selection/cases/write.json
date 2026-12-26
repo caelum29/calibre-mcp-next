@@ -821,5 +821,77 @@
       ],
       "budget": 3
     }
+  },
+  {
+    "id": "en-merge-books",
+    "request": "Merge book 16 into book 8",
+    "tags": {
+      "intent": "merge-books",
+      "difficulty": "easy",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_merge_books",
+          "arguments": { "target_id": 8, "source_ids": [16] }
+        }
+      ]
+    }
+  },
+  {
+    "id": "uk-merge-books",
+    "request": "Злий книжку 21 у книжку 12, це дві копії",
+    "tags": {
+      "intent": "merge-books",
+      "difficulty": "easy",
+      "language": "uk",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_merge_books",
+          "arguments": { "target_id": 12, "source_ids": [21] }
+        }
+      ]
+    }
+  },
+  {
+    "id": "ru-merge-books",
+    "request": "Объедини книги 14 и 17 в одну, оставь 14",
+    "tags": {
+      "intent": "merge-books",
+      "difficulty": "medium",
+      "language": "ru",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_merge_books",
+          "arguments": { "target_id": 14, "source_ids": [17] }
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-merge-books-keep",
+    "request": "Books 19 and 20 are the same book. Keep 19 and fold 20 into it",
+    "tags": {
+      "intent": "merge-books",
+      "difficulty": "medium",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_merge_books",
+          "arguments": { "target_id": 19, "source_ids": [20] }
+        }
+      ]
+    }
   }
 ]

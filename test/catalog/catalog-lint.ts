@@ -81,9 +81,10 @@ export const OUTPUT_SCHEMA_EXCEPTIONS = {
  * 70,000 to 75,000 on 2026-12-10, when #582 (name_filter) and #584 (folder import) brought it to 70,223;
  * 75,000 to 80,000 on 2026-12-17, when #681 (comments_chars) crossed it from 74,999;
  * 80,000 to 85,000 on 2026-12-23, when #499 (calibre_manage_saved_searches) brought it to 83,184;
- * 85,000 to 90,000 on 2026-12-23, when #500 (calibre_manage_virtual_libraries) brought it to 86,446.
+ * 85,000 to 90,000 on 2026-12-23, when #500 (calibre_manage_virtual_libraries) brought it to 86,446;
+ * 90,000 to 95,000 on 2026-12-26, when #493 (calibre_merge_books) brought it to 90,302.
  */
-export const MAX_CATALOG_CHARS = 90_000;
+export const MAX_CATALOG_CHARS = 95_000;
 
 const HINTS = ["readOnlyHint", "destructiveHint", "idempotentHint", "openWorldHint"] as const;
 
