@@ -1,0 +1,21 @@
+src/domain/write/merge-rules.ts
+  s_d8a1612656ae40::t_9a887963b07370 5-7,17,32-33,43,45-47,54-55,59-60,64-66,103,105-109
+src/domain/write/book-merge.ts
+  s_d8a1612656ae40::t_9a887963b07370 3,5,24-31,36,44-51,61-69
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9d392ed9f638b37cedb124600597185bdaf24f93",
+  "prompts": {},
+  "sessions": {
+    "s_d8a1612656ae40": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7a3dcc8d-4a60-409d-8367-9a49b63a29ee",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
