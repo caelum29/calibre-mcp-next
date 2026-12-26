@@ -93,11 +93,15 @@ function mergedTags(target: MergeInputBook, sources: readonly MergeInputBook[]):
   return merged.added.length === 0 ? {} : { tags: merged.tags };
 }
 
-/** The Comments joined with a blank line, the Target Book's first, each text once. */
+/** The Comments joined with a blank line, the Target Book's first; a text they already hold is not added again. */
 function mergedComments(target: MergeInputBook, sources: readonly MergeInputBook[]): FieldChanges {
-  const texts = new Set([target, ...sources].flatMap(({ comments }) => comments || []));
-  const comments = [...texts].join("\n\n");
-  return comments === (target.comments ?? "") ? {} : { comments };
+  const own = target.comments ?? "";
+  const comments = sources.reduce((joined, { comments: text = "" }) => {
+    // trimmed: Calibre strips the ends of what a merge wrote, so a re-run finds the last text without them
+    if (joined.includes(text.trim())) return joined;
+    return joined === "" ? text : `${joined}\n\n${text}`;
+  }, own);
+  return comments === own ? {} : { comments };
 }
 
 /** The Target Book's identifiers, and each type it lacks from the first Source Book that has it. */
