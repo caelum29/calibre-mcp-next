@@ -11,8 +11,9 @@ const UUID = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i;
  */
 export type NamedBookId = number | string;
 
-/** Whether a value of a Cursor is one. */
-export const isNamedBookId = (value: unknown): value is NamedBookId => typeof value === "string" || isCount(value);
+/** Whether a value of a Cursor is one: a number as a string is not, since a list holds it as the number. */
+export const isNamedBookId = (value: unknown): value is NamedBookId =>
+  typeof value === "string" ? numericBookRef(value) === undefined : isCount(value);
 
 /** The numeric ids among `ids`, in their order: the Books a read can ask for. */
 export const bookIdsOf = (ids: readonly NamedBookId[]): number[] => ids.filter((id) => typeof id === "number");
