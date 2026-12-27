@@ -4,13 +4,13 @@
 // run. no_text, only when asked for, follows the other checks' issues and downloads a batch of Books per
 // page (#459). A Cursor continues the run it came from, and nothing else. Read-only. Domain + ports only.
 import type { BookSummaryRecord } from "../domain/book/book.js";
+import { bookIdsOf, distinctBookIds, namesUuid, type NamedBookId } from "../domain/book/book-ref.js";
 import { searchHintsOf } from "../domain/book/search-hints-of.js";
 import { sentExpression } from "../domain/book/sent-expression.js";
 import { ISBN_SCAN_BOUND } from "../domain/book/file-probe.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
 import {
   continueCheckCursor,
-  distinctIds,
   encodeCheckCursor,
   nextCheckCursor,
   type CheckPosition,
@@ -33,9 +33,10 @@ import { givenText } from "../domain/kernel/cursor.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
 import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
 import type { LibraryNotFound } from "../domain/library/library-choice.js";
+import { missingFrom } from "../domain/write/report-lines.js";
 import type { ContentServer } from "./ports/content-server.js";
 import type { TextExtractor } from "./ports/converters.js";
-import type { LibraryResolver } from "./ports/library-resolver.js";
+import type { BookResolver } from "./ports/library-resolver.js";
 import type { Clock, Settings } from "./ports/runtime.js";
 
 type CheckMetadataServer = Pick<ContentServer, "bookSummaries" | "search" | "searchTerms" | "formatFile">;
@@ -43,7 +44,7 @@ type CheckMetadataServer = Pick<ContentServer, "bookSummaries" | "search" | "sea
 /** What checkMetadata reads through: the Content Server, the Library choice, the converters, the clock and the Write gate. */
 export interface CheckMetadataPorts {
   server: CheckMetadataServer;
-  libraries: LibraryResolver;
+  libraries: BookResolver;
   extractor: TextExtractor;
   /** Bounds a page of no_text by time. */
   clock: Clock;
@@ -56,8 +57,8 @@ export interface CheckMetadataRequest {
   library?: string | undefined;
   /** Calibre search expression; omitted = the cursor's, else book_ids, else every Book. */
   query?: string | undefined;
-  /** The Books to check by id; omitted = the cursor's, else the query, else every Book. */
-  bookIds?: readonly number[] | undefined;
+  /** The Books to check by id or uuid; omitted = the cursor's, else the query, else every Book. */
+  bookIds?: readonly (number | string)[] | undefined;
   /** The checks to run; omitted = the cursor's, else every check but no_text. */
   checks?: readonly MetadataCheck[] | undefined;
   /** Issue lines per page. */
@@ -82,11 +83,15 @@ export async function checkMetadata(
 ): Promise<Result<MetadataCheckRun, CheckMetadataError>> {
   const startedAt = ports.clock.now();
   const query = givenText(request.query);
-  const bookIds = request.bookIds ?? [];
+  const refs = request.bookIds ?? [];
   // Both named: neither is dropped in silence, as calibre_update_books does (old #214).
-  if (query !== undefined && bookIds.length > 0) return err({ code: "invalid_input", reason: "selection_both" });
-  const repeated = { query, bookIds, checks: request.checks };
-  const position = request.cursor === undefined ? ok(undefined) : continueCheckCursor(request.cursor, repeated);
+  if (query !== undefined && refs.length > 0) return err({ code: "invalid_input", reason: "selection_both" });
+  const continued = (bookIds: readonly NamedBookId[] | undefined) =>
+    request.cursor === undefined
+      ? ok(undefined)
+      : continueCheckCursor(request.cursor, { query, bookIds, checks: request.checks });
+  // A uuid is a book id only in the run's Library, so it is compared with the Cursor's once that is known.
+  const position = continued(namesUuid(refs) ? undefined : refs);
   if (!position.ok) return position;
   const cursor = position.value;
   const library = await ports.libraries.resolve({
@@ -100,10 +105,14 @@ export async function checkMetadata(
       ? err({ code: "invalid_cursor", reason: "other_run" })
       : err(library.error);
   }
+  const bookIds = await ports.libraries.bookIds(library.value, refs);
+  if (!bookIds.ok) return inLibrary(library.value, bookIds);
+  const same = continued(bookIds.value);
+  if (!same.ok) return same;
   const start = cursor ?? {
     libraryId: library.value,
     query: query ?? "",
-    bookIds: distinctIds(bookIds),
+    bookIds: distinctBookIds(bookIds.value),
     checks: checksOf(request.checks),
     offset: 0,
   };
@@ -162,7 +171,7 @@ function textPage(
 interface SelectedBooks {
   books: BookSummaryRecord[];
   matched: number;
-  notFound: number[];
+  notFound: NamedBookId[];
 }
 
 /** What a page shows of a run. */
@@ -229,11 +238,9 @@ async function selectBooks(
 ): Promise<Result<SelectedBooks, ContentServerError>> {
   if (bookIds.length > 0) {
     const asked = bookIds.slice(0, MAX_CHECKED_BOOKS);
-    const read = await server.bookSummaries(libraryId, asked);
+    const read = await server.bookSummaries(libraryId, bookIdsOf(asked));
     if (!read.ok) return read;
-    const found = new Set(read.value.map((book) => book.id));
-    const notFound = asked.filter((id) => !found.has(id));
-    return ok({ books: read.value, matched: bookIds.length, notFound });
+    return ok({ books: read.value, matched: bookIds.length, notFound: missingFrom(asked, read.value) });
   }
   const matched = await searchUpToCap(server, libraryId, query);
   if (!matched.ok) return matched;

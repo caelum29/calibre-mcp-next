@@ -2,6 +2,7 @@
 // anything is read, the plan they leave (the Selection, by ids or by a query, and the change: tag
 // operations, a whole tag list or Fields set to one value, never one Book's own title, identifiers,
 // series_index or Comments), and the canonical form of the change its Confirmation binds. Pure.
+import type { NamedBookId } from "../book/book-ref.js";
 import { err, ok, type Result } from "../kernel/result.js";
 import type { FieldEdits, InvalidInput } from "./book-update.js";
 import {
@@ -48,7 +49,7 @@ export const CHANGE_PARAMETERS = "add_tags, remove_tags, rename_tags, tags and o
 
 /** What a call names, before any check. */
 export interface BulkUpdateCall {
-  ids?: readonly number[] | undefined;
+  ids?: readonly NamedBookId[] | undefined;
   query?: string | undefined;
   addTags?: readonly string[] | undefined;
   removeTags?: readonly string[] | undefined;
@@ -58,7 +59,7 @@ export interface BulkUpdateCall {
 }
 
 /** The Books a call names: by id, each once, or by a Calibre search. */
-export type SelectionPlan = { ids: number[] } | { query: string };
+export type SelectionPlan = { ids: NamedBookId[] } | { query: string };
 
 /** A call that passed the checks: its Selection and its change. */
 export type BulkUpdatePlan = SelectionPlan & { change: BulkChange };

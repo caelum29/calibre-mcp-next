@@ -12,13 +12,13 @@ import { describeSharedError } from "../domain/diagnosis/shared-error.js";
 import type { IsbnFinding } from "../domain/curation/isbn-finding.js";
 import { formatIsbnFinding, writesOffNoteOf } from "../domain/curation/isbn-finding-text.js";
 import type { Toolset } from "../domain/kernel/toolset.js";
-import { CoercedInt } from "./kit/coerce.js";
+import { bookIdParam, namedBookIds } from "./kit/book-id.js";
 import { fencedToolOk, type WrapBookText } from "./kit/fenced-result.js";
 import { failedLibraryId, toolError } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
 
 const findIsbnInput = z.object({
-  book_id: CoercedInt().describe("The Book's book_id, as calibre_find_books or calibre_get_book gives it (42)."),
+  book_id: bookIdParam("The Book's book_id, as calibre_find_books or calibre_get_book gives it (42)."),
   library_id: z
     .string()
     .optional()
@@ -96,7 +96,7 @@ export class FindIsbnTool {
     // a cancelled call stops the conversion it started (#151)
     const found = await this.run({ library: input.library_id, bookId: input.book_id, signal: ctx.signal });
     if (!found.ok) {
-      const facts = { libraryId: failedLibraryId(found.error), bookIds: [input.book_id] };
+      const facts = { libraryId: failedLibraryId(found.error), bookIds: namedBookIds(input.book_id) };
       return toolError(found.error.code, describeSharedError(found.error), facts);
     }
     return fencedToolOk(this.nonces, {

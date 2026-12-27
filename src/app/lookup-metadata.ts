@@ -27,7 +27,7 @@ import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
 import type { LibraryNotFound } from "../domain/library/library-choice.js";
 import type { ContentServer } from "./ports/content-server.js";
 import type { TextExtractor } from "./ports/converters.js";
-import type { LibraryResolver } from "./ports/library-resolver.js";
+import type { BookResolver } from "./ports/library-resolver.js";
 import type { Clock, Settings } from "./ports/runtime.js";
 
 type LookupMetadataServer = Pick<ContentServer, "libraryInfo" | "book" | "formatFile" | "lookupMetadata">;
@@ -35,7 +35,7 @@ type LookupMetadataServer = Pick<ContentServer, "libraryInfo" | "book" | "format
 /** What lookupMetadata runs over: the Content Server, the Library choice, the converters, the clock and the Settings. */
 export interface LookupMetadataPorts {
   server: LookupMetadataServer;
-  libraries: LibraryResolver;
+  libraries: BookResolver;
   extractor: TextExtractor;
   clock: Clock;
   settings: Pick<Settings, "writeEnabled" | "serverUrl">;
@@ -45,7 +45,8 @@ export interface LookupMetadataPorts {
 export interface LookupMetadataRequest {
   /** Library ID or display name; omitted = the default one. */
   library?: string | undefined;
-  bookId: number;
+  /** Numeric book id, or a uuid, bare or as `uuid:…`. */
+  bookId: number | string;
   /** The tool call's signal: a cancelled call stops its conversion and starts no more lookups. */
   signal?: AbortSignal | undefined;
 }
@@ -91,7 +92,7 @@ export async function lookupMetadata(
   if (!trial.ok) return trial;
   return ok({
     libraryId,
-    bookId: request.bookId,
+    bookId: book.value.id,
     title: book.value.title,
     writesOff: !ports.settings.writeEnabled,
     noIsbn: trial.value.tried.length === 0 ? noIsbn : null,
@@ -101,18 +102,20 @@ export async function lookupMetadata(
 
 /** The Book, on a Calibre that can look metadata up: an older one is refused before any text is read. */
 async function readBook(
-  { server, settings }: LookupMetadataPorts,
+  { server, settings, libraries }: LookupMetadataPorts,
   libraryId: string,
-  bookId: number,
+  ref: number | string,
 ): Promise<Result<Book, ContentServerError | BookNotFound>> {
   const info = await server.libraryInfo();
   if (!info.ok) return info;
   if (isKnownOlder(info.value.calibreVersion, METADATA_LOOKUP_SINCE)) {
     return err({ code: "calibre_too_old", retryable: false, url: settings.serverUrl, needed: METADATA_LOOKUP_SINCE });
   }
-  const book = await server.book(libraryId, bookId);
+  const bookId = await libraries.bookId(libraryId, ref);
+  if (!bookId.ok) return bookId;
+  const book = await server.book(libraryId, bookId.value);
   if (!book.ok) return book;
-  return book.value ? ok(book.value) : err({ code: "book_not_found", id: String(bookId), libraryId });
+  return book.value ? ok(book.value) : err({ code: "book_not_found", id: String(ref), libraryId });
 }
 
 /** The keys to look the Book up by, the surest first, and why its text gave no ISBN. */

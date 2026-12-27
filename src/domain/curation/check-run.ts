@@ -1,6 +1,7 @@
 // A check run of calibre_check_metadata (GLOSSARY: Metadata check): the Books one call selects (the
 // whole Library, a Calibre query or book_ids, capped), the counts per check over all of them, and
 // one page of the Metadata issues, continued by a Cursor. Its limits and its text live here. Pure.
+import type { NamedBookId } from "../book/book-ref.js";
 import type { Limit } from "../kernel/limit.js";
 import type { InvalidCursor } from "../kernel/cursor.js";
 import type { MetadataCheck, MetadataIssue } from "./metadata-check.js";
@@ -56,7 +57,7 @@ export interface MetadataCheckRun {
   /** The Search hints of `query` (#635); empty when there are none or it was not a query. */
   hints: string[];
   /** The book_ids that selected the Books; null when it was not book_ids. */
-  bookIds: number[] | null;
+  bookIds: NamedBookId[] | null;
   /** The checks run, in NAMED_CHECKS order. */
   checks: MetadataCheck[];
   /** How many Books the selection names: the query's matches, or the distinct book_ids. */
@@ -66,7 +67,7 @@ export interface MetadataCheckRun {
   /** Whether the selection named more than MAX_CHECKED_BOOKS, so only that many were read. */
   capped: boolean;
   /** book_ids no Book of the Library has. */
-  notFound: number[];
+  notFound: NamedBookId[];
   /** Issues per check over the whole run, every check of the run, in its order; for no_text, the Books without text so far. */
   counts: CheckCount[];
   /** How far the no_text check has come; absent when the run does not ask for it. */

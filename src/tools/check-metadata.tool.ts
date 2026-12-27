@@ -4,6 +4,7 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { Tool, type McpContext } from "@nestjs/mcp";
 import { z } from "zod";
+import type { NamedBookId } from "../domain/book/book-ref.js";
 import { NONCE_SOURCE, type NonceSource } from "../app/ports/runtime.js";
 import { CHECK_METADATA, type CheckMetadata, type CheckMetadataError } from "../app/check-metadata.js";
 import { fenceLongValues, LONG_VALUE_CLAUSE } from "../domain/book-text/long-value.js";
@@ -23,7 +24,8 @@ import {
 import { NAMED_CHECKS, type FixChanges, type MetadataIssue } from "../domain/curation/metadata-check.js";
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
 import type { Toolset } from "../domain/kernel/toolset.js";
-import { CoercedInt, jsonArray, limitParam } from "./kit/coerce.js";
+import { jsonArray, limitParam } from "./kit/coerce.js";
+import { bookIdsParam, namedBookId, namedBookIds } from "./kit/book-id.js";
 import { fencedToolOk } from "./kit/fenced-result.js";
 import { failedLibraryId, toolError } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
@@ -36,9 +38,9 @@ const checkMetadataInput = z.object({
       'Calibre search expression naming the Books to check, as calibre_find_books takes it (tags:"python"). ' +
         "Omit it and book_ids to check the whole Library. With a cursor, omit it or repeat it.",
     ),
-  book_ids: jsonArray(CoercedInt())
-    .optional()
-    .describe("The book_ids to check instead of a query ([12, 15, 40]). With a cursor, omit them or repeat them."),
+  book_ids: bookIdsParam(
+    "The book_ids to check instead of a query ([12, 15, 40]). With a cursor, omit them or repeat them.",
+  ).optional(),
   checks: jsonArray(z.enum(NAMED_CHECKS))
     .optional()
     .describe(
@@ -71,11 +73,11 @@ const checkMetadataOutput = z.object({
   sent_query: z.string().nullable(),
   // absent when there are none, as in calibre_update_books
   hints: z.array(z.string()).optional(),
-  book_ids: z.array(z.number()).nullable(),
+  book_ids: z.array(namedBookId).nullable(),
   matched: z.number(),
   books_read: z.number(),
   capped: z.boolean(),
-  not_found: z.array(z.number()),
+  not_found: z.array(namedBookId),
   counts: z.record(z.string(), z.number()),
   // only in a run that asks for no_text (#459): books_checked, books_total and could_not_tell; a loose
   // record, as counts, since declaring them costs 130 characters more
@@ -109,8 +111,10 @@ type IssueWire = Omit<DeclaredWire["issues"][number], "fix"> & {
   fix: { advice: string; tool: string | null; changes: ChangesWire | null };
 };
 // The optional fields without `| undefined`, as a JsonObject takes them.
-type CheckMetadataWire = Omit<DeclaredWire, "issues" | "hints" | "no_text_progress"> & {
+type CheckMetadataWire = Omit<DeclaredWire, "issues" | "hints" | "no_text_progress" | "book_ids" | "not_found"> & {
   issues: IssueWire[];
+  book_ids: NamedBookId[] | null;
+  not_found: NamedBookId[];
   hints?: string[];
   no_text_progress?: { books_checked: number; books_total: number; could_not_tell: number };
 };
@@ -215,7 +219,7 @@ export class CheckMetadataTool {
       signal: ctx.signal,
     });
     if (!run.ok) {
-      const facts = { libraryId: failedLibraryId(run.error), bookIds: input.book_ids ?? [] };
+      const facts = { libraryId: failedLibraryId(run.error), bookIds: (input.book_ids ?? []).flatMap(namedBookIds) };
       return toolError(run.error.code, describeError(run.error), facts);
     }
     const { libraryId, issues } = run.value;

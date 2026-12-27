@@ -6,6 +6,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import { Tool, type McpContext } from "@nestjs/mcp";
 import { z } from "zod";
 import { REMOVE_BOOKS, type RemoveBooks, type RemoveBooksError } from "../app/remove-books.js";
+import type { NamedBookId } from "../domain/book/book-ref.js";
 import { NONCE_SOURCE, type NonceSource } from "../app/ports/runtime.js";
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
 import type { JsonObject } from "../domain/kernel/json.js";
@@ -25,7 +26,7 @@ import {
   type RemovalBook,
   type RemovalReport,
 } from "../domain/write/removal.js";
-import { CoercedInt, jsonArray } from "./kit/coerce.js";
+import { bookIdsParam, namedBookId, namedBookIds } from "./kit/book-id.js";
 import { confirmedWrite } from "./kit/confirmed-write.js";
 import { fencedToolOk, type WrapBookText } from "./kit/fenced-result.js";
 import { failedLibraryId, toolError } from "./kit/result.js";
@@ -33,8 +34,9 @@ import type { InputRequiredResult, ToolResult } from "./kit/types.js";
 import type { Toolset } from "../domain/kernel/toolset.js";
 
 const removeBooksInput = z.object({
-  book_ids: jsonArray(CoercedInt(), { min: 1, max: MAX_BOOK_IDS }).describe(
+  book_ids: bookIdsParam(
     `The book_ids to remove, as calibre_find_books or calibre_get_book gives them, up to ${MAX_BOOK_IDS} ([3, 4]).`,
+    { min: 1, max: MAX_BOOK_IDS },
   ),
   library_id: z
     .string()
@@ -55,7 +57,7 @@ const removeBooksOutput = z.object({
   library_id: z.string(),
   book_ids: z.array(z.number()),
   books: z.array(z.object({ book_id: z.number(), title: z.string(), authors: z.string(), link: z.string() })),
-  not_found: z.array(z.number()),
+  not_found: z.array(namedBookId),
   confirmation: z.string().nullable(),
   expires_at: z.string().nullable(),
   confirmed_by_reread: z.boolean(),
@@ -103,10 +105,14 @@ function wireOf(report: RemovalReport, wrap: WrapBookText): JsonObject {
   }
 }
 
-const booksWire = (books: readonly RemovalBook[], notFound: number[], wrap: WrapBookText): JsonObject => ({
+const booksWire = (
+  books: readonly RemovalBook[],
+  notFound: readonly NamedBookId[],
+  wrap: WrapBookText,
+): JsonObject => ({
   book_ids: books.map((book) => book.id),
   books: books.map((book) => bookWire(book, wrap)),
-  not_found: notFound,
+  not_found: [...notFound],
 });
 
 /** The report as text; `wrap` fences the titles and authors. */
@@ -162,7 +168,7 @@ export class RemoveBooksTool {
 
   #result(report: Result<RemovalReport, RemoveBooksError>, input: RemoveBooksInput): ToolResult {
     if (!report.ok) {
-      const facts = { libraryId: failedLibraryId(report.error), bookIds: input.book_ids };
+      const facts = { libraryId: failedLibraryId(report.error), bookIds: input.book_ids.flatMap(namedBookIds) };
       return toolError(report.error.code, describeRemoveError(report.error), facts);
     }
     const { value } = report;

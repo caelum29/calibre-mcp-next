@@ -280,7 +280,10 @@ export function formatMergeStopped(stopped: MergeStopped): string {
 }
 
 /** An id of the call is no Book: with the Target Book there, a missing Source Book may be in the trash after a merge. */
-export function describeMergeBookNotFound(error: NoBookFound & { libraryId: string }, targetId: number): string {
+export function describeMergeBookNotFound(
+  error: NoBookFound & { libraryId: string },
+  targetId: number | string,
+): string {
   const unknown = describeNoBookFound(error);
   if (error.ids.includes(targetId)) return unknown;
   return (

@@ -12,7 +12,7 @@ import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
 import type { LibraryNotFound } from "../domain/library/library-choice.js";
 import type { ContentServer } from "./ports/content-server.js";
 import type { TextExtractor } from "./ports/converters.js";
-import type { LibraryResolver } from "./ports/library-resolver.js";
+import type { BookResolver } from "./ports/library-resolver.js";
 import type { Settings } from "./ports/runtime.js";
 
 type FindIsbnServer = Pick<ContentServer, "book" | "formatFile">;
@@ -20,7 +20,7 @@ type FindIsbnServer = Pick<ContentServer, "book" | "formatFile">;
 /** What findIsbn reads through: the Content Server, the Library choice, the converters and the Write gate. */
 export interface FindIsbnPorts {
   server: FindIsbnServer;
-  libraries: LibraryResolver;
+  libraries: BookResolver;
   extractor: TextExtractor;
   settings: Pick<Settings, "writeEnabled">;
 }
@@ -29,7 +29,8 @@ export interface FindIsbnPorts {
 export interface FindIsbnRequest {
   /** Library ID or display name; omitted = the default one. */
   library?: string | undefined;
-  bookId: number;
+  /** Numeric book id, or a uuid, bare or as `uuid:…`. */
+  bookId: number | string;
   /** The tool call's signal: cancelling the call stops its conversion (#151). */
   signal?: AbortSignal | undefined;
 }
@@ -59,22 +60,25 @@ export async function findIsbn(
   const library = await ports.libraries.resolve({ requested: request.library, purpose: "read" });
   if (!library.ok) return library;
   const libraryId = library.value;
-  const book = await ports.server.book(libraryId, request.bookId);
+  const named = await ports.libraries.bookId(libraryId, request.bookId);
+  if (!named.ok) return inLibrary(libraryId, named);
+  const bookId = named.value;
+  const book = await ports.server.book(libraryId, bookId);
   if (!book.ok) return inLibrary(libraryId, book);
   if (!book.value) {
-    return inLibrary(libraryId, err<BookNotFound>({ code: "book_not_found", id: String(request.bookId), libraryId }));
+    return inLibrary(libraryId, err<BookNotFound>({ code: "book_not_found", id: String(bookId), libraryId }));
   }
   const { title, formats, identifiers } = book.value;
   const stored = identifiers["isbn"]?.trim();
   const found: Found = {
     libraryId,
-    bookId: request.bookId,
+    bookId,
     title,
     storedIsbn: stored === undefined || stored === "" ? null : stored,
     writesOff: !ports.settings.writeEnabled,
   };
   const scan = await scanBookForIsbns(formats, {
-    download: (format) => ports.server.formatFile(libraryId, request.bookId, format),
+    download: (format) => ports.server.formatFile(libraryId, bookId, format),
     extract: (format, bytes) => ports.extractor.extract({ format, bytes }, request.signal, ISBN_SCAN_BOUND),
   });
   if (!scan.ok) return inLibrary(libraryId, scan);

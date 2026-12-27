@@ -30,7 +30,8 @@ import {
 } from "../domain/write/book-merge.js";
 import { ratingColumnsOf } from "../domain/write/book-update.js";
 import { callDigest, heldSince, type BooksBinding, type ConfirmationRefused } from "../domain/write/confirmation.js";
-import { runConfirmationRoute, type ConfirmationAnswer, type RouteScope } from "../domain/write/confirmation-route.js";
+import { everyBookId, runBooksRoute } from "../domain/write/books-route.js";
+import type { ConfirmationAnswer, RouteScope } from "../domain/write/confirmation-route.js";
 import type { NoBookFound } from "../domain/write/removal.js";
 import {
   listsFile,
@@ -41,7 +42,7 @@ import {
 } from "../domain/write/merge-data-files.js";
 import { missingFrom } from "../domain/write/report-lines.js";
 import type { ContentServer, ContentServerWrites } from "./ports/content-server.js";
-import type { LibraryResolutionError, LibraryResolver } from "./ports/library-resolver.js";
+import type { BookResolver, LibraryResolutionError } from "./ports/library-resolver.js";
 import type { Clock, Settings, Signer } from "./ports/runtime.js";
 
 /** The ports mergeBooks reads, writes and signs through. */
@@ -51,7 +52,7 @@ export interface MergeBooksPorts {
     "annotations" | "bookSummaries" | "cover" | "dataFile" | "dataFiles" | "formatFile" | "libraryInfo" | "search"
   >;
   writes: Pick<ContentServerWrites, "addDataFile" | "addFormat" | "deleteBooks" | "setFields">;
-  libraries: LibraryResolver;
+  libraries: BookResolver;
   signer: Signer;
   clock: Clock;
   /** The Content Server URL, for the web UI links (ADR-0003 point 5). */
@@ -60,9 +61,10 @@ export interface MergeBooksPorts {
 
 /** One call: the Target Book, its Source Books, their Library, and the human's answer to an earlier Preview, if any. */
 export interface MergeBooksRequest {
-  targetId: number;
+  /** Numeric book id, or a uuid, bare or as `uuid:…`; each Source Book too. */
+  targetId: number | string;
   /** The first Source Book that has a value gives it, so their order counts. */
-  sourceIds: readonly number[];
+  sourceIds: readonly (number | string)[];
   /** Library ID or display name; omitted = the only Library or the Confirmation's (ADR-0026). */
   library?: string | undefined;
   /** The Confirmation token of the Preview and whether the human accepted it; absent = make a Preview. */
@@ -85,18 +87,30 @@ export async function mergeBooks(
   ports: MergeBooksPorts,
   { targetId, sourceIds, library, confirmation }: MergeBooksRequest,
 ): Promise<Result<MergeReport, MergeBooksError>> {
-  const named = mergeCallOf(targetId, sourceIds);
-  if (!named.ok) return named;
-  const { signer, clock, libraries } = ports;
-  const call = named.value;
-  return runConfirmationRoute(
-    { signer, now: () => clock.now(), resolve: (request) => libraries.resolve(request) },
-    // the change, not the ids: callDigest sorts those, and here the Target Book and the order count
-    { purpose: "merge_books", call: callDigest(signer, { change: JSON.stringify(call) }), library, confirmation },
+  const { server, signer, clock, libraries } = ports;
+  return runBooksRoute(
     {
-      preview: (scope) => preview(ports, scope, call),
-      declined: (libraryId) => ({ outcome: "declined", ...namedIn(ports, libraryId, call) }),
-      confirm: ({ libraryId }, binding) => apply(ports, { libraryId, call, binding }),
+      signer,
+      now: () => clock.now(),
+      resolve: (request) => libraries.resolve(request),
+      bookIds: async (libraryId, refs) =>
+        everyBookId(await libraries.bookIds(libraryId, refs), (ids) => server.bookSummaries(libraryId, ids)),
+    },
+    { purpose: "merge_books", refs: [targetId, ...sourceIds], library, confirmation },
+    // the Target Book is the first ref, so it is always there
+    ([target = 0, ...sources]) => {
+      const named = mergeCallOf(target, sources);
+      if (!named.ok) return named;
+      const call = named.value;
+      return ok({
+        // the change, not the ids: callDigest sorts those, and here the Target Book and the order count
+        call: callDigest(signer, { change: JSON.stringify(call) }),
+        steps: {
+          preview: (scope) => preview(ports, scope, call),
+          declined: (libraryId) => ({ outcome: "declined", ...namedIn(ports, libraryId, call) }),
+          confirm: ({ libraryId }, binding) => apply(ports, { libraryId, call, binding }),
+        },
+      });
     },
   );
 }

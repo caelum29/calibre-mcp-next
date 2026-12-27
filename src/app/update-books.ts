@@ -5,6 +5,7 @@
 // call with an accepted one reads the Selection again, writes each changed Book with its own set-fields
 // in id order (ADR-0035), and stops at the first failed or Unconfirmed write (ADR-0027). Domain + ports only.
 import type { BookSnapshot, BookVersion } from "../domain/book/book.js";
+import { bookIdsOf } from "../domain/book/book-ref.js";
 import { searchHintsOf } from "../domain/book/search-hints-of.js";
 import { escapeRegexParens } from "../domain/book/search-expression.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
@@ -49,7 +50,8 @@ import {
   type BindingFor,
   type ConfirmationRefused,
 } from "../domain/write/confirmation.js";
-import { runConfirmationRoute, type ConfirmationAnswer, type RouteScope } from "../domain/write/confirmation-route.js";
+import { runBooksRoute } from "../domain/write/books-route.js";
+import type { ConfirmationAnswer, RouteScope } from "../domain/write/confirmation-route.js";
 import type { NoBookFound } from "../domain/write/removal.js";
 import { missingFrom } from "../domain/write/report-lines.js";
 import type { TagRename } from "../domain/write/tag-ops.js";
@@ -57,7 +59,7 @@ import type { CategoryItemRef, LibrarySpelling } from "../domain/library/categor
 import { selectionSpelling, valuesToSpell } from "../domain/write/library-spelling.js";
 import type { CategoryItems } from "./ports/category-items.js";
 import type { ContentServer, ContentServerWrites, SetFieldsCall } from "./ports/content-server.js";
-import type { LibraryResolutionError, LibraryResolver } from "./ports/library-resolver.js";
+import type { BookResolver, LibraryResolutionError } from "./ports/library-resolver.js";
 import type { Clock, Settings, Signer } from "./ports/runtime.js";
 
 type UpdateBooksServer = Pick<ContentServer, "bookSummaries" | "search" | "searchTerms">;
@@ -66,7 +68,7 @@ type UpdateBooksServer = Pick<ContentServer, "bookSummaries" | "search" | "searc
 export interface UpdateBooksPorts {
   server: UpdateBooksServer;
   writes: Pick<ContentServerWrites, "setFields">;
-  libraries: LibraryResolver;
+  libraries: BookResolver;
   /** The Library spelling of a Category item no Book of the Selection carries (ADR-0039). */
   items: CategoryItems;
   signer: Signer;
@@ -77,7 +79,8 @@ export interface UpdateBooksPorts {
 
 /** One call: the Selection, its Library, the tag operations, and the human's answer to a Preview. */
 export interface UpdateBooksRequest {
-  ids?: readonly number[] | undefined;
+  /** Numeric book ids or uuids, bare or as `uuid:…`; one that names no Book is reported, not refused. */
+  ids?: readonly (number | string)[] | undefined;
   /** A Calibre search naming the Books instead of `ids`, up to MAX_QUERY_BOOKS (#244). */
   query?: string | undefined;
   /** Library ID or display name; omitted = the only Library or the Confirmation's (ADR-0026). */
@@ -111,15 +114,28 @@ export async function updateBooks(
   const plan = planBulkUpdate(request);
   if (!plan.ok) return plan;
   // The Confirmation binds the change too, so it cannot apply another change to the same Books.
-  const call = callDigest(ports.signer, { ...plan.value, change: canonicalChange(plan.value.change) });
+  const change = canonicalChange(plan.value.change);
+  const refs = "ids" in plan.value ? plan.value.ids : [];
   const { signer, clock, libraries } = ports;
-  return runConfirmationRoute(
-    { signer, now: () => clock.now(), resolve: (asked) => libraries.resolve(asked) },
-    { purpose: "update_books", call, library: request.library, confirmation: request.confirmation },
+  return runBooksRoute(
     {
-      preview: (scope) => preview(ports, scope, plan.value),
-      declined: (libraryId, binding) => declinedOf(libraryId, binding, plan.value),
-      confirm: ({ libraryId }, binding) => apply({ ports, libraryId }, binding, plan.value),
+      signer,
+      now: () => clock.now(),
+      resolve: (asked) => libraries.resolve(asked),
+      bookIds: (libraryId, named) => libraries.bookIds(libraryId, named),
+    },
+    { purpose: "update_books", refs, library: request.library, confirmation: request.confirmation },
+    (ids) => {
+      // A Book the call named twice, by id and by uuid, counts once.
+      const named = "ids" in plan.value ? { ...plan.value, ids: [...new Set(ids)] } : plan.value;
+      return ok({
+        call: callDigest(signer, { ...named, change }),
+        steps: {
+          preview: (scope) => preview(ports, scope, named),
+          declined: (libraryId, binding) => declinedOf(libraryId, binding, named),
+          confirm: ({ libraryId }, binding) => apply({ ports, libraryId }, binding, named),
+        },
+      });
     },
   );
 }
@@ -153,7 +169,7 @@ type SelectionError = ContentServerError | NoBookFound | NoBookMatches | BulkUpd
 /** The Books `plan` names: up to MAX_QUERY_BOOKS for a search, which must find at least one. */
 async function selectBooks(scope: Scope, plan: SelectionPlan): Promise<Result<SelectedBooks, SelectionError>> {
   if ("ids" in plan) {
-    const found = await summariesOf(scope, plan.ids);
+    const found = await summariesOf(scope, bookIdsOf(plan.ids));
     return found.ok ? idsSelection(plan.ids, found.value) : found;
   }
   const read = await readSearch(scope, plan.query);

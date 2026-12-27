@@ -4,6 +4,7 @@
 // Also each Book's plan under the change, tags and Fields with no phantom diff (#246), and the
 // Preview built over them: a search's lists its first changing Books and counts the rest. Pure.
 import type { BookSnapshot, BookVersion } from "../book/book.js";
+import type { NamedBookId } from "../book/book-ref.js";
 import { webUiLink } from "../book/book-details.js";
 import { escapeRegexParens } from "../book/search-expression.js";
 import { err, ok, type Result } from "../kernel/result.js";
@@ -48,8 +49,8 @@ import { differingSpellings, inLibrarySpelling } from "./library-spelling.js";
 export interface SelectedBooks {
   /** In id order, the order Apply writes them in. */
   books: BookSnapshot[];
-  /** Ids the call asked for that are no Book; none for a search. */
-  notFound: number[];
+  /** Ids and uuids the call asked for that are no Book; none for a search. */
+  notFound: NamedBookId[];
   /** The Search hints of a search's expression (#464). */
   hints?: string[];
 }
@@ -106,7 +107,7 @@ const queryOf = (plan: SelectionPlan): { query?: string } => ("query" in plan ? 
 /** An applied change: each Book's outcome, and the failed and not attempted ones to retry. */
 export const updatedOf = (
   libraryId: string,
-  { books, notFound }: { books: BookOutcome[]; notFound: number[] },
+  { books, notFound }: { books: BookOutcome[]; notFound: NamedBookId[] },
   plan: SelectionPlan,
 ): BulkUpdate => ({
   outcome: "updated",
@@ -202,7 +203,7 @@ export const writeHeld = (book: BookSnapshot | undefined, writes: FieldChanges):
   book !== undefined && changesHeld(settableFieldsOf(book), writes, dateColumnsOf(book.customFields));
 
 /** The Books of a book_ids Selection that exist, or book_not_found when none does. */
-export const idsSelection = (ids: number[], found: BookSnapshot[]): Result<SelectedBooks, NoBookFound> =>
+export const idsSelection = (ids: NamedBookId[], found: BookSnapshot[]): Result<SelectedBooks, NoBookFound> =>
   found.length === 0 ? err({ code: "book_not_found", ids }) : ok({ books: found, notFound: missingFrom(ids, found) });
 
 /** The Books a search found, or why they make no Selection: over MAX_QUERY_BOOKS, or none. */

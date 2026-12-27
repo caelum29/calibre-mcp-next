@@ -2,6 +2,7 @@
 // call that had nothing to change, the human's no, and the per-Book outcomes of an applied change. An
 // Unconfirmed write is its own outcome, neither applied nor failed (GLOSSARY), decided with Artem. A
 // search Selection's Preview counts what it does not list, so 500 Books stay readable (ADR-0035).
+import type { NamedBookId } from "../book/book-ref.js";
 import type { ContentServerError } from "../content-server/content-server-error.js";
 import type { LibrarySpelling } from "../library/category-item.js";
 import type { FieldDiff } from "./book-update.js";
@@ -54,7 +55,7 @@ export interface IdsPreview extends PreviewBase {
   /** Ids of the Books the change leaves as they are. */
   unchanged: number[];
   /** Ids the call asked for that are no Book of the Library. */
-  notFound: number[];
+  notFound: NamedBookId[];
 }
 
 /** The Preview of a search Selection: the first changing Books, and the rest counted. */
@@ -83,7 +84,7 @@ export interface NothingToChange {
   outcome: "nothing_to_change";
   libraryId: string;
   unchanged: number[];
-  notFound: number[];
+  notFound: NamedBookId[];
   /** The search that named the Books, for a search Selection. */
   query?: string;
   /** The Search hints of that search, when it has any (#635). */
@@ -115,7 +116,7 @@ export interface BulkUpdate {
   outcome: "updated";
   libraryId: string;
   books: BookOutcome[];
-  notFound: number[];
+  notFound: NamedBookId[];
   /** The failed and not attempted Books: a new call with these book_ids picks up where this one stopped. */
   retryIds: number[];
   query?: string;
