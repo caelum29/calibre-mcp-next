@@ -184,3 +184,66 @@ export const EDIT_TARGETS: readonly WriteTarget[] = [
   },
   { method: "GET", target: `/ajax/books/${LIBRARY}?ids=5` },
 ];
+
+// #634: the probe's own server, a fresh copy where Book 3 still has the sort Calibre computes and
+// Book 4 the hand-set one
+const sortWrite = (id: number, changes: Record<string, string | string[]>): WriteTarget => ({
+  method: "POST",
+  target: `/cdb/set-fields/${id}/${LIBRARY}`,
+  body: { json: { changes, loaded_book_ids: [id] } },
+  server: "author-sort",
+});
+// Calibre ignores `after`: it gives each read of one Book a recording of its own
+const sortRead = (id: number, after: string): WriteTarget => ({
+  method: "GET",
+  target: `/ajax/book/${id}/${LIBRARY}?after=${after}`,
+  server: "author-sort",
+});
+
+/** An author sort longer than any column of Calibre's own window (#634). */
+export const LONG_AUTHOR_SORT = "L".repeat(1000);
+
+const FEDERALIST = ["Alexander Hamilton", "John Jay", "James Madison"];
+
+/**
+ * What Calibre does with `author_sort` in set-fields (#634, for #524), each write followed by the
+ * Book it left, with its Format paths. The keys of a write are sent in the order written here, which
+ * decides what Calibre stores; a recording's name does not tell that order apart.
+ */
+export const AUTHOR_SORT_TARGETS: readonly WriteTarget[] = [
+  sortRead(3, "start"),
+  sortRead(4, "start"),
+  // the sort alone, over a computed one and over a hand-set one
+  sortWrite(3, { author_sort: "Probe, Sort" }),
+  sortRead(3, "alone"),
+  sortWrite(4, { author_sort: "Probe, Sort" }),
+  sortRead(4, "alone"),
+  // both in one call, in both key orders
+  sortWrite(4, { authors: ["Alexander Hamilton", "John Jay"], author_sort: "Sent after authors" }),
+  sortRead(4, "authors-then-sort"),
+  sortWrite(4, { author_sort: "Sent before authors", authors: FEDERALIST }),
+  sortRead(4, "sort-then-authors"),
+  // the authors alone on a hand-set sort: unchanged ones, then another order
+  sortWrite(4, { author_sort: "Hamilton, Alexander" }),
+  sortRead(4, "hand-set"),
+  sortWrite(4, { authors: FEDERALIST }),
+  sortRead(4, "same-authors"),
+  sortWrite(4, { authors: ["John Jay", "Alexander Hamilton", "James Madison"] }),
+  sortRead(4, "new-authors"),
+  // the empty string, then a write of another Field
+  sortWrite(4, { author_sort: "" }),
+  sortRead(4, "empty"),
+  sortWrite(4, { tags: ["sort-probe"] }),
+  sortRead(4, "tags-after-empty"),
+  // the value rules
+  sortWrite(4, { author_sort: "Jay, John & Hamilton, Alexander &Co" }),
+  sortRead(4, "ampersand"),
+  sortWrite(4, { author_sort: "Line one\nLine two" }),
+  sortRead(4, "newline"),
+  sortWrite(4, { author_sort: "  Spaced,   Out  " }),
+  sortRead(4, "spaces"),
+  sortWrite(4, { author_sort: "   " }),
+  sortRead(4, "blank"),
+  sortWrite(4, { author_sort: LONG_AUTHOR_SORT }),
+  sortRead(4, "long"),
+];

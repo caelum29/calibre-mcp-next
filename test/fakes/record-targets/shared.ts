@@ -17,9 +17,16 @@ export const search = (query: string): string =>
  * `small-body-limit` refuses any body over 1048 bytes with a 413, `metadata-download` takes local
  * writes too, for the metadata lookups of #457 alone: Calibre numbers its jobs from 0 per process, and
  * `book-edit` takes local writes too, for the byte ranges of Book 10's PDF before and after a metadata
- * edit (#712): no other write may change that file before them.
+ * edit (#712): no other write may change that file before them. `author-sort` takes local writes too,
+ * for the `author_sort` writes of #634, which start from the Test library's own authors and sorts.
  */
-export type WriteServer = "local-write" | "read-only" | "small-body-limit" | "metadata-download" | "book-edit";
+export type WriteServer =
+  | "local-write"
+  | "read-only"
+  | "small-body-limit"
+  | "metadata-download"
+  | "book-edit"
+  | "author-sort";
 
 /**
  * A request the recorder sends to its own Content Server, on a copy of the Test library (ADR-0025): a
