@@ -1,0 +1,29 @@
+test/domain/outline/book-outline.test.ts
+  s_17fd3dc43ef376::t_3389aacf9621f1 42,49,51
+test/domain/outline/structure/fixtures/lamp-room-outline.json
+  s_17fd3dc43ef376::t_3389aacf9621f1 15-17
+test/domain/outline/structure/sections-695.test.ts
+  s_17fd3dc43ef376::t_3389aacf9621f1 196,200,210,226
+test/domain/book-text/epub-artefacts-560.test.ts
+  s_17fd3dc43ef376::t_3389aacf9621f1 30-31,37-38
+test/domain/outline/structure/front-matter-625.test.ts
+  s_17fd3dc43ef376::t_3389aacf9621f1 39,74,80
+test/domain/outline/structure/front-matter-titles.test.ts
+  s_17fd3dc43ef376::t_3389aacf9621f1 44
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "622004e59515e5b57de605ba4c386d2eb632169f",
+  "prompts": {},
+  "sessions": {
+    "s_17fd3dc43ef376": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "223175c2-b49c-4d56-99a8-6044caf4af9b",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
