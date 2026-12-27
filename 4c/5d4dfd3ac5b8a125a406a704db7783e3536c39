@@ -1,0 +1,21 @@
+test/domain/passages/unicode-word-escapes.test.ts
+  s_2763954b9ef81c::t_82e78658456276 72-121
+src/app/ports/matching.ts
+  s_2763954b9ef81c::t_d50733095b1511 12-13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4c5d4dfd3ac5b8a125a406a704db7783e3536c39",
+  "prompts": {},
+  "sessions": {
+    "s_2763954b9ef81c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1f7285b2-f013-4553-a467-fba9d06f9672",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
