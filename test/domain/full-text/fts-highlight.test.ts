@@ -13,7 +13,7 @@ async function snippetsFor(query: string, raw: string[]): Promise<string[]> {
   return repairSnippets(query, raw, { start: ">>", end: "<<", stem });
 }
 
-// Invented text with the marker positions of the #308 case: Book 560, query "event sourcing" quoted.
+// Invented text with the marker positions of the calibre-mcp #308 case: Book 560, query "event sourcing" quoted.
 const BOOK_560_SHIFTED =
   "…The quay office first tried event sourcing for its mooring fees, a choice whose price we >>discuss next<<, and the clerks have kept it since.\n\nEvent sourcing\n\nBoats come and go, so event sourcing suits >>the “Night<< Tariff” table well. >>See the<< appendix for the way clerks replay event sourcing by hand.\n\nNobody on the pier calls event sourcing >>a new<< idea. >>Still<<…";
 const BOOK_560_FIXED =

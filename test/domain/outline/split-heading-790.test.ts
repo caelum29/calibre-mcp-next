@@ -112,7 +112,7 @@ describe("findTitleLine: only the title or its beginning completes a lone number
 });
 
 describe("bookSections: an unfound heading after a split one (#790)", () => {
-  // as in the #790 Book: 2.3.1's number sits inside a table, far from its title
+  // as in a real Book (#790): 2.3.1's number sits inside a table, far from its title
   const page = "Running text.\n\n2.3\n\nAround the quay\nIntro.\n\n2.3.1\n\nDuty\n\nRopes and pulleys\n";
   const text = `${PAGE_1}\f${page}`;
   const outline: OutlineEntry[] = [
@@ -149,7 +149,7 @@ describe("findTitleLine: line shapes around a split heading (#790)", () => {
 
   it("keeps the one-line rules: six letters of a title, or a line that goes on past it", () => {
     const at = { start: 0, last: 0 };
-    expect([find("Lantern\n", "Lantern cleaning"), find("Anchor drills 35\n", "Anchor drills")]).toEqual([at, at]);
+    expect([find("Anchor\n", "Anchor chains"), find("Anchor drills 35\n", "Anchor drills")]).toEqual([at, at]);
   });
 });
 
