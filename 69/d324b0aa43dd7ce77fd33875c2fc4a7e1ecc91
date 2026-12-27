@@ -1,0 +1,22 @@
+test/fakes/fake-content-server/state.ts
+  s_0241c60c33fa18::t_7f0c396e61a132 126-127,138-143
+  s_0241c60c33fa18::t_eccafa793cd6d1 144
+test/tools/book-uuid-lists.tool.test.ts
+  s_0241c60c33fa18::t_7f0c396e61a132 1-306
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "69d324b0aa43dd7ce77fd33875c2fc4a7e1ecc91",
+  "prompts": {},
+  "sessions": {
+    "s_0241c60c33fa18": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3aa500d0-ab02-4ed4-8bbf-3e59ab149fe0",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
