@@ -1,6 +1,6 @@
 // Use-case: merge Source Books into a Target Book (calibre_merge_books, ADR-0043): the Preview, or, once confirmed and
-// if no Book changed since, the missing Formats, the Fields with the cover, the Data files, and the Source Books to the trash last. A
-// step without a good answer is checked by one read (ADR-0027); one not done stops the rest. Domain + ports only.
+// if no Book changed since, the missing Formats, the Fields with the cover, the Data files, then the Source Books to
+// the trash. A step without a good answer is checked by one read (ADR-0027); one not done stops the rest.
 import type { BookSummaryRecord, CustomField } from "../domain/book/book.js";
 import { webUiLink } from "../domain/book/book-details.js";
 import { DATA_FILES_LISTED_SINCE, DATA_FILES_SINCE, withoutCoverQuery } from "../domain/book/book-files.js";

@@ -90,7 +90,7 @@ export class MergeBooksTool {
       "can restore them. Nothing is merged without the user's yes: clients that can ask the user show them the whole " +
       "merge and run it on their answer; in other clients the first call returns a Preview (each format and Field that " +
       "changes, how the Books differ, what is lost) and a confirmation, to show the user and pass back in a second call " +
-      "only after they agree. A confirmation expires, and is refused when a Book changed after the Preview. A step that " +
+      "once they agree. A confirmation expires, and is refused when a Book changed after the Preview. A step that " +
       "fails stops the rest. Not for merging two authors, tags, series or publishers: use calibre_rename_category_item " +
       "instead.",
     inputSchema: mergeBooksInput,
