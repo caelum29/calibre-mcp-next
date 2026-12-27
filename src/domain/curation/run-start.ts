@@ -5,7 +5,7 @@ import { distinctBookIds, needsLibrary, type ResolvedBookRef } from "../book/boo
 import type { InvalidCursor } from "../kernel/cursor.js";
 import { err, ok, type Result } from "../kernel/result.js";
 import { inLibrary, type InLibrary } from "../library/in-library.js";
-import type { BoundToOtherLibrary, LibraryRequest } from "../library/library-choice.js";
+import { isBoundElsewhere, type BoundToOtherLibrary, type LibraryRequest } from "../library/library-choice.js";
 
 /** The LibraryResolver as this step uses it, since domain/ cannot import a port. */
 interface RunLibraries<Refused, Failure> {
@@ -29,9 +29,6 @@ export interface RunStart<Position> {
   cursor: Position | undefined;
   bookIds: ResolvedBookRef[];
 }
-
-const isBoundElsewhere = (error: object): error is BoundToOtherLibrary =>
-  "code" in error && error.code === "bound_to_other_library";
 
 /** The start of the run `call` asks for, or why its Cursor or its Library is refused. */
 export async function startRun<Position extends { libraryId: string }, Refused extends object, Failure extends object>(

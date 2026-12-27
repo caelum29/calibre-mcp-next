@@ -2,6 +2,7 @@
 // book id or its uuid, into numeric book ids, with one search for all the uuids of the list.
 import { describe, expect, it } from "vitest";
 import { createLibraryResolver } from "../../src/app/library-resolver.js";
+import { ok } from "../../src/domain/kernel/result.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
 
@@ -72,5 +73,19 @@ describe("the Book-ref resolver of a list", () => {
     const read = resolver({ [`uuid:"=${DUNE}" or uuid:"=${EMMA}"`]: [42, 7] });
     read.server.failSummariesWith(timeout);
     expect(await read.books.bookIds(myBooks.id, [DUNE, EMMA])).toEqual({ ok: false, error: timeout });
+  });
+
+  it("leaves a uuid as given when Calibre's answer does not say which Book has it", async () => {
+    const { server } = resolver();
+    const without = {
+      libraryInfo: () => server.libraryInfo(),
+      search: () => Promise.resolve(ok({ total: 1, bookIds: [42] })),
+      bookSummaries: async (libraryId: string, ids: readonly number[]) => {
+        const read = await server.bookSummaries(libraryId, ids);
+        return read.ok ? ok(read.value.map(({ uuid: _uuid, ...book }) => book)) : read;
+      },
+    };
+    const books = createLibraryResolver({ server: without });
+    expect(await books.bookIds(myBooks.id, [DUNE])).toEqual({ ok: true, value: [DUNE] });
   });
 });

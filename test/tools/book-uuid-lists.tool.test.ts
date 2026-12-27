@@ -1,10 +1,11 @@
 // Tool seam (#476): the write and Curation tools take a Book's uuid wherever they take its book_id, mixed
 // with ids in a list. A uuid is looked up before anything else, so every result, Preview and Confirmation
 // names Books by numeric id, and a uuid with no Book is reported as a missing id is.
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { NONCE_SOURCE } from "../../src/app/ports/runtime.js";
 import type { JsonObject } from "../../src/domain/kernel/json.js";
+import { err } from "../../src/domain/kernel/result.js";
 import { parityGaps } from "../catalog/channel-parity.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
@@ -38,6 +39,8 @@ function shelf({ two = false } = {}): FakeContentServer {
     },
   });
 }
+
+const TIMEOUT = { code: "timeout", retryable: true, url: "http://localhost:8080", attempts: 3 } as const;
 
 type CallTool = (name: string, args: JsonObject) => ReturnType<Connected["client"]["callTool"]>;
 
@@ -298,6 +301,67 @@ describe("a Cursor of a run over uuids", () => {
     expect(next.structuredContent).toMatchObject({ groups: [{ books: [{ book_id: 3 }, { book_id: 4 }] }] });
     const refused = await pairs("calibre_find_duplicates", { book_ids: [EMMA], limit: 1, cursor });
     expect(textOf(refused)).toContain("[invalid_cursor] This cursor continues a different run");
+  });
+});
+
+describe("a Cursor of a run over a uuid and an id", () => {
+  it("continues with the same mixed list", async () => {
+    const call = await connect(shelf());
+    const book_ids = [7, DUNE];
+    const cursor = cursorOf(await call("calibre_check_metadata", { book_ids, limit: 1 }));
+    const next = await call("calibre_check_metadata", { book_ids, limit: 1, cursor });
+    expect(next.structuredContent).toMatchObject({ offset: 1, book_ids: [7, 42] });
+  });
+
+  it("is refused with another id before any request", async () => {
+    const server = shelf();
+    const call = await connect(server);
+    const cursor = cursorOf(await call("calibre_check_metadata", { book_ids: [7, DUNE], limit: 1 }));
+    server.failWith(TIMEOUT);
+    const refused = await call("calibre_check_metadata", { book_ids: [9], limit: 1, cursor });
+    expect(textOf(refused)).toContain("[invalid_cursor]");
+  });
+});
+
+describe("a uuid search the Content Server does not answer", () => {
+  it.each(CASES)("is the failure $name reports, and nothing is written", async ({ name, byUuid }) => {
+    const server = shelf();
+    server.failSearchWith(TIMEOUT);
+    const result = await (await connect(server))(name, byUuid);
+    expect(textOf(result)).toContain("[timeout]");
+    expect([server.writes, server.deletions]).toEqual([[], []]);
+  });
+});
+
+describe("the requests of a call", () => {
+  it.each(["calibre_check_metadata", "calibre_find_duplicates"])(
+    "never make %s run over the whole Library when only the uuid search fails",
+    async (name) => {
+      const server = shelf();
+      const search = server.search.bind(server);
+      vi.spyOn(server, "search").mockImplementation((libraryId, query, page) =>
+        query.startsWith("uuid:") ? Promise.resolve(err(TIMEOUT)) : search(libraryId, query, page),
+      );
+      expect(textOf(await (await connect(server))(name, { book_ids: [DUNE] }))).toContain("[timeout]");
+    },
+  );
+
+  it("are none for ids with a Confirmation of another call", async () => {
+    const server = shelf();
+    const call = await connect(server);
+    const confirmation = tokenOf(await call("calibre_remove_books", { book_ids: [42] }));
+    server.failWith(TIMEOUT);
+    const refused = await call("calibre_remove_books", { book_ids: [7], confirmation });
+    expect(textOf(refused)).toContain("[confirmation_invalid]");
+  });
+
+  it("never ask Calibre for a Book by a uuid it does not have", async () => {
+    const server = shelf();
+    const read = vi.spyOn(server, "bookSummaries");
+    await (
+      await connect(server)
+    )("calibre_merge_books", { target_id: 7, source_ids: [EMMA_COPY, NO_BOOK] });
+    expect(read.mock.calls.flatMap(([, ids]) => ids).filter((id) => typeof id !== "number")).toEqual([]);
   });
 });
 

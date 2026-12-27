@@ -3,7 +3,7 @@
 // import has its own (add-confirmation.ts): its Confirmation is optional and renewed in the Cursor on every page.
 import { err, ok, type Result } from "../kernel/result.js";
 import { inLibrary, type InLibrary } from "../library/in-library.js";
-import type { BoundToOtherLibrary, LibraryRequest } from "../library/library-choice.js";
+import { isBoundElsewhere, type BoundToOtherLibrary, type LibraryRequest } from "../library/library-choice.js";
 import {
   issueBinding,
   OTHER_CALL,
@@ -70,8 +70,6 @@ export interface ConfirmationSteps<P extends ConfirmationPurpose, Report, Failur
 
 /** Every way the route can fail; after the Library is resolved, a failure names it (#138). */
 export type RouteError<Refused, Failure> = Refused | ConfirmationRefused | InLibrary<Failure>;
-
-const isBoundElsewhere = (error: Refusal): error is BoundToOtherLibrary => error.code === "bound_to_other_library";
 
 /** The Library a call means: the one it names, else its Confirmation's or the only one. */
 export async function libraryOfCall<Refused extends Refusal>(
