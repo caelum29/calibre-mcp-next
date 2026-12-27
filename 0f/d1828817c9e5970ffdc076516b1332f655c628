@@ -1,0 +1,19 @@
+test/tools/quoted-empty-clear.tool.test.ts
+  s_d38163d445c6d6::t_61525ef64c3ff3 52-57,63,98-100,102
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0fd1828817c9e5970ffdc076516b1332f655c628",
+  "prompts": {},
+  "sessions": {
+    "s_d38163d445c6d6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "26723844-5878-40e8-9696-864265de714a",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
