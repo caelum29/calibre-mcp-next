@@ -1,0 +1,19 @@
+test/tools/merge-books.tool.test.ts
+  s_74170549da94e2::t_5abcd3c0f35610 137
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "439e30427d28bdaefd889d1805f1f39613416e97",
+  "prompts": {},
+  "sessions": {
+    "s_74170549da94e2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4e520760-02ed-4f4c-a41b-3e9892f6e5de",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
