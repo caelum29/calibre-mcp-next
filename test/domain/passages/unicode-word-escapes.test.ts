@@ -42,3 +42,30 @@ describe("word escapes in a user's regex", () => {
     expect(matchesOf(String.raw`\Bак\B`, "ак так акт знаки")).toEqual(["ак"]);
   });
 });
+
+describe("word escapes inside a character class", () => {
+  it.each<[string, [string, string], string[]]>([
+    ["with a hyphen", [String.raw`[\w-]+`, "пів-на-пів, café-bar"], ["пів-на-пів", "café-bar"]],
+    ["before a literal hyphen and a letter", [String.raw`[\w-!]+`, "їжак-! є"], ["їжак-!", "є"]],
+    ["negated", [String.raw`[^\w]+`, "їжак, і café"], [", ", " "]],
+    ["a non-word character or a letter", [String.raw`[\Wк]+`, "їжак, кіт"], ["к, к"]],
+    ["negated non-word, without _", [String.raw`[^\W_]+`, "їжак_є 7"], ["їжак", "є", "7"]],
+  ])("follow the same definition: %s", (_form, [pattern, text], found) => {
+    expect(matchesOf(pattern, text)).toEqual(found);
+  });
+});
+
+// Adlam, the script of Fula, and the emoji are both two UTF-16 code units a character.
+const ADLAM = "\u{1e92b}\u{1e935}";
+
+describe("word escapes on characters of two code units", () => {
+  it.each<[string, [string, string], string[]]>([
+    ["alone", [String.raw`\w+`, `${ADLAM} 😀 x`], [ADLAM, "x"]],
+    ["between word boundaries", [String.raw`\b${ADLAM}\b`, `x${ADLAM} ${ADLAM}`], [ADLAM]],
+    ["beside non-word characters", [String.raw`\W+`, `${ADLAM} 😀`], [" 😀"]],
+    ["in a class", [String.raw`[\w-]+`, `${ADLAM}-${ADLAM} 😀`], [`${ADLAM}-${ADLAM}`]],
+    ["with the u flag", [String.raw`(?u)\w+`, `${ADLAM} 😀 їжак`], [ADLAM, "їжак"]],
+  ])("treat a letter as one character: %s", (_role, [pattern, text], found) => {
+    expect(matchesOf(pattern, text)).toEqual(found);
+  });
+});

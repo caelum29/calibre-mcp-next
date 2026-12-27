@@ -106,6 +106,17 @@ describe("searchInBook", () => {
     expect(Date.now() - started).toBeLessThan(900);
   });
 
+  it("quotes a regex that ran past the time limit as the user wrote it (#863)", async () => {
+    const { server, texts } = setup();
+    texts.setText({ libraryId: "My_Books", bookId: 3, format: "txt" }, "ї".repeat(20_000));
+    const ports = { libraries: createLibraryResolver({ server }), texts, scanner: createVmRegexScanner(50) };
+    const query = String.raw`(?i)\w*\w*\w*/`;
+    expect(await searchInBook(ports, { id: 3, query, mode: "regex", limit: 10 })).toEqual({
+      ok: false,
+      error: { code: "pattern_timeout", pattern: query, seconds: 0.05, libraryId: "My_Books" },
+    });
+  });
+
   it("refuses a keyword query with no words", async () => {
     const { search } = setup();
     expect(await search({ query: "  ", mode: "keyword" })).toMatchObject({
