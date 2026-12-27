@@ -18,30 +18,32 @@ class that keeps each class out of the Semantic slice. Input for that slice's sp
 - **Notation:** a number in code font (`#196`) is an issue of the Old server, left unlinked on purpose:
   `https://github.com/caelum29/calibre-mcp/issues/<number>`. A linked number is an issue of this repository.
 - **Status of the proposals:** Artem accepted P1 to P8 and E1 to E4 on 2026-12-27, in the pull request that added this file
-  ([#944](https://github.com/caelum29/calibre-mcp-next/pull/944)).
+  ([#944](https://github.com/caelum29/calibre-mcp-next/pull/944)). P9 and P10 came from a
+  later check of this file against #27; he accepted them on 2026-12-27, in
+  [#947](https://github.com/caelum29/calibre-mcp-next/pull/947).
 
 ## Classes
 
 "Covered" means that a decision, a ticket or a test already answers the class. Most of the Semantic slice is not written,
 so a decision here is a promise the spec has to turn into a test.
 
-| Class                                                        | Issues | Examples               | Check that covers it                                                                                                                                                                                                                                                                                   |
-| ------------------------------------------------------------ | -----: | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **C1** Two processes write one Index                         |      1 | `#196`                 | [#919](https://github.com/caelum29/calibre-mcp-next/issues/919) Q3: a writer's claim with a heartbeat, `index_busy` for the second writer; [ADR-0011](adr/0011-full-index-build-runs-from-the-cli.md)                                                                                                  |
-| **C2** A partial write of a Book is read later as finished   |      1 | `#197`                 | [#843](https://github.com/caelum29/calibre-mcp-next/issues/843) Q20 and Q21: one transaction per Book, no keyword-only mode; [#919](https://github.com/caelum29/calibre-mcp-next/issues/919) Q1: a Book is stale by its Format stamp, Text rules version or Text fingerprint                           |
-| **C3** A build outlives the client's timeout                 |      2 | `#245`, `#284`         | [#919](https://github.com/caelum29/calibre-mcp-next/issues/919) Q6 and Q12: pages of 40 s, a Book that fits no page is marked for the CLI                                                                                                                                                              |
-| **C4** Searches at the same time share one model             |      1 | `#156`                 | **none**, see [P1](#p1-the-rerank-queue)                                                                                                                                                                                                                                                               |
-| **C5** The Index keeps Books the Library no longer has       |      3 | `#100`, `#496`, `#561` | [#917](https://github.com/caelum29/calibre-mcp-next/issues/917) Q9: the whole Library is the Selection; [#919](https://github.com/caelum29/calibre-mcp-next/issues/919) Q1: the refresh drops the rows                                                                                                 |
-| **C6** Two Libraries share one file of state                 |      3 | `#285`, `#344`, `#388` | **none** for the Index file, see [P2](#p2-the-index-files-identity). The resume log is gone ([#919](https://github.com/caelum29/calibre-mcp-next/issues/919) Q1)                                                                                                                                       |
-| **C7** A gap or a downgrade is reported as success           |      1 | `#41`                  | [#843](https://github.com/caelum29/calibre-mcp-next/issues/843) Q21: a typed error without models; [#943](https://github.com/caelum29/calibre-mcp-next/issues/943) Q1 and Q2: coverage, with skipped Books counted apart                                                                               |
-| **C8** A next step names the wrong cause                     |      3 | `#559`, `#594`, `#720` | [#843](https://github.com/caelum29/calibre-mcp-next/issues/843) Q21: no keyword-only mode (`#559`, `#594`); [#943](https://github.com/caelum29/calibre-mcp-next/issues/943) Q6: one code and one next step per Index state. Gaps: [error codes](#error-codes)                                          |
-| **C9** The eval gate passes without running                  |      1 | `#416`                 | **none**, see [P3](#p3-the-eval-gates-exit-code)                                                                                                                                                                                                                                                       |
-| **C10** The right passage is dropped between ranking stages  |      2 | `#604`, `#649`         | `#604`: the Baseline ([ADR-0005](adr/0005-port-semantic-search-behind-the-eval-gate.md), [#841](https://github.com/caelum29/calibre-mcp-next/issues/841) Q4). `#649`: accepted, no reserved rerank seats ([#841](https://github.com/caelum29/calibre-mcp-next/issues/841), "Decided earlier and kept") |
-| **C11** The Index and the query split or stem a word wrongly |      3 | `#634`, `#654`, `#741` | The Baseline holds the fixes of `#634` and `#654` ([#841](https://github.com/caelum29/calibre-mcp-next/issues/841) Q4); [#927](https://github.com/caelum29/calibre-mcp-next/issues/927) fixes `#741` after parity                                                                                      |
-| **C12** Front or back matter is taken for body text          |      2 | `#625`, `#722`         | `test/domain/outline/structure/front-matter-625.test.ts` and `matter-kind-722.test.ts`; the Baseline's matter traps                                                                                                                                                                                    |
-| **C13** A figure is lost or cut on its way into the Index    |      2 | `#101`, `#428`         | **none**, see [P4](#p4-figure-rows-of-the-index)                                                                                                                                                                                                                                                       |
-| **C14** An excerpt opens in the middle of a sentence         |      1 | `#657`                 | [ADR-0017](adr/0017-port-old-domain-with-its-tests-as-characterization.md): the excerpt window is ported with its old `test/semantic/snippet.test.ts`, which pins this case                                                                                                                            |
-| **Total**                                                    | **26** |                        | 10 classes covered, 4 with "none"                                                                                                                                                                                                                                                                      |
+| Class                                                        | Issues | Examples               | Check that covers it                                                                                                                                                                                                                                                                                                                                                        |
+| ------------------------------------------------------------ | -----: | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **C1** Two processes write one Index                         |      1 | `#196`                 | [#919](https://github.com/caelum29/calibre-mcp-next/issues/919) Q3: a writer's claim with a heartbeat, `index_busy` for the second writer; [ADR-0011](adr/0011-full-index-build-runs-from-the-cli.md)                                                                                                                                                                       |
+| **C2** A partial write of a Book is read later as finished   |      1 | `#197`                 | [#843](https://github.com/caelum29/calibre-mcp-next/issues/843) Q20 and Q21: one transaction per Book, no keyword-only mode; [#919](https://github.com/caelum29/calibre-mcp-next/issues/919) Q1: a Book is stale by its Format stamp, Text rules version or Text fingerprint                                                                                                |
+| **C3** A build outlives the client's timeout                 |      2 | `#245`, `#284`         | [#919](https://github.com/caelum29/calibre-mcp-next/issues/919) Q6 and Q12: pages of 40 s, a Book that fits no page is marked for the CLI                                                                                                                                                                                                                                   |
+| **C4** Searches at the same time share one model             |      1 | `#156`                 | **none**, see [P1](#p1-the-rerank-queue)                                                                                                                                                                                                                                                                                                                                    |
+| **C5** The Index keeps Books the Library no longer has       |      3 | `#100`, `#496`, `#561` | [#917](https://github.com/caelum29/calibre-mcp-next/issues/917) Q9: the whole Library is the Selection; [#919](https://github.com/caelum29/calibre-mcp-next/issues/919) Q1: the refresh drops the rows                                                                                                                                                                      |
+| **C6** Two Libraries share one file of state                 |      3 | `#285`, `#344`, `#388` | **none** for the Index file, see [P2](#p2-the-index-files-identity). The resume log is gone ([#919](https://github.com/caelum29/calibre-mcp-next/issues/919) Q1)                                                                                                                                                                                                            |
+| **C7** A gap or a downgrade is reported as success           |      1 | `#41`                  | [#843](https://github.com/caelum29/calibre-mcp-next/issues/843) Q21: a typed error without models; [#943](https://github.com/caelum29/calibre-mcp-next/issues/943) Q1 and Q2: coverage, with skipped Books counted apart. Gap: models that arrive later, [P9](#p9-models-that-arrive-while-a-server-runs)                                                                   |
+| **C8** A next step names the wrong cause                     |      3 | `#559`, `#594`, `#720` | [#843](https://github.com/caelum29/calibre-mcp-next/issues/843) Q21: no keyword-only mode (`#559`, `#594`); [#943](https://github.com/caelum29/calibre-mcp-next/issues/943) Q6: one code and one next step per Index state. Gaps: [error codes](#error-codes) and [P10](#p10-a-refresh-of-an-index-it-cannot-use)                                                           |
+| **C9** The eval gate passes without running                  |      1 | `#416`                 | **none**, see [P3](#p3-the-eval-gates-exit-code)                                                                                                                                                                                                                                                                                                                            |
+| **C10** The right passage is dropped between ranking stages  |      2 | `#604`, `#649`         | `#604`: the Baseline ([ADR-0005](adr/0005-port-semantic-search-behind-the-eval-gate.md), [#841](https://github.com/caelum29/calibre-mcp-next/issues/841) Q4), seen only by its rerank-on tier, and the old test named in the note. `#649`: accepted, no reserved rerank seats ([#841](https://github.com/caelum29/calibre-mcp-next/issues/841), "Decided earlier and kept") |
+| **C11** The Index and the query split or stem a word wrongly |      3 | `#634`, `#654`, `#741` | The Baseline holds the fixes of `#634` and `#654` ([#841](https://github.com/caelum29/calibre-mcp-next/issues/841) Q4); [#927](https://github.com/caelum29/calibre-mcp-next/issues/927) fixes `#741` after parity                                                                                                                                                           |
+| **C12** Front or back matter is taken for body text          |      2 | `#625`, `#722`         | `test/domain/outline/structure/front-matter-625.test.ts` and `matter-kind-722.test.ts`; the Baseline's matter traps                                                                                                                                                                                                                                                         |
+| **C13** A figure is lost or cut on its way into the Index    |      2 | `#101`, `#428`         | **none**, see [P4](#p4-figure-rows-of-the-index)                                                                                                                                                                                                                                                                                                                            |
+| **C14** An excerpt opens in the middle of a sentence         |      1 | `#657`                 | [ADR-0017](adr/0017-port-old-domain-with-its-tests-as-characterization.md): the excerpt window is ported with its old `test/semantic/snippet.test.ts`, which pins this case                                                                                                                                                                                                 |
+| **Total**                                                    | **26** |                        | 10 classes covered, 4 with "none"                                                                                                                                                                                                                                                                                                                                           |
 
 Notes on four rows:
 
@@ -51,6 +53,13 @@ Notes on four rows:
   Baseline ([#841](https://github.com/caelum29/calibre-mcp-next/issues/841) Q4), and
   [#856](https://github.com/caelum29/calibre-mcp-next/issues/856) proposes that amendment too. The Baseline shows a passage
   lost in the ranking only for its own Golden queries.
+- **C10, `#604`.** The Baseline's hash tier in `pnpm test` runs without the rerank, so it cannot see this bug come back; only
+  the rerank-on tier of `pnpm eval --gate`, on the Mac, can. The Old server's fix changed 0 lists in the hash tier and 19
+  hybrid lists with the rerank on (its 17-book fixture, the re-freeze log of old commit `e41a8fbf`). What holds it in
+  `pnpm test` is the old `test/semantic/library-candidates-604.test.ts`, which needs no model. It pins the choice of the
+  second candidate, the cap of 30 pairs, and the fused order when the rerank is off or fails. ADR-0017 ports it with the
+  ranking; its hand-written fake of the Index gives way to the real store in memory
+  ([#946](https://github.com/caelum29/calibre-mcp-next/issues/946) Q3), and its assertions stay.
 - **C12.** The tests cover the classifier. The other half of `#625`, an EPUB section that runs past its end, is decided
   ([#843](https://github.com/caelum29/calibre-mcp-next/issues/843) Q19), and its exact rule is still open on the map.
 
@@ -174,6 +183,37 @@ not. Model inference brings the calls that can fail late: a search that timed ou
 > **Seam: the `Embedder` and `Reranker` adapters.** Every failure comes back as a `Result`, also one that arrives after the
 > caller was cancelled or timed out. Test: a model that rejects after the cancel; the process goes on and answers the next
 > call.
+
+### P9. Models that arrive while a server runs
+
+**Class C7, the second half of `#41`: a library installed later was not found until a restart. A seam for the Semantic spec.**
+The CLI downloads the models while a client's server is already running
+([#843](https://github.com/caelum29/calibre-mcp-next/issues/843) Q21), and no decision says that this server then finds them.
+In the Old server only a missing model library stayed failed until a restart; any other failed load was tried again on the
+next call. The old `embedder-load.test.ts` and `reranker-load.test.ts` pin both. The library is a regular dependency here,
+so only the second test of each has a successor.
+
+> **Seam: the `Embedder` and `Reranker` adapters over the models folder.** Neither remembers that model files were absent or
+> did not load. The first call after `models download` finishes works with no restart, so the next step of `models_missing`
+> and of `models_unusable` (E3) never asks for one, and `calibre_status` says that the models are there. Test, on one
+> adapter: a call with an empty folder, then with a broken file, then with the right files; the answers are
+> `models_missing`, `models_unusable` and a result.
+
+### P10. A refresh of an Index it cannot use
+
+**Class C8, next to `#720` and P6. A seam for the Semantic spec.** Two decisions meet here and neither names the case.
+[#919](https://github.com/caelum29/calibre-mcp-next/issues/919) Q2 lets `calibre_refresh_index` work "from any state", and
+means an empty or far-behind Index; [ADR-0060](adr/0060-the-index-is-built-fresh-with-vectors-and-only-the-cli-downloads-models.md)
+repeats the words without that limit, so P10 narrows them. [#943](https://github.com/caelum29/calibre-mcp-next/issues/943) Q6 gives
+`index_incompatible` the next step "delete the file, `index build`". In the Old server the steer named the build with
+`force=true`, which refused the same file. The case returns with every change of the schema, since each one is
+`index_incompatible` ([#946](https://github.com/caelum29/calibre-mcp-next/issues/946) Q4).
+
+> **Seam: the use-case that advances the Index, over an opened Index file.** On an incompatible Index it changes nothing and
+> answers `index_incompatible` with the one next step of that code in [Error codes](#error-codes); on a damaged one,
+> `index_damaged` (E1) the same way. It never deletes or replaces the file, and `index build` from the CLI answers alike. No
+> text names `calibre_refresh_index` as the way out of either state. Test: a file of another schema version and a file of
+> random bytes; the answer has the code, and the file's bytes are the same after the call.
 
 ## Error codes
 
