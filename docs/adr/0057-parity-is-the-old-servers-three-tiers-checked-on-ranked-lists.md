@@ -42,10 +42,11 @@ which Old server is meant and what "exactly" covers.
 - **Figure indexing is inside parity**: the golden set holds 9 figure-caption queries, and the eval runs
   figure markers through the real path (Round 1, Q4).
 - **The eval compares a hit with the Baseline by its span in the text that holds figure markers**
-  (Round 9, Q5). The offsets of a Passage point into the clean Book text
+  (Round 9, Q5 as amended on 2026-12-28). The offsets of a Passage point into the clean Book text
   ([ADR-0061](0061-figures-are-pointers-and-markers-live-only-in-the-indexs-view.md)), so beside the Passage
-  the ranking use-case answers per hit what only the eval reads: that span, the scores, whether the rerank
-  ran and the matter kind. None of it goes on the wire; for the matter kind that is open, see _Not decided_.
+  the ranking use-case answers per hit what only the eval reads: that span, the scores and whether the rerank
+  ran. None of the three goes on the wire. The matter kind is part of the hit, as
+  [ADR-0059](0059-one-passage-search-tool-with-one-hit-shape.md) says.
 - **`pnpm frozen:check` guards the Baseline files** (Round 9, Q6). A pull request that changes one fails in
   CI unless its body has a `## Baseline re-freeze` section with the reason; without the guard a Baseline can
   be frozen again in silence, and the gate sees nothing. This widens the check of
@@ -90,5 +91,3 @@ which Old server is meant and what "exactly" covers.
 - When the stems are rebuilt for stress marks in Cyrillic words (`#741`). Round 3 says both that it changes
   stems against the Baseline and so comes after parity (Q19), and that it may come at any time because it does
   not change ranking (Q23).
-- Whether the matter kind of a hit goes on the wire. Round 9, Q5 lists it among what only the eval reads, and
-  [ADR-0059](0059-one-passage-search-tool-with-one-hit-shape.md) puts it in a hit that is not body text.
