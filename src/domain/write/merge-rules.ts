@@ -1,5 +1,5 @@
 // What a Book merge moves (GLOSSARY: Book merge), ported from the Old server's src/domain/merge.ts
-// (ADR-0017): where each Format goes and which built-in Fields change. An independent reimplementation of
+// (ADR-0017): where each Format goes and which Fields change. An independent reimplementation of
 // what Calibre's own merge is seen to do, never a translation of its GPL code (ADR-0043). Pure.
 import type { BookSummaryRecord } from "../book/book.js";
 import { calendarDay } from "../book/calendar-day.js";
@@ -128,4 +128,63 @@ export function mergeBuiltinMetadata(target: MergeInputBook, sources: readonly M
     ...mergedComments(target, sources),
     ...mergedIdentifiers(target, sources),
   };
+}
+
+/** A custom column's value on one Book. */
+export interface CustomFieldValue {
+  label: string;
+  datatype: string;
+  isMultiple: boolean;
+  value: unknown;
+  /** Series index of a series-like column. */
+  extra?: number;
+}
+
+/** Whether a column holds no value; numbers and booleans, false among them, are values. */
+function customEmpty({ datatype, value }: CustomFieldValue): boolean {
+  if (value === null || value === undefined) return true;
+  if (typeof value === "string") {
+    return value.trim() === "" || (datatype === "datetime" && value.startsWith("0101-01-01"));
+  }
+  return Array.isArray(value) && value.length === 0;
+}
+
+/** One value as `calibredb set_metadata --field` takes it. */
+function encodeCustom(datatype: string, { value, extra }: CustomFieldValue): ChangeValue {
+  if (datatype === "bool") return value ? "true" : "false";
+  if (datatype === "series") return extra === undefined ? String(value) : `${String(value)} [${extra}]`;
+  if (Array.isArray(value)) return value.map(String);
+  return typeof value === "number" ? value : String(value);
+}
+
+const textOf = ({ value }: CustomFieldValue): string => (typeof value === "string" ? value : "");
+const listOf = ({ value }: CustomFieldValue): string[] => (Array.isArray(value) ? value.map(String) : []);
+
+/** The new value of one column of the Target Book; undefined when it does not change. */
+function mergedColumn(own: CustomFieldValue, given: readonly CustomFieldValue[]): ChangeValue | undefined {
+  if (own.datatype === "composite") return undefined;
+  if (own.datatype === "comments") {
+    const merged = [...new Set([textOf(own), ...given.map(textOf)])].filter(Boolean).join("\n\n");
+    return merged === textOf(own) ? undefined : merged;
+  }
+  if (own.isMultiple) {
+    const { tags, added } = mergeTags(listOf(own), given.flatMap(listOf), []);
+    return added.length === 0 ? undefined : tags;
+  }
+  const filler = customEmpty(own) ? given.find((field) => !customEmpty(field)) : undefined;
+  return filler && encodeCustom(own.datatype, filler);
+}
+
+/** The custom columns the Source Books change on the Target Book; `sources` is each Source Book's columns. */
+export function mergeCustomMetadata(
+  targetFields: readonly CustomFieldValue[],
+  sources: readonly (readonly CustomFieldValue[])[],
+): FieldChanges {
+  const changes: FieldChanges = {};
+  for (const own of targetFields) {
+    const given = sources.flatMap((fields) => fields.filter(({ label }) => label === own.label));
+    const merged = mergedColumn(own, given);
+    if (merged !== undefined) changes[own.label] = merged;
+  }
+  return changes;
 }

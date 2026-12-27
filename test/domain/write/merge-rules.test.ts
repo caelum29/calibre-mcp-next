@@ -1,7 +1,12 @@
-// The Old server's merge rules and their tests (ADR-0017, #493): where each Format goes and which built-in
-// Fields change. Its custom column cases come with #495.
+// The Old server's merge rules and their tests (ADR-0017, #493, #495): where each Format goes and which
+// Fields change, custom columns among them.
 import { describe, expect, it } from "vitest";
-import { mergeBuiltinMetadata, planFormatMoves } from "../../../src/domain/write/merge-rules.js";
+import {
+  mergeBuiltinMetadata,
+  mergeCustomMetadata,
+  planFormatMoves,
+  type CustomFieldValue,
+} from "../../../src/domain/write/merge-rules.js";
 import { aBook } from "../../fakes/builders.js";
 
 const book = (over: Parameters<typeof aBook>[0] = {}) =>
@@ -87,5 +92,55 @@ describe("mergeBuiltinMetadata", () => {
     const target = book({ tags: ["a"], identifiers: { isbn: "1" }, comments: "c" });
     const src = book({ id: 2, tags: ["a"], identifiers: { isbn: "1" }, comments: "c" });
     expect(mergeBuiltinMetadata(target, [src])).toEqual({});
+  });
+});
+
+const field = (over: Partial<CustomFieldValue>): CustomFieldValue => ({
+  label: "#x",
+  datatype: "text",
+  isMultiple: false,
+  value: null,
+  ...over,
+});
+
+describe("mergeCustomMetadata", () => {
+  it("unions multi-value columns (replace-wholesale means the union is computed here)", () => {
+    const target = [field({ label: "#m", isMultiple: true, value: ["a"] })];
+    const src = [[field({ label: "#m", isMultiple: true, value: ["a", "b"] })]];
+    expect(mergeCustomMetadata(target, src)).toEqual({ "#m": ["a", "b"] });
+  });
+
+  it("fills empty scalar columns and encodes per datatype", () => {
+    const target = [
+      field({ label: "#b", datatype: "bool", value: null }),
+      field({ label: "#s", datatype: "series", value: null }),
+      field({ label: "#i", datatype: "int", value: null }),
+    ];
+    const src = [
+      [
+        field({ label: "#b", datatype: "bool", value: true }),
+        field({ label: "#s", datatype: "series", value: "Saga", extra: 2 }),
+        field({ label: "#i", datatype: "int", value: 42 }),
+      ],
+    ];
+    expect(mergeCustomMetadata(target, src)).toEqual({ "#b": "true", "#s": "Saga [2]", "#i": 42 });
+  });
+
+  it("keeps a false bool on the target (false is a value, not empty)", () => {
+    const target = [field({ label: "#b", datatype: "bool", value: false })];
+    const src = [[field({ label: "#b", datatype: "bool", value: true })]];
+    expect(mergeCustomMetadata(target, src)).toEqual({});
+  });
+
+  it("concatenates comments-type columns", () => {
+    const target = [field({ label: "#c", datatype: "comments", value: "one" })];
+    const src = [[field({ label: "#c", datatype: "comments", value: "two" })]];
+    expect(mergeCustomMetadata(target, src)).toEqual({ "#c": "one\n\ntwo" });
+  });
+
+  it("skips composite (computed) columns", () => {
+    const target = [field({ label: "#comp", datatype: "composite", value: null })];
+    const src = [[field({ label: "#comp", datatype: "composite", value: "computed" })]];
+    expect(mergeCustomMetadata(target, src)).toEqual({});
   });
 });
