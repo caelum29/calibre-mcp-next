@@ -112,6 +112,24 @@ describe("calibre_check_metadata fences a long value (#631)", () => {
     expect(legends(text)).toBe(1);
   });
 
+  it("fences a long series name that has regex characters", async () => {
+    const series = { name: `(a+b)? [x] ${"n".repeat(201)}`, index: 3 };
+    const server = shelf([
+      aBook({ id: 7, title: "Emma", series: { ...series, index: 1 } }),
+      aBook({ id: 8, title: "Persuasion", series }),
+    ]);
+    const { text, structured } = await call(server, "calibre_check_metadata", { checks: ["series_gaps"] });
+    const message = `Series "${fenced(nonceOf(text), series.name)}": missing index 2.`;
+    expect(wire.parse(structured).issues[0]?.message).toBe(message);
+  });
+
+  it("fences a long hyphenated ISBN that is not stored as ISBN-13", async () => {
+    const isbn = `978${"-".repeat(198)}0306406157`;
+    const server = shelf([aBook({ id: 7, title: "Emma", identifiers: { isbn } })]);
+    const { text, structured } = await call(server, "calibre_check_metadata", { checks: ["isbn_not_13"] });
+    expect(wire.parse(structured).issues[0]?.message).toContain(`ISBN "${fenced(nonceOf(text), isbn)}" is stored `);
+  });
+
   it("fences each of two long authors whole when one begins with the other", async () => {
     const short = `${"a".repeat(201)};`;
     const long = `${short}b;`;
@@ -223,6 +241,22 @@ describe("calibre_update_book fences a long value (#631)", () => {
     const { text } = await updateBook7({ tags: ["short", tag] }, { tags: ["other"] });
     const nonce = nonceOf(text);
     expect(text).toContain(`\n- tags: ["short",${fenced(nonce, `"${"g".repeat(118)}…`)}] → ["other"]`);
+  });
+
+  it("joins the identifiers of a line that holds a long one as before", async () => {
+    const url = "h".repeat(201);
+    const { text } = await updateBook7({ identifiers: { url, doi: "d" } }, { identifiers: { url: "U", doi: "d" } });
+    expect(text).toContain(`${fenced(nonceOf(text), `"${"h".repeat(118)}…`)},"`);
+  });
+
+  it("still cuts a long list of short items as one line", async () => {
+    const tags = Array.from({ length: 30 }, (_, i) => `tag${String(i).padStart(2, "0")}`);
+    // not through `call`: a cut line carries fewer items than structuredContent, as it did before
+    const client = await connect(shelf([aBook({ id: 7, title: "Emma", tags })]));
+    const result = await client.callTool({ name: "calibre_update_book", arguments: { book_id: 7, tags: ["other"] } });
+    expect(JSON.stringify(result.content)).toContain(
+      JSON.stringify(`- tags: ${JSON.stringify(tags).slice(0, 119)}… → ["other"]`).slice(1, -1),
+    );
   });
 
   it("says the legend once beside the replaced Comments", async () => {
