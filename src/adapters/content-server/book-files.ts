@@ -2,7 +2,7 @@
 // files and one Data file's bytes (#489), and the bytes of one of its Formats, whole or a byte range of it (#712).
 import type { ContentServer } from "../../app/ports/content-server.js";
 import type { BookCover } from "../../domain/book/book.js";
-import { DATA_FILES_SINCE, type CoverSize } from "../../domain/book/book-files.js";
+import { COVER_SIZES, DATA_FILES_SINCE } from "../../domain/book/book-files.js";
 import type { FormatFile } from "../../domain/book/format-range.js";
 import type { ContentServerError } from "../../domain/content-server/content-server-error.js";
 import { err, ok, type Result } from "../../domain/kernel/result.js";
@@ -25,10 +25,6 @@ export function dataFileNotFound(url: string, answer: Pick<Answer, "bytes">): Co
 /** `/get/<FORMAT>/<id>/<library>`: one Format file of a Book, the Format upper-cased as Calibre names it. */
 const formatTarget = ({ libraryId, bookId, format }: FormatFile): string =>
   `/get/${encodeURIComponent(format.toUpperCase())}/${bookId}/${encodeURIComponent(libraryId)}`;
-
-// 268x356: twice the cover board's 134x178 tile, sharp on a Retina screen, as calibre-mcp asked for;
-// 600x800: for small print on a cover, which the thumbnail loses (#474)
-const COVER_SIZES: Record<CoverSize, string> = { thumbnail: "268x356", large: "600x800" };
 
 /** The port's Book files calls, sent through `transport` and read with `reads`. */
 export function bookFilesOver(

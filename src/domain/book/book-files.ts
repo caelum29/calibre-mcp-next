@@ -37,6 +37,12 @@ export interface BookFiles extends BookLinks {
 /** The two sizes of a cover image a caller can ask calibre_get_book for (#474). */
 export type CoverSize = "thumbnail" | "large";
 
+/**
+ * Width and height Calibre is asked to fit each size in. The thumbnail is twice the cover board's
+ * 134x178 tile, sharp on a Retina screen; the large one is for small print, which the thumbnail loses.
+ */
+export const COVER_SIZES: Record<CoverSize, string> = { thumbnail: "268x356", large: "600x800" };
+
 /** The cover image a caller asked for: the image, or why there is none. */
 export type CoverImage = { state: "shown"; cover: BookCover } | { state: "none" } | { state: "unavailable" };
 
@@ -102,7 +108,10 @@ function coverImageLines(image: CoverImage | undefined): string[] {
   return image?.state === "unavailable" ? ["No cover image: Calibre could not send it"] : [];
 }
 
-/** The text lines of the links and the Data files: none for Data files Calibre could not list. */
+/**
+ * The text lines of the links and the Data files, and why a cover image asked for is missing: none for
+ * Data files Calibre could not list.
+ */
 export function bookFilesLines(files: BookFiles & Pick<BookDetailsWithFiles, "coverImage">): string[] {
   return [
     ...downloadLines(files.downloads),

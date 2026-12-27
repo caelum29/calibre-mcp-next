@@ -79,7 +79,7 @@ export interface LimitWords {
 const rangeWords = ({ max, default: def, min }: Limit): string =>
   `${min > 1 ? `${min} to` : "up to"} ${max}; default ${def}`;
 
-/** `true` as a client may send it for "yes, the cover" is the small size; `false` asks for none (#474). */
+/** `true` means the thumbnail and `false` no cover; a client may send either as a string (#474). */
 const fromFlag = (value: unknown) => {
   if (value === true || value === "true") return "thumbnail";
   return value === false || value === "false" ? undefined : value;

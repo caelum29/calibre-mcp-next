@@ -9,7 +9,7 @@ import { z } from "zod";
 import { GET_BOOK, type GetBook } from "../app/get-book.js";
 import { ISSUE_WIDGET_HANDLE, type IssueWidgetHandle } from "../app/issue-widget-handle.js";
 import { NONCE_SOURCE, type NonceSource } from "../app/ports/runtime.js";
-import type { BookDetailsWithFiles } from "../domain/book/book-files.js";
+import { COVER_SIZES, type BookDetailsWithFiles } from "../domain/book/book-files.js";
 import { mapOutsideText } from "../domain/book/field-display.js";
 import { FULL_COMMENTS_CLAUSE, FULL_COMMENTS_PARAM } from "../domain/book/long-text.js";
 import { fenceLongValues, LONG_VALUE_CLAUSE, type FenceLongValue } from "../domain/book-text/long-value.js";
@@ -31,8 +31,8 @@ const getBookInput = z.object({
     .describe("Library ID (or display name) from calibre_list_libraries. Omit for the default Library."),
   full_comments: CoercedBool().optional().describe(FULL_COMMENTS_PARAM),
   include_cover: CoercedCoverSize().describe(
-    'Add the cover as an image, to read a title or author the Fields got wrong: "thumbnail" (268x356) or ' +
-      '"large" (600x800), for small print. Omit for none.',
+    `Add the cover as an image, to read a title or author the Fields got wrong: "thumbnail" (${COVER_SIZES.thumbnail}) ` +
+      `or "large" (${COVER_SIZES.large}), for small print. Omit for none.`,
   ),
 });
 

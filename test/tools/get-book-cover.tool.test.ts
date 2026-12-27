@@ -69,3 +69,23 @@ describe("calibre_get_book: include_cover (#474)", () => {
     expect(text).toContain("large");
   });
 });
+
+describe("calibre_get_book: a cover Calibre cannot send (#474)", () => {
+  it("says so in the text and still gives the details", async () => {
+    const server = new FakeContentServer({
+      info: { libraries: [library], defaultLibraryId: library.id, calibreVersion: aCalibreVersion("9.20.0") },
+      books: { [library.id]: [aBook({ id: 8 })] },
+    });
+    server.failCoverWith({ code: "timeout", retryable: true, url: "http://localhost:8080", attempts: 3 });
+    const connected = await connectStdio({ pin: "2026-07-28" }, [], { server });
+    open.push(connected);
+    const result = await connected.client.callTool({
+      name: "calibre_get_book",
+      arguments: { book_id: 8, include_cover: "thumbnail" },
+    });
+    expect(result.isError).toBeFalsy();
+    expect(result.content).toEqual([
+      { type: "text", text: expect.stringContaining("No cover image: Calibre could not send it") },
+    ]);
+  });
+});
