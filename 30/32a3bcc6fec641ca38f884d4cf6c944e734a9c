@@ -1,0 +1,46 @@
+test/domain/outline/structure/sections-695.test.ts
+  s_17fd3dc43ef376::t_9b07db8cb9ba79 200
+  s_17fd3dc43ef376::t_3a45797b317768 194-196,205,210-211,221,226-227
+test/domain/full-text/fts-highlight.test.ts
+  s_17fd3dc43ef376::t_e7241fe4cd3bf4 18,20,24,26,44-45
+  s_17fd3dc43ef376::t_9b07db8cb9ba79 16,22
+test/domain/outline/structure/front-matter-625-chapter-like.test.ts
+  s_17fd3dc43ef376::t_9b07db8cb9ba79 44-52
+test/domain/outline/structure/matter-kind-722.test.ts
+  s_17fd3dc43ef376::t_e7241fe4cd3bf4 11,13,17,21,23,25,43
+  s_17fd3dc43ef376::t_9b07db8cb9ba79 2-3,8,12,15-16,19-20,24,28-29,32-33,36-37,48-49
+test/domain/outline/book-outline.test.ts
+  s_17fd3dc43ef376::t_3a45797b317768 12,14,16,21-22,25,32-34,40-42,48-49,51
+test/domain/book-text/epub-artefacts-560.test.ts
+  s_17fd3dc43ef376::t_9b07db8cb9ba79 2
+  s_17fd3dc43ef376::t_e7241fe4cd3bf4 11-13,19,21,23-24,29-31,36-38
+test/app/search-full-text.test.ts
+  s_17fd3dc43ef376::t_9b07db8cb9ba79 21,32-34,79-80,85-86,89
+  s_17fd3dc43ef376::t_e7241fe4cd3bf4 23,25-27
+test/domain/outline/structure/fixtures/lamp-room-outline.json
+  s_17fd3dc43ef376::t_0897963908e500 1,70
+  s_17fd3dc43ef376::t_9b07db8cb9ba79 2-69
+test/domain/outline/structure/front-matter-titles.test.ts
+  s_17fd3dc43ef376::t_3a45797b317768 45-46
+test/domain/outline/structure/front-matter-625.test.ts
+  s_17fd3dc43ef376::t_3a45797b317768 2-3,30-31,36,38-48,50,56,60,65,74-77,80-83,138
+test/domain/outline/split-heading-790.test.ts
+  s_17fd3dc43ef376::t_9b07db8cb9ba79 22,115,121,133,147
+  s_17fd3dc43ef376::t_e7241fe4cd3bf4 13-14,18,27,29-30,35-37,48,52,59-60,64-65,84-85,102-104,116,119-120,137-138,142-143,152,163,165-167,169,173-174,179-180,185-186
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3032a3bcc6fec641ca38f884d4cf6c944e734a9c",
+  "prompts": {},
+  "sessions": {
+    "s_17fd3dc43ef376": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "223175c2-b49c-4d56-99a8-6044caf4af9b",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
