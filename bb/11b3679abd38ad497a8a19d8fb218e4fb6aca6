@@ -1,0 +1,21 @@
+eval/tool-selection/cases/curation.json
+  s_5b76b60839290e::t_ccd0685a0a82b5 166-177
+test/tools/extensions/skill-drift.test.ts
+  s_5b76b60839290e::t_bb0003c3bdd036 157-158
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "bb11b3679abd38ad497a8a19d8fb218e4fb6aca6",
+  "prompts": {},
+  "sessions": {
+    "s_5b76b60839290e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "74e7db2a-b7e8-4042-9eae-8c34e41994f3",
+        "model": "unknown"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
