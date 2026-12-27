@@ -31,7 +31,7 @@ const searchInBookInput = z.object({
     .describe("What to find: a phrase (literal), words (keyword) or a JavaScript regex (regex). Case-insensitive."),
   mode: z
     .enum(PASSAGE_MODES)
-    .default("literal")
+    .optional()
     .describe(
       `literal (default): the exact phrase. keyword: every word within ${KEYWORD_SPAN} characters, in any order. regex: a JavaScript regular expression; patterns that can backtrack badly are refused.`,
     ),
