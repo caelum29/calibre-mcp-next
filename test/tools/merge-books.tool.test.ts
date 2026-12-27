@@ -134,7 +134,7 @@ describe("calibre_merge_books over the recorded Test library", () => {
 });
 
 describe("calibre_merge_books: custom columns and Data files (#495)", () => {
-  const names = z.object({ notes: z.array(z.string()), fields: z.array(z.object({ field: z.string() })) });
+  const names = z.object({ notes: z.array(z.string()), fields: z.array(z.looseObject({ field: z.string() })) });
   const ERRATA = "Data file errata.txt of Book 12 (111 bytes) moves to Book 21";
 
   // docs/test-library.md: Book 12 has data/errata.txt and a value in eight custom columns, Book 21 none
