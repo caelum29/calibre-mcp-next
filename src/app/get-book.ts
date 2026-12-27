@@ -8,6 +8,8 @@ import {
   withoutCoverQuery,
   type BookDetailsWithFiles,
   type BookFiles,
+  type CoverImage,
+  type CoverSize,
   type DataFile,
 } from "../domain/book/book-files.js";
 import type { Book } from "../domain/book/book.js";
@@ -19,7 +21,7 @@ import { err, ok, type Result } from "../domain/kernel/result.js";
 import type { ContentServer, ContentServerSettings } from "./ports/content-server.js";
 import type { BookResolver } from "./ports/library-resolver.js";
 
-type GetBookServer = Pick<ContentServer, "book" | "dataFiles" | "libraryInfo" | "search">;
+type GetBookServer = Pick<ContentServer, "book" | "coverThumbnail" | "dataFiles" | "libraryInfo" | "search">;
 
 export interface GetBookPorts {
   server: GetBookServer;
@@ -34,6 +36,8 @@ export interface GetBookRequest {
   library?: string | undefined;
   /** Long text whole, up to its ceiling, instead of the shortened view. */
   fullComments?: boolean | undefined;
+  /** The size of the cover image to add; omitted = none. */
+  includeCover?: CoverSize | undefined;
 }
 
 export type GetBookError = ContentServerError | LibraryNotFound | InLibrary<ContentServerError | BookNotFound>;
@@ -63,7 +67,7 @@ export const GET_BOOK = Symbol("GetBook");
 async function bookIn(
   ports: GetBookPorts,
   libraryId: string,
-  { id, fullComments = false }: GetBookRequest,
+  { id, fullComments = false, includeCover }: GetBookRequest,
 ): Promise<Result<BookDetailsWithFiles, ContentServerError | BookNotFound>> {
   const bookId = await ports.libraries.bookId(libraryId, id);
   if (!bookId.ok) return bookId;
@@ -73,12 +77,16 @@ async function bookIn(
   const link = webUiLink(ports.settings.serverUrl, libraryId, book.value.id);
   const files = await filesOf(ports, libraryId, book.value);
   if (!files.ok) return files;
+  const coverImage =
+    includeCover &&
+    (await coverImageOf(ports.server, { libraryId, bookId: bookId.value, size: includeCover, links: files.value }));
   return ok({
     libraryId,
     link,
     book: bookFields(book.value),
     ...files.value,
     longTexts: longTextsOf(book.value, { full: fullComments }),
+    ...(coverImage && { coverImage }),
   });
 }
 
@@ -97,6 +105,24 @@ async function filesOf(
   const hasCover = coverless.value.total === 0;
   const links = bookLinks(ports.settings.serverUrl, { libraryId, bookId: book.id, formats: book.formats, hasCover });
   return ok({ ...links, dataFiles });
+}
+
+interface CoverWanted {
+  libraryId: string;
+  bookId: number;
+  size: CoverSize;
+  links: BookFiles;
+}
+
+/**
+ * The cover image asked for. It is extra to the details, so a failed request says so rather than failing
+ * the call; a Book without a cover is never asked, as Calibre would draw one up (#177).
+ */
+async function coverImageOf(server: GetBookServer, wanted: CoverWanted): Promise<CoverImage> {
+  if (wanted.links.cover === null) return { state: "none" };
+  const fetched = await server.coverThumbnail(wanted.libraryId, wanted.bookId, wanted.size);
+  if (!fetched.ok) return { state: "unavailable", code: fetched.error.code };
+  return fetched.value ? { state: "shown", cover: fetched.value } : { state: "none" };
 }
 
 /**

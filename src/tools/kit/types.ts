@@ -8,7 +8,7 @@ export interface TextBlock {
   text: string;
 }
 
-/** An image, base64-encoded: a cover a Widget shows (#24). */
+/** An image, base64-encoded: a cover a Widget shows (#24) or the model asked for (#474). */
 export interface ImageBlock {
   type: "image";
   data: string;
@@ -28,7 +28,8 @@ export interface ResourceBlock {
 export interface ToolResult {
   /**
    * Always non-empty, and always starts with the text block that carries what the model must act on:
-   * clients may drop structuredContent. Only a Widget's app-only tool adds images or a file's bytes after it.
+   * clients may drop structuredContent. A Widget's app-only tool adds images or a file's bytes after it,
+   * and calibre_get_book the cover image asked for (#474).
    */
   content: [TextBlock, ...(ImageBlock | ResourceBlock)[]];
   structuredContent?: JsonObject;
