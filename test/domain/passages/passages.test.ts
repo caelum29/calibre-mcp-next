@@ -8,6 +8,8 @@ import { KEYWORD_SPAN, MAX_MATCHES, findPassages, passageAt } from "../../../src
 const TEXT = "…the event store keeps every event. Event sourcing is a way to persist state as events.";
 
 const findLiteral = (text: string, phrase: string) => findPassages(text, phrase, "literal").matches;
+// Lower case with each whitespace run as one space: two occurrences of a phrase may space it differently.
+const oneSpaced = (text: string) => text.replaceAll(/\s+/g, " ").toLowerCase();
 const findKeywords = (text: string, words: string[]) => findPassages(text, words.join(" "), "keyword").matches;
 
 describe("findPassages literal", () => {
@@ -26,6 +28,32 @@ describe("findPassages literal", () => {
   it("keeps offsets right after characters whose lower case is longer (İ)", () => {
     const text = "İstanbul and Event sourcing";
     expect(findLiteral(text, "event")).toEqual([{ index: text.indexOf("Event"), length: 5 }]);
+  });
+
+  it.each([
+    ["a line break", "theatrical, the\nhero and heroine", 31],
+    ["a page break", "theatrical, the\fhero and heroine", 31],
+    ["two spaces", "theatrical, the  hero and heroine", 32],
+    ["a non-breaking space", "theatrical, the\u00A0hero and heroine", 31],
+    ["a tab and a line break", "theatrical,\tthe\r\nhero and heroine", 32],
+  ])("finds a phrase whose words %s separates, over the text it matched", (_, wrapped, length) => {
+    expect(findLiteral(`It is ${wrapped}.`, "theatrical, the hero and heroine")).toEqual([{ index: 6, length }]);
+  });
+
+  it("finds a phrase the query writes over two lines where the text has one", () => {
+    expect(findLiteral(TEXT, "event\n  sourcing")).toEqual([{ index: TEXT.indexOf("Event sourcing"), length: 14 }]);
+  });
+
+  it("keeps each offset right after the whitespace runs before it", () => {
+    expect(findLiteral("x   y x\n\ny x y", "x y")).toEqual([
+      { index: 0, length: 5 },
+      { index: 6, length: 4 },
+      { index: 11, length: 3 },
+    ]);
+  });
+
+  it("needs whitespace where the query has it, and nowhere else", () => {
+    expect([findLiteral("he ro", "hero"), findLiteral("hero", "he ro")]).toEqual([[], []]);
   });
 
   it("finds nothing for a phrase the text does not hold, or an empty one", () => {
@@ -51,7 +79,7 @@ describe("findPassages literal", () => {
           const matches = findLiteral(text, piece);
           expect(matches.length).toBeGreaterThan(0);
           for (const m of matches) {
-            expect(text.slice(m.index, m.index + m.length).toLowerCase()).toBe(piece.toLowerCase());
+            expect(oneSpaced(text.slice(m.index, m.index + m.length))).toBe(oneSpaced(piece));
           }
         },
       ),

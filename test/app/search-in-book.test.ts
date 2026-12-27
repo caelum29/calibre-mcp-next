@@ -50,6 +50,16 @@ describe("searchInBook", () => {
     expect(window.ok && window.value.text.startsWith("Event sourcing")).toBe(true);
   });
 
+  it("gives a Passage for a phrase a line wrap breaks, with the whole phrase in its excerpt", async () => {
+    const { texts, search } = setup();
+    const wrapped = "Admittedly theatrical, the\nhero and heroine are insipid.";
+    texts.setText({ libraryId: "My_Books", bookId: 3, format: "pdf" }, wrapped);
+    const result = await search({ id: 3, query: "theatrical, the hero and heroine" });
+    expect(result.ok && result.value.passages).toEqual([
+      { offset: 11, excerpt: "Admittedly theatrical, the hero and heroine are insipid." },
+    ]);
+  });
+
   it("answers no match with 0 Passages and a hint, not a failure", async () => {
     const { search } = setup();
     const result = await search({ query: "kafka streams" });
