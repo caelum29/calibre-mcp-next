@@ -90,6 +90,7 @@ export class BookRecordsPart extends LibraryPart {
         ? [
             {
               id,
+              uuid: book.uuid,
               title: book.title,
               authors: [...book.authors],
               lastModified: book.lastModified,

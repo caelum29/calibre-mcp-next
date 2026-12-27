@@ -34,7 +34,7 @@ import {
 } from "../domain/write/library-spelling.js";
 import type { CategoryItems } from "./ports/category-items.js";
 import type { ContentServer, ContentServerWrites, SetFieldsCall } from "./ports/content-server.js";
-import type { LibraryResolver } from "./ports/library-resolver.js";
+import type { BookResolver } from "./ports/library-resolver.js";
 
 type UpdateBookServer = Pick<ContentServer, "book">;
 
@@ -42,15 +42,15 @@ type UpdateBookServer = Pick<ContentServer, "book">;
 export interface UpdateBookPorts {
   server: UpdateBookServer;
   writes: Pick<ContentServerWrites, "setFields">;
-  libraries: LibraryResolver;
+  libraries: BookResolver;
   /** The Library spelling of a Category item the Book does not carry (ADR-0039). */
   items: CategoryItems;
 }
 
 /** One call: the Book, its Library, and the Fields to set. */
 export interface UpdateBookRequest {
-  /** Numeric book id. */
-  id: number;
+  /** Numeric book id, or a uuid, bare or as `uuid:…`. */
+  id: number | string;
   /** Library ID or display name; omitted = the only Library, refused while more are served (ADR-0026). */
   library?: string | undefined;
   fields: FieldEdits;
@@ -75,7 +75,9 @@ export async function updateBook(
   // A write may not fall back on the Default Library while more than one is served (ADR-0026).
   const library = await ports.libraries.resolve({ requested: request.library, purpose: "write" });
   if (!library.ok) return library;
-  return inLibrary(library.value, await updateIn(ports, library.value, { ...request, fields: fields.value }));
+  const id = await ports.libraries.bookId(library.value, request.id);
+  if (!id.ok) return inLibrary(library.value, id);
+  return inLibrary(library.value, await updateIn(ports, library.value, { id: id.value, fields: fields.value }));
 }
 
 /** The update in the Library already chosen: read, spell, write once, and the diff. */

@@ -78,6 +78,8 @@ export interface BookSnapshot extends BookVersion, SettableFields, Pick<Book, "a
  * calibre_find_duplicates (#490) and calibre_find_books' Comments excerpt (#680) read.
  */
 export interface BookSummaryRecord extends BookSnapshot, Pick<Book, "identifiers" | "comments" | "authorSort"> {
+  /** Which Book of a uuid search is which (#476); absent when the answer lists none. */
+  uuid?: string;
   /** Formats in upper case, as in a Book; absent when the answer lists none. */
   formats?: string[];
   /** Each Format's file size in bytes (#491); absent when the answer lists none. */

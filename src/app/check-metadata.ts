@@ -4,13 +4,13 @@
 // run. no_text, only when asked for, follows the other checks' issues and downloads a batch of Books per
 // page (#459). A Cursor continues the run it came from, and nothing else. Read-only. Domain + ports only.
 import type { BookSummaryRecord } from "../domain/book/book.js";
+import { bookIdsOf, type ResolvedBookRef } from "../domain/book/book-ref.js";
 import { searchHintsOf } from "../domain/book/search-hints-of.js";
 import { sentExpression } from "../domain/book/sent-expression.js";
 import { ISBN_SCAN_BOUND } from "../domain/book/file-probe.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
 import {
   continueCheckCursor,
-  distinctIds,
   encodeCheckCursor,
   nextCheckCursor,
   type CheckPosition,
@@ -29,13 +29,15 @@ import {
   type MetadataIssue,
 } from "../domain/curation/metadata-check.js";
 import { checkTexts, type TextPage, type TextRunStopped } from "../domain/curation/text-check.js";
+import { startRun } from "../domain/curation/run-start.js";
 import { givenText } from "../domain/kernel/cursor.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
 import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
 import type { LibraryNotFound } from "../domain/library/library-choice.js";
+import { missingFrom } from "../domain/write/report-lines.js";
 import type { ContentServer } from "./ports/content-server.js";
 import type { TextExtractor } from "./ports/converters.js";
-import type { LibraryResolver } from "./ports/library-resolver.js";
+import type { BookResolver } from "./ports/library-resolver.js";
 import type { Clock, Settings } from "./ports/runtime.js";
 
 type CheckMetadataServer = Pick<ContentServer, "bookSummaries" | "search" | "searchTerms" | "formatFile">;
@@ -43,7 +45,7 @@ type CheckMetadataServer = Pick<ContentServer, "bookSummaries" | "search" | "sea
 /** What checkMetadata reads through: the Content Server, the Library choice, the converters, the clock and the Write gate. */
 export interface CheckMetadataPorts {
   server: CheckMetadataServer;
-  libraries: LibraryResolver;
+  libraries: BookResolver;
   extractor: TextExtractor;
   /** Bounds a page of no_text by time. */
   clock: Clock;
@@ -56,8 +58,8 @@ export interface CheckMetadataRequest {
   library?: string | undefined;
   /** Calibre search expression; omitted = the cursor's, else book_ids, else every Book. */
   query?: string | undefined;
-  /** The Books to check by id; omitted = the cursor's, else the query, else every Book. */
-  bookIds?: readonly number[] | undefined;
+  /** The Books to check by id or uuid; omitted = the cursor's, else the query, else every Book. */
+  bookIds?: readonly (number | string)[] | undefined;
   /** The checks to run; omitted = the cursor's, else every check but no_text. */
   checks?: readonly MetadataCheck[] | undefined;
   /** Issue lines per page. */
@@ -82,38 +84,27 @@ export async function checkMetadata(
 ): Promise<Result<MetadataCheckRun, CheckMetadataError>> {
   const startedAt = ports.clock.now();
   const query = givenText(request.query);
-  const bookIds = request.bookIds ?? [];
+  const refs = request.bookIds ?? [];
   // Both named: neither is dropped in silence, as calibre_update_books does (old #214).
-  if (query !== undefined && bookIds.length > 0) return err({ code: "invalid_input", reason: "selection_both" });
-  const repeated = { query, bookIds, checks: request.checks };
-  const position = request.cursor === undefined ? ok(undefined) : continueCheckCursor(request.cursor, repeated);
-  if (!position.ok) return position;
-  const cursor = position.value;
-  const library = await ports.libraries.resolve({
-    requested: request.library,
-    boundLibraryId: cursor?.libraryId,
-    purpose: "read",
+  if (query !== undefined && refs.length > 0) return err({ code: "invalid_input", reason: "selection_both" });
+  const run = await startRun(ports.libraries, {
+    library: request.library,
+    refs,
+    continued: (bookIds) =>
+      request.cursor === undefined
+        ? ok(undefined)
+        : continueCheckCursor(request.cursor, { query, bookIds, checks: request.checks }),
   });
-  // The LibraryResolver answers in its own terms; a Cursor bound elsewhere is another run here.
-  if (!library.ok) {
-    return library.error.code === "bound_to_other_library"
-      ? err({ code: "invalid_cursor", reason: "other_run" })
-      : err(library.error);
-  }
-  const start = cursor ?? {
-    libraryId: library.value,
-    query: query ?? "",
-    bookIds: distinctIds(bookIds),
-    checks: checksOf(request.checks),
-    offset: 0,
-  };
+  if (!run.ok) return run;
+  const { libraryId, cursor, bookIds } = run.value;
+  const start = cursor ?? { libraryId, query: query ?? "", bookIds, checks: checksOf(request.checks), offset: 0 };
   const selected = await selectBooks(ports.server, start);
-  if (!selected.ok) return inLibrary(library.value, selected);
+  if (!selected.ok) return inLibrary(libraryId, selected);
   // A filler-word hint would send the model to a search of Book text, which checks nothing.
-  const search = { libraryId: start.libraryId, query: start.query, total: selected.value.matched };
+  const search = { libraryId, query: start.query, total: selected.value.matched };
   const hints = await searchHintsOf(ports.server, search, { fillerWords: false });
   const page = await pageOf(ports, request, { start, selected: selected.value, hints, startedAt });
-  return page.ok ? page : inLibrary(library.value, page);
+  return page.ok ? page : inLibrary(libraryId, page);
 }
 
 /** A run whose Books are read, before its checks. */
@@ -162,7 +153,7 @@ function textPage(
 interface SelectedBooks {
   books: BookSummaryRecord[];
   matched: number;
-  notFound: number[];
+  notFound: ResolvedBookRef[];
 }
 
 /** What a page shows of a run. */
@@ -229,11 +220,9 @@ async function selectBooks(
 ): Promise<Result<SelectedBooks, ContentServerError>> {
   if (bookIds.length > 0) {
     const asked = bookIds.slice(0, MAX_CHECKED_BOOKS);
-    const read = await server.bookSummaries(libraryId, asked);
+    const read = await server.bookSummaries(libraryId, bookIdsOf(asked));
     if (!read.ok) return read;
-    const found = new Set(read.value.map((book) => book.id));
-    const notFound = asked.filter((id) => !found.has(id));
-    return ok({ books: read.value, matched: bookIds.length, notFound });
+    return ok({ books: read.value, matched: bookIds.length, notFound: missingFrom(asked, read.value) });
   }
   const matched = await searchUpToCap(server, libraryId, query);
   if (!matched.ok) return matched;

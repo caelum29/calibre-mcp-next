@@ -12,13 +12,13 @@ import type { FoundMetadata, LookupReport } from "../domain/curation/lookup-repo
 import { METADATA_LOOKUP_SINCE } from "../domain/curation/metadata-lookup.js";
 import type { ProposedChanges } from "../domain/curation/metadata-proposal.js";
 import type { Toolset } from "../domain/kernel/toolset.js";
-import { CoercedInt } from "./kit/coerce.js";
+import { bookIdParam, namedBookIds } from "./kit/book-id.js";
 import { fencedToolOk, type WrapBookText } from "./kit/fenced-result.js";
 import { failedLibraryId, toolError } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
 
 const lookupMetadataInput = z.object({
-  book_id: CoercedInt().describe("The Book's book_id, as calibre_find_books or calibre_get_book gives it (42)."),
+  book_id: bookIdParam("The Book's book_id, as calibre_find_books or calibre_get_book gives it (42)."),
   library_id: z
     .string()
     .optional()
@@ -119,9 +119,8 @@ export class LookupMetadataTool {
   async lookupMetadata(input: LookupMetadataInput, ctx: McpContext): Promise<ToolResult> {
     // a cancelled call stops its conversion and starts no more lookups
     const looked = await this.run({ library: input.library_id, bookId: input.book_id, signal: ctx.signal });
-    const bookIds = [input.book_id];
     if (!looked.ok) {
-      const facts = { libraryId: failedLibraryId(looked.error), bookIds };
+      const facts = { libraryId: failedLibraryId(looked.error), bookIds: namedBookIds(input.book_id) };
       return toolError(looked.error.code, describeLookupError(looked.error), facts);
     }
     const { value } = looked;
@@ -129,7 +128,7 @@ export class LookupMetadataTool {
       text: (fence) => formatLookupReport(value, fence),
       data: value,
       fenceData: wireOf,
-      facts: { libraryId: value.libraryId, bookIds },
+      facts: { libraryId: value.libraryId, bookIds: [value.bookId] },
     });
   }
 }

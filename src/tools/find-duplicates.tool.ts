@@ -28,7 +28,8 @@ import { fenceLongValues, LONG_VALUE_CLAUSE } from "../domain/book-text/long-val
 import type { JsonObject } from "../domain/kernel/json.js";
 import type { Toolset } from "../domain/kernel/toolset.js";
 import { CHOSEN_BOOK_FIELDS, chosenBookWire } from "./kit/chosen-book-wire.js";
-import { CoercedInt, jsonArray, limitParam } from "./kit/coerce.js";
+import { limitParam } from "./kit/coerce.js";
+import { bookIdsParam, resolvedBookRef, namedBookIds } from "./kit/book-id.js";
 import { fencedToolOk } from "./kit/fenced-result.js";
 import { failedLibraryId, toolError } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
@@ -41,9 +42,9 @@ const findDuplicatesInput = z.object({
       'Calibre search expression naming whose Duplicates to find (authors:"=Martin Fowler"); each is compared ' +
         "with the whole Library. Omit it and book_ids for the whole Library. With a cursor, omit it or repeat it.",
     ),
-  book_ids: jsonArray(CoercedInt())
-    .optional()
-    .describe("The book_ids whose Duplicates to find instead of a query ([327]). With a cursor, omit or repeat them."),
+  book_ids: bookIdsParam(
+    "The book_ids whose Duplicates to find instead of a query ([327]). With a cursor, omit or repeat them.",
+  ).optional(),
   library_id: z
     .string()
     .optional()
@@ -72,12 +73,12 @@ const findDuplicatesOutput = z.object({
   query: z.string().optional(),
   sent_query: z.string().optional(),
   hints: z.array(z.string()).optional(),
-  book_ids: z.array(z.number()).optional(),
+  book_ids: z.array(resolvedBookRef).optional(),
   library_books: z.number(),
   compared: z.number(),
   selected: z.number(),
   capped: z.boolean(),
-  not_found: z.array(z.number()),
+  not_found: z.array(resolvedBookRef),
   total: z.number(),
   groups: z.array(
     z.object({
@@ -191,7 +192,7 @@ export class FindDuplicatesTool {
       cursor: input.cursor,
     });
     if (!run.ok) {
-      const facts = { libraryId: failedLibraryId(run.error), bookIds: input.book_ids ?? [] };
+      const facts = { libraryId: failedLibraryId(run.error), bookIds: (input.book_ids ?? []).flatMap(namedBookIds) };
       return toolError(run.error.code, describeError(run.error), facts);
     }
     const { libraryId, groups } = run.value;

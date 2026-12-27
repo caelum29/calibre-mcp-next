@@ -3,7 +3,7 @@
 // import has its own (add-confirmation.ts): its Confirmation is optional and renewed in the Cursor on every page.
 import { err, ok, type Result } from "../kernel/result.js";
 import { inLibrary, type InLibrary } from "../library/in-library.js";
-import type { BoundToOtherLibrary, LibraryRequest } from "../library/library-choice.js";
+import { isBoundElsewhere, type BoundToOtherLibrary, type LibraryRequest } from "../library/library-choice.js";
 import {
   issueBinding,
   OTHER_CALL,
@@ -71,7 +71,17 @@ export interface ConfirmationSteps<P extends ConfirmationPurpose, Report, Failur
 /** Every way the route can fail; after the Library is resolved, a failure names it (#138). */
 export type RouteError<Refused, Failure> = Refused | ConfirmationRefused | InLibrary<Failure>;
 
-const isBoundElsewhere = (error: Refusal): error is BoundToOtherLibrary => error.code === "bound_to_other_library";
+/** The Library a call means: the one it names, else its Confirmation's or the only one. */
+export async function libraryOfCall<Refused extends Refusal>(
+  resolve: RouteCalls<Refused>["resolve"],
+  requested: string | undefined,
+  binding: { libraryId: string } | undefined,
+): Promise<Result<string, Refused | ConfirmationRefused>> {
+  // The Confirmation names its Library, so the confirming call counts as naming it (ADR-0026).
+  const bound = binding && { boundLibraryId: binding.libraryId };
+  const library = await resolve({ requested, ...bound, purpose: "write" });
+  return library.ok ? library : err(isBoundElsewhere(library.error) ? OTHER_CALL : library.error);
+}
 
 /** Runs the step `request` is at: its Preview, the human's no, or the write their yes applies. */
 export async function runConfirmationRoute<
@@ -87,10 +97,8 @@ export async function runConfirmationRoute<
   const read = confirmation ? readBinding(signer, confirmation.token, { purpose, call, now: now() }) : ok(undefined);
   if (!read.ok) return read;
   const binding = read.value;
-  // The Confirmation names its Library, so the confirming call counts as naming it (ADR-0026).
-  const bound = binding && { boundLibraryId: binding.libraryId };
-  const library = await resolve({ requested, ...bound, purpose: "write" });
-  if (!library.ok) return err(isBoundElsewhere(library.error) ? OTHER_CALL : library.error);
+  const library = await libraryOfCall(resolve, requested, binding);
+  if (!library.ok) return library;
   const libraryId = library.value;
   const issue = (shown: PreviewShown<P>): PreviewConfirmation => {
     // The route's own claims come last, so nothing a Preview shows can issue a token for another call.

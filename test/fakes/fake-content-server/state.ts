@@ -123,7 +123,8 @@ export class FakeContentServerState {
     if (query === "") return books.map((book) => book.id);
     // A Map, so an expression such as `valueOf` finds no Object.prototype member.
     const named = mapOf(this.namedMatches.get(libraryId));
-    const answered = named.get(query) ?? idsFrom(books, query) ?? duplicateSearchIds(books, query);
+    const answered =
+      named.get(query) ?? idsFrom(books, query) ?? withUuids(books, query) ?? duplicateSearchIds(books, query);
     return answered ?? itemSearch(books, query, (limit) => this.matched(libraryId, limit));
   }
 }
@@ -133,4 +134,11 @@ function idsFrom(books: readonly FakeBook[], query: string): number[] | undefine
   const from = /^id:>=(\d+)$/.exec(query)?.[1];
   if (from === undefined) return undefined;
   return books.flatMap((book) => (book.id >= Number(from) ? [book.id] : []));
+}
+
+/** The ids of `uuid:"=…"`, alone or joined with `or`, in shelf order; undefined for any other expression. */
+function withUuids(books: readonly FakeBook[], query: string): number[] | undefined {
+  const uuids = new Set(query.split(" or ").map((term) => /^uuid:"=([\da-f-]+)"$/.exec(term)?.[1]));
+  if (uuids.has(undefined)) return undefined;
+  return books.flatMap((book) => (uuids.has(book.uuid) ? [book.id] : []));
 }

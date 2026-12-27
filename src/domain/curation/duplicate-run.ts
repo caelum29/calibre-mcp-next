@@ -1,6 +1,7 @@
 // A run of calibre_find_duplicates (GLOSSARY: Duplicate group): the Duplicate groups of the Books one
 // call selects, compared with the whole Library, each with its verdict, what its Books share and where
 // they differ, and its Target Book; one page of them, continued by a Cursor. Pure types and limits.
+import type { ResolvedBookRef } from "../book/book-ref.js";
 import type { InvalidCursor } from "../kernel/cursor.js";
 import type { Limit } from "../kernel/limit.js";
 import type { DuplicateVerdict } from "./duplicates.js";
@@ -99,7 +100,7 @@ export interface DuplicateRun {
   /** The Search hints of `query` (#635); empty when there are none or it was not a query. */
   hints: string[];
   /** The book_ids that selected the Books; null when it was not book_ids. */
-  bookIds: number[] | null;
+  bookIds: ResolvedBookRef[] | null;
   /** How many Books the Library holds. */
   libraryBooks: number;
   /** How many Books the selection was compared with: the whole Library, or 0 when capped. */
@@ -112,7 +113,7 @@ export interface DuplicateRun {
   /** Whether the run takes more than MAX_COMPARED_BOOKS, so nothing was compared. */
   capped: boolean;
   /** book_ids no Book of the Library has. */
-  notFound: number[];
+  notFound: ResolvedBookRef[];
   /** Duplicate groups over the whole run. */
   total: number;
   groups: DuplicateGroupReport[];

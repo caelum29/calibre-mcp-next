@@ -27,7 +27,8 @@ import {
 } from "../domain/write/bulk-update-text.js";
 import { describeConfirmationRefused } from "../domain/write/confirmation-text.js";
 import { describeNoBookFound } from "../domain/write/removal.js";
-import { CoercedInt, jsonArray } from "./kit/coerce.js";
+import { jsonArray } from "./kit/coerce.js";
+import { bookIdsParam, namedBookIds } from "./kit/book-id.js";
 import { bulkUpdateWireOf, updateBooksOutput } from "./kit/bulk-update-wire.js";
 import { FIELD_PARAMS, fieldEditsOf, SHARED_FIELD_TEXT } from "./kit/field-params.js";
 import { confirmedWrite } from "./kit/confirmed-write.js";
@@ -40,11 +41,9 @@ import type { Toolset } from "../domain/kernel/toolset.js";
 const ONE_BOOK_ONLY = "Refused here: one Book's own, never set on many. Use calibre_update_book.";
 
 const updateBooksInput = z.object({
-  book_ids: jsonArray(CoercedInt())
-    .optional()
-    .describe(
-      `For chosen Books (a condition goes in query): book_ids as calibre_find_books or calibre_get_book gives them, up to ${MAX_BOOK_IDS} ([12, 15, 40]).`,
-    ),
+  book_ids: bookIdsParam(
+    `For chosen Books (a condition goes in query): book_ids as calibre_find_books or calibre_get_book gives them, up to ${MAX_BOOK_IDS} ([12, 15, 40]).`,
+  ).optional(),
   query: z
     .string()
     .optional()
@@ -167,7 +166,7 @@ export class UpdateBooksTool {
 
   #result(report: Result<BulkUpdateReport, UpdateBooksError>, input: UpdateBooksInput): ToolResult {
     if (!report.ok) {
-      const facts = { libraryId: failedLibraryId(report.error), bookIds: input.book_ids ?? [] };
+      const facts = { libraryId: failedLibraryId(report.error), bookIds: (input.book_ids ?? []).flatMap(namedBookIds) };
       return toolError(report.error.code, describeUpdateError(report.error), facts);
     }
     const { value } = report;

@@ -50,6 +50,10 @@ export interface BoundToOtherLibrary {
   code: "bound_to_other_library";
 }
 
+/** Whether a failure to resolve a Library is this one, which a Cursor and a Confirmation answer in their own terms. */
+export const isBoundElsewhere = (error: object): error is BoundToOtherLibrary =>
+  "code" in error && error.code === "bound_to_other_library";
+
 /**
  * The Library ID a call means, from what it names and what it is bound to. A bound Library counts
  * as named, and must be the Library the argument names, if any.

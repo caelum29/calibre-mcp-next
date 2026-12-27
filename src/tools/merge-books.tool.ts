@@ -21,7 +21,7 @@ import {
   MERGE_CALL,
 } from "../domain/write/book-merge-text.js";
 import { describeConfirmationRefused } from "../domain/write/confirmation-text.js";
-import { CoercedInt, jsonArray } from "./kit/coerce.js";
+import { bookIdParam, bookIdsParam, namedBookIds } from "./kit/book-id.js";
 import { confirmedWrite } from "./kit/confirmed-write.js";
 import { fencedToolOk, type WrapBookText } from "./kit/fenced-result.js";
 import { mergeBooksOutput, mergeWireOf } from "./kit/merge-books-wire.js";
@@ -29,10 +29,8 @@ import { failedLibraryId, toolError } from "./kit/result.js";
 import type { InputRequiredResult, ToolResult } from "./kit/types.js";
 
 const mergeBooksInput = z.object({
-  target_id: CoercedInt().describe(
-    "The book_id of the Book to keep, the target_id calibre_find_duplicates gives (327).",
-  ),
-  source_ids: jsonArray(CoercedInt()).describe(
+  target_id: bookIdParam("The book_id of the Book to keep, the target_id calibre_find_duplicates gives (327)."),
+  source_ids: bookIdsParam(
     `The book_ids to merge into it, up to ${MAX_SOURCE_BOOKS}, the one whose values count first at the front ([1429]).`,
   ),
   library_id: z
@@ -110,7 +108,10 @@ export class MergeBooksTool {
 
   #result(report: Result<MergeReport, MergeBooksError>, input: MergeBooksInput): ToolResult {
     if (!report.ok) {
-      const facts = { libraryId: failedLibraryId(report.error), bookIds: [input.target_id, ...input.source_ids] };
+      const facts = {
+        libraryId: failedLibraryId(report.error),
+        bookIds: [input.target_id, ...input.source_ids].flatMap(namedBookIds),
+      };
       return toolError(report.error.code, describeMergeError(report.error, input), facts);
     }
     const { value } = report;

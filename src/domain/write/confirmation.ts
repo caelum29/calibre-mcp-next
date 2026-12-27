@@ -4,6 +4,7 @@
 // expiry, signed through the Signer port because it comes back from the client; a Folder import's binds
 // the folder's file count and size instead (#574), a Saved search's its name and expression (#499). Three operations:
 // issue a binding's token, read one for a call, and judge whether its yes still holds (#288). Pure.
+import { distinctBookIds, type ResolvedBookRef } from "../book/book-ref.js";
 import { fromBase64Url, toBase64Url } from "../kernel/base64url.js";
 import type { JsonObject } from "../kernel/json.js";
 import { err, ok, type Result } from "../kernel/result.js";
@@ -141,7 +142,7 @@ export const OTHER_CALL = { code: "confirmation_invalid", reason: "other_call" }
 
 /** What one call asks for: its Books by id or by query, and its change in canonical form. */
 export type ConfirmedCall =
-  | { ids: readonly number[]; change?: string }
+  | { ids: readonly ResolvedBookRef[]; change?: string }
   | { query: string; change: string }
   // A Category item call names no Selection: its change names the item (ADR-0037).
   | { change: string };
@@ -151,8 +152,7 @@ const byId = (a: number, b: number): number => a - b;
 /** One keyed digest of a call's arguments, the same for the same ids in any order, repeats ignored. */
 export function callDigest(signer: ConfirmationSigner, call: ConfirmedCall): string {
   // Named one by one, so no key order or extra key of a call's object reaches the digest.
-  const selection =
-    "ids" in call ? { ids: [...new Set(call.ids)].toSorted(byId) } : "query" in call ? { query: call.query } : {};
+  const selection = "ids" in call ? { ids: distinctBookIds(call.ids) } : "query" in call ? { query: call.query } : {};
   // ":" is no base64url character, so a digest is never the signature of a token's payload.
   return signer.sign(`call:${JSON.stringify({ ...selection, change: call.change })}`);
 }
@@ -210,11 +210,14 @@ function shownBooks(signer: ConfirmationSigner, shown: PreviewedBooks): JsonObje
   }
 }
 
-/** The binding a token holds, once its signature, shape, purpose, expiry and call check out. */
+/**
+ * The binding a token holds, once its signature, shape, purpose, expiry and call check out. Without `call`
+ * the call is not checked: who leaves it out must check it before the binding applies anything.
+ */
 export function readBinding<P extends ConfirmationPurpose>(
   signer: ConfirmationSigner,
   token: string,
-  expected: { purpose: P; call: string; now: number },
+  expected: { purpose: P; call?: string; now: number },
 ): Result<BindingFor<P>, ConfirmationRefused> {
   const dot = token.indexOf(".");
   const payload = token.slice(0, dot);
@@ -222,7 +225,7 @@ export function readBinding<P extends ConfirmationPurpose>(
   const binding = bindingOf(payload, expected.purpose);
   if (!binding || !hasShapeFor(expected.purpose, binding)) return err(UNREADABLE);
   if (expected.now >= binding.expiresAt) return err({ code: "confirmation_invalid", reason: "expired" });
-  return binding.call === expected.call ? ok(binding) : err(OTHER_CALL);
+  return expected.call === undefined || binding.call === expected.call ? ok(binding) : err(OTHER_CALL);
 }
 
 /** Whether a binding has a shape that a Confirmation of `purpose` may have. */

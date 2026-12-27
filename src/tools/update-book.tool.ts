@@ -15,7 +15,7 @@ import { isLongTextDiff, longTextDiffShown } from "../domain/write/comments-diff
 import { KEPT_MARKUP_CLAUSE } from "../domain/write/comments-html.js";
 import { shortDiffShown } from "../domain/write/update-fence.js";
 import { describeFieldRefusal, isFieldRefusal } from "../domain/write/field-edit-rules.js";
-import { CoercedInt } from "./kit/coerce.js";
+import { bookIdParam, namedBookIds } from "./kit/book-id.js";
 import { FIELD_PARAMS, fieldEditsOf, SHARED_FIELD_TEXT } from "./kit/field-params.js";
 import { fencedToolOk, type WrapBookText } from "./kit/fenced-result.js";
 import { failedLibraryId, toolError } from "./kit/result.js";
@@ -23,7 +23,7 @@ import type { ToolResult } from "./kit/types.js";
 import type { Toolset } from "../domain/kernel/toolset.js";
 
 const updateBookInput = z.object({
-  book_id: CoercedInt().describe("The Book's book_id, as calibre_find_books or calibre_get_book gives it (42)."),
+  book_id: bookIdParam("The Book's book_id, as calibre_find_books or calibre_get_book gives it (42)."),
   library_id: z
     .string()
     .optional()
@@ -164,7 +164,7 @@ export class UpdateBookTool {
     const fields = { ...fieldEditsOf(input), authorSort: input.author_sort };
     const updated = await this.run({ id, library: input.library_id, fields });
     if (!updated.ok) {
-      const facts = { libraryId: failedLibraryId(updated.error), bookIds: [id] };
+      const facts = { libraryId: failedLibraryId(updated.error), bookIds: namedBookIds(id) };
       return toolError(updated.error.code, describeUpdateError(updated.error), facts);
     }
     const { libraryId, bookId } = updated.value;
