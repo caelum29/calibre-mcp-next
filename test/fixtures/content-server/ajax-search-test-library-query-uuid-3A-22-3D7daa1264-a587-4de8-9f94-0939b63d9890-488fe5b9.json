@@ -1,0 +1,26 @@
+{
+  "target": "/ajax/search/test-library?query=uuid%3A%22%3D7daa1264-a587-4de8-9f94-0939b63d9890%22%20or%20uuid%3A%22%3D49a35c58-b716-4fa3-b171-8f7e5e1478be%22%20or%20uuid%3A%22%3D11111111-2222-4333-8444-555555555555%22&num=3",
+  "status": 200,
+  "headers": {
+    "content-length": "369",
+    "content-type": "application/json; charset=UTF-8",
+    "keep-alive": "timeout=120",
+    "server": "calibre 9.21.0"
+  },
+  "json": {
+    "total_num": 2,
+    "sort_order": "asc",
+    "num_books_without_search": 18,
+    "offset": 0,
+    "num": 2,
+    "sort": "title",
+    "base_url": "/ajax/search/test-library",
+    "query": "uuid:\"=7daa1264-a587-4de8-9f94-0939b63d9890\" or uuid:\"=49a35c58-b716-4fa3-b171-8f7e5e1478be\" or uuid:\"=11111111-2222-4333-8444-555555555555\"",
+    "library_id": "test-library",
+    "book_ids": [
+      3,
+      8
+    ],
+    "vl": ""
+  }
+}

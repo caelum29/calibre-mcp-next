@@ -15,7 +15,7 @@ import type {
   UnboundResolutionError,
 } from "./ports/library-resolver.js";
 
-type LibraryResolverServer = Pick<ContentServer, "libraryInfo" | "search">;
+type LibraryResolverServer = Pick<ContentServer, "bookSummaries" | "libraryInfo" | "search">;
 
 /** The ports the resolver composes. */
 export interface LibraryResolverPorts {
@@ -33,7 +33,11 @@ export function createLibraryResolver(ports: LibraryResolverPorts): BookResolver
     // A call bound to a Library names it even when library info failed, so the `tool call` line can (#120).
     return request.boundLibraryId === undefined ? info : inLibrary(request.boundLibraryId, info);
   }
-  return { resolve, bookId: (libraryId, ref) => bookIdIn(ports.server, libraryId, ref) };
+  return {
+    resolve,
+    bookId: (libraryId, ref) => bookIdIn(ports.server, libraryId, ref),
+    bookIds: () => Promise.reject(new Error(`not implemented over ${typeof ports.server}`)),
+  };
 }
 
 /** The numeric book id `ref` names in the Library, searching only for a uuid. */

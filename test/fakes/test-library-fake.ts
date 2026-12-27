@@ -93,6 +93,9 @@ export function testLibraryFake(state: CalibreState = "allowed"): FakeContentSer
         "id:10": [10],
         "id:14": [14],
         'uuid:"=7daa1264-a587-4de8-9f94-0939b63d9890"': [3],
+        // #476: Books 3 and 8, and a uuid no Book has
+        'uuid:"=7daa1264-a587-4de8-9f94-0939b63d9890" or uuid:"=49a35c58-b716-4fa3-b171-8f7e5e1478be" or uuid:"=11111111-2222-4333-8444-555555555555"':
+          [3, 8],
         // #182: the item searches the fake cannot run from its Books, as the Test library answers them
         'languages:"=English"': [3, 4, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 21],
         'languages:"=French"': [19],

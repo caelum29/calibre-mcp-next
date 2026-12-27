@@ -2,6 +2,7 @@
 // bound in CalibreCoreModule (ADR-0019), so every Slice decides which Library a call means the same
 // way (ADR-0026). The same object resolves the Book a call names ({@link BookResolver}, #473). Its file takes the port's name rather than an adapter group's, like book-text.ts.
 import type { BookNotFound } from "../../domain/book/book-details.js";
+import type { NamedBookId } from "../../domain/book/book-ref.js";
 import type { ContentServerError } from "../../domain/content-server/content-server-error.js";
 import type { Result } from "../../domain/kernel/result.js";
 import type { InLibrary } from "../../domain/library/in-library.js";
@@ -40,6 +41,12 @@ export interface BookResolver extends LibraryResolver {
    * for any other string.
    */
   bookId(libraryId: string, ref: number | string): Promise<Result<number, ContentServerError | BookNotFound>>;
+  /**
+   * The numeric book id of each of `refs`, position by position, so a Book named by id and by uuid is there
+   * twice; one that names no Book stays as given. Numbers cost no request, and all the uuids one search
+   * per 100: more do not fit Calibre's 8 KB limit on a request line.
+   */
+  bookIds(libraryId: string, refs: readonly (number | string)[]): Promise<Result<NamedBookId[], ContentServerError>>;
 }
 
 /** DI token for {@link LibraryResolver}; what is bound to it is a {@link BookResolver}. */

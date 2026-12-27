@@ -137,6 +137,7 @@ export const TEST_LIBRARY_BOOKS = [
   }),
   aBook({
     id: 8,
+    uuid: "49a35c58-b716-4fa3-b171-8f7e5e1478be",
     rating: 5,
     published: "1998-05-31T21:00:00+00:00",
     added: "2026-11-26T07:49:51+00:00",

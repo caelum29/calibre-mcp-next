@@ -65,6 +65,8 @@ export const BOOK_RECORD_OPEN_TARGETS: readonly string[] = [
   ...BOOK_IDS.map((id) => `/ajax/book/${id}/${LIBRARY}`),
   // calibre_get_book (#18): a Book found by its uuid (Book 3).
   `/ajax/search/${LIBRARY}?query=${q('uuid:"=7daa1264-a587-4de8-9f94-0939b63d9890"')}&num=1`,
+  // A list of uuids is one search (#476): Books 3 and 8, and a uuid no Book has.
+  `/ajax/search/${LIBRARY}?query=${q('uuid:"=7daa1264-a587-4de8-9f94-0939b63d9890" or uuid:"=49a35c58-b716-4fa3-b171-8f7e5e1478be" or uuid:"=11111111-2222-4333-8444-555555555555"')}&num=3`,
   `/ajax/book/99/${LIBRARY}`,
   "/ajax/search/nolib?num=1",
   // #177: newest added first, and the Books without a cover

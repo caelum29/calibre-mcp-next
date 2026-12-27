@@ -163,6 +163,24 @@ export function describeBookRecordsContract(makeServer: (writes?: CalibreWrites)
     expect(result).toEqual({ ok: true, value: { total: 1, bookIds: [3] } });
   });
 
+  // #476: a list of uuids is one search, and the summaries say which Book is which.
+  it("finds the Books of several uuids with one search, leaving out a uuid no Book has", async () => {
+    const query =
+      'uuid:"=7daa1264-a587-4de8-9f94-0939b63d9890" or uuid:"=49a35c58-b716-4fa3-b171-8f7e5e1478be" ' +
+      'or uuid:"=11111111-2222-4333-8444-555555555555"';
+    const result = await (await makeServer()).search("test-library", query, { offset: 0, limit: 3 });
+    expect(result).toEqual({ ok: true, value: { total: 2, bookIds: [3, 8] } });
+  });
+
+  it("gives each Book's uuid in its summary", async () => {
+    const result = await (await makeServer()).bookSummaries("test-library", ALL_IDS);
+    const picked = result.ok ? result.value.filter((b) => [3, 8].includes(b.id)) : result;
+    expect(picked).toMatchObject([
+      { id: 3, uuid: "7daa1264-a587-4de8-9f94-0939b63d9890" },
+      { id: 8, uuid: "49a35c58-b716-4fa3-b171-8f7e5e1478be" },
+    ]);
+  });
+
   // #243 added each Book's tags to the summaries these two cases read.
   it("gives the summaries of a few Books with their last_modified, in the order asked", async () => {
     const result = await (await makeServer()).bookSummaries("test-library", [3, 10]);

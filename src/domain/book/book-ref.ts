@@ -4,6 +4,12 @@ export type BookRef = { kind: "id"; id: number } | { kind: "uuid"; uuid: string 
 
 const UUID = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i;
 
+/**
+ * A Book of a list once the list's uuids are looked up: its numeric id, or, when it names no Book, the
+ * uuid or other string as the call gave it.
+ */
+export type NamedBookId = number | string;
+
 /** The Book a call names; undefined for a string that is not a number, a uuid or `uuid:` plus one. */
 export function parseBookRef(id: number | string): BookRef | undefined {
   if (typeof id === "number") return { kind: "id", id };
