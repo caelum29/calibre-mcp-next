@@ -1,6 +1,7 @@
 // Metadata checks (GLOSSARY: Metadata check, Metadata issue; ADR-0041): the rules a Book's Fields
 // should meet, run over the Books of one check run, each failure a Metadata issue with its fix. The
-// rules themselves are in checks/ (#456, #458). Pure.
+// rules themselves are in checks/ (#456, #458); no_text, which reads the Book's file instead, is in
+// text-check.ts (#459). Pure.
 import type { BookSummaryRecord } from "../book/book.js";
 import { AUTHOR_CHECKS } from "./checks/author-checks.js";
 import { FIELD_CHECKS } from "./checks/field-checks.js";

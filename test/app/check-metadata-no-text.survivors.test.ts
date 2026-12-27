@@ -8,7 +8,7 @@ import type { ExtractionError } from "../../src/domain/book-text/extraction-erro
 import type { Book } from "../../src/domain/book/book.js";
 import type { ContentServerError } from "../../src/domain/content-server/content-server-error.js";
 import { formatCheckRun } from "../../src/domain/curation/check-run-text.js";
-import type { MetadataCheckRun } from "../../src/domain/curation/check-run.js";
+import { NO_TEXT_START_MS, type MetadataCheckRun } from "../../src/domain/curation/check-run.js";
 import { encodeCursor } from "../../src/domain/kernel/cursor.js";
 import type { JsonValue } from "../../src/domain/kernel/json.js";
 import { err, ok } from "../../src/domain/kernel/result.js";
@@ -30,10 +30,10 @@ const serving = (books: Book[]) =>
 function check(
   server: FakeContentServer,
   request: Partial<CheckMetadataRequest> = {},
-  extractor: FakeTextExtractor = new FakeTextExtractor(),
+  { extractor = new FakeTextExtractor(), clock = new ManualClock() } = {},
 ) {
   const libraries = createLibraryResolver({ server });
-  const ports = { server, libraries, extractor, clock: new ManualClock(), settings: { writeEnabled: true } };
+  const ports = { server, libraries, extractor, clock, settings: { writeEnabled: true } };
   const checks = request.cursor === undefined ? (["no_text"] as const) : undefined;
   return checkMetadata(ports, { limit: 50, checks, ...request });
 }
@@ -44,7 +44,7 @@ async function run(...args: Parameters<typeof check>): Promise<MetadataCheckRun>
   return result.value;
 }
 
-const failing = (error: ExtractionError) => new FakeTextExtractor(() => err(error));
+const failing = (error: ExtractionError) => ({ extractor: new FakeTextExtractor(() => err(error)) });
 const book = (id: number, format = "PDF") => aBook({ id, title: `Book ${id}`, formats: [format] });
 const bookIds = ({ issues }: MetadataCheckRun) => issues.map((issue) => issue.bookId);
 
@@ -78,7 +78,7 @@ describe("no_text: what a line says", () => {
 
   it("does not call an empty EPUB a scan, and says a Book with no Format has none", async () => {
     const empty = new FakeTextExtractor(() => ok({ text: " \n", converter: "ebook-convert" }));
-    const { issues } = await run(serving([book(1, "EPUB"), aBook({ id: 2, formats: [] })]), {}, empty);
+    const { issues } = await run(serving([book(1, "EPUB"), aBook({ id: 2, formats: [] })]), {}, { extractor: empty });
     expect(issues.map((issue) => issue.message)).toEqual([
       "The EPUB has no extractable text layer (image-only pages, or DRM/structure the converter can't read).",
       "The Book has no Format.",
@@ -131,6 +131,18 @@ describe("no_text: failures", () => {
 });
 
 describe("no_text: its Cursor", () => {
+  it("still checks one Book when reading the Library took the call's time", async () => {
+    const server = serving([book(1), book(2)]);
+    const clock = new ManualClock();
+    const summaries = server.bookSummaries.bind(server);
+    server.bookSummaries = (...args) => {
+      void clock.sleep(NO_TEXT_START_MS);
+      return summaries(...args);
+    };
+    const result = await run(server, {}, { clock });
+    expect(result.textProgress).toEqual({ checked: 1, total: 2, unknown: 0 });
+  });
+
   it("carries what the calls before could not tell", async () => {
     const server = serving([book(1), book(2), book(3)]);
     server.failDownloadWith({ code: "timeout", retryable: true, url, attempts: 1 });
@@ -155,6 +167,17 @@ describe("no_text: its Cursor", () => {
     ]);
   });
 
+  it("goes on with no_text when a Book fails another check since", async () => {
+    const isbn = { isbn: "9780132350884" };
+    const [one, two] = [book(1), book(2)].map((b) => ({ ...b, identifiers: isbn }));
+    if (!one || !two) throw new Error("no Books");
+    const checks = ["no_isbn", "no_text"] as const;
+    const first = await run(serving([one, two]), { checks, limit: 1 });
+    const later = serving([{ ...one, identifiers: {} }, two]);
+    const second = await run(later, { limit: 1, cursor: first.nextCursor ?? "" });
+    expect(second.issues.map(({ check: name, bookId }) => [name, bookId])).toEqual([["no_text", 2]]);
+  });
+
   it("ends at once in a selection with no Books", async () => {
     const result = await run(serving([]));
     expect(result).toMatchObject({ issues: [], textProgress: { checked: 0, total: 0, unknown: 0 }, nextCursor: null });
@@ -164,6 +187,7 @@ describe("no_text: its Cursor", () => {
     ["too few numbers", [1, 2]],
     ["no numbers", []],
     ["words", ["1", "2", "3"]],
+    ["a word among numbers", [1, "2", 3]],
     ["no list", 7],
   ])("refuses one whose position holds %s", async (_, t) => {
     const cursor = encodeCursor("calibre_check_metadata", { l: myBooks.id, q: "", b: [], c: ["no_text"], o: 0, t });

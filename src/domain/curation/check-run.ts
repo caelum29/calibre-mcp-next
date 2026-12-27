@@ -18,15 +18,15 @@ export const MAX_CHECKED_BOOKS = 2000;
 export const CHECK_ISSUES_LIMIT = { max: 50, default: 50, min: 1 } as const satisfies Limit;
 
 /**
- * Books whose text one call checks at most (#459). Measured on Programming Books (1,327 Books, 1,044 of
- * them read as PDF, 283 as EPUB; 60 of them, 2026-12-27): a PDF takes 0.5 s, an EPUB 4.7 s, a Book 1.2 s
- * on average, so a page of 20 takes about 25 s and NO_TEXT_START_MS ends the slower ones.
+ * Books whose text one call checks at most (#459). Measured on a Library of mostly PDFs: a PDF takes
+ * 0.5 s, an EPUB 4.7 s, a Book 1.2 s on average, so 20 take about 25 s and NO_TEXT_START_MS cuts that.
  */
 export const NO_TEXT_BATCH = 20;
 
 /**
  * No Book's text but the first is started once this much of the call has passed (#459): the client gives
- * a tool 60 s, and the last Book started may take its whole 30 s.
+ * a tool 60 s, and the last Book started may take its download and the 30 s of its extraction. Only a
+ * Book slow in both goes past the 60 s.
  */
 export const NO_TEXT_START_MS = 20_000;
 

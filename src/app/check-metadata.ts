@@ -60,7 +60,7 @@ export interface CheckMetadataRequest {
   bookIds?: readonly number[] | undefined;
   /** The checks to run; omitted = the cursor's, else every check but no_text. */
   checks?: readonly MetadataCheck[] | undefined;
-  /** Issue lines per page. */
+  /** Issue lines per page, so also the most Books whose text one page of no_text checks. */
   limit: number;
   cursor?: string | undefined;
   /** The tool call's signal: cancelling the call stops its conversion (#151). */

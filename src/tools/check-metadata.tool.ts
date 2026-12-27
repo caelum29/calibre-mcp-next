@@ -8,7 +8,12 @@ import { NONCE_SOURCE, type NonceSource } from "../app/ports/runtime.js";
 import { CHECK_METADATA, type CheckMetadata, type CheckMetadataError } from "../app/check-metadata.js";
 import { fenceLongValues, LONG_VALUE_CLAUSE } from "../domain/book-text/long-value.js";
 import { describeInvalidCheckCursor } from "../domain/curation/check-cursor.js";
-import { CHECK_ISSUES_LIMIT, MAX_CHECKED_BOOKS, type MetadataCheckRun } from "../domain/curation/check-run.js";
+import {
+  CHECK_ISSUES_LIMIT,
+  MAX_CHECKED_BOOKS,
+  NO_TEXT_BATCH,
+  type MetadataCheckRun,
+} from "../domain/curation/check-run.js";
 import {
   describeSelectionBoth,
   fenceCheckRun,
@@ -42,7 +47,7 @@ const checkMetadataInput = z.object({
         "as ISBN-10 or with hyphens or spaces. raw_filename_title: the title is a raw file name. authors_suspect: " +
         "an author with no letters, a ; or a comma. author_sort_mismatch: the author sort differs from what the " +
         "authors give (info). series_gaps: a missing or repeated number in a series (info). no_text: no text to read or search, as in a scan that " +
-        "needs OCR; it opens each Book's file, a batch per call, so pass the cursor until it is done. With a cursor, omit " +
+        `needs OCR; it opens each Book's file, at most ${NO_TEXT_BATCH} Books a call (a lower limit lowers it), so pass the cursor until it is done. With a cursor, omit ` +
         "them or repeat them.",
     ),
   library_id: z
@@ -51,7 +56,7 @@ const checkMetadataInput = z.object({
     .describe("Library ID (or display name) from calibre_list_libraries. Omit for the default Library."),
   limit: limitParam(CHECK_ISSUES_LIMIT, {
     before: "Issue lines per page",
-    after: "The counts per check always cover the whole run.",
+    after: "The counts per check always cover the whole run; for no_text, the Books checked so far.",
   }),
   cursor: z
     .string()
@@ -186,7 +191,7 @@ export class CheckMetadataTool {
       "Check the metadata of my Calibre library for problems (ISBN, missing Fields, titles, authors, series gaps) " +
       "and list each one with its fix. It finds Books with no ISBN, an ISBN that fails its checksum or is stored " +
       "as ISBN-10 or with hyphens; missing authors, publication date, publisher or tags; a title that is a raw file " +
-      "name; suspect authors; an author sort that does not match the authors; and gaps in a series. Use it when the " +
+      "name; suspect authors; an author sort that does not match the authors; gaps in a series; and, if asked, no text. Use it when the " +
       "user wants to clean up or audit their library's metadata. Checks the whole Library, or the Books a Calibre query or " +
       `book_ids name, up to ${MAX_CHECKED_BOOKS} Books; a run past that says so. Every page gives the counts per ` +
       "check over the whole run, then issue lines sorted by check and book_id; a line whose fix is known carries " +
