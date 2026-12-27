@@ -12,6 +12,8 @@ import { encodeCursor } from "../../src/domain/kernel/cursor.js";
 import type { JsonObject } from "../../src/domain/kernel/json.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
+import { FakeTextExtractor } from "../fakes/fake-text-extractor.js";
+import { ManualClock } from "../fakes/manual-clock.js";
 
 const myBooks = aLibrary({ id: "My_Books", name: "My Books" });
 const timeout: ContentServerError = { code: "timeout", retryable: true, url: "http://localhost:8080", attempts: 3 };
@@ -19,6 +21,8 @@ const timeout: ContentServerError = { code: "timeout", retryable: true, url: "ht
 const over = (server: FakeContentServer) => ({
   server,
   libraries: createLibraryResolver({ server }),
+  extractor: new FakeTextExtractor(),
+  clock: new ManualClock(),
   settings: { writeEnabled: true },
 });
 

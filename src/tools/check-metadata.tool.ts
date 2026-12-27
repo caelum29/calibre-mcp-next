@@ -15,7 +15,7 @@ import {
   formatCheckRun,
   WRITES_OFF_NOTE,
 } from "../domain/curation/check-run-text.js";
-import { METADATA_CHECKS, type FixChanges, type MetadataIssue } from "../domain/curation/metadata-check.js";
+import { NAMED_CHECKS, type FixChanges, type MetadataIssue } from "../domain/curation/metadata-check.js";
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
 import type { Toolset } from "../domain/kernel/toolset.js";
 import { CoercedInt, jsonArray, limitParam } from "./kit/coerce.js";
@@ -34,7 +34,7 @@ const checkMetadataInput = z.object({
   book_ids: jsonArray(CoercedInt())
     .optional()
     .describe("The book_ids to check instead of a query ([12, 15, 40]). With a cursor, omit them or repeat them."),
-  checks: jsonArray(z.enum(METADATA_CHECKS))
+  checks: jsonArray(z.enum(NAMED_CHECKS))
     .optional()
     .describe(
       "Which checks to run; omit for all. missing_metadata: no real author, publication date, publisher or tags. " +

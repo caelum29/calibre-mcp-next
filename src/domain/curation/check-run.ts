@@ -17,6 +17,22 @@ export const MAX_CHECKED_BOOKS = 2000;
  */
 export const CHECK_ISSUES_LIMIT = { max: 50, default: 50, min: 1 } as const satisfies Limit;
 
+/** Books whose text one call checks at most (#459). */
+export const NO_TEXT_BATCH = 20;
+
+/** No Book's text is started once this much of the call has passed (#459). */
+export const NO_TEXT_START_MS = 20_000;
+
+/** How far the no_text check of a run has come, this page included (#459). */
+export interface TextProgress {
+  /** Books whose text was checked, so far. */
+  checked: number;
+  /** Books the run checks the text of. */
+  total: number;
+  /** Books, so far, whose text could not be read, so the check could not tell. */
+  unknown: number;
+}
+
 /** How many issues one check found over the whole run. */
 export interface CheckCount {
   check: MetadataCheck;
@@ -46,6 +62,8 @@ export interface MetadataCheckRun {
   notFound: number[];
   /** Issues per check over the whole run, every check of the run, in its order. */
   counts: CheckCount[];
+  /** How far the no_text check has come; absent when the run does not ask for it. */
+  textProgress?: TextProgress;
   /** Issues over the whole run. */
   total: number;
   /** Where this page starts in the run's issue list. */

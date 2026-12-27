@@ -24,15 +24,19 @@ import { err, ok, type Result } from "../domain/kernel/result.js";
 import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
 import type { LibraryNotFound } from "../domain/library/library-choice.js";
 import type { ContentServer } from "./ports/content-server.js";
+import type { TextExtractor } from "./ports/converters.js";
 import type { LibraryResolver } from "./ports/library-resolver.js";
-import type { Settings } from "./ports/runtime.js";
+import type { Clock, Settings } from "./ports/runtime.js";
 
-type CheckMetadataServer = Pick<ContentServer, "bookSummaries" | "search" | "searchTerms">;
+type CheckMetadataServer = Pick<ContentServer, "bookSummaries" | "search" | "searchTerms" | "formatFile">;
 
-/** What checkMetadata reads through: the Content Server, the Library choice and the Write gate. */
+/** What checkMetadata reads through: the Content Server, the Library choice, the converters, the clock and the Write gate. */
 export interface CheckMetadataPorts {
   server: CheckMetadataServer;
   libraries: LibraryResolver;
+  extractor: TextExtractor;
+  /** Bounds a page of no_text by time. */
+  clock: Clock;
   settings: Pick<Settings, "writeEnabled">;
 }
 
@@ -49,6 +53,8 @@ export interface CheckMetadataRequest {
   /** Issue lines per page. */
   limit: number;
   cursor?: string | undefined;
+  /** The tool call's signal: cancelling the call stops its conversion (#151). */
+  signal?: AbortSignal | undefined;
 }
 
 /** A refused Cursor or selection names no Library (#120). */

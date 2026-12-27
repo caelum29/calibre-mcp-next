@@ -7,7 +7,7 @@ import { FIELD_CHECKS } from "./checks/field-checks.js";
 import { ISBN_CHECKS } from "./checks/isbn-checks.js";
 import { seriesGaps } from "./checks/series-check.js";
 
-/** Every Metadata check, in the order a run lists its issues (Spec #455). */
+/** The Metadata checks of a Book's Fields, which a run without `checks` runs, in the order it lists its issues (Spec #455). */
 export const METADATA_CHECKS = [
   "missing_metadata",
   "no_isbn",
@@ -19,8 +19,14 @@ export const METADATA_CHECKS = [
   "series_gaps",
 ] as const;
 
+/** One Metadata check of a Book's Fields. */
+export type FieldCheck = (typeof METADATA_CHECKS)[number];
+
+/** Every check a call can name: `no_text` (#459) downloads files, so it runs only when named, after the others. */
+export const NAMED_CHECKS = [...METADATA_CHECKS, "no_text"] as const;
+
 /** One Metadata check, by the name a call and an issue line give it. */
-export type MetadataCheck = (typeof METADATA_CHECKS)[number];
+export type MetadataCheck = (typeof NAMED_CHECKS)[number];
 
 /** `warn` asks for a fix; `info` is worth a look (a heuristic, a gap the narrowed run may show). */
 export type IssueSeverity = "warn" | "info";
@@ -81,7 +87,9 @@ export function checksOf(named: readonly MetadataCheck[] | undefined): MetadataC
 export function runMetadataChecks(books: readonly CheckedBook[], scope: CheckRunScope): MetadataIssue[] {
   const byId = books.toSorted((a, b) => a.id - b.id);
   const rules = { ...FIELD_CHECKS, ...ISBN_CHECKS, ...AUTHOR_CHECKS };
-  return scope.checks.flatMap((check) =>
+  // no_text reads the Book's file, not its Fields: the use-case runs it, a batch of Books per call
+  const ofFields = scope.checks.filter((check) => check !== "no_text");
+  return ofFields.flatMap((check) =>
     // series_gaps reads a whole series, every other check one Book at a time
     check === "series_gaps" ? seriesGaps(byId, scope.narrowed) : byId.flatMap((book) => rules[check](book) ?? []),
   );
