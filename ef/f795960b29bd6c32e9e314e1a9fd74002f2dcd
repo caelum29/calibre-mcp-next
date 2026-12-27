@@ -1,0 +1,47 @@
+docs/adr/0005-port-semantic-search-behind-the-eval-gate.md
+  s_35a05afee54279::t_2bf133d9890f30 8-10
+docs/adr/0061-figures-are-pointers-and-markers-live-only-in-the-indexs-view.md
+  s_35a05afee54279::t_2bf133d9890f30 1-19,21-45,48-76
+  s_35a05afee54279::t_47c4ac2c978e2a 20,46-47
+docs/adr/0001-port-by-vertical-slices.md
+  s_35a05afee54279::t_2bf133d9890f30 12-13
+docs/adr/0012-widgets-resolve-handles-not-caches.md
+  s_35a05afee54279::t_2bf133d9890f30 8-10
+docs/adr/0010-results-readable-in-both-channels.md
+  s_35a05afee54279::t_2bf133d9890f30 10-11
+docs/adr/0058-figures-are-a-slice-of-their-own-in-two-parts.md
+  s_35a05afee54279::t_2bf133d9890f30 1-18,21-52
+  s_35a05afee54279::t_47c4ac2c978e2a 19-20
+docs/adr/README.md
+  s_35a05afee54279::t_47c4ac2c978e2a 73-77
+docs/adr/0011-full-index-build-runs-from-the-cli.md
+  s_35a05afee54279::t_2bf133d9890f30 8-11
+docs/adr/0060-the-index-is-built-fresh-with-vectors-and-only-the-cli-downloads-models.md
+  s_35a05afee54279::t_2bf133d9890f30 1-58,60-61,64-109
+  s_35a05afee54279::t_47c4ac2c978e2a 59,62-63
+docs/adr/0057-parity-is-the-old-servers-three-tiers-checked-on-ranked-lists.md
+  s_35a05afee54279::t_2bf133d9890f30 1-67
+GLOSSARY.md
+  s_35a05afee54279::t_47c4ac2c978e2a 114,156-170,191-203,220-228,237-241,393-395,443-444
+docs/adr/0008-narrow-tools-for-host-tool-search.md
+  s_35a05afee54279::t_2bf133d9890f30 8-10
+docs/adr/0059-one-passage-search-tool-with-one-hit-shape.md
+  s_35a05afee54279::t_2bf133d9890f30 1-11,14-17,20-102
+  s_35a05afee54279::t_47c4ac2c978e2a 12-13,18-19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "eff795960b29bd6c32e9e314e1a9fd74002f2dcd",
+  "prompts": {},
+  "sessions": {
+    "s_35a05afee54279": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "201c5ebc-6b84-4104-8a4d-bbcdd9af0b5d",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
