@@ -2,7 +2,7 @@
 // book_ids name, and lists each Metadata issue with its fix, a page at a time (ADR-0041, #456).
 // Read-only, so listed whatever the Write gate says: with it off, the fixes stay and one line says so.
 import { Inject, Injectable } from "@nestjs/common";
-import { Tool } from "@nestjs/mcp";
+import { Tool, type McpContext } from "@nestjs/mcp";
 import { z } from "zod";
 import { NONCE_SOURCE, type NonceSource } from "../app/ports/runtime.js";
 import { CHECK_METADATA, type CheckMetadata, type CheckMetadataError } from "../app/check-metadata.js";
@@ -37,11 +37,12 @@ const checkMetadataInput = z.object({
   checks: jsonArray(z.enum(NAMED_CHECKS))
     .optional()
     .describe(
-      "Which checks to run; omit for all. missing_metadata: no real author, publication date, publisher or tags. " +
+      "Which checks to run; omit for all but no_text. missing_metadata: no real author, publication date, publisher or tags. " +
         "no_isbn: no isbn identifier. isbn_invalid: the ISBN fails its checksum. isbn_not_13: a valid ISBN stored " +
         "as ISBN-10 or with hyphens or spaces. raw_filename_title: the title is a raw file name. authors_suspect: " +
         "an author with no letters, a ; or a comma. author_sort_mismatch: the author sort differs from what the " +
-        "authors give (info). series_gaps: a missing or repeated number in a series (info). With a cursor, omit " +
+        "authors give (info). series_gaps: a missing or repeated number in a series (info). no_text: no text to read or search, as in a scan that " +
+        "needs OCR; it opens each Book's file, a batch per call, so pass the cursor until it is done. With a cursor, omit " +
         "them or repeat them.",
     ),
   library_id: z
@@ -71,6 +72,9 @@ const checkMetadataOutput = z.object({
   capped: z.boolean(),
   not_found: z.array(z.number()),
   counts: z.record(z.string(), z.number()),
+  // only in a run that asks for no_text (#459): books_checked, books_total and could_not_tell; a loose
+  // record, as counts, since declaring them costs 130 characters more
+  no_text_progress: z.record(z.string(), z.number()).optional(),
   total: z.number(),
   offset: z.number(),
   issues: z.array(
@@ -99,8 +103,12 @@ type ChangesWire = { identifiers: Record<string, string> } | { author_sort: stri
 type IssueWire = Omit<DeclaredWire["issues"][number], "fix"> & {
   fix: { advice: string; tool: string | null; changes: ChangesWire | null };
 };
-// `hints?` without `| undefined`, as a JsonObject takes it.
-type CheckMetadataWire = Omit<DeclaredWire, "issues" | "hints"> & { issues: IssueWire[]; hints?: string[] };
+// The optional fields without `| undefined`, as a JsonObject takes them.
+type CheckMetadataWire = Omit<DeclaredWire, "issues" | "hints" | "no_text_progress"> & {
+  issues: IssueWire[];
+  hints?: string[];
+  no_text_progress?: { books_checked: number; books_total: number; could_not_tell: number };
+};
 
 /** A fix's change under its wire name. */
 function changesWire(changes: FixChanges): ChangesWire {
@@ -133,6 +141,13 @@ function wireOf(run: MetadataCheckRun): CheckMetadataWire {
     capped: run.capped,
     not_found: run.notFound,
     counts: Object.fromEntries(run.counts.map(({ check, count }) => [check, count])),
+    ...(run.textProgress && {
+      no_text_progress: {
+        books_checked: run.textProgress.checked,
+        books_total: run.textProgress.total,
+        could_not_tell: run.textProgress.unknown,
+      },
+    }),
     total: run.total,
     offset: run.offset,
     issues: run.issues.map(issueWire),
@@ -183,7 +198,7 @@ export class CheckMetadataTool {
     outputSchema: checkMetadataOutput,
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   })
-  async checkMetadata(input: CheckMetadataInput): Promise<ToolResult> {
+  async checkMetadata(input: CheckMetadataInput, ctx: McpContext): Promise<ToolResult> {
     const run = await this.run({
       library: input.library_id,
       query: input.query,
@@ -191,6 +206,8 @@ export class CheckMetadataTool {
       checks: input.checks,
       limit: input.limit,
       cursor: input.cursor,
+      // a cancelled call stops the conversion it started (#151)
+      signal: ctx.signal,
     });
     if (!run.ok) {
       const facts = { libraryId: failedLibraryId(run.error), bookIds: input.book_ids ?? [] };

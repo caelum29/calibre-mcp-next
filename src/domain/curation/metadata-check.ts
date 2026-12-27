@@ -19,9 +19,6 @@ export const METADATA_CHECKS = [
   "series_gaps",
 ] as const;
 
-/** One Metadata check of a Book's Fields. */
-export type FieldCheck = (typeof METADATA_CHECKS)[number];
-
 /** Every check a call can name: `no_text` (#459) downloads files, so it runs only when named, after the others. */
 export const NAMED_CHECKS = [...METADATA_CHECKS, "no_text"] as const;
 
@@ -71,16 +68,16 @@ export interface MetadataIssue {
 
 /** What a run asks of the checks. */
 export interface CheckRunScope {
-  /** The checks to run, in METADATA_CHECKS order, as checksOf gives them. */
+  /** The checks of the run, in NAMED_CHECKS order, as checksOf gives them. */
   checks: readonly MetadataCheck[];
   /** Whether a query or book_ids chose the Books, so the Library may hold others. */
   narrowed: boolean;
 }
 
-/** The checks a call names, in METADATA_CHECKS order without repeats; none named = every check. */
+/** The checks a call names, in NAMED_CHECKS order without repeats; none named = METADATA_CHECKS, which download nothing. */
 export function checksOf(named: readonly MetadataCheck[] | undefined): MetadataCheck[] {
   if (named === undefined || named.length === 0) return [...METADATA_CHECKS];
-  return METADATA_CHECKS.filter((check) => named.includes(check));
+  return NAMED_CHECKS.filter((check) => named.includes(check));
 }
 
 /** The Metadata issues of `books` in `scope`, by check, then Book id. */

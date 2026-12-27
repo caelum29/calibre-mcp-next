@@ -67,6 +67,11 @@ export const OUTPUT_SCHEMA_EXCEPTIONS = {
     reason:
       "1476 chars before #223 declared write_access ({access, reason}) in full, so a client that reads only the schema sees Write access's shape (1683; decided with Artem on 2026-12-01); #111 asks for converters in the schema too (1901)",
   },
+  calibre_check_metadata: {
+    max: 1610,
+    reason:
+      "1492 chars before #459 put how far a no_text run has come in structuredContent, no_text_progress (1604; asked of Artem in #459)",
+  },
   calibre_rename_category_item: {
     max: 1780,
     reason:
