@@ -1,0 +1,19 @@
+scripts/lib/tool-eval/score.mts
+  s_d38163d445c6d6::t_24c3f419b8f90a 98
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7a90d392afe7317b762373ae3732ecc03be7ea76",
+  "prompts": {},
+  "sessions": {
+    "s_d38163d445c6d6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "26723844-5878-40e8-9696-864265de714a",
+        "model": "unknown"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
