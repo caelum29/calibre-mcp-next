@@ -36,7 +36,7 @@ const titles = (es: OutlineEntry[] | null) => es?.map((x) => x.title) ?? null;
 describe("#625 book 1075's outline shape (title entry + named front matter as level-1 siblings)", () => {
   it("selectChapterEntries starts at chapter 1, not at the title entry", () => {
     expect(titles(selectChapterEntries(OUTLINE, OUTLINE_PAGES))).toEqual([
-      "1 Introducing the lamp room",
+      "1 Inside the lamp room",
       "2 Choosing a fuel",
       "3 Cleaning the lens",
       "4 Turning the clockwork",
@@ -71,13 +71,13 @@ describe("#625 book 1075's outline shape (title entry + named front matter as le
       "about this book",
       "about the authors",
       "about the cover illustration",
-      "1 Introducing the lamp room",
+      "1 Inside the lamp room",
       "2 Choosing a fuel",
       "3 Cleaning the lens",
       "4 Turning the clockwork",
     ].map((t, i) => e(t, i + 1));
     expect(titles(selectChapterEntries(flat, 100))).toEqual([
-      "1 Introducing the lamp room",
+      "1 Inside the lamp room",
       "2 Choosing a fuel",
       "3 Cleaning the lens",
       "4 Turning the clockwork",

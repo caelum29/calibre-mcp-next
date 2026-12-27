@@ -27,15 +27,15 @@ describe("EPUB artefact rules (#560)", () => {
 
   it("makes bold code readable again (book 624)", () => {
     const raw =
-      '**impl Bell \\{ fn ring\\( &self \\) \\{**\n\n**println\\! \\( "\\{\\}" , self\\.strikes \\) ;**\n\n**\\} \\}**\n\n';
-    expect(epub(raw)).toBe('impl Bell { fn ring( &self ) {\n\nprintln! ( "{}" , self.strikes ) ;\n\n} }\n\n');
+      '**impl Bell \\{ fn ring\\( &self \\) \\{**\n\n**println\\! \\( "\\{\\}" , self\\.strikes \\[ 0 \\] \\) ;**\n\n**\\} \\}**\n\n';
+    expect(epub(raw)).toBe('impl Bell { fn ring( &self ) {\n\nprintln! ( "{}" , self.strikes [ 0 ] ) ;\n\n} }\n\n');
   });
 
   it("squeezes token-spaced code (book 715)", () => {
     const raw =
       "        crew    .    sort    (    key    =    by_name    )    \n" +
-      "        total    =    sum    (    fees    [    day    ]    ,    start    =    0    )    \n";
-    expect(epub(raw)).toBe("        crew.sort(key = by_name )\n        total = sum(fees[day ] , start = 0 )\n");
+      "        total    =    sum    ((    fees    [    day    ]    ,    start    =    0    ))    \n";
+    expect(epub(raw)).toBe("        crew.sort(key = by_name )\n        total = sum((fees[day ] , start = 0 ))\n");
   });
 
   it("strips inline-code backticks at word boundaries", () => {

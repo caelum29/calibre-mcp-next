@@ -193,11 +193,11 @@ describe("bookSections: matter kind from the chunk classifier (#695, #605)", () 
     const front = [
       "The Lamp Room Handbook\n",
       "brief contents\nLighting the lamp 1\nFuel 40\n",
-      "contents\n1 Introducing the lamp room 1\n2 Fuel 40\n",
+      "contents\n1 Inside the lamp room 1\n2 Fuel 40\n",
       "foreword\n" + prose("foreword", 6),
       "preface\n" + prose("preface", 6),
     ];
-    const body = ["1 Introducing the lamp room\n" + prose("introduction", 60), "2 Fuel\n" + prose("fuel", 60)];
+    const body = ["1 Inside the lamp room\n" + prose("introduction", 60), "2 Fuel\n" + prose("fuel", 60)];
     const pages = [...front, ...body];
     const text = pages.join("\f");
     const starts = pages.map((_, i) => pages.slice(0, i).reduce((n, s) => n + s.length + 1, 0));
@@ -207,7 +207,7 @@ describe("bookSections: matter kind from the chunk classifier (#695, #605)", () 
       { title: "contents", page: 3, level: 1 },
       { title: "foreword", page: 4, level: 1 },
       { title: "preface", page: 5, level: 1 },
-      { title: "1 Introducing the lamp room", page: 6, level: 1 },
+      { title: "1 Inside the lamp room", page: 6, level: 1 },
       { title: "2 Fuel", page: 7, level: 1 },
     ];
     // A 200-char chunk grid, classified by the same function a full index runs.
@@ -223,7 +223,7 @@ describe("bookSections: matter kind from the chunk classifier (#695, #605)", () 
       ["contents", starts[2], "front"],
       ["foreword", starts[3], "front"],
       ["preface", starts[4], "front"],
-      ["1 Introducing the lamp room", starts[5], "body"],
+      ["1 Inside the lamp room", starts[5], "body"],
       ["2 Fuel", starts[6], "body"],
     ]);
   });

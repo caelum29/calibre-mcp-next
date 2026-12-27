@@ -39,16 +39,16 @@ describe("buildOutline", () => {
 
   it("starts the body at chapter 1 inside its Part 1 wrapper", () => {
     const outline = buildOutline(PAGED_TEXT, { pdfOutline: OUTLINE });
-    const chapter1 = outline.sections.find((s) => s.title === "1 Introducing the lamp room");
+    const chapter1 = outline.sections.find((s) => s.title === "1 Inside the lamp room");
     expect([chapter1?.charStart, chapter1?.frontMatter]).toEqual([outline.frontMatterEnd, false]);
     expect(outline.frontMatterEnd).toBe(39_093);
   });
 
   it("gives each section a character range and its parent, nested by outline level", () => {
     const outline = buildOutline(PAGED_TEXT, { pdfOutline: OUTLINE });
-    const chapter1 = outline.sections.findIndex((s) => s.title === "1 Introducing the lamp room");
+    const chapter1 = outline.sections.findIndex((s) => s.title === "1 Inside the lamp room");
     const child = outline.sections[chapter1 + 1];
-    expect([child?.title, child?.level, child?.parent]).toEqual(["1.1 What is a lamp room?", 3, chapter1]);
+    expect([child?.title, child?.level, child?.parent]).toEqual(["1.1 A tour of the room", 3, chapter1]);
     expect(outline.sections.every((s) => s.charStart < s.charEnd && s.charEnd <= PAGED_TEXT.length)).toBe(true);
   });
 

@@ -41,13 +41,7 @@ describe("isFrontMatterTitle — merged list", () => {
   });
 
   it("rejects body titles", () => {
-    const body = [
-      "The Lamp Room Handbook",
-      "1 Introducing the lamp room",
-      "Prefaces in Kotlin",
-      "Part I",
-      "Introduction",
-    ];
+    const body = ["The Lamp Room Handbook", "1 Inside the lamp room", "Prefaces in Kotlin", "Part I", "Introduction"];
     expect(body.filter((t) => isFrontMatterTitle(t))).toEqual([]);
   });
 });
