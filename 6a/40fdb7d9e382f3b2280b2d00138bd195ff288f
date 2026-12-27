@@ -1,0 +1,21 @@
+docs/adr/0057-parity-is-the-old-servers-three-tiers-checked-on-ranked-lists.md
+  s_60f7a4baae1503::t_cff44c823f5daf 18
+docs/adr/0060-the-index-is-built-fresh-with-vectors-and-only-the-cli-downloads-models.md
+  s_60f7a4baae1503::t_d6ca459a711cdb 22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6a40fdb7d9e382f3b2280b2d00138bd195ff288f",
+  "prompts": {},
+  "sessions": {
+    "s_60f7a4baae1503": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "14085faa-a9d5-4134-88ce-5fec399af2c1",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
