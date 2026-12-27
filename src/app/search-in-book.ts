@@ -42,7 +42,8 @@ export interface SearchInBookRequest {
   /** A Format to search; omitted = the cursor's, else BookTextSource's choice. */
   format?: string | undefined;
   query: string;
-  mode: PassageMode;
+  /** Omitted = the cursor's, else literal. */
+  mode?: PassageMode | undefined;
   /** Most Passages to give, in text order. */
   limit: number;
   /** The nextCursor of the page before; omitted = the first page. */
@@ -74,7 +75,9 @@ export async function searchInBook(
   if (!cursor.ok) return cursor;
   const position = cursor.value;
   // A cursor's search goes on with its own query and mode, which a blank query given with it leaves as they were.
-  const asked = position ? { ...request, query: position.query, mode: position.mode } : request;
+  const asked: Asked = position
+    ? { ...request, query: position.query, mode: position.mode }
+    : { ...request, mode: mode ?? "literal" };
   // A refused pattern needs no Book text: refuse it before a possible conversion.
   const safeRegex = asked.mode === "regex" ? compileSafeRegex(asked.query) : undefined;
   if (safeRegex && !safeRegex.ok) return safeRegex;
@@ -93,11 +96,14 @@ export async function searchInBook(
   return passagesIn(ports, { libraryId, bookId: found.value, request: asked, regex: safeRegex?.value, position });
 }
 
+/** The request with its mode settled: its own, the cursor's or literal. */
+type Asked = SearchInBookRequest & { mode: PassageMode };
+
 /** One search inside a Book: the Library already chosen, the request, its regex and cursor if any. */
 interface InBookSearch {
   libraryId: string;
   bookId: number;
-  request: SearchInBookRequest;
+  request: Asked;
   regex: SafeRegex | undefined;
   position: PassagePosition | undefined;
 }
