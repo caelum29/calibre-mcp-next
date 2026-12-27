@@ -171,6 +171,19 @@ describe("passageAt", () => {
     expect(passage.excerpt.length).toBeLessThan(300);
     expect(passageAt("Event\nsourcing", { index: 0, length: 5 }).excerpt).toBe("Event sourcing");
   });
+
+  it("cuts a long match to the 60 characters before it and 340 from its start (#864)", () => {
+    const text = `${"a".repeat(100)}${"b".repeat(20_000)}`;
+    expect(passageAt(text, { index: 100, length: 20_000 })).toEqual({
+      offset: 100,
+      excerpt: `…${"a".repeat(60)}${"b".repeat(340)}…`,
+    });
+  });
+
+  it("keeps the 140 characters after a match of 200 characters (#864)", () => {
+    const text = `${"b".repeat(200)}${"c".repeat(500)}`;
+    expect(passageAt(text, { index: 0, length: 200 }).excerpt).toBe(`${"b".repeat(200)}${"c".repeat(140)}…`);
+  });
 });
 
 describe("KEYWORD_SPAN (#385)", () => {
