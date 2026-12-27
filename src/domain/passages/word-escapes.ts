@@ -3,9 +3,12 @@
 // flag too, so the escapes are rewritten just before a scan. Pure.
 import type { SafeRegex } from "./safe-regex.js";
 
-const WORD_CHAR = /[\p{L}\p{M}\p{Nd}_]/u;
+const WORD_CLASS = String.raw`[\p{L}\p{M}\p{Nd}_]`;
+const WORD_CHAR = new RegExp(WORD_CLASS, "u");
 
-/** An escape, or a whole character class, whose `[(\w]` is no syntax of its own. */
+const ESCAPE = /\\[^]/g;
+
+/** An escape, or a whole character class. */
 const TOKEN = /\\[^]|\[(?:\\[^]|[^\]\\])*\]/g;
 
 /**
@@ -13,51 +16,101 @@ const TOKEN = /\\[^]|\[(?:\\[^]|[^\]\\])*\]/g;
  * everything else as the user wrote it.
  *
  * The u flag would bring `\p{L}`, but it also refuses patterns that compile without it (`a\-b`, a
- * lone `{`) and changes what `.` and the i flag match. A class of every word character of Unicode
- * makes a pattern slow to compile, and no time limit stops a compile. So the class lists the word
- * characters the texts hold.
+ * lone `{`) and changes what `.` and the i flag match, so only a user's own `(?u)` sets it. Without
+ * it, a class of every word character of Unicode makes some patterns compile for over a minute,
+ * and no time limit stops a compile: the class lists only what the texts hold.
  */
-export function unicodeWordSource({ source }: SafeRegex, texts: readonly string[]): string {
+export function unicodeWordSource({ source, flags }: SafeRegex, texts: readonly string[]): string {
   if (!/\\[bBwW]/.test(source)) return source;
-  const word = wordClass(texts);
+  // (?-i: keeps the word class to what it lists: under the i flag a range would also match the
+  // other case of every character it spans.
+  const word = flags.includes("u") ? `(?-i:${WORD_CLASS})` : wordUnit(texts);
   const rewritten: Record<string, string> = {
     [String.raw`\w`]: word,
-    [String.raw`\W`]: `(?:(?!${word})[^])`,
+    [String.raw`\W`]: nonWord(word),
     [String.raw`\b`]: `(?:(?<=${word})(?!${word})|(?<!${word})(?=${word}))`,
     [String.raw`\B`]: `(?:(?<=${word})(?=${word})|(?<!${word})(?!${word}))`,
   };
-  return source.replaceAll(TOKEN, (token) => rewritten[token] ?? token);
+  return source.replaceAll(TOKEN, (token) =>
+    token.startsWith("[") ? rewrittenClass(token, word) : (rewritten[token] ?? token),
+  );
 }
 
-/** A class of the word characters in `texts`. */
-function wordClass(texts: readonly string[]): string {
-  const present = new Uint8Array(0x1_00_00);
-  for (const text of texts) for (let i = 0; i < text.length; i++) present[text.charCodeAt(i)] = 1;
-  // (?-i: keeps the class to what it lists: under the i flag a range would also match the other
-  // case of what it spans.
-  return `(?-i:[${rangesOf(present)}])`;
+const nonWord = (word: string) => `(?:(?!${word})[^])`;
+
+/**
+ * A character class with `\w` or `\W` in it. The class stays, ranges and all, for the characters
+ * its word escape does not decide. The two ways to match share no character: a repeated group
+ * whose alternatives overlap backtracks exponentially.
+ */
+function rewrittenClass(source: string, word: string): string {
+  const escapes = new Set(source.match(ESCAPE));
+  const holdsWord = escapes.has(String.raw`\w`);
+  const holdsNonWord = escapes.has(String.raw`\W`);
+  if (!holdsWord && !holdsNonWord) return source;
+  const negated = source.startsWith("[^");
+  if (holdsWord && holdsNonWord) return negated ? "[]" : "[^]";
+  if (holdsWord) return negated ? `(?:(?!${word})${source})` : `(?:${word}|(?!${word})${source})`;
+  // JavaScript's \W holds every letter that is not ASCII. \s holds no word character, and reads the
+  // same to its neighbours: a hyphen next to it is a literal one.
+  const rest = source.replaceAll(ESCAPE, (escape) => (escape === String.raw`\W` ? String.raw`\s` : escape));
+  return negated ? `(?:(?=${word})${rest})` : `(?:${nonWord(word)}|(?=${word})${rest})`;
 }
 
 /**
- * The code units marked in `present` that are words, as class ranges. A range runs on over units
- * that are not present, so a Book of thousands of ideographs still gives a short class.
+ * One code unit of a word character in `texts`, for a regex without the u flag, which reads a
+ * character past U+FFFF as two units: each half counts only beside its other half.
  */
-function rangesOf(present: Uint8Array): string {
-  let ranges = "";
-  let range: { from: number; to: number } | undefined;
-  const close = () => {
-    if (range) ranges += `${escaped(range.from)}-${escaped(range.to)}`;
-    range = undefined;
-  };
-  for (const [unit, isPresent] of present.entries()) {
-    if (isPresent === 0) continue;
-    if (isWord(unit)) range = { from: range?.from ?? unit, to: unit };
-    else close();
-  }
-  close();
-  return ranges;
+function wordUnit(texts: readonly string[]): string {
+  const seen = new Set<string>();
+  for (const text of texts) for (const char of text) seen.add(char);
+  const chars = [...seen].sort();
+  const single = `(?-i:[${wordRanges(chars.filter((char) => char.length === 1))}])`;
+  const pairs = wordPairs(chars.filter((char) => char.length === 2));
+  if (pairs === "") return single;
+  return String.raw`(?:${single}|(?=${pairs})[\ud800-\udbff]|[\udc00-\udfff](?<=${pairs}))`;
 }
 
-const isWord = (unit: number) => WORD_CHAR.test(String.fromCharCode(unit));
+/**
+ * The last code units of the word characters among `chars`, which are sorted, as class ranges. A
+ * range runs on until a non-word character of the texts, so a Book of thousands of ideographs still
+ * gives a short class.
+ */
+function wordRanges(chars: readonly string[]): string {
+  const ranges: { from: string; to: string }[] = [];
+  let open: { from: string; to: string } | undefined;
+  for (const char of chars) {
+    if (!WORD_CHAR.test(char)) {
+      open = undefined;
+    } else if (open) {
+      open.to = char;
+    } else {
+      open = { from: char, to: char };
+      ranges.push(open);
+    }
+  }
+  return ranges.map(({ from, to }) => `${lastUnit(from)}-${lastUnit(to)}`).join("");
+}
 
-const escaped = (unit: number) => String.raw`\u${unit.toString(16).padStart(4, "0")}`;
+/** The two-unit word characters among `chars` as alternatives, one per set of second units. */
+function wordPairs(chars: readonly string[]): string {
+  const byFirst = new Map<string, string[]>();
+  for (const char of chars) {
+    const group = byFirst.get(char.charAt(0));
+    if (group) group.push(char);
+    else byFirst.set(char.charAt(0), [char]);
+  }
+  const firstsOf = new Map<string, string>();
+  for (const [first, group] of byFirst) {
+    // most first units lead only to letters: one alternative for all of them keeps the source short
+    const seconds = group.every((char) => WORD_CHAR.test(char)) ? String.raw`\udc00-\udfff` : wordRanges(group);
+    if (seconds !== "") firstsOf.set(seconds, (firstsOf.get(seconds) ?? "") + lastUnit(first));
+  }
+  return [...firstsOf].map(([seconds, firsts]) => `[${firsts}][${seconds}]`).join("|");
+}
+
+const lastUnit = (char: string) =>
+  String.raw`\u${char
+    .charCodeAt(char.length - 1)
+    .toString(16)
+    .padStart(4, "0")}`;
