@@ -193,8 +193,12 @@ function matchesIn(
   text: string,
   { request, regex }: InBookSearch,
 ): Result<PassageMatches, InvalidPattern | PatternTimeout> {
-  if (regex) return scanner.scan(regex, text, MAX_MATCHES);
   const { query, mode } = request;
+  if (regex) {
+    const found = scanner.scan(regex, text, MAX_MATCHES);
+    // the scanner knows only the compiled source; the caller reads the query as written
+    return found.ok ? found : err({ ...found.error, pattern: query });
+  }
   if (query.trim() === "") return err({ code: "invalid_pattern", pattern: query, reason: "it has no words" });
   return ok(findPassages(text, query, mode === "keyword" ? "keyword" : "literal"));
 }
