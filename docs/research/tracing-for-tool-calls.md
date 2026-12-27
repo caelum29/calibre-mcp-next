@@ -2,7 +2,9 @@
 
 Status: research note, 2026-12-15, for [#663](https://github.com/caelum29/calibre-mcp-next/issues/663)
 (grill: traces for tool calls on top of the Server log). No ADR yet; it gathers the ticket's "To
-research" list and decides nothing. Basis: `main` at `a40fafe8`, Node 24.15.0, macOS, Calibre 9.20.0,
+research" list and decides nothing. **Updated 2026-12-27** with section 5: the real Library measured, the
+record formats compared on the same calls, and three statements above it corrected; the draft decision is
+[ADR-0056](../adr/0056-the-tool-call-line-carries-the-steps-of-its-call.md) (proposed). Basis of sections 1 to 4: `main` at `a40fafe8`, Node 24.15.0, macOS, Calibre 9.20.0,
 Claude Code 2.1.347. "Seen" means observed in a run of this note's probes; "read" means read in a
 source and not run; "inferred" is neither.
 
@@ -294,6 +296,202 @@ and the log cannot say whether HTTP, a converter or the server's own code took t
 **Confidence:** medium-high for the Test library table (5 runs, one machine, a warm OS file cache
 after the first run, the hook's own overhead not subtracted); the real-Library numbers are counts of
 existing lines, not a controlled measurement.
+
+## 5. Update 2026-12-27: the real Library, and which record to write
+
+Basis: `main` at `dce4d614`, Node 24.15.0, macOS on an Apple M1 Max with 32 GB, Calibre 9.21.0 with its
+GUI running, Claude Code 2.1.356 (not probed again). "The real Library" is one Library of 1324 Books on
+that Content Server, reached over loopback; its name, titles and queries are left out.
+
+### What changed since 2026-12-15
+
+- **The slow lines of section 4 are gone.** The log keeps 7 days; the 14 to 75 s calls were older. The
+  files of 2026-12-21 to 2026-12-27 hold 4992 `tool call` lines (2.2 MB with all other lines): 2705 on
+  `test-library`, 2078 on the real Library, 3 on others, 206 with none. The slowest outside the Test library took 4674 ms.
+  50 calls took 1 s or more; 69 failed (counted with `duckdb` over the files).
+- **Still no `traceparent`**: 0 of those 4992 lines has a `traceId`, and `client` is empty on all (counted).
+- **OpenTelemetry**: the JS OTLP file exporter (open-telemetry/opentelemetry-js#7228) is still open. This
+  server now pins SDK 2.6.0; the pinned `@nestjs/mcp` 1.0.0 has no `telemetry` string in `dist/`, and the
+  release notes of 1.1.0 (2026-12-22) name no such option (read).
+
+### Method
+
+No change to `src/`. A scratch entry file started the server from the worktree with writes off, read tools
+only and a scratch `CALIBRE_MCP_DATA_DIR`, and a driver spoke raw JSON-RPC to it. Outside hooks:
+
+1. **Ports**: the factories in `CalibreCoreModule`'s providers were replaced before Nest saw them, so that
+   the Content Server, Library resolver, Book text source, text extractor, Outline source reader, text
+   cache and regex scanner came back in a timing `Proxy`.
+2. **Leaves**: `fetch` (until the body was read), `child_process.spawn` (until `close`) and the
+   transport clock's `sleep` (the pause before a retry).
+3. **Attribution** by `AsyncLocalStorage` opened in `ServerLog.withCall`, not by time window as in section
+   4, so overlapping calls keep their own steps.
+
+"Other" is wall time minus the union of the leaf steps, so parallel steps are not counted twice.
+Other agent sessions worked on the machine at the same time: the 1-minute load average was between 7 and
+39 on its 10 cores. The numbers are therefore those of a normal working day, not of an idle machine.
+
+### Where slow calls spend their time (seen)
+
+3 runs, each a new server process and an empty Data directory, one call at a time; median (range).
+
+| Call (real Library)                      | Wall ms          | Content Server HTTP ms (requests) | Converter ms | Text cache ms | Other ms (share) |
+| ---------------------------------------- | ---------------- | --------------------------------- | ------------ | ------------- | ---------------- |
+| `calibre_search_full_text`, 10 Books     | 3608 (2923–3657) | 3597 (12)                         | –            | –             | 11 (0%)          |
+| `calibre_search_full_text`, a phrase     | 3924 (3667–4460) | 3920 (12)                         | –            | –             | 5 (0%)           |
+| `calibre_check_metadata`, whole Library  | 2381 (2233–2809) | 2345 (16)                         | –            | –             | 29 (1%)          |
+| `calibre_find_duplicates`, whole Library | 2860 (2750–3294) | 2754 (44)                         | –            | –             | 113 (4%)         |
+| `calibre_search_in_book`, 170 MB PDF     | 1842 (1684–7281) | 161 (3)                           | 1470         | 10            | 202 (9%)         |
+| the same, Book text cached               | 68 (68–85)       | 8 (2)                             | –            | 5             | 57 (82%)         |
+| `calibre_read_book`, 219 MB EPUB         | 2141 (2129–4594) | 186 (3)                           | 1781         | 8             | 210 (8%)         |
+| `calibre_get_book_outline`, 81 MB EPUB   | 2858 (2855–5674) | 90 (3)                            | 2627         | 6             | 163 (5%)         |
+| `calibre_find_isbn`, 14 MB EPUB          | 1727 (1634–3722) | 25 (3)                            | 1688         | –             | 16 (1%)          |
+| `calibre_find_books`, every Book         | 90 (64–307)      | 84 (3)                            | –            | –             | 6 (7%)           |
+
+- **Three kinds of waiting explain 91% or more of every call over a second** at the median: Content
+  Server HTTP, a converter, the pause before a retry. The server's own code matters only where the
+  call is fast anyway.
+- **Full-text search is slow because of its snippets**: 10 requests one after another, 214 to 776 ms
+  each, against 311 ms for the search itself (one run).
+- **The first run's download was the slow one**: 4.8 s for the 170 MB PDF, 4.4 s of it before the first
+  byte, against 0.15 s or less in runs 2 and 3. A cache in Calibre or macOS explains it (inferred).
+
+### What makes a tail
+
+- **Full-text searches at the same time (seen, 3 runs).** One search beside three small calls took 3.7,
+  4.4 and 4.6 s. Three at once took 9.1 to 9.7 s, 14.0 to 14.8 s and 13.2 to 15.2 s, each: the same requests,
+  each answered later. `calibre_find_books` beside three searches took 0.12 to 0.36 s, so not everything waits.
+- **A machine with no CPU left (seen once).** With the load average at 39 a minute later, `calibre_get_book`
+  took 18.4 s: 7.5 s in one `library-info` request, then one request that hit the 10 s timeout.
+  `calibre_search_in_book` failed after 25 s with three timed-out downloads of a 165 MB PDF; at load 28
+  the same download took 0.07 s.
+- Whether these caused the 14 to 75 s calls of early December is **inferred**: those lines are gone. In
+  this week's log 17 of the 50 calls of 1 s or more overlapped another call (counted).
+
+### One slow call as a full tree (seen)
+
+`calibre_search_in_book` on the 170 MB PDF, text not cached, load average 13.9, one run. "Self" is a
+step's time outside its children.
+
+```
+calibre_search_in_book                      3775.7 ms   self   93.8   (search in the text, rendering)
+├─ libraries.resolve              @0.2         1.9
+│  └─ http /ajax/library-info     @0.3         1.8
+└─ texts.bookText                 @2.2      3680.0      self   52.6   (normalising the text)
+   ├─ server.book                 @2.3         3.3
+   │  └─ http /ajax/book          @2.3         3.3
+   ├─ cache.get (miss)            @5.7         0.2
+   ├─ server.formatFile           @6.0       468.8
+   │  └─ http /get/PDF, 170 MB    @6.0       468.8
+   ├─ extractor.extract           @474.8    2794.0      self  147.3   (writing the temp file)
+   │  └─ convert pdftotext        @611.3    2646.7
+   ├─ outline.read                @3320.9    349.3      self  285.5   (writing the temp file, parsing)
+   │  └─ convert pdftohtml        @3598.4     63.8
+   └─ cache.put                   @3670.3     11.8
+```
+
+Leaves: 1.8 + 3.3 + 0.2 + 468.8 + 2646.7 + 63.8 + 11.8 = 3196.4 ms. The four "self" values add up to
+579.2 ms. Together 3775.6 of 3775.7 ms. The names in brackets are read from the code, not timed apart.
+A record of leaves alone states those 579 ms (15%) as one number, `otherMs`.
+
+### The three records on the same calls (seen)
+
+Written by the probe: the first two through the real `formatRecord`; OTLP JSON built by hand in the shape
+of the specification, not by an SDK. Bytes per call without the stderr prefix; one call each.
+
+| Call (real Library unless said)           | Line today | Steps in the closing line | `span` line per leaf | `span` line per leaf and port | OTLP JSON, all spans |
+| ----------------------------------------- | ---------- | ------------------------- | -------------------- | ----------------------------- | -------------------- |
+| `calibre_get_book`, 22 ms                 | 283        | 566                       | + 922 in 5 lines     | + 2391 in 12                  | 3539                 |
+| `calibre_search_in_book`, 3775 ms         | 335        | 712                       | + 1256 in 7          | + 2959 in 15                  | 4145                 |
+| `calibre_find_duplicates`, 3225 ms        | 389        | 699                       | + 8521 in 44         | + 16 461 in 76                | 22 296               |
+| `calibre_find_books`, closed port, 874 ms | 438        | 592                       | + 896 in 5           | + 1345 in 7                   | 2106                 |
+
+| Can it answer …                            | Steps in the closing line       | `span` lines                | OpenTelemetry                                                |
+| ------------------------------------------ | ------------------------------- | --------------------------- | ------------------------------------------------------------ |
+| which step took the time                   | yes                             | yes, after joining lines    | yes, in a viewer                                             |
+| how much no step explains                  | yes, `otherMs`                  | only by computing the union | only by reading the picture                                  |
+| slow calls where step X dominates, by `jq` | yes, one `select`               | no, needs a group by `call` | no `jq`-readable file today                                  |
+| which of 10 equal requests was slow        | no: count, sum and maximum only | yes                         | yes                                                          |
+| a call that never ended (process killed)   | no                              | yes, its finished steps     | only spans already exported                                  |
+| New dependencies                           | none                            | none                        | 11 packages, 19.4 MB (section 3)                             |
+| Risk to stdout                             | none: the sinks the log has     | none                        | console exporter and diag logger print to stdout (section 3) |
+
+Added to this week's 4992 calls, the steps would cost at most about 1.9 MB (377 bytes, the largest growth
+in the table, for each call; inferred).
+
+### The recommended record, literally
+
+Four lines the probe wrote. The Library ID and the query are replaced; the fourth was rendered again from
+its recorded steps with the final step names, and has no `load1` because the probe did not record it yet.
+
+```jsonl
+{"ts":"2026-12-27T09:03:52.796Z","lvl":"info","msg":"tool call","pid":70222,"tool":"calibre_get_book","call":"aeaa2d45","meta":{"durationMs":22,"isError":false,"textChars":3492,"structuredChars":3517,"libraryId":"<library>","bookIds":[116],"rpcId":3,"otherMs":1,"steps":[{"step":"http /ajax/library-info","at":0,"ms":9,"n":2,"maxMs":6,"bytes":442},{"step":"http /ajax/book","at":3,"ms":7,"bytes":4570},{"step":"http /ajax/search","at":10,"ms":7,"bytes":253},{"step":"http /interface-data/book-metadata","at":16,"ms":5,"bytes":3766}],"args":{"book_id":116}}}
+{"ts":"2026-12-27T09:03:56.573Z","lvl":"info","msg":"tool call","pid":70222,"tool":"calibre_search_in_book","call":"81361b80","meta":{"durationMs":3775,"isError":false,"textChars":3268,"structuredChars":3177,"libraryId":"<library>","bookIds":[833],"rpcId":4,"otherMs":579,"steps":[{"step":"http /ajax/library-info","at":0,"ms":2,"bytes":221},{"step":"http /ajax/book","at":2,"ms":3,"bytes":5656},{"step":"text-cache get","at":6,"ms":0},{"step":"http /get/PDF","at":6,"ms":469,"bytes":169578691},{"step":"convert pdftotext","at":611,"ms":2647},{"step":"convert pdftohtml","at":3598,"ms":64},{"step":"text-cache put","at":3670,"ms":12}],"load1":13.9,"args":{"book_id":833,"query":"<query>","mode":"literal","limit":10}}}
+{"ts":"2026-12-27T09:04:01.526Z","lvl":"error","msg":"tool call","pid":70258,"tool":"calibre_find_books","call":"95df5cc3","meta":{"durationMs":874,"isError":true,"errorCode":"unreachable","error":"[unreachable] The Content Server at http://127.0.0.1:9 is unreachable. Start Calibre (or calibre-server), check that CALIBRE_MCP_SERVER_URL points at it, then try again.","textChars":169,"rpcId":2,"otherMs":3,"steps":[{"step":"http /ajax/library-info","at":1,"ms":2,"n":3,"maxMs":1,"failed":3},{"step":"wait retry","at":3,"ms":870,"n":2,"maxMs":642}],"load1":12.9,"args":{"query":"<query>","limit":5}}}
+{"ts":"2026-12-27T09:01:33.943Z","lvl":"error","msg":"tool call","pid":5699,"tool":"calibre_search_in_book","call":"83e82e30","meta":{"durationMs":25014,"isError":true,"errorCode":"timeout","error":"[timeout] The Content Server at http://127.0.0.1:8080 did not answer in time (3 attempts). Calibre may be busy; try again in a moment.","textChars":134,"libraryId":"<library>","bookIds":[367],"rpcId":4,"otherMs":2,"steps":[{"step":"http /ajax/library-info","at":0,"ms":3,"bytes":221},{"step":"http /ajax/book","at":3,"ms":9,"bytes":3108},{"step":"text-cache get","at":12,"ms":0},{"step":"http /get/PDF","at":13,"ms":24386,"n":3,"maxMs":10001,"failed":3},{"step":"wait retry","at":10014,"ms":614,"n":2,"maxMs":423}],"args":{"book_id":367,"query":"<query>","mode":"literal","limit":10}}}
+```
+
+The tree of one call, run on those lines (saved as `examples.jsonl`):
+
+```bash
+jq -r 'select(.call=="81361b80") | "\(.tool) \(.meta.durationMs) ms", (.meta.steps[] | "  @\(.at)\t\(.ms) ms\t\(.step)\(if .n then " ×\(.n), max \(.maxMs) ms" else "" end)\(if .failed then ", \(.failed) failed" else "" end)"), "  \t\(.meta.otherMs) ms\tother (this server)"' examples.jsonl
+```
+
+```
+calibre_search_in_book 3775 ms
+  @0	2 ms	http /ajax/library-info
+  @2	3 ms	http /ajax/book
+  @6	0 ms	text-cache get
+  @6	469 ms	http /get/PDF
+  @611	2647 ms	convert pdftotext
+  @3598	64 ms	convert pdftohtml
+  @3670	12 ms	text-cache put
+  	579 ms	other (this server)
+```
+
+The largest step of every slow or failed call:
+
+```bash
+jq -r 'select(.msg=="tool call" and (.meta.isError or .meta.durationMs>=1000)) | [.call,.tool,.meta.durationMs,(.meta.steps+[{step:"other",ms:.meta.otherMs}]|max_by(.ms)|.step,.ms),.meta.load1]|@tsv' examples.jsonl
+```
+
+```
+81361b80	calibre_search_in_book	3775	convert pdftotext	2647	13.9
+95df5cc3	calibre_find_books	874	wait retry	870	12.9
+83e82e30	calibre_search_in_book	25014	http /get/PDF	24386
+```
+
+### Where steps can be recorded (seen in the probe)
+
+- **Wrapping ports at composition** needs no adapter change, and it named the 579 ms above. It cannot see
+  inside a method: 14 requests of one `bookSummaries`, a retry, or, later, waiting for a model against
+  running it. For the calls of a second or more it adds rows, not an explanation of the time.
+- **Calls inside adapters** see each of those, at few places: one HTTP round trip and the pause before a
+  retry (both in `http/transport.ts`, which already holds the log), the callers of `runConverter`, and
+  the text cache.
+- **Parallel steps** kept their own call and overlap in time (`calibre_get_book`, two requests at once):
+  only a union of intervals adds up, a sum does not.
+- **A step that outlives its call**: a call cancelled during a conversion closed at 1201 ms, and the killed
+  converter's `close` came about 7 ms later. `runConverter` settles at the abort itself, so a step around
+  it ends inside the call; one around `spawn` does not.
+- **A queue** (simulated: the Old server's `InferenceQueue` rule, timers for models): two overlapping
+  searches each kept their own steps, and the second showed 381 ms of waiting apart from 400 ms of rerank.
+
+### Joining a `tool:eval` case to its lines (seen)
+
+The eval's own client (`connectClient`) was given a `CALIBRE_MCP_DATA_DIR` through its existing `gate`
+argument and sent `_meta.traceparent` with one trace id for two calls. Both lines landed in that directory
+and carried that `traceId`. So both gaps close in `scripts/`, with no change to the server.
+
+**Confidence:** high for which step takes the time and for the formats (seen on the same calls); medium
+for the milliseconds (3 runs, a busy machine, the hooks' overhead not subtracted); low for the cause of
+the early December tails.
+
+### Corrections to the sections above
+
+- Section 4 asks which step made the real Library's tails; this section answers it for tails seen now.
+- _Also found_, item 6: the server now pins SDK 2.6.0; the conclusion stands.
+- _Also found_, item 2: still true for 2705 of 4992 lines.
 
 ## Also found: what the ticket states wrongly or misses
 
