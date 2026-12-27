@@ -323,7 +323,9 @@ after #631 and #524 changed that tool it does. Passes with the server at `d7a4c2
 plain text, HTML, clearing, and one description for two Books: 176 cases, 155 dev and 21 holdout, dataset
 `945c13a70a0d`. The two-Book case expects `calibre_update_book` as the first write: a model that asks the user
 first fails it, as the scorer cannot expect "either a write or a question". No description changed, so the other
-cases send the same requests as before.
+cases send the same requests as before. The 4 cases were run on 2026-12-27 (Haiku 5.5, deferred, $0.0072 with the
+reruns): 3 passed the one run made. `ru-clear-description` passed 1 of 3: in the other 2 the model passed `comments`
+as two quote characters, `""` as text, which is left to [#898](https://github.com/caelum29/calibre-mcp-next/issues/898).
 
 ## Gate in deferred mode
 
