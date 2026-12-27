@@ -5,9 +5,9 @@ import type { LookupCandidate } from "./metadata-lookup.js";
 import type { MetadataProposal } from "./metadata-proposal.js";
 
 /**
- * No lookup but the first is started once this much of the call has passed. An MCP client may give a tool
- * only 60 s; a lookup usually takes 16 to 29 s, so one started before this ends in time. A slow one, which
- * the adapter stops at 50 s, does not: waiting for it still serves the clients that wait longer.
+ * No lookup but the first is started once this much of the call has passed: an MCP client may give a tool
+ * only 60 s, and a lookup takes 16 to 58 s. So a call usually has room for two, and one that ran late
+ * can still outlast such a client, which then sees no answer.
  */
 export const LOOKUP_START_MS = 40_000;
 

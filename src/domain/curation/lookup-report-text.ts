@@ -26,7 +26,7 @@ const noIsbnWords = (reason: NoIsbnReason | null): string =>
 /** The parameter calibre_update_book takes the Field by. */
 const wireName = (field: ProposedField["field"]): string => (field === "seriesIndex" ? "series_index" : field);
 
-/** A value as calibre_update_book takes it, a long string of it fenced. */
+/** A value as calibre_update_book takes it; a long one, which only a present value can be, is fenced. */
 function valueWords(value: ProposedField["proposed"], long: FenceLongValue): string {
   if (typeof value === "string") return long(value, JSON.stringify(value));
   return Array.isArray(value) ? `[${value.map((one) => valueWords(one, long)).join(",")}]` : JSON.stringify(value);
@@ -74,7 +74,7 @@ export function formatLookupReport(report: LookupReport, fence?: UntrustedFence)
     `Book ${bookId} ${long(title, `"${title}"`)} (Library ${libraryId}): ${tried.length === 0 ? "not looked up" : `${how} in the metadata sources set up in Calibre`}.`,
     ...(tried.length === 0 ? [] : [`Looked up by: ${tried.map((name) => long(name)).join("; ")}.`]),
     ...(found === null ? [] : [foundLine(found, long)]),
-    ...warnings.map((warning) => `WARNING: ${long(warning, oneLine(warning))}`),
+    ...warnings.map((warning) => `WARNING: ${warning}`),
     ...(proposal === null ? [] : ["Proposed changes:", ...proposal.fields.map((field) => fieldLine(field, long))]),
     outcomeLine(report, long),
     ...(note === null ? [] : [note]),

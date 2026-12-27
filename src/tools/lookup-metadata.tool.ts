@@ -48,18 +48,9 @@ const lookupMetadataOutput = z.object({
 
 type LookupMetadataInput = z.infer<typeof lookupMetadataInput>;
 
-/** The proposed Fields under the names calibre_update_book takes them by, each long value fenced. */
-function changesWireOf(changes: ProposedChanges, long: FenceLongValue) {
-  const { title, authors, publisher, pubdate, series, seriesIndex, identifiers } = changes;
-  return {
-    ...(title !== undefined && { title: long(title) }),
-    ...(authors !== undefined && { authors: authors.map((name) => long(name)) }),
-    ...(publisher !== undefined && { publisher: long(publisher) }),
-    ...(pubdate !== undefined && { pubdate }),
-    ...(series !== undefined && { series: long(series) }),
-    ...(seriesIndex !== undefined && { series_index: seriesIndex }),
-    ...(identifiers !== undefined && { identifiers }),
-  };
+/** The proposed Fields under the names calibre_update_book takes them by. */
+function changesWireOf({ seriesIndex, ...changes }: ProposedChanges) {
+  return { ...changes, ...(seriesIndex !== undefined && { series_index: seriesIndex }) };
 }
 
 const foundWireOf = ({ title, authors, sourceIds }: FoundMetadata, long: FenceLongValue) => ({
@@ -80,8 +71,8 @@ function wireOf(report: LookupReport, wrap: WrapBookText) {
     key: key === null ? null : long(key),
     tried: report.tried.map((name) => long(name)),
     found: found && foundWireOf(found, long),
-    proposal: proposal && { changes: changesWireOf(proposal.changes, long) },
-    warnings: report.warnings.map((warning) => long(warning)),
+    proposal: proposal && { changes: changesWireOf(proposal.changes) },
+    warnings: report.warnings,
     no_isbn_reason: report.noIsbn,
     writes_off_note: lookupWritesOffNote(report),
   };

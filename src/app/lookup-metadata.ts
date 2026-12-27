@@ -20,7 +20,7 @@ import {
 import { describeLookupError } from "../domain/curation/lookup-report-text.js";
 import { foundMetadata, LOOKUP_START_MS, type LookupReport } from "../domain/curation/lookup-report.js";
 import { METADATA_LOOKUP_SINCE, type LookupCandidate } from "../domain/curation/metadata-lookup.js";
-import { buildProposal, chooseCandidate } from "../domain/curation/metadata-proposal.js";
+import { buildProposal, chooseCandidate, quotable } from "../domain/curation/metadata-proposal.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
 import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
 import type { LibraryNotFound } from "../domain/library/library-choice.js";
@@ -153,7 +153,7 @@ async function tryKeys(
     if (signal?.aborted || (trial.best && key.by === "title")) break;
     if (i > 0 && clock.now() - startedAt >= LOOKUP_START_MS) {
       const left = keys.slice(i).filter(({ by }) => !trial.best || by === "isbn");
-      trial.warnings.push(`out of time; not tried: ${left.map(({ name }) => name).join(", ")}`);
+      trial.warnings.push(`out of time; not tried: ${left.map(({ name }) => quotable(name)).join(", ")}`);
       break;
     }
     trial.tried.push(key.name);
@@ -161,7 +161,7 @@ async function tryKeys(
     if (!lookup.ok) {
       // a result already in hand cost tens of seconds: keep it
       if (!trial.best) return lookup;
-      trial.warnings.push(`the lookup by ${key.name} failed: ${describeLookupError(lookup.error)}`);
+      trial.warnings.push(`the lookup by ${quotable(key.name)} failed: ${describeLookupError(lookup.error)}`);
       break;
     }
     const chosen = chooseCandidate(book, lookup.value.candidates);

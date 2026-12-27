@@ -5,6 +5,7 @@ import { isUsableTitle, slugTitleQuery } from "../book/filename-guess.js";
 import { isbnToWrite, isValidIsbn } from "../book/isbn.js";
 import { hasRealAuthor, isUnknownAuthor } from "./authors.js";
 import type { LookupCandidate, LookupQuery } from "./metadata-lookup.js";
+import { quotable } from "./metadata-proposal.js";
 
 /** One key: how the report names it, what Calibre's sources are asked, and what to warn of when it finds the Book. */
 export interface LookupKey {
@@ -47,7 +48,7 @@ export function deSluggedTitleKey(book: KeyedBook): LookupKey | undefined {
   const words = slugTitleQuery(book.title);
   if (words === undefined) return usableTitleKey(book);
   return titleKey(book, words, [
-    `title query "${words}" was derived from the filename-like title "${book.title}"; verify the match before applying`,
+    `title query "${quotable(words)}" was derived from the filename-like title "${quotable(book.title)}"; verify the match before applying`,
   ]);
 }
 

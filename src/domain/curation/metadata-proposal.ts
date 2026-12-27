@@ -4,6 +4,8 @@
 import type { Book } from "../book/book.js";
 import { looksLikeRawFilename, slugTitleQuery } from "../book/filename-guess.js";
 import { isValidIsbn, toIsbn13 } from "../book/isbn.js";
+import { isLongValue, LONG_VALUE_CHARS } from "../book-text/long-value.js";
+import { cut, oneLine } from "../kernel/one-line.js";
 import { authorSuspectReason, isUnknownAuthor, normalizeAuthors } from "./authors.js";
 import type { LookupCandidate } from "./metadata-lookup.js";
 import { titlesAgree } from "./title-agreement.js";
@@ -147,14 +149,37 @@ export function buildProposal(
     ...seriesFill(current, found),
     ...isbnFill(current, found),
   ].filter(({ field }) => !ignored.has(field === "seriesIndex" ? "series" : field));
+  const tooLong = new Set(fields.flatMap(({ field, proposed }) => (holdsLongValue(proposed) ? [field] : [])));
+  const warned = [...tooLong];
+  // a series without its name has no number to set
+  if (tooLong.has("series")) tooLong.add("seriesIndex");
+  const kept = fields.filter(({ field }) => !tooLong.has(field));
   return {
-    fields,
-    changes: Object.fromEntries(fields.map(({ field, proposed }) => [field, proposed])),
-    // an ISBN can belong to another Book (an ad page): the titles are the tell (calibre-mcp #198)
-    warnings: titleFits(current, found)
-      ? []
-      : [
-          `title mismatch: the Book is "${current.title}" but the lookup found "${found.title ?? ""}"; it may be another Book, so verify before applying`,
-        ],
+    fields: kept,
+    changes: Object.fromEntries(kept.map(({ field, proposed }) => [field, proposed])),
+    warnings: [
+      ...mismatchWarning(current, found),
+      ...warned.map(
+        (field) => `${field}: the value found is over ${LONG_VALUE_CHARS} characters long, so it is not proposed`,
+      ),
+    ],
   };
+}
+
+/**
+ * Whether a proposed value holds a long string. The Untrusted fence would stand around it (ADR-0010),
+ * and calibre_update_book would write the fence into the Library with it.
+ */
+const holdsLongValue = (value: ProposedField["proposed"]): boolean =>
+  typeof value === "string" ? isLongValue(value) : Array.isArray(value) && value.some((one) => isLongValue(one));
+
+/** A name or title as a warning quotes it: on one line, and no longer than a value shown without a fence. */
+export const quotable = (value: string): string => cut(oneLine(value), LONG_VALUE_CHARS);
+
+/** An ISBN can belong to another Book (an ad page): the titles are the tell (calibre-mcp #198). */
+function mismatchWarning(current: ProposedBook, found: LookupCandidate): string[] {
+  if (!found.title || titleFits(current, found)) return [];
+  return [
+    `title mismatch: the Book is "${quotable(current.title)}" but the lookup found "${quotable(found.title)}"; it may be another Book, so verify before applying`,
+  ];
 }

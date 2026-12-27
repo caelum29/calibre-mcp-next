@@ -1,4 +1,4 @@
-// What the mutation run of #461 showed the ported tests left open: blank values, values with no letters
+// Edge cases of the lookup's domain rules the Old server's tests do not cover (#461): blank values, values with no letters
 // to compare, an ISBN of only white space, and the fields a proposal lists beside its changes.
 import { describe, expect, it } from "vitest";
 import { isUsableTitle } from "../../../src/domain/book/filename-guess.js";
@@ -15,7 +15,7 @@ const book = (over: Partial<ProposedBook> = {}): ProposedBook => ({
   ...over,
 });
 
-describe("buildProposal, what the ported tests left open", () => {
+describe("buildProposal, edge cases", () => {
   it.each(["", "   "])("proposes a title for the blank title %j as missing", (title) => {
     expect(buildProposal(book({ title }), { title: "Dune" }).fields).toEqual([
       { field: "title", current: undefined, proposed: "Dune", reason: "missing" },
@@ -52,7 +52,34 @@ describe("buildProposal, what the ported tests left open", () => {
   });
 });
 
-describe("author strings, what the ported tests left open", () => {
+describe("buildProposal, a value too long to go into calibre_update_book without a fence", () => {
+  const long = "x".repeat(201);
+
+  it("is not proposed, and a warning says so; one of 200 characters is", () => {
+    const found = {
+      title: long,
+      authors: ["Ann Lee", long],
+      publisher: "x".repeat(200),
+      series: { name: long, index: 3 },
+    };
+    expect(buildProposal(book({ title: "" }), found)).toMatchObject({
+      changes: { publisher: "x".repeat(200) },
+      fields: [{ field: "publisher" }],
+      warnings: [
+        "title: the value found is over 200 characters long, so it is not proposed",
+        "authors: the value found is over 200 characters long, so it is not proposed",
+        "series: the value found is over 200 characters long, so it is not proposed",
+      ],
+    });
+  });
+
+  it("is cut in the warning that quotes it", () => {
+    const [warning] = buildProposal(book({ title: "Dune" }), { title: `Cooking\n${long}` }).warnings;
+    expect(warning).toContain(`but the lookup found "Cooking ${"x".repeat(191)}…"`);
+  });
+});
+
+describe("author strings, edge cases", () => {
   it("drops every trailing semicolon and the space before it, and no other", () => {
     expect(splitAuthorString("Paul Graham ;;")).toEqual(["Paul Graham"]);
     expect(splitAuthorString("Graham; Paul")).toEqual(["Graham; Paul"]);
@@ -72,7 +99,7 @@ describe("author strings, what the ported tests left open", () => {
   });
 });
 
-describe("titles, what the ported tests left open", () => {
+describe("titles, edge cases", () => {
   it("treats a run of punctuation as one gap, not as an empty word both titles share", () => {
     // "-- " would give an empty word each time; two empty words must not count as shared
     expect(titlesAgree("Python -- Testing", "Ruby -- Cooking")).toBe(false);
@@ -88,7 +115,7 @@ describe("titles, what the ported tests left open", () => {
   });
 });
 
-describe("the title key, what the first tests left open", () => {
+describe("the title key, edge cases", () => {
   it("asks without an author when the Book has no real one, a source's placeholder included", () => {
     const dune = { title: "Dune", authors: ["Unknown Author"], identifiers: {} };
     expect(usableTitleKey(dune)).toEqual({ by: "title", name: "title:Dune", query: { title: "Dune" }, warnings: [] });

@@ -1,4 +1,4 @@
-// What the mutation run of #461 showed the first use-case tests left open: a failed library info read, a
+// Use-case seam: the less usual paths of calibre_lookup_metadata (#461): a failed library info read, a
 // file that cannot be read when the title says nothing either, and a result without a title.
 import { describe, expect, it } from "vitest";
 import { createLibraryResolver } from "../../src/app/library-resolver.js";
@@ -39,7 +39,7 @@ function world(book: Partial<Book>, text: string, finds: Record<string, LookupCa
   };
 }
 
-describe("lookupMetadata, what the first tests left open", () => {
+describe("lookupMetadata, the less usual paths", () => {
   it("gives a failed library info or Book read as the failure it is", async () => {
     const ports = world({}, "");
     const libraries = { ...ports.libraries, resolve: () => Promise.resolve(ok(myBooks.id)) };
