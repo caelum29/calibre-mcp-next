@@ -121,7 +121,7 @@ interface CoverWanted {
 async function coverImageOf(server: GetBookServer, wanted: CoverWanted): Promise<CoverImage> {
   if (wanted.links.cover === null) return { state: "none" };
   const fetched = await server.coverThumbnail(wanted.libraryId, wanted.bookId, wanted.size);
-  if (!fetched.ok) return { state: "unavailable" };
+  if (!fetched.ok) return { state: "unavailable", code: fetched.error.code };
   return fetched.value ? { state: "shown", cover: fetched.value } : { state: "none" };
 }
 

@@ -85,7 +85,7 @@ describe("calibre_get_book: a cover Calibre cannot send (#474)", () => {
     });
     expect(result.isError).toBeFalsy();
     expect(result.content).toEqual([
-      { type: "text", text: expect.stringContaining("No cover image: Calibre could not send it") },
+      { type: "text", text: expect.stringContaining("No cover image: Calibre could not send it (timeout)") },
     ]);
   });
 });

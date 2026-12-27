@@ -1,6 +1,7 @@
 // What calibre_get_book offers to download of one Book (#183): a Content Server link per Format and
 // one for the cover, never carrying the login, and the Data files Calibre keeps beside its Formats.
 // Pure: the use-case asks Calibre whether the Book has a cover and lists its Data files.
+import type { ContentServerError } from "../content-server/content-server-error.js";
 import type { BookCover } from "./book.js";
 import { oneLine } from "../kernel/one-line.js";
 import { DASH, downloadLink, serverBase, type BookDetails, type LongTexts } from "./book-details.js";
@@ -44,7 +45,10 @@ export type CoverSize = "thumbnail" | "large";
 export const COVER_SIZES: Record<CoverSize, string> = { thumbnail: "268x356", large: "600x800" };
 
 /** The cover image a caller asked for: the image, or why there is none. */
-export type CoverImage = { state: "shown"; cover: BookCover } | { state: "none" } | { state: "unavailable" };
+export type CoverImage =
+  | { state: "shown"; cover: BookCover }
+  | { state: "none" }
+  | { state: "unavailable"; code: ContentServerError["code"] };
 
 /** What calibre_get_book gives of one Book: its details, its download links, its Data files and its long text. */
 export interface BookDetailsWithFiles extends BookDetails, BookFiles {
@@ -105,7 +109,7 @@ function dataFilesLine(dataFiles: readonly DataFile[]): string {
 /** Why a cover image asked for is not in the result; no line when it is, or none was asked. */
 function coverImageLines(image: CoverImage | undefined): string[] {
   if (image?.state === "none") return ["No cover image: the Book has none"];
-  return image?.state === "unavailable" ? ["No cover image: Calibre could not send it"] : [];
+  return image?.state === "unavailable" ? [`No cover image: Calibre could not send it (${image.code})`] : [];
 }
 
 /**
