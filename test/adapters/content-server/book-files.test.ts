@@ -48,6 +48,13 @@ describe("coverThumbnail (#24)", () => {
     expect(server.requests.map((r) => r.target)).toEqual(["/get/thumb/8/test-library?sz=268x356"]);
   });
 
+  it("asks /get/thumb/<id>/<library> for a 600x800 image when the large one is wanted (#474)", async () => {
+    const server = await replay();
+    const result = await createContentServer(settings(server.url)).coverThumbnail("test-library", 8, "large");
+    expect(result.ok && result.value?.mimeType).toBe("image/jpeg");
+    expect(server.requests.map((r) => r.target)).toEqual(["/get/thumb/8/test-library?sz=600x800"]);
+  });
+
   it("sends the login with the cover request of a remote Library", async () => {
     const server = await replay({ login: { scheme: "basic", username: "reader", password: "pw" } });
     const adapter = createContentServer(settings(server.url, { username: "reader", password: "pw" }));

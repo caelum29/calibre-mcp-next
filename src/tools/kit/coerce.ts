@@ -79,6 +79,15 @@ export interface LimitWords {
 const rangeWords = ({ max, default: def, min }: Limit): string =>
   `${min > 1 ? `${min} to` : "up to"} ${max}; default ${def}`;
 
+/** `true` means the thumbnail and `false` no cover; a client may send either as a string (#474). */
+const fromFlag = (value: unknown) => {
+  if (value === true || value === "true") return "thumbnail";
+  return value === false || value === "false" ? undefined : value;
+};
+
+/** The cover size argument: one of the two names, or a boolean in either form. */
+export const CoercedCoverSize = () => z.preprocess(fromFlag, z.enum(["thumbnail", "large"]).optional()).optional();
+
 /**
  * Page size from a domain {@link Limit}: coerced to an integer and clamped down to `max`; `default`
  * when omitted, unreadable or below `min` (a value below it is a sloppy client, not a request for

@@ -17,7 +17,7 @@ export interface FencedResult<T> {
   data: T;
   /** `data` with each Book-text part passed through `wrap`; a part it skips reaches the client bare. */
   fenceData: (data: T, wrap: WrapBookText) => JsonObject;
-  /** The blocks after the text, for a Widget's app-only tool; their Book text passed through `wrap`. */
+  /** The blocks after the text: a Widget tool's files, or a cover the model asked for (#474); their Book text passed through `wrap`. */
   blocks?: (wrap: WrapBookText) => (ImageBlock | ResourceBlock)[];
   /** For the Server log only, as `toolOk` takes them. */
   facts?: OutcomeFacts;

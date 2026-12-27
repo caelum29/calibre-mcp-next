@@ -3,7 +3,7 @@
 import { createHash } from "node:crypto";
 import type { BookCover } from "../../../src/domain/book/book.js";
 import type { AddDataFileCall, AddFormatCall } from "../../../src/app/ports/content-server.js";
-import type { DataFile, FormatSize } from "../../../src/domain/book/book-files.js";
+import type { CoverSize, DataFile, FormatSize } from "../../../src/domain/book/book-files.js";
 import type { ByteRange, FormatFile, FormatRange, RangePastEnd } from "../../../src/domain/book/format-range.js";
 import type { ContentServerError } from "../../../src/domain/content-server/content-server-error.js";
 import { err, ok, type Result } from "../../../src/domain/kernel/result.js";
@@ -55,6 +55,8 @@ export class BookFilesPart extends BookRecordsPart {
   #downloadFailure: ContentServerError | undefined;
   /** Every `coverThumbnail` call, as its {@link coverKey}, in order. */
   readonly coverCalls: string[] = [];
+  /** The size of every `coverThumbnail` call, in order. */
+  readonly coverSizes: CoverSize[] = [];
   /** Every `dataFiles` call, as its {@link coverKey}, in order. */
   readonly dataFileCalls: string[] = [];
   /** Every `formatFile` call, as its {@link formatFileKey}, in order. */
@@ -102,10 +104,15 @@ export class BookFilesPart extends BookRecordsPart {
     );
   }
 
-  coverThumbnail(libraryId: string, id: number): Promise<Result<BookCover | undefined, ContentServerError>> {
+  coverThumbnail(
+    libraryId: string,
+    id: number,
+    size: CoverSize = "thumbnail",
+  ): Promise<Result<BookCover | undefined, ContentServerError>> {
     const failure = this.failure ?? this.#coverFailure;
     if (failure) return Promise.resolve(err(failure));
     this.coverCalls.push(coverKey(libraryId, id));
+    this.coverSizes.push(size);
     return Promise.resolve(ok(this.#covers.get(coverKey(libraryId, id))));
   }
 

@@ -1,6 +1,8 @@
 // What calibre_get_book offers to download of one Book (#183): a Content Server link per Format and
 // one for the cover, never carrying the login, and the Data files Calibre keeps beside its Formats.
 // Pure: the use-case asks Calibre whether the Book has a cover and lists its Data files.
+import type { ContentServerError } from "../content-server/content-server-error.js";
+import type { BookCover } from "./book.js";
 import { oneLine } from "../kernel/one-line.js";
 import { DASH, downloadLink, serverBase, type BookDetails, type LongTexts } from "./book-details.js";
 
@@ -33,9 +35,26 @@ export interface BookFiles extends BookLinks {
   dataFiles: DataFile[] | null;
 }
 
+/** The two sizes of a cover image a caller can ask calibre_get_book for (#474). */
+export type CoverSize = "thumbnail" | "large";
+
+/**
+ * Width and height Calibre is asked to fit each size in. The thumbnail is twice the cover board's
+ * 134x178 tile, sharp on a Retina screen; the large one is for small print, which the thumbnail loses.
+ */
+export const COVER_SIZES: Record<CoverSize, string> = { thumbnail: "268x356", large: "600x800" };
+
+/** The cover image a caller asked for: the image, or why there is none. */
+export type CoverImage =
+  | { state: "shown"; cover: BookCover }
+  | { state: "none" }
+  | { state: "unavailable"; code: ContentServerError["code"] };
+
 /** What calibre_get_book gives of one Book: its details, its download links, its Data files and its long text. */
 export interface BookDetailsWithFiles extends BookDetails, BookFiles {
   longTexts: LongTexts;
+  /** Absent when the caller asked for no cover image. */
+  coverImage?: CoverImage;
 }
 
 /** The Book a download link names: its Library, its id and the Formats it has. */
@@ -87,11 +106,21 @@ function dataFilesLine(dataFiles: readonly DataFile[]): string {
   return `Data files: ${listed.length > 0 ? listed.join(", ") : DASH}`;
 }
 
-/** The text lines of the links and the Data files: none for Data files Calibre could not list. */
-export function bookFilesLines(files: BookFiles): string[] {
+/** Why a cover image asked for is not in the result; no line when it is, or none was asked. */
+function coverImageLines(image: CoverImage | undefined): string[] {
+  if (image?.state === "none") return ["No cover image: the Book has none"];
+  return image?.state === "unavailable" ? [`No cover image: Calibre could not send it (${image.code})`] : [];
+}
+
+/**
+ * The text lines of the links and the Data files, and why a cover image asked for is missing: none for
+ * Data files Calibre could not list.
+ */
+export function bookFilesLines(files: BookFiles & Pick<BookDetailsWithFiles, "coverImage">): string[] {
   return [
     ...downloadLines(files.downloads),
     `Cover: ${files.cover ?? DASH}`,
+    ...coverImageLines(files.coverImage),
     ...(files.dataFiles === null ? [] : [dataFilesLine(files.dataFiles)]),
   ];
 }

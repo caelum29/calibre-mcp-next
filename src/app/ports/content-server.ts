@@ -2,7 +2,7 @@
 // Every Calibre call, writes included, goes over its HTTP (ADR-0002), so WRITE_PORTS lives here too.
 import type { AnnotationSearch, StoredAnnotation } from "../../domain/annotations/annotation.js";
 import type { Book, BookCover, BookSummaryRecord } from "../../domain/book/book.js";
-import type { DataFile, FormatSize } from "../../domain/book/book-files.js";
+import type { CoverSize, DataFile, FormatSize } from "../../domain/book/book-files.js";
 import type { ByteRange, FormatFile, FormatRange, RangePastEnd } from "../../domain/book/format-range.js";
 import type { PageRequest, SearchPage } from "../../domain/book/search.js";
 import type { ContentServerError } from "../../domain/content-server/content-server-error.js";
@@ -105,10 +105,14 @@ export interface ContentServer {
   /** Every Field and Format of one Book; undefined when the Library has no Book with that id. */
   book(libraryId: string, id: number): Promise<Result<Book | undefined, ContentServerError>>;
   /**
-   * A thumbnail of a Book's cover, small enough for a Widget to show many (#24); undefined when the
-   * Book has none. Sent with the login, so a remote Library's covers reach a Widget through this server.
+   * A thumbnail of a Book's cover, small enough for a Widget to show many (#24), or a larger one the
+   * model can read small print on (`size`, #474; `thumbnail` when omitted); undefined when the Book has none. Sent with the login, so a remote Library's covers reach a Widget through this server.
    */
-  coverThumbnail(libraryId: string, id: number): Promise<Result<BookCover | undefined, ContentServerError>>;
+  coverThumbnail(
+    libraryId: string,
+    id: number,
+    size?: CoverSize,
+  ): Promise<Result<BookCover | undefined, ContentServerError>>;
   /**
    * A Book's cover as Calibre stores it, whole, for a Book merge to copy (`GET /get/cover`, #493). A Book
    * without a cover gets an image Calibre generates (#177), so a caller asks only for one that has a cover.
