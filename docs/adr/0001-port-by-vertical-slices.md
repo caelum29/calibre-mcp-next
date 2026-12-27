@@ -9,6 +9,8 @@ Amended by [ADR-0041](0041-curation-tools-propose-and-metadata-lookup-goes-throu
 metadata checks and lookup, duplicates and Bundles form a fourth Slice, Curation.
 Amended by [ADR-0044](0044-saved-searches-and-virtual-libraries-replace-bundles.md): Bundles are not
 ported; Curation writes Saved searches and Virtual libraries instead.
+Amended by [ADR-0058](0058-figures-are-a-slice-of-their-own-in-two-parts.md) (proposed): figures are a Slice
+of their own, not work for after the three Slices.
 
 The old server's main problem is its core architecture, not its tool surface: the read paths
 (search, reading a book, figures, annotations) live in large tool modules with no use-case behind

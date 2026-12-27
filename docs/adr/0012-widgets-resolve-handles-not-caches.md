@@ -5,6 +5,9 @@ date: 2026-11-25
 
 # Widgets resolve server-issued handles, never a cache
 
+Amended by [ADR-0058](0058-figures-are-a-slice-of-their-own-in-two-parts.md) (proposed): the figures widget
+comes after both parts of the Figures Slice.
+
 The Old server's MCP Apps widgets (cover board, book card, figures) pulled their data through
 widget-only tools, because Claude Desktop does not pass `structuredContent` to the widget. The search
 left its result in an in-memory cache for the widget to read. In Claude Desktop the model's calls and
