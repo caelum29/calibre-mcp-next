@@ -204,7 +204,8 @@ so only the second test of each has a successor.
 
 **Class C8, next to `#720` and P6. A seam for the Semantic spec.** Two decisions meet here and neither names the case.
 [#919](https://github.com/caelum29/calibre-mcp-next/issues/919) Q2 lets `calibre_refresh_index` work "from any state", and
-means an empty or far-behind Index. [#943](https://github.com/caelum29/calibre-mcp-next/issues/943) Q6 gives
+means an empty or far-behind Index; [ADR-0060](adr/0060-the-index-is-built-fresh-with-vectors-and-only-the-cli-downloads-models.md)
+repeats the words without that limit, so P10 narrows them. [#943](https://github.com/caelum29/calibre-mcp-next/issues/943) Q6 gives
 `index_incompatible` the next step "delete the file, `index build`". In the Old server the steer named the build with
 `force=true`, which refused the same file. The case returns with every change of the schema, since each one is
 `index_incompatible` ([#946](https://github.com/caelum29/calibre-mcp-next/issues/946) Q4).
