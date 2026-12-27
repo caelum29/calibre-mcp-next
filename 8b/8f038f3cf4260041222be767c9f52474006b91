@@ -1,0 +1,27 @@
+src/tools/find-isbn.tool.ts
+  s_3805f22835ea98::t_165c08154e6e53 51,55,57
+src/tools/search-annotations.tool.ts
+  s_3805f22835ea98::t_165c08154e6e53 90,105
+src/domain/curation/duplicate-run-text.ts
+  s_3805f22835ea98::t_165c08154e6e53 40,47
+src/domain/curation/isbn-finding-text.ts
+  s_3805f22835ea98::t_165c08154e6e53 43
+src/domain/annotations/annotation-text.ts
+  s_3805f22835ea98::t_165c08154e6e53 44-45
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8b8f038f3cf4260041222be767c9f52474006b91",
+  "prompts": {},
+  "sessions": {
+    "s_3805f22835ea98": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "91441be4-e35b-41dd-90ec-5091496fca11",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
