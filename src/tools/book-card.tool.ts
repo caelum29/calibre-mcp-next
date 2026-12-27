@@ -1,6 +1,6 @@
 // calibre_book_card: the app-only tool the Book card Widget calls with the Widget handle of a
 // calibre_get_book result (ADR-0012): the Book's details, a download link per Format that never
-// carries the login, and its cover as an image block served through this server.
+// carries the login, its Comments as plain text, and its cover as an image block served through this server.
 import { Inject, Injectable } from "@nestjs/common";
 import { Tool } from "@nestjs/mcp";
 import { z } from "zod";
@@ -30,6 +30,7 @@ const bookCardOutput = z.object({
     published: z.string().nullable(),
     languages: z.array(z.string()),
     identifiers: z.record(z.string(), z.string()),
+    comments: z.string().nullable(),
   }),
   downloads: z.array(z.object({ format: z.string(), url: z.string() })),
   has_cover: z.boolean(),
@@ -62,7 +63,7 @@ export class BookCardTool {
     if (!card.ok) {
       return toolError(card.error.code, describeWidgetError(card.error), { libraryId: failedLibraryId(card.error) });
     }
-    const { details, downloads, cover } = card.value;
+    const { details, downloads, comments, cover } = card.value;
     const { book } = details;
     return toolOkWithImages(
       formatBookCard(card.value),
@@ -81,6 +82,7 @@ export class BookCardTool {
           published: book.published,
           languages: book.languages,
           identifiers: book.identifiers,
+          comments: comments ?? null,
         },
         downloads: downloads.map(({ format, url }) => ({ format, url })),
         has_cover: cover !== null,
