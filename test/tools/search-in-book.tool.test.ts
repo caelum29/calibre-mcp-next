@@ -197,6 +197,37 @@ describe("calibre_search_in_book", () => {
     expect(textOf(result)).toMatch(/^\[invalid_cursor\] This cursor continues another search.*without a cursor\.$/);
   });
 
+  it.each([
+    ["keyword", "event"],
+    ["regex", String.raw`event \d`],
+  ])("continues a %s search on a cursor without a mode (#865)", async (mode, query) => {
+    const client = await connect();
+    const search = (more: object) =>
+      client.callTool({ name: "calibre_search_in_book", arguments: { book_id: 3, query, ...more } });
+    const first = await search({ mode, limit: 1 });
+    const { next_cursor } = z.object({ next_cursor: z.string() }).parse(first.structuredContent);
+    const second = await search({ cursor: next_cursor });
+    expect(second.isError).toBeFalsy();
+    expect(second.structuredContent).toMatchObject({ mode, first: 2, total: 7 });
+    expect(textOf(second).split("\n")[0]).toContain(`(${mode} match)`);
+  });
+
+  it("searches literally with neither a cursor nor a mode (#865)", async () => {
+    const client = await connect();
+    const result = await client.callTool({ name: "calibre_search_in_book", arguments: { book_id: 3, query: "event" } });
+    expect(result.structuredContent).toMatchObject({ mode: "literal" });
+  });
+
+  it("refuses a keyword cursor given with mode literal (#865)", async () => {
+    const client = await connect();
+    const search = (more: object) =>
+      client.callTool({ name: "calibre_search_in_book", arguments: { book_id: 3, query: "event", ...more } });
+    const first = await search({ mode: "keyword", limit: 1 });
+    const { next_cursor } = z.object({ next_cursor: z.string() }).parse(first.structuredContent);
+    const result = await search({ mode: "literal", cursor: next_cursor });
+    expect(textOf(result)).toMatch(/^\[invalid_cursor\] This cursor continues another search/);
+  });
+
   it("refuses a cursor it did not issue", async () => {
     const client = await connect();
     const result = await client.callTool({
