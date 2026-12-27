@@ -95,7 +95,7 @@ const SERVER_NUMBER = CoercedNumber();
 const SERVER_ARRAY = jsonArray(z.unknown());
 const SERVER_CLEARABLE = ClearableString();
 
-/** Whether the server would read `actual` as the number or the `""` that is `expected`; else they must be equal. */
+/** A number is read as the server coerces it, an expected `""` as a clearable Field reads it; else they must be equal. */
 function readsAs(actual: unknown, expected: JsonValue): boolean {
   if (typeof expected === "number") return SERVER_NUMBER.safeParse(actual).data === expected;
   if (expected === "") return SERVER_CLEARABLE.safeParse(actual).data === "";
