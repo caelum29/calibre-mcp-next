@@ -30,6 +30,11 @@ export const DESCRIPTION_EXCEPTIONS = {
     reason:
       "999 chars before #677 added one sentence naming include (1058; the raise was asked for by Artem on 2026-12-16); #498 adds the sentence on Saved searches and Virtual libraries (1131; Artem set the limit to 1150 on 2026-12-23); #496 adds the pointer to calibre_find_duplicates, which the duplicate-copy eval cases needed (1193; Artem set the limit to 1200 on 2026-12-26)",
   },
+  calibre_get_book: {
+    max: 1100,
+    reason:
+      "994 chars before #461 added the pointer to calibre_lookup_metadata: without it the lookup's eval cases stop at this tool (1074)",
+  },
   calibre_update_books: {
     max: 1150,
     reason:

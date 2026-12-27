@@ -113,11 +113,15 @@ describe("raw_filename_title", () => {
     expect(titled("Head First Design Patterns")).not.toContain("raw_filename_title");
   });
 
-  it("advises looking the Book up by its title", () => {
+  it("advises looking the Book up with calibre_lookup_metadata", () => {
     const [issue] = run([book({ title: "795731065" })], ["raw_filename_title"]);
     expect(issue).toMatchObject({
       severity: "warn",
-      fix: { advice: "Look the Book up by its title.", tool: null, changes: null },
+      fix: {
+        advice: "Run calibre_lookup_metadata with this book_id: it looks the Book up online and proposes its title.",
+        tool: null,
+        changes: null,
+      },
     });
   });
 });

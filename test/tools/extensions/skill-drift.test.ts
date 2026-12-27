@@ -154,8 +154,8 @@ describe("the drift check", () => {
   it.each([
     {
       rule: "an unregistered tool name",
-      files: { "references/find.md": "Call calibre_lookup_metadata.\n" },
-      problem: "references/find.md: calibre_lookup_metadata is not a registered tool",
+      files: { "references/find.md": "Call calibre_no_such_tool.\n" },
+      problem: "references/find.md: calibre_no_such_tool is not a registered tool",
     },
     {
       rule: "another frontmatter name",
