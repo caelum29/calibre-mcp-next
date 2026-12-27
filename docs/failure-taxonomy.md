@@ -17,8 +17,8 @@ class that keeps each class out of the Semantic slice. Input for that slice's sp
   server's fixes were not run.
 - **Notation:** a number in code font (`#196`) is an issue of the Old server, left unlinked on purpose:
   `https://github.com/caelum29/calibre-mcp/issues/<number>`. A linked number is an issue of this repository.
-- **Status of the proposals:** a proposed decision is a proposal until Artem accepts it in the pull request that adds this
-  file.
+- **Status of the proposals:** Artem accepted P1 to P8 and E1 to E4 on 2026-12-27, in the pull request that added this file
+  ([#944](https://github.com/caelum29/calibre-mcp-next/pull/944)).
 
 ## Classes
 
@@ -73,16 +73,16 @@ unconfirmed writes ([ADR-0027](adr/0027-an-unconfirmed-write-is-checked-by-one-r
 The verdicts of [#847](https://github.com/caelum29/calibre-mcp-next/issues/847) and the map name failure classes whose old
 issues have no `bug` label, or are the second half of one that has. They are outside the count. The covered ones (a cache
 that misses another process's commit `#337`, a metadata edit that embeds a Book again `#244`, a hit the reader cannot open
-`#28`) are in the table of that ticket. These four have no check:
+`#28`) are in the table of that ticket. These four are left, one with an open ticket and three with no check:
 
 | Class                                               | Old issues            | Check that covers it                                                                                                                                 |
 | --------------------------------------------------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **U1** A large download dies on a total time limit  | second half of `#100` | **none**, see [P5](#p5-the-time-limit-of-a-format-download)                                                                                          |
+| **U1** A large download dies on a total time limit  | second half of `#100` | [#158](https://github.com/caelum29/calibre-mcp-next/issues/158), open, see [P5](#p5-the-time-limit-of-a-format-download)                             |
 | **U2** A busy Index is reported as a damaged one    | `#440`, `#442`        | **none**, see [P6](#p6-busy-damaged-and-incompatible)                                                                                                |
 | **U3** An offset outlives a change of the Book text | `#136`                | **none**: [#913](https://github.com/caelum29/calibre-mcp-next/issues/913) Q13 leaves it to the spec, see [P7](#p7-an-offset-into-an-older-book-text) |
 | **U4** A stray rejection ends the server            | `#73`                 | **none** for model code, see [P8](#p8-a-rejection-nobody-awaits)                                                                                     |
 
-## Proposed decisions
+## Accepted decisions
 
 ### P1. The rerank queue
 
@@ -128,17 +128,15 @@ cut to their first line. In both cases the inventory was right and the step afte
 
 ### P5. The time limit of a Format download
 
-**Class U1. A new issue**, because `calibre_read_book` has the same limit today. Read in the code: one request has 10 s for
-the whole body (`requestTimeoutMs`) and a read 25 s with its retries (`totalDeadlineMs`). Which Books of a real Library go
-over it was not measured.
+**Class U1. Recorded in [#158](https://github.com/caelum29/calibre-mcp-next/issues/158)**, which describes the same limit for a remote Library. Read in the code: one
+request has 10 s for the whole body (`requestTimeoutMs`) and a read 25 s with its retries (`totalDeadlineMs`), so
+`calibre_read_book` has the limit today. Which Books of a real Library go over it was not measured.
 
-> **Title:** `fix(read): a Format download is limited by a stall, not by 10 s for the whole file`
->
-> **Need:** A Format is downloaded under the same limit as a small JSON answer: 10 s for the whole body. A large PDF on a
-> cold disk or a slow network goes over it, and each retry starts from the first byte, so the Book can never be read or
-> indexed. The Old server hit this at 120 s with a 183 MB PDF (`#100`) and moved to a limit that every received chunk
-> restarts. Here the caller should set the total: a tool call keeps one below the client's timeout, an Index build from the
-> CLI has none.
+> **Decision:** a Format download is limited by a stall, a limit that every received chunk restarts, and not by a total for
+> the whole file. The caller sets the total: a tool call keeps one below the client's timeout, an Index build from the CLI
+> has none.
+
+The Old server hit its limit at 120 s with a 183 MB PDF (`#100`) and made the same change.
 
 ### P6. Busy, damaged and incompatible
 
@@ -179,8 +177,8 @@ not. Model inference brings the calls that can fail late: a search that timed ou
 
 ## Error codes
 
-The starting set of [#943](https://github.com/caelum29/calibre-mcp-next/issues/943) Q6 against the classes. This file decides
-no code; the spec does.
+The starting set of [#943](https://github.com/caelum29/calibre-mcp-next/issues/943) Q6 against the classes. The candidates are
+accepted as input; the spec decides the codes.
 
 | Code                 | Classes it covers | Finding                                                                                                               |
 | -------------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------- |
@@ -192,7 +190,7 @@ no code; the spec does.
 
 No code needs another name. Four candidates:
 
-| Candidate                            | The wrong cause it prevents                                                                                                                                | Next step                                      | Proposed                                                                                |
+| Candidate                            | The wrong cause it prevents                                                                                                                                | Next step                                      | Accepted                                                                                |
 | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------- |
 | **E1** `index_damaged`               | A broken file called "built with another model or schema" (U2)                                                                                             | Delete the Index files, `index build`          | Add                                                                                     |
 | **E2** `index_busy` for a reader too | A locked Index called damaged or missing (U2)                                                                                                              | Try again in a few seconds                     | Widen the code, add none. This changes Q6, which keeps `index_busy` for a second writer |
