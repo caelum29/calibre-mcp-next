@@ -208,6 +208,16 @@ describe("calibre_update_book fences a long value (#631)", () => {
     expect(text).not.toContain("untrusted");
   });
 
+  it("fences a long value of a text column beside an enumeration column", async () => {
+    const columns = [
+      { key: "#mine", name: "Mine", datatype: "enumeration" as const, value: "short" },
+      { key: "#note", name: "Note", datatype: "text" as const, value: LONG },
+    ];
+    const { text, structured } = await updateBook7({ customFields: columns }, { custom_fields: { "#note": "n" } });
+    const nonce = nonceOf(text);
+    expect(wire.parse(structured).changed).toEqual([{ field: "#note", before: fenced(nonce, LONG), after: "n" }]);
+  });
+
   it("prints every item of a list diff that holds a long one, each long one fenced", async () => {
     const tag = "g".repeat(201);
     const { text } = await updateBook7({ tags: ["short", tag] }, { tags: ["other"] });
