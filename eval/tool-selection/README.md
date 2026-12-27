@@ -329,7 +329,7 @@ as two quote characters, `""` as text, which is left to [#898](https://github.co
 
 [#895](https://github.com/caelum29/calibre-mcp-next/issues/895): `en-curation-detective-isbns` now passes two paths
 (decided by Artem on 2026-12-27): a `query` containing "detective", or `book_ids` naming the two detective Books
-(3 and 10). A failure line now shows each call's arguments. Haiku 5.5, deferred, 2026-12-27, $0.0083 in all. The
+(3 and 10). A failure line now shows each call's arguments. Haiku 5.5, deferred, 2026-12-27, $0.0084 in all. The
 unchanged case passed 1 of 3 (once with `book_ids` 3 and 10, once over the budget with 4 calls); the new one passed 3
 of 3, dataset `4fadff8003dd` with this case alone.
 
