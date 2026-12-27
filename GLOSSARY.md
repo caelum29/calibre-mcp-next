@@ -288,7 +288,8 @@ _Avoid_: import run, batch job
 
 **Metadata check**:
 One rule a Book's Fields should meet (an ISBN passes its checksum and is stored as ISBN-13, a title is
-not a raw file name, a series has no gap), run over the Books of a Library or a part of it.
+not a raw file name, a series has no gap) or, only when asked for, its file (it has a text), run over
+the Books of a Library or a part of it.
 _Avoid_: quality check, lint
 
 **Metadata issue**:

@@ -18,6 +18,8 @@ const useCases: Provider[] = [
   provideOverPorts(CHECK_METADATA, createCheckMetadata, {
     server: CONTENT_SERVER,
     libraries: LIBRARY_RESOLVER,
+    extractor: TEXT_EXTRACTOR,
+    clock: CLOCK,
     settings: SETTINGS,
   }),
   provideOverPorts(FIND_ISBN, createFindIsbn, {

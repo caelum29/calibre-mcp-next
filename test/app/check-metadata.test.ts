@@ -11,7 +11,9 @@ import { MAX_CHECKED_BOOKS, type MetadataCheckRun } from "../../src/domain/curat
 import type { MetadataIssue } from "../../src/domain/curation/metadata-check.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
+import { FakeTextExtractor } from "../fakes/fake-text-extractor.js";
 import { ISBN_CHECKS } from "../fakes/field-shelf.js";
+import { ManualClock } from "../fakes/manual-clock.js";
 
 const myBooks = aLibrary({ id: "My_Books", name: "My Books" });
 const work = aLibrary({ id: "Work", name: "Work" });
@@ -20,6 +22,8 @@ const work = aLibrary({ id: "Work", name: "Work" });
 const over = (server: FakeContentServer, writeEnabled = true) => ({
   server,
   libraries: createLibraryResolver({ server }),
+  extractor: new FakeTextExtractor(),
+  clock: new ManualClock(),
   settings: { writeEnabled },
 });
 

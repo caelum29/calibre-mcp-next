@@ -11,6 +11,7 @@ import { createSnowballStemmer } from "../../src/adapters/matching/snowball-stem
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
 import { FakeSigner } from "../fakes/fake-signer.js";
+import { FakeTextExtractor } from "../fakes/fake-text-extractor.js";
 import { ManualClock } from "../fakes/manual-clock.js";
 
 const LIB = "Programming_Books";
@@ -45,7 +46,16 @@ const CALLERS: [string, (server: FakeContentServer, query: string) => Promise<{ 
   ["calibre_update_books", (server, query) => updateBooks(updatePorts(server), { query, addTags: ["to-read"] })],
   [
     "calibre_check_metadata",
-    (server, query) => checkMetadata({ ...portsOver(server), settings: { writeEnabled: false } }, { query, limit: 20 }),
+    (server, query) =>
+      checkMetadata(
+        {
+          ...portsOver(server),
+          extractor: new FakeTextExtractor(),
+          clock: new ManualClock(),
+          settings: { writeEnabled: false },
+        },
+        { query, limit: 20 },
+      ),
   ],
 ];
 

@@ -50,11 +50,12 @@ export function formatCheckRun(run: MetadataCheckRun, fence?: UntrustedFence): s
   const issueLines = run.issues.map((issue) => issueLine(issue, fenceLong));
   const shown = run.issues.length;
   return [
-    `Checked ${run.booksRead} of ${plural(run.matched, "Book")} matched by ${selectionWords(run)} in Library ${run.libraryId}: ${plural(run.total, "issue")}.`,
+    headline(run),
     ...(long?.legend() ?? []),
     ...sentLine(run),
     ...run.hints,
     `Counts: ${run.counts.map(({ check, count }) => `${check} ${count}`).join(", ")}.`,
+    ...textLine(run),
     ...cappedLine(run),
     ...notFoundLine(run),
     ...(shown === 0 ? [] : [`Showing ${shown} of ${plural(run.total, "issue")} from offset ${run.offset}:`]),
@@ -62,6 +63,22 @@ export function formatCheckRun(run: MetadataCheckRun, fence?: UntrustedFence): s
     ...(run.writesOff ? [WRITES_OFF_NOTE] : []),
     ...(run.nextCursor === null ? [] : [`Next: cursor ${run.nextCursor}`]),
   ].join("\n");
+}
+
+/** What was checked and how many issues it has; a run with no_text has read the Books' Fields, not yet every text. */
+function headline(run: MetadataCheckRun): string {
+  const [verb, soFar] = run.textProgress ? ["Read the metadata of", " so far"] : ["Checked", ""];
+  return `${verb} ${run.booksRead} of ${plural(run.matched, "Book")} matched by ${selectionWords(run)} in Library ${run.libraryId}: ${plural(run.total, "issue")}${soFar}.`;
+}
+
+/** How far the no_text check has come (#459), so a page of it is never mistaken for the whole Library. */
+function textLine({ textProgress, nextCursor }: MetadataCheckRun): string[] {
+  if (!textProgress) return [];
+  const { checked, total, unknown } = textProgress;
+  const more = nextCursor === null ? "" : " Pass the cursor to go on.";
+  return [
+    `no_text: the text of ${checked} of ${plural(total, "Book")} checked so far; could not tell for ${unknown}.${more}`,
+  ];
 }
 
 /** Names the expression Calibre got, when the query was rewritten for it. */
