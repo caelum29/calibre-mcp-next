@@ -6,7 +6,9 @@ date: 2026-12-27
 # One tool searches by meaning, and its hit is always a Passage with a locator
 
 Refines [ADR-0008](0008-narrow-tools-for-host-tool-search.md) and
-[ADR-0010](0010-results-readable-in-both-channels.md) for the Semantic slice. Written from the closed
+[ADR-0010](0010-results-readable-in-both-channels.md) for the Semantic slice. Amends
+[ADR-0024](0024-content-server-endpoints-map-to-task-tools.md): replaces its section _Semantic search adds no
+tools_. Written from the closed
 tickets of [the map of the port](https://github.com/caelum29/calibre-mcp-next/issues/840):
 
 - [Grilling round 1: destination, journeys and ground rules](https://github.com/caelum29/calibre-mcp-next/issues/841), "Round 1" below;
@@ -25,7 +27,8 @@ agent two calls per Passage, and it could not tell where the Passage's section e
 - **`calibre_find_passages` is the one new tool for Passages**, beside `calibre_find_books`. It has no
   `scope`, `target` or `mode`: it always ranks by Hybrid ranking (Round 2, Q8 and Q10).
 - **`calibre_search_full_text` and `calibre_search_in_book` stay the exact-word tools** and point to it for
-  a search by meaning (Round 2, Q8).
+  a search by meaning (Round 2, Q8). They get no `ranking` parameter: this replaces _Semantic search adds no
+  tools_ in ADR-0024, as Artem confirmed on 2026-12-27, on the pull request of this ADR.
 - **Caption search is a tool of its own**, `calibre_find_figures`, because its hit has another shape
   (Round 2, Q8 and Q14; [ADR-0061](0061-figures-are-pointers-and-markers-live-only-in-the-indexs-view.md)).
 - **`book_id` or `within`, a Search expression, sets the bounds.** One Book selected: the Passages are ranked
@@ -90,10 +93,6 @@ agent two calls per Passage, and it could not tell where the Passage's section e
 
 - **Whether `variants[]` stays.** The open ticket [Do `variants[]` recover the cross-lingual misses?](https://github.com/caelum29/calibre-mcp-next/issues/850)
   ends with Artem's yes or no.
-- **What happens to _Semantic search adds no tools_ in
-  [ADR-0024](0024-content-server-endpoints-map-to-task-tools.md)**, which makes search by meaning a `ranking`
-  parameter of the two exact-word tools. It lets the Semantic slice split the tools in an ADR of its own
-  when one result shape cannot be kept. Round 2, Q8 decides a separate tool and does not name that section.
 - How a result of 30 Passages, or of whole Chunks inside one Book, stays under ADR-0010's 8K tokens with no
   Cursor. Round 2, Q11 counts 10 hits, at about 5K tokens.
 - Which list names the Books that get a second rerank candidate when a call has `variants[]`.
