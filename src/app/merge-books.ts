@@ -1,7 +1,7 @@
 // Use-case: merge Source Books into a Target Book (calibre_merge_books, ADR-0043): the Preview, or, once confirmed and
 // if no Book changed since, the missing Formats, the Fields with the cover, and the Source Books to the trash last. A
 // step without a good answer is checked by one read (ADR-0027); one not done stops the rest. Domain + ports only.
-import type { BookSummaryRecord } from "../domain/book/book.js";
+import type { BookSummaryRecord, CustomField } from "../domain/book/book.js";
 import { webUiLink } from "../domain/book/book-details.js";
 import { withoutCoverQuery } from "../domain/book/book-files.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
@@ -11,6 +11,7 @@ import type { InLibrary } from "../domain/library/in-library.js";
 import type { BoundToOtherLibrary } from "../domain/library/library-choice.js";
 import {
   holdsStep,
+  leavesOutFixedValue,
   mayBeWritten,
   mergeCallOf,
   mergePlan,
@@ -27,6 +28,7 @@ import {
   type MergeStep,
   type UnconfirmedStep,
 } from "../domain/write/book-merge.js";
+import { ratingColumnsOf } from "../domain/write/book-update.js";
 import { callDigest, heldSince, type BooksBinding, type ConfirmationRefused } from "../domain/write/confirmation.js";
 import { runConfirmationRoute, type ConfirmationAnswer, type RouteScope } from "../domain/write/confirmation-route.js";
 import type { NoBookFound } from "../domain/write/removal.js";
@@ -179,7 +181,7 @@ async function apply(
   const steps = mergeSteps(plan.value);
   const done: DoneStep[] = [];
   for (const [index, step] of steps.entries()) {
-    const end = await settleStep(ports, { libraryId, targetId: call.targetId }, step);
+    const end = await settleStep(ports, { libraryId, targetId: target.id, columns: target.customFields }, step);
     if ("done" in end) done.push(end.done);
     // Nothing is written, so the failure is the answer. An unconfirmed first step may be written: it is reported.
     else if ("failed" in end && done.length === 0) return err(end.failed.error);
@@ -192,6 +194,8 @@ async function apply(
 interface MergeTarget {
   libraryId: string;
   targetId: number;
+  /** Its custom columns before the merge. */
+  columns: readonly CustomField[];
 }
 
 /** How one step ended. */
@@ -231,8 +235,8 @@ async function readBack(
 
 /** One step of the merge: what it copies is read from its Source Book, then written once. */
 async function runStep(
-  { server, writes }: MergeBooksPorts,
-  { libraryId, targetId: bookId }: MergeTarget,
+  { server, writes, settings }: MergeBooksPorts,
+  { libraryId, targetId: bookId, columns }: MergeTarget,
   step: MergeStep,
 ): Promise<Result<unknown, ContentServerError>> {
   switch (step.step) {
@@ -243,10 +247,20 @@ async function runStep(
     }
     case "fields": {
       const { coverFrom } = step;
+      const cover = coverFrom === null ? ok(undefined) : await server.cover(libraryId, coverFrom);
+      if (!cover.ok) return cover;
       const changes = sendOrder(step.changes);
-      if (coverFrom === null) return writes.setFields({ libraryId, bookId, changes });
-      const cover = await server.cover(libraryId, coverFrom);
-      return cover.ok ? writes.setFields({ libraryId, bookId, changes, cover: cover.value }) : cover;
+      const stored = await writes.setFields({
+        libraryId,
+        bookId,
+        changes,
+        ratingColumns: ratingColumnsOf(columns),
+        ...(cover.value && { cover: cover.value }),
+      });
+      // an answer that shows less than was sent: the one read decides, as for an answer that cannot be read
+      return stored.ok && leavesOutFixedValue(columns, changes, stored.value)
+        ? err({ code: "bad_response", retryable: false, url: settings.serverUrl, status: 200 })
+        : stored;
     }
     case "trash":
       return writes.deleteBooks(libraryId, step.bookIds);

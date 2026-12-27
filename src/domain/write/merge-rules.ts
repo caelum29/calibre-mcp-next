@@ -1,9 +1,9 @@
 // What a Book merge moves (GLOSSARY: Book merge), ported from the Old server's src/domain/merge.ts
 // (ADR-0017): where each Format goes and which Fields change. An independent reimplementation of
 // what Calibre's own merge is seen to do, never a translation of its GPL code (ADR-0043). Pure.
-import type { BookSummaryRecord, CustomField } from "../book/book.js";
+import type { BookSummaryRecord, CustomField, FieldValue } from "../book/book.js";
 import { calendarDay } from "../book/calendar-day.js";
-import type { ChangeValue, FieldChanges } from "./field-values.js";
+import { sameFieldValue, type ChangeValue, type FieldChanges } from "./field-values.js";
 import { mergeIdentifierChanges } from "./merge-identifiers.js";
 import { mergeTags } from "./tag-ops.js";
 
@@ -22,6 +22,7 @@ export type MergeInputBook = Pick<
   | "published"
   | "series"
   | "comments"
+  | "customFields"
 >;
 
 /** Where one Format of a Source Book goes: to the Target Book, or dropped with its Source Book. */
@@ -93,17 +94,24 @@ function mergedTags(target: MergeInputBook, sources: readonly MergeInputBook[]):
   return merged.added.length === 0 ? {} : { tags: merged.tags };
 }
 
-/** Whether `text` is one of the blank-line-parted texts of `joined`, their ends aside: Calibre strips those of what it stores. */
-const holdsComments = (joined: string, text: string): boolean =>
+/** Whether `text` is one of the blank-line-parted texts of `joined`, their ends aside: Calibre strips those of a long text it stores. */
+const holdsText = (joined: string, text: string): boolean =>
   `\n\n${joined.trim()}\n\n`.includes(`\n\n${text.trim()}\n\n`);
 
-/** The Comments joined with a blank line, the Target Book's first; a text they already hold is not added again. */
-function mergedComments(target: MergeInputBook, sources: readonly MergeInputBook[]): FieldChanges {
-  const own = target.comments ?? "";
-  const comments = sources.reduce((joined, { comments: text = "" }) => {
-    if (text.trim() === "" || holdsComments(joined, text)) return joined;
+/** Long texts joined with a blank line, the Target Book's `own` first; a text it already holds is not added again. */
+const joinedTexts = (own: string, given: readonly string[]): string =>
+  given.reduce((joined, text) => {
+    if (text.trim() === "" || holdsText(joined, text)) return joined;
     return joined === "" ? text : `${joined}\n\n${text}`;
   }, own);
+
+/** The Comments joined, when a Source Book adds to them. */
+function mergedComments(target: MergeInputBook, sources: readonly MergeInputBook[]): FieldChanges {
+  const own = target.comments ?? "";
+  const comments = joinedTexts(
+    own,
+    sources.map((source) => source.comments ?? ""),
+  );
   return comments === own ? {} : { comments };
 }
 
@@ -130,46 +138,49 @@ export function mergeBuiltinMetadata(target: MergeInputBook, sources: readonly M
   };
 }
 
-/** Whether a column holds no value; numbers and booleans, false among them, are values. */
-function customEmpty({ value }: CustomField): boolean {
-  if (value === null) return true;
-  return typeof value === "string" ? value.trim() === "" : Array.isArray(value) && value.length === 0;
+/** Whether a column holds no value: a rating of 0 stars is unrated, while a number 0 and a no are values (#429). */
+function isUnset({ datatype, value }: CustomField): boolean {
+  if (value === null || (datatype === "rating" && value === 0)) return true;
+  return typeof value === "string" && value.trim() === "";
 }
 
-/** One value as `calibredb set_metadata --field` takes it. */
-function encodeCustom({ datatype, value, index }: CustomField): ChangeValue {
-  if (datatype === "bool") return value ? "true" : "false";
-  return datatype === "series" && index !== undefined ? `${String(value)} [${index}]` : value;
-}
+/** A column's value as set-fields takes it and stores it unchanged: a series-like one with its number in brackets. */
+export const columnValue = ({ datatype, value, index }: CustomField): FieldValue =>
+  datatype === "series" && value !== null && index !== undefined ? `${String(value)} [${index}]` : value;
 
 const textOf = ({ value }: CustomField): string => (typeof value === "string" ? value : "");
 const listOf = ({ value }: CustomField): string[] => (Array.isArray(value) ? value : []);
 
-/** The new value of one column of the Target Book; undefined when it does not change. */
-function mergedColumn(own: CustomField, given: readonly CustomField[]): ChangeValue | undefined {
-  if (own.datatype === "composite") return undefined;
-  if (own.datatype === "comments") {
-    const merged = [...new Set([textOf(own), ...given.map(textOf)])].filter(Boolean).join("\n\n");
-    return merged === textOf(own) ? undefined : merged;
-  }
-  if (own.separator !== undefined) {
-    const { tags, added } = mergeTags(listOf(own), given.flatMap(listOf), []);
-    return added.length === 0 ? undefined : tags;
-  }
-  const filler = customEmpty(own) ? given.find((field) => !customEmpty(field)) : undefined;
-  return filler && encodeCustom(filler);
+/** Whether a merge adds to the column's value, instead of only filling an empty one: several values, or a long text. */
+export const isAddedTo = ({ datatype, separator }: CustomField): boolean =>
+  datatype === "comments" || separator !== undefined;
+
+/** The Target Book's `own` column with what the same column of each Source Book adds to it. */
+function mergedColumn(own: CustomField, given: readonly CustomField[]): FieldValue {
+  if (own.datatype === "comments") return joinedTexts(textOf(own), given.map(textOf)) || null;
+  if (own.separator !== undefined) return mergeTags(listOf(own), given.flatMap(listOf), []).tags;
+  const filler = isUnset(own) ? given.find((column) => !isUnset(column)) : undefined;
+  return columnValue(filler ?? own);
 }
 
-/** The custom columns the Source Books change on the Target Book; `sources` is each Source Book's columns. */
+/**
+ * The custom columns the Source Books change on the Target Book, whole new values by key: one of several values and
+ * a long text added to, any other filled when empty. Calibre's own merge leaves them behind (ADR-0043). `sources` is
+ * each Source Book's columns.
+ */
 export function mergeCustomMetadata(
   targetFields: readonly CustomField[],
   sources: readonly (readonly CustomField[])[],
 ): FieldChanges {
   const changes: FieldChanges = {};
   for (const own of targetFields) {
-    const given = sources.flatMap((fields) => fields.filter(({ key }) => key === own.key));
-    const merged = mergedColumn(own, given);
-    if (merged !== undefined) changes[own.key] = merged;
+    // Calibre builds its value from other columns
+    if (own.datatype === "composite") continue;
+    const merged = mergedColumn(
+      own,
+      sources.flatMap((columns) => columns.filter(({ key }) => key === own.key)),
+    );
+    if (!sameFieldValue(merged, columnValue(own))) changes[own.key] = merged;
   }
   return changes;
 }

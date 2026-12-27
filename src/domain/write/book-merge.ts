@@ -1,16 +1,24 @@
 // A Book merge (GLOSSARY; ADR-0043) as calibre_merge_books previews and runs it: the checks a call passes
 // before anything is read, the plan of what moves, and the steps that apply it, the trash always last. Pure.
-import type { BookSummaryRecord } from "../book/book.js";
+import type { BookSummaryRecord, CustomField } from "../book/book.js";
 import { charCount } from "../book/long-text.js";
 import type { ContentServerError } from "../content-server/content-server-error.js";
 import { bookFacts, type AnnotationCounts } from "../curation/book-facts.js";
 import type { AnnotationsUnavailable, BookFacts, ChosenBook } from "../curation/duplicate-run.js";
 import type { JsonValue } from "../kernel/json.js";
 import { err, ok, type Result } from "../kernel/result.js";
-import { changesHeld, pendingDiff, storedFieldsOf, type FieldDiff } from "./book-update.js";
+import { changesHeld, dateColumnsOf, pendingDiff, storedFieldsOf, type FieldDiff } from "./book-update.js";
 import type { PreviewConfirmation } from "./confirmation-route.js";
-import type { FieldChanges } from "./field-values.js";
-import { mergeBuiltinMetadata, planFormatMoves, type FormatMove, type MergeInputBook } from "./merge-rules.js";
+import type { FieldChanges, StoredFields } from "./field-values.js";
+import {
+  columnValue,
+  isAddedTo,
+  mergeBuiltinMetadata,
+  mergeCustomMetadata,
+  planFormatMoves,
+  type FormatMove,
+  type MergeInputBook,
+} from "./merge-rules.js";
 
 /** The most Source Books of one call: a human reads the whole Preview of one merge (ADR-0043). */
 export const MAX_SOURCE_BOOKS = 10;
@@ -53,6 +61,15 @@ export interface MergePlan extends MergeCall {
   hasCover?: true;
 }
 
+/** The Fields `sources` change on `target`, custom columns after the built-in ones. */
+const fieldChangesOf = (target: MergeInputBook, sources: readonly MergeInputBook[]): FieldChanges => ({
+  ...mergeBuiltinMetadata(target, sources),
+  ...mergeCustomMetadata(
+    target.customFields,
+    sources.map((source) => source.customFields),
+  ),
+});
+
 /** The plan of merging `sources` into `target`; `coverFrom` is the Source Book whose cover it takes. */
 export function mergePlan(
   target: MergeInputBook,
@@ -63,7 +80,7 @@ export function mergePlan(
     targetId: target.id,
     sourceIds: sources.map((source) => source.id),
     formats: planFormatMoves(target, sources),
-    changes: mergeBuiltinMetadata(target, sources),
+    changes: fieldChangesOf(target, sources),
     coverFrom,
   };
 }
@@ -108,11 +125,35 @@ export function mayBeWritten(error: ContentServerError): error is MayBeWritten {
 export function holdsStep(target: BookSummaryRecord, step: Exclude<MergeStep, { step: "trash" }>): boolean {
   return step.step === "format"
     ? (target.formats ?? []).includes(step.format)
-    : Object.keys(step.changes).length > 0 && changesHeld(storedFieldsOf(target), step.changes, []);
+    : Object.keys(step.changes).length > 0 && holdsFields(target, step.changes);
 }
 
-/** A Book with no value in any Field a merge writes: merged into it, a Source Book gives all it has. */
-const EMPTY_BOOK: MergeInputBook = { id: 0, title: "", authors: [], tags: [], identifiers: {}, rating: 0 };
+/** The Target Book's Fields as stored, a custom column's in the form a merge writes it. */
+const storedOf = (target: BookSummaryRecord): StoredFields => ({
+  ...storedFieldsOf(target),
+  ...Object.fromEntries(target.customFields.map((column) => [column.key, columnValue(column)])),
+});
+
+const holdsFields = (target: BookSummaryRecord, changes: FieldChanges): boolean =>
+  changesHeld(storedOf(target), changes, dateColumnsOf(target.customFields));
+
+/**
+ * Whether set-fields' answer lacks a Fixed set value of `changes`: Calibre answers 200 and stores nothing for a value
+ * the column no longer allows, and the Source Book that has it must not go to the trash.
+ */
+export const leavesOutFixedValue = (columns: readonly CustomField[], changes: FieldChanges, stored: StoredFields) =>
+  columns.some(({ key, datatype }) => datatype === "enumeration" && key in changes && stored[key] !== changes[key]);
+
+/** A Book of the Library of `target` with no value in any Field a merge writes: a Source Book gives it all it has. */
+const emptyBookLike = ({ customFields }: BookSummaryRecord): MergeInputBook => ({
+  id: 0,
+  title: "",
+  authors: [],
+  tags: [],
+  identifiers: {},
+  rating: 0,
+  customFields: customFields.map((column) => ({ ...column, value: null })),
+});
 
 /** The Fields a Preview names whole as already there, identifiers apart; title and authors stand on each Book's own line. */
 const SHOWN_IF_THERE = ["publisher", "rating", "pubdate", "series", "tags", "comments"];
@@ -130,11 +171,12 @@ function identifiersHeld(target: BookSummaryRecord, given: readonly FieldChanges
 function holdsGiven(target: BookSummaryRecord, given: FieldChanges, field: string): boolean {
   const value = given[field];
   if (value === undefined) return false;
-  // had the Target Book lacked a part of these two, the merge would change them
-  if (field === "tags" || field === "comments") return true;
+  // had the Target Book lacked a part of one of these, the merge would change it
+  const addedTo = target.customFields.filter(isAddedTo).map(({ key }) => key);
+  if (["tags", "comments", ...addedTo].includes(field)) return true;
   const wanted =
     field === "series" ? { series: value, series_index: given["series_index"] ?? null } : { [field]: value };
-  return changesHeld(storedFieldsOf(target), wanted, []);
+  return holdsFields(target, wanted);
 }
 
 /** What the Target Book already holds of the Source Books' Fields, as after a merge that stopped, and its cover. */
@@ -143,8 +185,9 @@ function alreadyOnTarget(
   sources: readonly BookSummaryRecord[],
   { changes, hasCover }: MergePlan,
 ): string[] {
-  const given = sources.map((source) => mergeBuiltinMetadata(EMPTY_BOOK, [source]));
-  const held = SHOWN_IF_THERE.filter(
+  const given = sources.map((source) => fieldChangesOf(emptyBookLike(target), [source]));
+  const named = [...SHOWN_IF_THERE, ...target.customFields.map(({ key }) => key)];
+  const held = named.filter(
     (field) => !(field in changes) && given.some((values) => holdsGiven(target, values, field)),
   );
   return [...held, ...("identifiers" in changes ? [] : identifiersHeld(target, given)), ...(hasCover ? ["cover"] : [])];
@@ -172,7 +215,7 @@ export interface MergePreview extends MergeReportBase, PreviewConfirmation {
   outcome: "preview";
   facts: MergeFacts;
   formats: FormatMove[];
-  /** The Target Book's Fields that change; Comments as their lengths, since they are Book text. */
+  /** The Target Book's Fields that change; Comments and long-text columns as their lengths, since they are Book text. */
   fields: FieldDiff[];
   coverFrom: number | null;
   /** The Fields the Source Books have and the Target Book already holds, its cover among them: nothing to write. */
@@ -237,6 +280,8 @@ export function mergePreviewOf(
   { plan, annotations, linkOf }: PreviewReads,
 ): Pick<MergePreview, "facts" | "formats" | "fields" | "coverFrom" | "alreadyThere" | "annotationsUnavailable"> {
   const facts = bookFacts([target, ...sources]);
+  const longColumns = target.customFields.filter(({ datatype }) => datatype === "comments");
+  const longTexts = new Set(["comments", ...longColumns.map(({ key }) => key)]);
   const counts = "counts" in annotations ? annotations.counts : new Map<number, number>();
   return {
     facts: {
@@ -248,7 +293,9 @@ export function mergePreviewOf(
       })),
     },
     formats: plan.formats,
-    fields: pendingDiff(storedFieldsOf(target), plan.changes, []).map(shownField),
+    fields: pendingDiff(storedOf(target), plan.changes, dateColumnsOf(target.customFields)).map((diff) =>
+      longTexts.has(diff.field) ? byLength(diff) : diff,
+    ),
     coverFrom: plan.coverFrom,
     alreadyThere: alreadyOnTarget(target, sources, plan),
     ...("unavailable" in annotations && { annotationsUnavailable: annotations.unavailable }),
@@ -257,6 +304,9 @@ export function mergePreviewOf(
 
 const lengthOf = (value: JsonValue): JsonValue => (typeof value === "string" ? charCount(value) : value);
 
-/** A changed Field as the Preview shows it: Comments are Book text, so only their lengths. */
-const shownField = ({ field, before, after }: FieldDiff): FieldDiff =>
-  field === "comments" ? { field, before: lengthOf(before), after: lengthOf(after) } : { field, before, after };
+/** A changed long text as the Preview shows it: it is Book text, so only its lengths. */
+const byLength = ({ field, before, after }: FieldDiff): FieldDiff => ({
+  field,
+  before: lengthOf(before),
+  after: lengthOf(after),
+});
