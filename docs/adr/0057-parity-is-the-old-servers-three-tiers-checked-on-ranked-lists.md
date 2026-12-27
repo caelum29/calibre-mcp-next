@@ -15,7 +15,7 @@ compared with it, and where each tier runs. Written from the closed tickets of [
 - [Old Baseline reproduces today on this Mac with the pinned runtime](https://github.com/caelum29/calibre-mcp-next/issues/849), "Baseline run".
 
 One record was decided with Artem on 2026-12-27 after this ADR was written. Every sentence that cites it was
-added later, on the pull request that brought it:
+added later, on [the pull request that brought it](https://github.com/caelum29/calibre-mcp-next/pull/948):
 
 - [Grilling round 9: the shape of the Semantic slice's code](https://github.com/caelum29/calibre-mcp-next/issues/946), "Round 9".
 

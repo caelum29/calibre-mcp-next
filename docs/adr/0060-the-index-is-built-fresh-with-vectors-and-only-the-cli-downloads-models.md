@@ -19,7 +19,7 @@ closed tickets of [the map of the port](https://github.com/caelum29/calibre-mcp-
 - [Catalog prototype: names, descriptions and schemas of the new and changed tools](https://github.com/caelum29/calibre-mcp-next/issues/851), "Catalog prototype".
 
 Three records were decided with Artem on 2026-12-27 after this ADR was written, and one document was
-accepted. Every sentence that cites one of them was added later, on the pull request that brought them:
+accepted. Every sentence that cites one of them was added later, on [the pull request that brought them](https://github.com/caelum29/calibre-mcp-next/pull/948):
 
 - [Grilling round 7: Index coverage, one port for the status and the searches](https://github.com/caelum29/calibre-mcp-next/issues/943), "Round 7";
 - [Grilling round 8: batch reads of Book text for the Index build](https://github.com/caelum29/calibre-mcp-next/issues/945), "Round 8";
