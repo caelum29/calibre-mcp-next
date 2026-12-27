@@ -5,7 +5,7 @@ date: 2026-11-25
 
 # Narrow task tools, designed for host tool search
 
-Amended by [ADR-0059](0059-one-passage-search-tool-with-one-hit-shape.md) (proposed): search by meaning is one
+Amended by [ADR-0059](0059-one-passage-search-tool-with-one-hit-shape.md): search by meaning is one
 tool with one hit shape and no ranking mode.
 
 The old server capped itself at about 20 model-facing tools and folded several jobs into one tool behind a

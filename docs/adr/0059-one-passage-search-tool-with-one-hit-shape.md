@@ -1,9 +1,11 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-27
 ---
 
 # One tool searches by meaning, and its hit is always a Passage with a locator
+
+Decided with Artem on 2026-12-27, on [the pull request of this ADR](https://github.com/caelum29/calibre-mcp-next/pull/942).
 
 Refines [ADR-0008](0008-narrow-tools-for-host-tool-search.md) and
 [ADR-0010](0010-results-readable-in-both-channels.md) for the Semantic slice. Amends

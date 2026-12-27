@@ -5,7 +5,7 @@ date: 2026-11-25
 
 # Port semantic search behind the old retrieval eval gate, then improve
 
-Amended by [ADR-0057](0057-parity-is-the-old-servers-three-tiers-checked-on-ranked-lists.md) (proposed): the
+Amended by [ADR-0057](0057-parity-is-the-old-servers-three-tiers-checked-on-ranked-lists.md): the
 Baseline is the Old server at `dfe9a8e5`, which already holds the fixes of old #654 and old #634.
 
 The Semantic slice ports the old retrieval eval first, before any search code: its fixture corpus, the

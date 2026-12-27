@@ -1,9 +1,11 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-27
 ---
 
 # The Index is built fresh, always with vectors, and only the CLI downloads models
+
+Decided with Artem on 2026-12-27, on [the pull request of this ADR](https://github.com/caelum29/calibre-mcp-next/pull/942).
 
 Amends [ADR-0011](0011-full-index-build-runs-from-the-cli.md): what a build and a refresh share, how one
 writer is kept, and who downloads the models. Keeps

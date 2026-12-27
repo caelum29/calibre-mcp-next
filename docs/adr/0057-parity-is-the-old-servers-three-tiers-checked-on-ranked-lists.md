@@ -1,9 +1,11 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-27
 ---
 
 # Parity is the Old server's three tiers, checked on ranked lists
+
+Decided with Artem on 2026-12-27, on [the pull request of this ADR](https://github.com/caelum29/calibre-mcp-next/pull/942).
 
 Amends [ADR-0005](0005-port-semantic-search-behind-the-eval-gate.md): what the Baseline holds, what is
 compared with it, and where each tier runs. Written from the closed tickets of [the map of the port](https://github.com/caelum29/calibre-mcp-next/issues/840):

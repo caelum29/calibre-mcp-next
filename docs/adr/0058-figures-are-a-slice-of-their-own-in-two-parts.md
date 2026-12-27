@@ -1,9 +1,11 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-27
 ---
 
 # Figures are a Slice of their own, in two parts
+
+Decided with Artem on 2026-12-27, on [the pull request of this ADR](https://github.com/caelum29/calibre-mcp-next/pull/942).
 
 Amends [ADR-0001](0001-port-by-vertical-slices.md) and
 [ADR-0012](0012-widgets-resolve-handles-not-caches.md), which put figures and their Widget after the three
