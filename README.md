@@ -25,7 +25,7 @@ In `tools/list` order (`test/readme-tools.test.ts` keeps this list equal to `src
 - `calibre_list_category_items`: the items of one Category (tags, authors, series, publishers, languages, ratings, formats or a custom column) with how many Books carry each, each with the `calibre_find_books` query that lists its Books; `name_filter` finds items by name with a case-insensitive regex.
 - `calibre_show_book`: opens one Book's PDF in the Reader beside the chat at a page or at a character offset, marking there the short quote given as `highlight`, or without one the Book text at the offset, and says that page's place in the Book text for `calibre_read_book` and the Outline section it is in.
 - `calibre_cover_board`: the covers of the Books a `calibre_find_books` result lists, for the Cover board Widget only (app-only, hidden from the model).
-- `calibre_book_card`: one Book's details, cover and download links, for the Book card Widget only (app-only, hidden from the model).
+- `calibre_book_card`: one Book's details, description, cover and download links, for the Book card Widget only (app-only, hidden from the model).
 - `calibre_open_book`: opens a Book in the local Calibre viewer, for the Widgets' Open button only (app-only, hidden from the model).
 - `calibre_reader_bytes`: one chunk of the PDF a Reader shows, at most 512 KiB, for the Reader only (app-only, hidden from the model).
 - `calibre_reader`: the title, authors, cover and Outline of the Book a Reader shows, with the PDF page each section starts on, each page's offset and the place opened, for the Reader only (app-only, hidden from the model).
