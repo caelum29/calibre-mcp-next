@@ -4,7 +4,7 @@
 import type { Book } from "../book/book.js";
 import { looksLikeRawFilename, slugTitleQuery } from "../book/filename-guess.js";
 import { isValidIsbn, toIsbn13 } from "../book/isbn.js";
-import { authorSuspectReason, normalizeAuthors } from "./authors.js";
+import { authorSuspectReason, isUnknownAuthor, normalizeAuthors } from "./authors.js";
 import type { LookupCandidate } from "./metadata-lookup.js";
 import { titlesAgree } from "./title-agreement.js";
 
@@ -46,10 +46,6 @@ export interface ChosenCandidate {
   agrees: boolean;
 }
 
-/** Calibre's own placeholder, and the one its sources give for a Book whose author they do not know. */
-const UNKNOWN_AUTHOR = new Set(["", "unknown", "unknown author"]);
-const isUnknown = (author: string): boolean => UNKNOWN_AUTHOR.has(author.trim().toLowerCase());
-
 /** A title is weak if it's missing, a raw import filename, or a slug the lookup de-slugs (calibre-mcp #549). */
 function titleIsWeak(title: string, authors: string[]): boolean {
   return title.trim().length === 0 || looksLikeRawFilename(title, authors) || slugTitleQuery(title) !== undefined;
@@ -61,7 +57,7 @@ function titleIsWeak(title: string, authors: string[]): boolean {
  * A mixed list keeps its real names, so it is never replaced wholesale.
  */
 function authorsAreWeak(authors: string[]): boolean {
-  const real = authors.filter((a) => !isUnknown(a));
+  const real = authors.filter((a) => !isUnknownAuthor(a));
   return real.every((a) => authorSuspectReason(a) !== undefined);
 }
 
@@ -79,12 +75,16 @@ const isEmptyDate = (date: string | undefined): boolean => !date || date.startsW
 const titleFits = (book: Pick<ProposedBook, "title" | "authors">, found: LookupCandidate): boolean =>
   !found.title || titleIsWeak(book.title, book.authors) || titlesAgree(book.title, found.title);
 
-/** The first result whose title fits the Book's, else Calibre's best match; undefined for no result. */
+/**
+ * The first result whose title fits the Book's, else Calibre's best match; undefined for no result. A
+ * result without a title never agrees with a real one: it is no proof that an ISBN is the Book's own.
+ */
 export function chooseCandidate(
   book: Pick<ProposedBook, "title" | "authors">,
   candidates: readonly LookupCandidate[],
 ): ChosenCandidate | undefined {
-  const fitting = candidates.find((candidate) => titleFits(book, candidate));
+  const weak = titleIsWeak(book.title, book.authors);
+  const fitting = candidates.find((candidate) => weak || (candidate.title && titleFits(book, candidate)));
   if (fitting) return { candidate: fitting, agrees: true };
   const [best] = candidates;
   return best && { candidate: best, agrees: false };
@@ -138,7 +138,7 @@ export function buildProposal(
   ignoredFields: readonly string[] = [],
 ): MetadataProposal {
   // Sources return "Last, First" or glued strings; Calibre wants one "First Last" per entry.
-  const foundAuthors = normalizeAuthors((found.authors ?? []).filter((a) => !isUnknown(a)));
+  const foundAuthors = normalizeAuthors((found.authors ?? []).filter((a) => !isUnknownAuthor(a)));
   const ignored = new Set(ignoredFields);
   const fields = [
     ...titleFill(current, found),

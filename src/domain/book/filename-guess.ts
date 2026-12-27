@@ -1,6 +1,6 @@
 // Decide whether a book's title is a real title or a raw filename left over from import.
-// Drives the lookup-key choice in calibre_lookup_metadata (a raw-filename title can't be
-// searched, so we fall back to ISBN) and the title-weak check in curation/metadata-proposal.ts. This is the
+// Drives the lookup-key choice in calibre_lookup_metadata (a raw-filename title is
+// no search key as it is) and the title-weak check in curation/metadata-proposal.ts. This is the
 // single source of truth for the raw-filename heuristics — the raw_filename_title quality
 // check (curation/checks/field-checks.ts) routes through looksLikeRawFilename so the two stay in sync.
 // slugTitleQuery turns a slug-shaped one back into a searchable title query (#549).

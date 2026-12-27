@@ -10,7 +10,7 @@ import type { ContentServerError } from "../domain/content-server/content-server
 import type { NoIsbnReason } from "../domain/curation/isbn-finding.js";
 import { scanBookForIsbns } from "../domain/curation/isbn-scan.js";
 import {
-  anyTitleKey,
+  deSluggedTitleKey,
   isbnKey,
   storedIsbnKey,
   usableTitleKey,
@@ -114,13 +114,13 @@ async function readBook(
   return book.value ? ok(book.value) : err({ code: "book_not_found", id: String(bookId), libraryId });
 }
 
-/** The keys to look the Book up by, in order (Spec #455, Q12), and why its text gave no ISBN. */
+/** The keys to look the Book up by, the surest first, and why its text gave no ISBN. */
 async function keysOf(
   { server, extractor }: LookupMetadataPorts,
   { libraryId, book }: Target,
   signal: AbortSignal | undefined,
 ): Promise<Result<{ keys: LookupKey[]; noIsbn: NoIsbnReason | null }, ConversionAborted>> {
-  const withTitle = (keys: LookupKey[]) => [...keys, ...present(usableTitleKey(book))];
+  const withTitle = (keys: LookupKey[]) => [...keys, ...asList(usableTitleKey(book))];
   const stored = storedIsbnKey(book);
   if (stored) return ok({ keys: withTitle([stored]), noIsbn: null });
   const scan = await scanBookForIsbns(book.formats, {
@@ -130,16 +130,16 @@ async function keysOf(
   if (!scan.ok) {
     if (scan.error.code === "conversion_aborted") return err(scan.error);
     // a file that cannot be read still leaves the title to look up by
-    return ok({ keys: present(anyTitleKey(book)), noIsbn: null });
+    return ok({ keys: asList(deSluggedTitleKey(book)), noIsbn: null });
   }
   const { candidates, none } = scan.value;
-  if (candidates.length === 0) return ok({ keys: present(anyTitleKey(book)), noIsbn: none });
+  if (candidates.length === 0) return ok({ keys: asList(deSluggedTitleKey(book)), noIsbn: none });
   // an ISBN-10 and the ISBN-13 it converts to are one key
   const byName = new Map(candidates.map(({ isbn }) => isbnKey(isbn)).map((key) => [key.name, key]));
   return ok({ keys: withTitle([...byName.values()]), noIsbn: null });
 }
 
-const present = (key: LookupKey | undefined): LookupKey[] => (key ? [key] : []);
+const asList = (key: LookupKey | undefined): LookupKey[] => (key ? [key] : []);
 
 /** Looks the Book up by each key until a result's title fits the Book's, or the call is out of time. */
 async function tryKeys(

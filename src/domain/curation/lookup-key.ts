@@ -1,9 +1,9 @@
-// What a Book is looked up by (#461, Spec #455 Q12): an ISBN, or its title with its first real author.
-// The title of a raw file name is de-slugged (calibre-mcp #549). Pure.
+// What a Book is looked up by (#461): an ISBN, which names one edition, or its title with its first real
+// author, which many editions share. The title of a raw file name is de-slugged (calibre-mcp #549). Pure.
 import type { Book } from "../book/book.js";
 import { isUsableTitle, slugTitleQuery } from "../book/filename-guess.js";
 import { isbnToWrite, isValidIsbn } from "../book/isbn.js";
-import { hasRealAuthor } from "./authors.js";
+import { hasRealAuthor, isUnknownAuthor } from "./authors.js";
 import type { LookupCandidate, LookupQuery } from "./metadata-lookup.js";
 
 /** One key: how the report names it, what Calibre's sources are asked, and what to warn of when it finds the Book. */
@@ -29,7 +29,7 @@ export function storedIsbnKey({ identifiers }: KeyedBook): LookupKey | undefined
 }
 
 function titleKey({ authors }: KeyedBook, title: string, warnings: string[]): LookupKey {
-  const author = authors.find((name) => hasRealAuthor([name]));
+  const author = authors.find((name) => !isUnknownAuthor(name) && hasRealAuthor([name]));
   return {
     by: "title",
     name: `title:${title}${author === undefined ? "" : ` / ${author}`}`,
@@ -42,8 +42,8 @@ function titleKey({ authors }: KeyedBook, title: string, warnings: string[]): Lo
 export const usableTitleKey = (book: KeyedBook): LookupKey | undefined =>
   isUsableTitle(book.title, book.authors) ? titleKey(book, book.title, []) : undefined;
 
-/** The title key of a Book with no ISBN to ask by: a raw file name's words when it has them. */
-export function anyTitleKey(book: KeyedBook): LookupKey | undefined {
+/** The title key of a Book with no ISBN to ask by: the words of a raw file name when it has them, else its real title. */
+export function deSluggedTitleKey(book: KeyedBook): LookupKey | undefined {
   const words = slugTitleQuery(book.title);
   if (words === undefined) return usableTitleKey(book);
   return titleKey(book, words, [

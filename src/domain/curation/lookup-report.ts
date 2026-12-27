@@ -5,8 +5,9 @@ import type { LookupCandidate } from "./metadata-lookup.js";
 import type { MetadataProposal } from "./metadata-proposal.js";
 
 /**
- * No lookup is started once this much of the call has passed: one takes 23 to 58 s (#457), and an MCP
- * client may give a tool only 60 s. The first one always runs.
+ * No lookup but the first is started once this much of the call has passed. An MCP client may give a tool
+ * only 60 s; a lookup usually takes 16 to 29 s, so one started before this ends in time. A slow one, which
+ * the adapter stops at 50 s, does not: waiting for it still serves the clients that wait longer.
  */
 export const LOOKUP_START_MS = 40_000;
 
@@ -38,7 +39,7 @@ export interface LookupReport {
   warnings: string[];
   /** Why the Book's text gave no ISBN, when that left no key; null otherwise, and when its file could not be read. */
   noIsbn: NoIsbnReason | null;
-  /** Whether the Write gate is off, so the proposal is applied in Calibre (Q18). */
+  /** Whether the Write gate is off, so calibre_update_book is not listed and the human applies the proposal in Calibre. */
   writesOff: boolean;
 }
 

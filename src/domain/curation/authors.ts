@@ -5,6 +5,12 @@
 /** Why an author value looks wrong; `undefined` from authorSuspectReason means it looks fine. */
 export type AuthorSuspectReason = "comma" | "semicolon" | "no-letters";
 
+/** Calibre's placeholder for a Book without authors, and the one its metadata sources give when they know none. */
+const UNKNOWN_AUTHORS = new Set(["", "unknown", "unknown author"]);
+
+/** Whether an author value is a placeholder, not a name. */
+export const isUnknownAuthor = (name: string): boolean => UNKNOWN_AUTHORS.has(name.trim().toLowerCase());
+
 /** Collapse runs of whitespace and trim. */
 function collapseWs(s: string): string {
   return s.replaceAll(/\s+/g, " ").trim();
