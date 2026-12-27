@@ -44,9 +44,8 @@ which Old server is meant and what "exactly" covers.
   4. long-book bias (`#633`);
   5. cross-lingual centring (`#609`), only if the agent eval shows that `variants[]` does not close the
      journey of a Ukrainian or Russian question answered only in English Books.
-- **The float16 vector cache and the stems rebuild for stress marks may come at any time**, since Round 3
-  (Q23) counts them as no ranking change. The judged pipeline (`judged-*`) is ported with the first
-  ranking change, not before.
+- **The float16 vector cache may come at any time**, since it does not change ranking (Round 3, Q23).
+- **The judged pipeline (`judged-*`) is ported with the first ranking change**, not before (Round 3, Q23).
 
 ## Considered options
 
@@ -65,3 +64,6 @@ which Old server is meant and what "exactly" covers.
 
 - Which result moves cross-lingual centring up: the open ticket [Do `variants[]` recover the cross-lingual misses?](https://github.com/caelum29/calibre-mcp-next/issues/850)
   and Round 3, Q23 name different ones.
+- When the stems are rebuilt for stress marks in Cyrillic words (`#741`). Round 3 says both that it changes
+  stems against the Baseline and so comes after parity (Q19), and that it may come at any time because it does
+  not change ranking (Q23).

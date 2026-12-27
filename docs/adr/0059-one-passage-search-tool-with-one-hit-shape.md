@@ -94,6 +94,8 @@ agent two calls per Passage, and it could not tell where the Passage's section e
   [ADR-0024](0024-content-server-endpoints-map-to-task-tools.md)**, which makes search by meaning a `ranking`
   parameter of the two exact-word tools. It lets the Semantic slice split the tools in an ADR of its own
   when one result shape cannot be kept. Round 2, Q8 decides a separate tool and does not name that section.
+- How a result of 30 Passages, or of whole Chunks inside one Book, stays under ADR-0010's 8K tokens with no
+  Cursor. Round 2, Q11 counts 10 hits, at about 5K tokens.
 - Which list names the Books that get a second rerank candidate when a call has `variants[]`.
 - The error codes of a missing or stale Index, a Book not indexed, and missing models.
 

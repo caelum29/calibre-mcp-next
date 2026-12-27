@@ -21,7 +21,8 @@ does, so the rest need not wait for Semantic search.
 
 ## Decision
 
-- **Figures are a Slice with a Nest module of its own** (Round 1, Q5).
+- **Figures are a Slice with a Nest module of its own** (Round 1, Q5): `FiguresModule`, beside the
+  `SemanticModule` of [ADR-0019](0019-use-cases-compose-through-ports-and-modules-follow-slices.md).
 - **Part 1 works without the Index**: the figure inventory, fetching by label or page, and the page render
   (Round 1, Q5).
 - **Part 2 is the Caption search. It lives in the Semantic slice** and reads the inventory through a port,
@@ -36,7 +37,8 @@ does, so the rest need not wait for Semantic search.
   figure-regions spike (`#546`) after the port; the figures Widget after both parts.
 - **Acceptance is per Golden figure, with no absolute number** (Golden set, Q4 and Q9). After the port no
   Golden figure is worse than its Old extraction score. After the Caption fixes each of the 16 Caption
-  seeds is found, with its exact Caption and the right number of entries on its page.
+  seeds is found, with its exact Caption and the right number of entries on its page. The crop is
+  only reported until the figure-regions spike.
 - **Images are converted on macOS only.** Elsewhere the call returns a typed error (Round 2, Q16).
 
 ## Consequences

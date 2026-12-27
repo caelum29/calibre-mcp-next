@@ -35,13 +35,14 @@ into ranking, but it shifts the offsets of every Book with figures, and the mark
 - **A handle is self-contained**: it names the Book, the Format and the Figure's index (Round 2, Q14).
 - **`calibre_find_figures` searches Captions.** It takes `query`, `variants[]` and `within` or `book_id`. A hit
   is the Caption, the Figure label, the Book, the page or section, the context and the handle (Round 2, Q14).
+  `limit` is 10 by default and at most 30, with no Cursor (Catalog prototype, Q4).
 - **Passage hits and `calibre_read_book` windows list the Figures of their span with handles** (Round 2, Q14).
 
 ### Listing and fetching
 
 - **Two tools, since the result shapes differ** (Round 2, Q15). `calibre_list_figures` lists one Book's Figures
   a page at a time; it narrows to a section by the section's `start` and `end` offsets, not by its title
-  (Catalog prototype, Q5). `calibre_get_figures` returns images, at most 3 a call.
+  (Catalog prototype, Q5), with a `limit` of 30 by default and at most 100, and a Cursor (Q4). `calibre_get_figures` returns images, at most 3 a call.
 - **`calibre_get_figures` names them in one of three ways**: `handles`; `book_id` with `labels`; `book_id` with
   `pages`, which renders whole PDF pages, for a table or a page with no Caption (Round 2, Q15;
   Catalog prototype, Q5).

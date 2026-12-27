@@ -44,7 +44,7 @@ before the large build (Round 3, Q19). From day one the Index holds:
 - per Book: language, stem version, Format and a hash of the text, so that a metadata edit re-embeds nothing.
 
 Not from day one: page furniture (`#639`), the float16 cache (`#653`) and OCR (`#640`). Stress marks in
-Cyrillic words (`#741`) are fixed after parity by rebuilding stems only.
+Cyrillic words (`#741`) are fixed later by rebuilding stems only.
 
 ### Build and refresh
 
@@ -59,8 +59,9 @@ Cyrillic words (`#741`) are fixed after parity by rebuilding stems only.
   between processes. The Index runs in WAL mode, and a process detects another one's commits (Round 3, Q20).
 - **`calibre_refresh_index` works from any state, in pages of 40 s.** When much is left, its result tells the
   agent to stop and ask the human to run the CLI (Round 6, Q2 and Q12). A Book too long for an empty page is
-  marked as one for the CLI (Round 6, Q6). It takes `book_ids` or `within`, else the whole Library, newest
-  Books first (Round 6, Q8, closed after the Catalog prototype, whose Q6 gives it `library_id` only).
+  marked as one for the CLI (Round 6, Q6). Its only parameter is `library_id`, and it takes the newest added
+  Books first. A Selection is for the CLI: `index build --within <expr>` (Round 6, Q8 as amended; Catalog
+  prototype, Q6).
 - **`calibre_refresh_index` is listed whatever the Write gate says**, because it changes the Index and never
   the Library (Catalog prototype, Q6).
 - **One Book at a time** in the first version, with no worker threads (Round 6, Q9). MCP Tasks are not in it
@@ -82,7 +83,8 @@ Cyrillic words (`#741`) are fixed after parity by rebuilding stems only.
 ### The command line
 
 - **Two commands: `models download` and `index build`** (Round 6, Q7). `index build` refuses without models
-  and names the first command, so a build never downloads hundreds of megabytes unasked.
+  and names the first command, so a build never downloads hundreds of megabytes unasked. It checks a floor of free
+  space before it starts (Round 6, Q10).
 - **`src/main.ts` stays the only process entry and the only reader of the environment.** For these commands it
   hands over to a root file that boots an application context without `McpModule`. The CLI writes its progress
   to stderr (Round 6, Q4).
@@ -103,6 +105,7 @@ Cyrillic words (`#741`) are fixed after parity by rebuilding stems only.
 
 - The number of Books left above which a refresh tells the agent to stop, the heartbeat interval, when a
   claim counts as abandoned, and the free-space floor of `index build`.
+- The glossary term for the writer's claim.
 - The thresholds of the text-quality verdict, the MinHash parameters and the exact rule for the end of an
   EPUB section.
 - What a search does when the text a Book was indexed from differs from its current Book text.
