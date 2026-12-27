@@ -1,5 +1,5 @@
-// Passages inside one Book text (#23, calibre-mcp #637): literal and keyword matching without the
-// regex engine, each match at the character offset calibre_read_book takes, with a short excerpt.
+// Passages inside one Book text (#23, calibre-mcp #637): literal and keyword matching, which give
+// the regex engine no query, each match at the character offset calibre_read_book takes, with a short excerpt.
 // findPassages caps them at MAX_MATCHES by the RegexScanner's rule (#387).
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
