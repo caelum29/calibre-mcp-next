@@ -75,15 +75,16 @@ function applyWords(bookId: number, { tool, changes }: MetadataFix, fenceLong: F
   const value =
     "identifiers" in changes
       ? `identifiers ${JSON.stringify(changes.identifiers)}`
-      : // the fence goes around the quoted value, so its own line breaks are not escaped
+      : // the fence goes around the quoted value, so the fence's line breaks are not escaped
         `author_sort ${fenceLong(changes.authorSort, JSON.stringify(changes.authorSort))}`;
   return ` Apply: ${tool} with book_id ${bookId}, ${value}.`;
 }
 
 /** One issue, its fix and, when the fix is ready, the call that applies it. */
 function issueLine(issue: MetadataIssue, fenceLong: FenceLongValue): string {
-  const { bookId, title, check, severity, message, fix } = fenceIssue(issue, fenceLong);
-  const apply = applyWords(bookId, issue.fix, fenceLong);
+  const { title, message } = fenceIssue(issue, fenceLong);
+  const { bookId, check, severity, fix } = issue;
+  const apply = applyWords(bookId, fix, fenceLong);
   return `- Book ${bookId}: ${title} — ${check} (${severity}): ${message} Fix: ${fix.advice}${apply}`;
 }
 

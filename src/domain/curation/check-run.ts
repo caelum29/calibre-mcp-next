@@ -11,9 +11,9 @@ export const MAX_CHECKED_BOOKS = 2000;
 /**
  * Issue lines per page, within the ADR-0010 budget of about 8K tokens over both channels: measured
  * on #456, 50 lines with 60-character titles are 6.1K (no_isbn) to 7.6K (isbn_not_13) tokens, and
- * 100 lines are 12K to 15K, so the default is also the maximum. #458 measured the longer lines with
- * the same titles: author_sort_mismatch is about 8K with one author and 9.6K with two long ones. The
- * call that applies its fix (#524) makes those pages about a sixth longer: about 9.3K and 11K.
+ * 100 lines are 12K to 15K, so the default is also the maximum. Lines of author_sort_mismatch, which
+ * also carry the call that applies the fix, are longer: with the same titles, a page is about 9.3K with
+ * one author and 11K with two long ones.
  */
 export const CHECK_ISSUES_LIMIT = { max: 50, default: 50, min: 1 } as const satisfies Limit;
 

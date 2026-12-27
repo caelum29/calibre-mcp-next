@@ -86,6 +86,19 @@ describe("calibre_check_metadata's author_sort_mismatch fix (#524)", () => {
     });
   });
 
+  it("gives a change that calibre_update_book takes, after which the check passes", async () => {
+    const client = await connect();
+    const fixes = z.object({
+      issues: z.array(
+        z.object({ book_id: z.number(), fix: z.object({ changes: z.object({ author_sort: z.string() }) }) }),
+      ),
+    });
+    for (const { book_id, fix } of fixes.parse((await checkSort(client)).structured).issues) {
+      await call(client, "calibre_update_book", { book_id, author_sort: fix.changes.author_sort });
+    }
+    expect((await checkSort(client)).structured).toMatchObject({ issues: [] });
+  });
+
   it("keeps the call beside the writes-off note, as for identifiers", async () => {
     const { text } = await checkSort(await connect(testLibraryFake(), false));
     expect(text.split("\n")).toContain(sortLine);

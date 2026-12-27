@@ -16,6 +16,7 @@ import { BOOK_IDS, CASE_ONLY_TAGS, PROBE_EPUB } from "../fakes/record-targets.js
 import { CASE_ONLY_SERIES } from "../fakes/record-targets.js";
 import { MIXED_LANGUAGES } from "../fakes/record-targets.js";
 import { COVER_PNG, ERRATA_COPY, RENAMED_ERRATA } from "../fakes/record-targets/book-file-writes.js";
+import { LONG_AUTHOR_SORT } from "../fakes/record-targets/writes.js";
 import type { FormatSize } from "../../src/domain/book/book-files.js";
 
 /** Calibre's reason in the 403 the read-only server sent (#31 recording). */
@@ -107,6 +108,7 @@ interface SortCase {
 
 const SORT_CASES: SortCase[] = [
   { title: "stores a sort sent alone", id: 3, changes: { author_sort: "Probe, Sort" }, stored: "Probe, Sort" },
+  { title: "stores a sort over a hand-set one", id: 4, changes: { author_sort: "Probe, Sort" }, stored: "Probe, Sort" },
   {
     title: "stores a sort sent after new authors",
     id: 4,
@@ -134,6 +136,20 @@ const SORT_CASES: SortCase[] = [
   },
   { title: "clears the sort for an empty string", id: 4, changes: { author_sort: "" }, stored: "" },
   { title: "clears the sort for only spaces", id: 4, changes: { author_sort: "   " }, stored: "" },
+  {
+    title: "does not compute a cleared sort again on a write of another Field",
+    id: 4,
+    given: { author_sort: "" },
+    changes: { tags: ["sort-probe"] },
+    stored: "",
+  },
+  {
+    title: "keeps an ampersand as an ordinary character",
+    id: 4,
+    changes: { author_sort: "Jay, John & Hamilton, Alexander &Co" },
+    stored: "Jay, John & Hamilton, Alexander &Co",
+  },
+  { title: "stores a long sort whole", id: 4, changes: { author_sort: LONG_AUTHOR_SORT }, stored: LONG_AUTHOR_SORT },
   {
     title: "stores a line break as one space",
     id: 4,
