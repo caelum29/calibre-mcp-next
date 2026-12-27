@@ -9,46 +9,46 @@ function isOutlineEntry(value: unknown): value is OutlineEntry {
   return typeof value === "object" && value !== null && "title" in value && "page" in value && "level" in value;
 }
 
-// The real `pdftohtml -xml` outline of *AI-Powered Search* (calibre-mcp #625), 520 pages.
+// An invented outline in the shape of book 1075's (calibre-mcp #625), 520 pages.
 const parsed: unknown = JSON.parse(
-  readFileSync(new URL("./structure/fixtures/book-1075-outline.json", import.meta.url), "utf8"),
+  readFileSync(new URL("./structure/fixtures/lamp-room-outline.json", import.meta.url), "utf8"),
 );
-const BOOK_1075 = Array.isArray(parsed) ? parsed.filter(isOutlineEntry) : [];
+const OUTLINE = Array.isArray(parsed) ? parsed.filter(isOutlineEntry) : [];
 const pages = Array.from({ length: 520 }, (_, i) => `page ${i + 1} filler line\n`.repeat(60));
 const PAGED_TEXT = pages.join("\f");
 
 describe("buildOutline", () => {
-  it("marks everything before chapter 1 of book 1075 as Front matter, title page included", () => {
-    const outline = buildOutline(PAGED_TEXT, { pdfOutline: BOOK_1075 });
+  it("marks everything before chapter 1 as Front matter, title page included", () => {
+    const outline = buildOutline(PAGED_TEXT, { pdfOutline: OUTLINE });
     expect(outline.source).toBe("pdf-outline");
     expect(outline.sections.filter((s) => s.frontMatter).map((s) => s.title)).toEqual([
-      "AI-Powered Search",
+      "The Lamp Room Handbook",
       "brief contents",
       "contents",
       "foreword",
       "preface",
       "acknowledgments",
       "about this book",
-      "Who should read this book",
-      "About the code",
-      "liveBook discussion forum",
+      "Who this book is for",
+      "How the diagrams are drawn",
+      "author online",
       "about the authors",
       "about the cover illustration",
     ]);
   });
 
-  it("starts the body at chapter 1 of book 1075, inside its Part 1 wrapper", () => {
-    const outline = buildOutline(PAGED_TEXT, { pdfOutline: BOOK_1075 });
-    const chapter1 = outline.sections.find((s) => s.title === "1 Introducing AI-powered search");
+  it("starts the body at chapter 1 inside its Part 1 wrapper", () => {
+    const outline = buildOutline(PAGED_TEXT, { pdfOutline: OUTLINE });
+    const chapter1 = outline.sections.find((s) => s.title === "1 Inside the lamp room");
     expect([chapter1?.charStart, chapter1?.frontMatter]).toEqual([outline.frontMatterEnd, false]);
     expect(outline.frontMatterEnd).toBe(39_093);
   });
 
   it("gives each section a character range and its parent, nested by outline level", () => {
-    const outline = buildOutline(PAGED_TEXT, { pdfOutline: BOOK_1075 });
-    const chapter1 = outline.sections.findIndex((s) => s.title === "1 Introducing AI-powered search");
+    const outline = buildOutline(PAGED_TEXT, { pdfOutline: OUTLINE });
+    const chapter1 = outline.sections.findIndex((s) => s.title === "1 Inside the lamp room");
     const child = outline.sections[chapter1 + 1];
-    expect([child?.title, child?.level, child?.parent]).toEqual(["1.1 What is AI-powered search?", 3, chapter1]);
+    expect([child?.title, child?.level, child?.parent]).toEqual(["1.1 A tour of the room", 3, chapter1]);
     expect(outline.sections.every((s) => s.charStart < s.charEnd && s.charEnd <= PAGED_TEXT.length)).toBe(true);
   });
 
