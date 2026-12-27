@@ -283,8 +283,8 @@ The cases were picked because they failed with the sentence, so the gap is wider
 model never searched for it (0 of 5); `calibre_get_book` now names it, with its description limit raised from
 1000 to 1100, and the model picks the lookup in all 5. Alone on the server 3 of the 5 pass: the other two repeat a call
 whose lookup Calibre did not finish in 50 s, and go over budget. All 172 cases in one run: 149 pass. The 20
-failures outside the new cases were run twice more, and three times on `main`: all but two
-fail on `main` as well. Passes of those two:
+failures outside the new cases were run twice more, and three times on `main`. Of the
+ones that failed at least 2 of their 3 runs, all but two do so on `main` as well. Passes of those two:
 
 | case                  | with #461                           | `main` |
 | --------------------- | ----------------------------------- | ------ |
