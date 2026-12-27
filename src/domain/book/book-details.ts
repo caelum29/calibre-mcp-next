@@ -233,6 +233,9 @@ export function formatBookDetails(details: BookDetails, fenceLong?: FenceLongVal
   ].join("\n");
 }
 
+/** What the Comments stand under in a Book's text. */
+export const COMMENTS_LABEL = "Comments (the Book's description):";
+
 /** A long text under its label: the fenced text on the lines after it, or a dash on the label's line. */
 const longTextLines = (label: string, text: string | null, fence: UntrustedFence): string[] =>
   text === null ? [`${label} ${DASH}`] : [label, fence.wrap(text)];
@@ -248,7 +251,7 @@ export function longTextsLines(texts: LongTexts, fence: UntrustedFence, fencedAb
   return [
     ...(any ? [UNTRUSTED_FENCE_LEGEND] : []),
     ...columns.flatMap(({ key, name, text }) => longTextLines(`${oneLine(name)} (${key}):`, text, fence)),
-    ...longTextLines("Comments (the Book's description):", comments, fence),
+    ...longTextLines(COMMENTS_LABEL, comments, fence),
   ];
 }
 

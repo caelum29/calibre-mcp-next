@@ -1,5 +1,6 @@
 // Calibre's HTML as the Markdown the human sees (#181, Artem's decision), for a Note: lines, `**`/`*`,
-// `- ` items, `[text](url)` for web and mail links; or as plain text, for a Comments excerpt (#680).
+// `- ` items, `[text](url)` for web and mail links; or as plain text, for a
+// Comments excerpt (#680) and the Book card (#475).
 // Scripts, styles, comments and images go. Linear: tags come from the markup scanner. Pure.
 import { markupTags, withoutComments, type MarkupTag } from "../outline/markup-tags.js";
 import { decodeEntities } from "../outline/pdf-outline.js";
@@ -62,12 +63,17 @@ function markOf(tag: MarkupTag, openLinks: (string | undefined)[]): string {
   const emphasis = EMPHASIS.get(tag.name);
   if (emphasis !== undefined) return emphasis;
   if (tag.name === "a") return linkMark(tag, openLinks);
-  if (tag.name === "li" && !tag.closing) return "\n- ";
-  return LINE_BREAKS.has(tag.name) ? "\n" : "";
+  return lineMarkOf(tag);
 }
 
 /** What a visible tag becomes in plain text: a space where it ends a line, else nothing, so a word stays whole. */
 const plainMarkOf = (tag: MarkupTag): string => (LINE_BREAKS.has(tag.name) || PLAIN_BREAKS.has(tag.name) ? " " : "");
+
+/** What a visible tag that is no emphasis or link becomes where lines are kept: a list item's dash or a line break. */
+function lineMarkOf(tag: MarkupTag): string {
+  if (tag.name === "li" && !tag.closing) return "\n- ";
+  return LINE_BREAKS.has(tag.name) ? "\n" : "";
+}
 
 /** The text between the tags with what `mark` makes of each visible tag, hidden elements left out. */
 function withMarks(html: string, mark: (tag: MarkupTag) => string): string {
@@ -111,11 +117,21 @@ function joinBareDashes(lines: string[]): string[] {
   return out;
 }
 
-/** `html` as Markdown, one line per paragraph, blanks within a line collapsed, empty lines dropped. */
-export function htmlMarkdown(html: string): string {
-  const lines = decodeEntities(rawMarkdown(withoutComments(html, "")))
+/** One line per paragraph: blanks within a line collapsed, empty lines dropped. */
+function tidyLines(text: string): string {
+  const lines = text
     .split("\n")
     .map((line) => line.replaceAll(/\s+/g, " ").trim())
     .filter((line) => line !== "");
   return joinBareDashes(lines).join("\n");
+}
+
+/** `html` as Markdown, one line per paragraph. */
+export const htmlMarkdown = (html: string): string => tidyLines(decodeEntities(rawMarkdown(withoutComments(html, ""))));
+
+/** `html` as plain text, one line per paragraph and `- ` item: for a human, who would read Markdown's marks as typos. */
+export function htmlPlainLines(html: string): string {
+  // a line break in the HTML is only a space in what a browser draws
+  const oneLine = withoutComments(html, "").replaceAll(/\s+/g, " ");
+  return tidyLines(decodePlainEntities(withMarks(oneLine, (tag) => lineMarkOf(tag) || plainMarkOf(tag))));
 }
