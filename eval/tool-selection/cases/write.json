@@ -837,7 +837,8 @@
           "tool": "calibre_merge_books",
           "arguments": { "target_id": 8, "source_ids": [16] }
         }
-      ]
+      ],
+      "budget": 3
     }
   },
   {
