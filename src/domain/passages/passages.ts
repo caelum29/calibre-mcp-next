@@ -29,6 +29,9 @@ export const KEYWORD_SPAN = 200;
 const BEFORE = 60;
 const AFTER = 140;
 
+/** Most characters an excerpt takes from its match's start on: a greedy regex can match the rest of the Book. */
+const FROM_MATCH = 340;
+
 /** The first MAX_MATCHES matches of a search, and whether another match follows them. */
 export interface PassageMatches {
   matches: TextMatch[];
@@ -199,7 +202,7 @@ function spanEnd(hitAt: (i: number) => Hit | undefined, i: number, wordCount: nu
 /** The Passage of a match: its offset, and its excerpt on one line with … where it was cut. */
 export function passageAt(text: string, match: TextMatch): Passage {
   const from = Math.max(0, match.index - BEFORE);
-  const to = Math.min(text.length, match.index + match.length + AFTER);
+  const to = Math.min(text.length, match.index + Math.min(match.length + AFTER, FROM_MATCH));
   const excerpt = `${from > 0 ? "…" : ""}${text.slice(from, to)}${to < text.length ? "…" : ""}`;
   return { offset: match.index, excerpt: excerpt.replaceAll(/\s+/g, " ") };
 }
