@@ -166,8 +166,11 @@ function authorSortOf(json: Field): Pick<Book, "authorSort"> {
   return typeof json === "string" && json !== "" ? { authorSort: json } : {};
 }
 
-/** What a Book summary carries beside its Fields: identifiers, Formats and their sizes, author sort and Comments. */
-type SummaryExtras = Pick<BookSummaryRecord, "identifiers" | "formats" | "formatSizes" | "authorSort" | "comments">;
+/** What a Book summary carries beside its Fields: its uuid, identifiers, Formats and their sizes, author sort and Comments. */
+type SummaryExtras = Pick<
+  BookSummaryRecord,
+  "uuid" | "identifiers" | "formats" | "formatSizes" | "authorSort" | "comments"
+>;
 
 /**
  * A summary's identifiers (the Metadata checks read its ISBN, #456), its Formats (calibre_find_duplicates
@@ -181,7 +184,9 @@ export function summaryExtras(entry: JsonObject): SummaryExtras | undefined {
   const comments = optionalString(entry["comments"]);
   if (!identifiers || comments === false || (listed !== undefined && formats === undefined)) return undefined;
   const formatSizes = formatSizesFromMetadata(entry["format_metadata"]);
+  const { uuid } = entry;
   return {
+    ...(typeof uuid === "string" && { uuid }),
     identifiers,
     ...(formats !== undefined && { formats }),
     ...(formatSizes !== undefined && { formatSizes }),
