@@ -1,0 +1,24 @@
+test/app/lookup-metadata.test.ts
+  s_5b76b60839290e::t_1c59a89898569a 1-180,188-208,212-364
+  s_5b76b60839290e::t_b9ec5a20eaab23 181-187,209-211
+src/app/lookup-metadata.ts
+  s_5b76b60839290e::t_b9ec5a20eaab23 1-60
+src/domain/curation/lookup-report.ts
+  s_5b76b60839290e::t_b9ec5a20eaab23 1-49
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "fd52d30fec55df4d6b5138e0a62e07260496b87d",
+  "prompts": {},
+  "sessions": {
+    "s_5b76b60839290e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "74e7db2a-b7e8-4042-9eae-8c34e41994f3",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
