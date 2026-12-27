@@ -293,7 +293,7 @@ describe("calibre_find_isbn fences a long title (#631)", () => {
     const { text, structured } = await findIsbnIn(LONG, body);
     const nonce = nonceOf(text);
     expect(wire.parse(structured).title).toBe(fenced(nonce, LONG));
-    expect(text).toContain(`Book 7 "${fenced(nonce, LONG)}" (Library My_Books, EPUB)`);
+    expect(text).toContain(`Book 7 "${fenced(nonce, LONG)}" (Library My_Books, epub)`);
     expect(legends(text)).toBe(1);
   });
 
