@@ -1,0 +1,21 @@
+src/domain/write/update-fence.ts
+  s_a168e3078e353e::t_0da4d4486d6d91 1-2,38
+src/domain/curation/check-run-text.ts
+  s_a168e3078e353e::t_0da4d4486d6d91 21-22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b57ca76aab892387898c7258eaf73ad1c4d515b6",
+  "prompts": {},
+  "sessions": {
+    "s_a168e3078e353e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "50e55515-f27e-482a-bd7e-8d964db30769",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
