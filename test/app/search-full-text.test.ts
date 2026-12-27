@@ -18,19 +18,20 @@ const work = aLibrary({ id: "Work", name: "Work" });
 /** Calibre's markers, written as `>>`/`<<` here for reading: `cal()` turns them into the real ones. */
 const cal = (s: string): string => s.replaceAll(">>", "\u001c").replaceAll("<<", "\u001e");
 
-// Book 560 of calibre-mcp #308: Calibre's markers sit right of "event sourcing".
+// Invented text for Book 560 of calibre-mcp #308: Calibre's markers sit right of "event sourcing".
 const BOOK_560_SHIFTED =
-  "…By leveraging mmap to build an event store, coupled with the event sourcing design paradigm which we will >>discuss next<<, modern exchanges can build low-latency microservices inside a server.\n\nEvent sourcing\n\nWe discussed event sourcing in >>the “Digital<< Wallet” chapter. >>Refer to<< that chapter for an in-depth review of event sourcing.\n\nThe concept of event sourcing >>is not<< hard to understand. >>In<<…";
+  "…The quay office first tried event sourcing for its mooring fees, a choice whose price we >>discuss next<<, and the clerks have kept it since.\n\nEvent sourcing\n\nBoats come and go, so event sourcing suits >>the “Night<< Tariff” table well. >>See the<< appendix for the way clerks replay event sourcing by hand.\n\nNobody on the pier calls event sourcing >>a new<< idea. >>Still<<…";
 const BOOK_560_FIXED =
-  "…By leveraging mmap to build an event store, coupled with the >>event sourcing<< design paradigm which we will discuss next, modern exchanges can build low-latency microservices inside a server.\n\n>>Event sourcing<<\n\nWe discussed >>event sourcing<< in the “Digital Wallet” chapter. Refer to that chapter for an in-depth review of >>event sourcing<<.\n\nThe concept of >>event sourcing<< is not hard to understand. In…";
-const BOOK_755_CORRECT = "…we will use >>event sourcing<< to persist the >>Event-Sourced<< Domain Model’s state…";
+  "…The quay office first tried >>event sourcing<< for its mooring fees, a choice whose price we discuss next, and the clerks have kept it since.\n\n>>Event sourcing<<\n\nBoats come and go, so >>event sourcing<< suits the “Night Tariff” table well. See the appendix for the way clerks replay >>event sourcing<< by hand.\n\nNobody on the pier calls >>event sourcing<< a new idea. Still…";
+const BOOK_755_CORRECT =
+  "…the quay bills each boat with >>event sourcing<<, so every >>Event-Sourced<< tariff’s total can be rebuilt…";
 
 const QUERY = '"event sourcing"';
 
 const books = [
-  aBook({ id: 560, title: "System Design Interview Vol 2", authors: ["Alex Xu", "Sahn Lam"] }),
-  aBook({ id: 755, title: "Implementing Domain-Driven Design", authors: ["Vaughn Vernon"] }),
-  aBook({ id: 12, title: "Designing Event-Driven Systems", authors: ["Ben Stopford"] }),
+  aBook({ id: 560, title: "Harbour Systems Primer", authors: ["Nora Vale", "Tomas Reed"] }),
+  aBook({ id: 755, title: "Ledgers and Logbooks", authors: ["Iris Moor"] }),
+  aBook({ id: 12, title: "Streams of Record", authors: ["Ada Brook"] }),
 ];
 
 /** My_Books has full-text search on; three Books match "event sourcing", 560 best. Work has it off. */
@@ -75,17 +76,17 @@ describe("searchFullText", () => {
         books: [
           {
             id: 560,
-            title: "System Design Interview Vol 2",
-            authors: ["Alex Xu", "Sahn Lam"],
+            title: "Harbour Systems Primer",
+            authors: ["Nora Vale", "Tomas Reed"],
             snippets: [BOOK_560_FIXED],
           },
           {
             id: 755,
-            title: "Implementing Domain-Driven Design",
-            authors: ["Vaughn Vernon"],
+            title: "Ledgers and Logbooks",
+            authors: ["Iris Moor"],
             snippets: [BOOK_755_CORRECT],
           },
-          { id: 12, title: "Designing Event-Driven Systems", authors: ["Ben Stopford"], snippets: [] },
+          { id: 12, title: "Streams of Record", authors: ["Ada Brook"], snippets: [] },
         ],
         indexing: { left: 2, total: 900 },
         snippetsStoppedBy: null,

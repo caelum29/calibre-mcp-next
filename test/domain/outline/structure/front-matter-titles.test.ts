@@ -42,8 +42,8 @@ describe("isFrontMatterTitle — merged list", () => {
 
   it("rejects body titles", () => {
     const body = [
-      "AI-Powered Search",
-      "1 Introducing AI-powered search",
+      "The Lamp Room Handbook",
+      "1 Introducing the lamp room",
       "Prefaces in Kotlin",
       "Part I",
       "Introduction",

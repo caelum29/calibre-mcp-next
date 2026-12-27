@@ -1,5 +1,5 @@
 // #560 / ADR-0033 item 5: the EPUB artefact rule set of the normalisation stage, for ebook-convert
-// (Markdown) text only. Samples are from books 929, 146, 624 and 715 of the live library.
+// (Markdown) text only. The samples are invented, with the artefacts books 929, 146, 624 and 715 showed.
 import { describe, expect, it } from "vitest";
 import { normaliseText, ruleSetsFor } from "../../../src/domain/book-text/normalise.js";
 import { toRaw } from "../../../src/domain/book-text/offset-map.js";
@@ -8,35 +8,34 @@ const epub = (raw: string) => normaliseText(raw, ruleSetsFor("ebook-convert")).t
 
 describe("EPUB artefact rules (#560)", () => {
   it("unescapes Markdown punctuation and strips paired emphasis (book 929)", () => {
-    expect(epub(String.raw`Vector \(i.e., unstructured\) data`)).toBe("Vector (i.e., unstructured) data");
-    expect(epub(String.raw`stored as *BLOBs* \(binary large objects\) or directly in files`)).toBe(
-      "stored as BLOBs (binary large objects) or directly in files",
+    expect(epub(String.raw`Neap tides \(the weakest ones\) return`)).toBe("Neap tides (the weakest ones) return");
+    expect(epub(String.raw`moor at *LWS* \(low water springs\) and wait`)).toBe(
+      "moor at LWS (low water springs) and wait",
     );
   });
 
   it("collapses blank runs and unescapes brackets inside emphasis (book 146)", () => {
     const raw =
-      "for unnecessary complexity.\n\n\n\n\n\n*\u201cThe biggest problem is complexity\u201d \\[Out of the tar pit by Ben Moseley & Peter Marks\\].*\n\n\n\n\n\n";
+      "so the ferry stays in port.\n\n\n\n\n\n*\u201cNever argue with a falling glass\u201d \\[a saying painted over the harbour door\\].*\n\n\n\n\n\n";
     expect(epub(raw)).toBe(
-      "for unnecessary complexity.\n\n\u201cThe biggest problem is complexity\u201d [Out of the tar pit by Ben Moseley & Peter Marks].\n\n",
+      "so the ferry stays in port.\n\n\u201cNever argue with a falling glass\u201d [a saying painted over the harbour door].\n\n",
     );
-    expect(epub("A React field guide\n\n\n\n\n\n*By* Addy Osmani\n\n\n\n\n\n \n\n \n\n \n\n\u00a9 Addy")).toBe(
-      "A React field guide\n\nBy Addy Osmani\n\n\u00a9 Addy",
+    expect(epub("Knots for Small Boats\n\n\n\n\n\n*By* Iris Moor\n\n\n\n\n\n \n\n \n\n \n\n\u00a9 Iris")).toBe(
+      "Knots for Small Boats\n\nBy Iris Moor\n\n\u00a9 Iris",
     );
   });
 
   it("makes bold code readable again (book 624)", () => {
-    const raw = '**fn main \\( \\) \\{**\n\n**let mut x = vec\\! \\[ "Hello" , "world" \\];**\n\n**\\}**\n\n';
-    expect(epub(raw)).toBe('fn main ( ) {\n\nlet mut x = vec! [ "Hello" , "world" ];\n\n}\n\n');
+    const raw =
+      '**impl Bell \\{ fn ring\\( &self \\) \\{**\n\n**println\\! \\( "\\{\\}" , self\\.strikes \\) ;**\n\n**\\} \\}**\n\n';
+    expect(epub(raw)).toBe('impl Bell { fn ring( &self ) {\n\nprintln! ( "{}" , self.strikes ) ;\n\n} }\n\n');
   });
 
   it("squeezes token-spaced code (book 715)", () => {
     const raw =
-      "            perf_micro         =         np    .    zeros    ((    max_k    ,         max_k    ))    \n" +
-      "            max_k         =         min    (    len    (    ds_train    ),         max_k    )    \n";
-    expect(epub(raw)).toBe(
-      "            perf_micro = np.zeros((max_k , max_k ))\n            max_k = min(len(ds_train ), max_k )\n",
-    );
+      "        crew    .    sort    (    key    =    by_name    )    \n" +
+      "        total    =    sum    (    fees    [    day    ]    ,    start    =    0    )    \n";
+    expect(epub(raw)).toBe("        crew.sort(key = by_name )\n        total = sum(fees[day ] , start = 0 )\n");
   });
 
   it("strips inline-code backticks at word boundaries", () => {

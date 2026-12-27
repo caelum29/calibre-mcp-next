@@ -13,17 +13,17 @@ async function snippetsFor(query: string, raw: string[]): Promise<string[]> {
   return repairSnippets(query, raw, { start: ">>", end: "<<", stem });
 }
 
-// Verbatim from the issue (book #560, EPUB only, query "event sourcing" quoted).
+// Invented text with the marker positions of the #308 case: Book 560, query "event sourcing" quoted.
 const BOOK_560_SHIFTED =
-  "…By leveraging mmap to build an event store, coupled with the event sourcing design paradigm which we will >>discuss next<<, modern exchanges can build low-latency microservices inside a server.\n\nEvent sourcing\n\nWe discussed event sourcing in >>the “Digital<< Wallet” chapter. >>Refer to<< that chapter for an in-depth review of event sourcing.\n\nThe concept of event sourcing >>is not<< hard to understand. >>In<<…";
+  "…The quay office first tried event sourcing for its mooring fees, a choice whose price we >>discuss next<<, and the clerks have kept it since.\n\nEvent sourcing\n\nBoats come and go, so event sourcing suits >>the “Night<< Tariff” table well. >>See the<< appendix for the way clerks replay event sourcing by hand.\n\nNobody on the pier calls event sourcing >>a new<< idea. >>Still<<…";
 const BOOK_560_FIXED =
-  "…By leveraging mmap to build an event store, coupled with the >>event sourcing<< design paradigm which we will discuss next, modern exchanges can build low-latency microservices inside a server.\n\n>>Event sourcing<<\n\nWe discussed >>event sourcing<< in the “Digital Wallet” chapter. Refer to that chapter for an in-depth review of >>event sourcing<<.\n\nThe concept of >>event sourcing<< is not hard to understand. In…";
+  "…The quay office first tried >>event sourcing<< for its mooring fees, a choice whose price we discuss next, and the clerks have kept it since.\n\n>>Event sourcing<<\n\nBoats come and go, so >>event sourcing<< suits the “Night Tariff” table well. See the appendix for the way clerks replay >>event sourcing<< by hand.\n\nNobody on the pier calls >>event sourcing<< a new idea. Still…";
 
-// Book #644, second (shifted) variant, query event sourcing unquoted.
+// The same for Book 644's second (shifted) variant, query event sourcing unquoted.
 const BOOK_644_SHIFTED =
-  "…Undo >>Bad<< Deltas with >>New<< Deltas-Build >>Forward<<: Undo Bad Deltas with New Deltas, Event >>Design<<\n\nfor event sourcing, Delta Events for Event Sourcing-Delta Events for Event Sourcing\n\nproblems with, There >>is<< an infinite >>amount<< >>of<< delta >>event<< types->>Inability<< >>to<< maintain >>historical<< data";
+  "…Mooring >>Fees<< and >>Refunds<<-When >>Totals<< Drift: Replaying a Quarter, Naming each Event >>Kind<<\n\nevent sourcing at the quay, Events after Sourcing-Sourcing before Events\n\nfurther reading, We >>count<< forty >>kinds<< >>of<< harbour >>event<< records->>Nobody<< >>can<< list >>them<<";
 const BOOK_644_FIXED =
-  "…Undo Bad Deltas with New Deltas-Build Forward: Undo Bad Deltas with New Deltas, >>Event<< Design\n\nfor >>event<< >>sourcing<<, Delta >>Events<< for >>Event<< >>Sourcing<<-Delta >>Events<< for >>Event<< >>Sourcing<<\n\nproblems with, There is an infinite amount of delta >>event<< types-Inability to maintain historical data";
+  "…Mooring Fees and Refunds-When Totals Drift: Replaying a Quarter, Naming each >>Event<< Kind\n\n>>event<< >>sourcing<< at the quay, >>Events<< after >>Sourcing<<->>Sourcing<< before >>Events<<\n\nfurther reading, We count forty kinds of harbour >>event<< records-Nobody can list them";
 
 describe("FTS snippet highlight repair (#308)", () => {
   it("should_rehighlight_the_book_560_phrase_snippet_on_event_sourcing", async () => {
@@ -41,7 +41,8 @@ describe("FTS snippet highlight repair (#308)", () => {
   });
 
   it("should_leave_the_correct_book_755_snippet_unchanged", async () => {
-    const ok = "…we will use >>event sourcing<< to persist the >>Event-Sourced<< Domain Model’s state…";
+    const ok =
+      "…the quay bills each boat with >>event sourcing<<, so every >>Event-Sourced<< tariff’s total can be rebuilt…";
     expect(await snippetsFor('"event sourcing"', [ok])).toEqual([ok]);
   });
 
