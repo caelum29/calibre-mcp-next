@@ -1,0 +1,27 @@
+test/app/lookup-metadata.survivors.test.ts
+  s_5b76b60839290e::t_f7ebb25cb42089 74-90
+src/tools/lookup-metadata.tool.ts
+  s_5b76b60839290e::t_53d11df6185ef6 97-105
+eval/tool-selection/README.md
+  s_5b76b60839290e::t_fc42dcc7576f1f 281-297
+README.md
+  s_5b76b60839290e::t_fc42dcc7576f1f 34
+docs/research/metadata-download.md
+  s_5b76b60839290e::t_fc42dcc7576f1f 95-106
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2ca2101b4d586a66db33baac26d100f678f61dba",
+  "prompts": {},
+  "sessions": {
+    "s_5b76b60839290e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "74e7db2a-b7e8-4042-9eae-8c34e41994f3",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
