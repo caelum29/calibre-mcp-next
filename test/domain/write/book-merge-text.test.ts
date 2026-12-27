@@ -51,9 +51,6 @@ function previewOf({
   };
 }
 
-const NOT_MERGED =
-  "Custom column values and Data files of the Source Books are not merged: they go to the trash with them.";
-
 describe("formatMergePreview", () => {
   it("lists the Books, the facts, each Format, each Field that changes, the cover and what is lost", () => {
     const source = {
@@ -72,6 +69,7 @@ describe("formatMergePreview", () => {
       "Formats of the Source Books:",
       "- PDF of Book 1429 (200 bytes) is dropped with Book 1429: the merge keeps the copy of Book 327",
       "- EPUB of Book 1429 moves to Book 327",
+      "Data files of the Source Books: none.",
       "Fields of Book 327 that change:",
       "- publisher: none → Penguin",
       "- tags: Novel → Novel, Classic",
@@ -79,7 +77,6 @@ describe("formatMergePreview", () => {
       "- identifiers: none → isbn 9780141439587, goodreads 6969",
       "- cover: none → the cover of Book 1429",
       "Book 1429 has 2 Annotations: they go to the trash with it.",
-      NOT_MERGED,
       'Show this to the user. Only after the user says yes, call calibre_merge_books again with the same target_id, source_ids and confirmation "TOKEN". It expires at 2026-11-30T12:10:00.000Z, and is refused if any of these Books changes first.',
     ]);
   });
@@ -129,6 +126,39 @@ describe("formatMergePreview", () => {
     );
   });
 
+  it("lists each Data file with its name on the Target Book, or that the same file is there", () => {
+    const file = { name: "errata.txt", sourceId: 1429, size: 111 };
+    const dataFiles: MergePreview["dataFiles"] = [
+      { ...file, name: "a\nb.txt", action: "moves", as: "a\nb.txt" },
+      { ...file, action: "moves", as: "merge conflict/errata.txt" },
+      { ...file, sourceId: 1500, action: "already_there", as: "errata.txt" },
+    ];
+    expect(formatMergePreview({ ...previewOf(), dataFiles }, wrap)).toContain(
+      [
+        "",
+        "Data files of the Source Books:",
+        "- Data file a b.txt of Book 1429 (111 bytes) moves to Book 327",
+        "- Data file errata.txt of Book 1429 (111 bytes) moves to Book 327 as merge conflict/errata.txt: another file has its name",
+        "- Data file errata.txt of Book 1500 (111 bytes) is not added again: Book 327 has or gets the same file as errata.txt",
+        "",
+      ].join("\n"),
+    );
+  });
+
+  it("cuts a very long Data file name", () => {
+    const name = `${"x".repeat(250)}.txt`;
+    const dataFiles: MergePreview["dataFiles"] = [{ name, sourceId: 1429, size: 1, action: "moves", as: name }];
+    expect(formatMergePreview({ ...previewOf(), dataFiles }, wrap)).toContain(
+      `- Data file ${"x".repeat(199)}… of Book 1429 (1 bytes) moves to Book 327\n`,
+    );
+  });
+
+  it("says that Data files go to the trash when Calibre does not list them", () => {
+    expect(formatMergePreview({ ...previewOf(), dataFilesUnread: true }, wrap)).toContain(
+      "\nAny Data files of the Source Books go to the trash with them: this Calibre does not list them, and merging them needs Calibre 9.18 or newer.\n",
+    );
+  });
+
   // #478: a value over 200 characters comes in the fence, after its legend; a line break in a short one is taken out
   it("fences a long value on its own and keeps a short one on its line", () => {
     const long = "x".repeat(201);
@@ -171,6 +201,22 @@ describe("the texts of a merge that was answered", () => {
       "- add EPUB of Book 1429",
       "- write publisher, tags and the cover of Book 1429",
       "- send Book 1429 to Calibre's trash",
+    ]);
+  });
+
+  it("names each Data file added, and its new name when it was renamed", () => {
+    const file = { step: "data_file", name: "errata.txt", sourceId: 1429, size: 111 } as const;
+    const steps: MergeStep[] = [
+      { ...file, as: "errata.txt" },
+      { ...file, as: "merge conflict/errata.txt" },
+    ];
+    expect(
+      formatBooksMerged({ outcome: "merged", ...named, steps })
+        .split("\n")
+        .slice(2),
+    ).toEqual([
+      "- add Data file errata.txt of Book 1429",
+      "- add Data file errata.txt of Book 1429 as merge conflict/errata.txt",
     ]);
   });
 

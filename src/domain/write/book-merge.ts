@@ -10,6 +10,7 @@ import { err, ok, type Result } from "../kernel/result.js";
 import { changesHeld, dateColumnsOf, pendingDiff, storedFieldsOf, type FieldDiff } from "./book-update.js";
 import type { PreviewConfirmation } from "./confirmation-route.js";
 import type { FieldChanges, StoredFields } from "./field-values.js";
+import type { DataFileMove } from "./merge-data-files.js";
 import {
   columnValue,
   isAddedTo,
@@ -59,6 +60,7 @@ export interface MergePlan extends MergeCall {
   coverFrom: number | null;
   /** The Target Book has a cover of its own, or from a merge that stopped. */
   hasCover?: true;
+  dataFiles: DataFileMove[];
 }
 
 /** The Fields `sources` change on `target`, custom columns after the built-in ones. */
@@ -82,6 +84,7 @@ export function mergePlan(
     formats: planFormatMoves(target, sources),
     changes: fieldChangesOf(target, sources),
     coverFrom,
+    dataFiles: [],
   };
 }
 
@@ -89,6 +92,8 @@ export function mergePlan(
 export type MergeStep =
   | { step: "format"; format: string; sourceId: number }
   | { step: "fields"; changes: FieldChanges; coverFrom: number | null }
+  /** `as` is its name on the Target Book, `size` its size in bytes. */
+  | { step: "data_file"; name: string; sourceId: number; as: string; size: number }
   | { step: "trash"; bookIds: number[] };
 
 /** The writes of a plan in order: each Format, the Fields with the cover in one write, the trash last. */
@@ -123,6 +128,7 @@ export function mayBeWritten(error: ContentServerError): error is MayBeWritten {
  * section 8). A cover sent alone is never held here, since no Book read says whether there is one.
  */
 export function holdsStep(target: BookSummaryRecord, step: Exclude<MergeStep, { step: "trash" }>): boolean {
+  if (step.step === "data_file") throw new Error("not implemented: holdsStep of a Data file");
   return step.step === "format"
     ? (target.formats ?? []).includes(step.format)
     : Object.keys(step.changes).length > 0 && holdsFields(target, step.changes);
@@ -218,6 +224,9 @@ export interface MergePreview extends MergeReportBase, PreviewConfirmation {
   /** The Target Book's Fields that change; Comments and long-text columns as their lengths, since they are Book text. */
   fields: FieldDiff[];
   coverFrom: number | null;
+  dataFiles: DataFileMove[];
+  /** Calibre does not list Data files, so any the Source Books have go to the trash with them. */
+  dataFilesUnread?: true;
   /** The Fields the Source Books have and the Target Book already holds, its cover among them: nothing to write. */
   alreadyThere: string[];
   /** Why the Source Books have no Annotation counts; absent when they have them. */
@@ -278,7 +287,7 @@ export function mergePreviewOf(
   target: BookSummaryRecord,
   sources: readonly BookSummaryRecord[],
   { plan, annotations, linkOf }: PreviewReads,
-): Pick<MergePreview, "facts" | "formats" | "fields" | "coverFrom" | "alreadyThere" | "annotationsUnavailable"> {
+): Omit<MergePreview, keyof MergeReportBase | keyof PreviewConfirmation | "outcome"> {
   const facts = bookFacts([target, ...sources]);
   const longColumns = target.customFields.filter(({ datatype }) => datatype === "comments");
   const longTexts = new Set(["comments", ...longColumns.map(({ key }) => key)]);
@@ -297,6 +306,7 @@ export function mergePreviewOf(
       longTexts.has(diff.field) ? byLength(diff) : diff,
     ),
     coverFrom: plan.coverFrom,
+    dataFiles: plan.dataFiles,
     alreadyThere: alreadyOnTarget(target, sources, plan),
     ...("unavailable" in annotations && { annotationsUnavailable: annotations.unavailable }),
   };

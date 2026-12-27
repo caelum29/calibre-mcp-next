@@ -198,6 +198,8 @@ export function stepWords(step: MergeStep): string {
       const cover = step.coverFrom === null ? "" : `the cover of Book ${step.coverFrom}`;
       return `write ${[fields, cover].filter(Boolean).join(" and ")}`;
     }
+    case "data_file":
+      throw new Error("not implemented: the words of a Data file step");
     case "trash":
       return `send ${books(step.bookIds)} to Calibre's trash`;
   }

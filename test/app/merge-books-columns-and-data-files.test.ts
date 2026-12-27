@@ -7,8 +7,11 @@ import { mergeBooks, type MergeBooksPorts, type MergeBooksRequest } from "../../
 import type { SetFieldsCall } from "../../src/app/ports/content-server.js";
 import type { Book, CustomField } from "../../src/domain/book/book.js";
 import type { ContentServerError } from "../../src/domain/content-server/content-server-error.js";
+import { err, ok } from "../../src/domain/kernel/result.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
+import { aCalibreVersion } from "../fakes/builders.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
+import { dataFileKey } from "../fakes/fake-content-server.js";
 import { FakeSigner } from "../fakes/fake-signer.js";
 import { testLibraryColumns } from "../fakes/test-library-columns.js";
 
@@ -203,5 +206,301 @@ describe("mergeBooks: custom columns", () => {
       "#reading_list",
       "cover",
     ]);
+  });
+});
+
+const slow: ContentServerError = { code: "timeout", retryable: true, url, attempts: 3 };
+const BOTH: MergeBooksRequest = { targetId: 327, sourceIds: [1429, 1500] };
+
+/** The content of a Book's Data files, by name. */
+type Files = Record<string, string>;
+
+const bytes = (text: string) => new TextEncoder().encode(text);
+
+/** {@link shelf} whose Books, alike in all else, hold these Data files, on this Calibre. */
+function filesShelf(files: Record<number, Files>, version = "9.21.0"): FakeContentServer {
+  const held = Object.entries(files).map(([id, named]) => ({ id: Number(id), named: Object.entries(named) }));
+  const libraries = [aLibrary({ id: LIBRARY, name: LIBRARY })];
+  return shelf(
+    {},
+    {
+      info: { libraries, defaultLibraryId: LIBRARY, calibreVersion: aCalibreVersion(version) },
+      dataFiles: {
+        [LIBRARY]: Object.fromEntries(
+          held.map(({ id, named }) => [id, named.map(([name, text]) => ({ name, size: bytes(text).length }))]),
+        ),
+      },
+      dataFileBytes: Object.fromEntries(
+        held.flatMap(({ id, named }) => named.map(([name, text]) => [dataFileKey(LIBRARY, id, name), bytes(text)])),
+      ),
+    },
+  );
+}
+
+/** The Target Book's Data files with their content. */
+async function filesNow(server: FakeContentServer): Promise<Files> {
+  const listed = await server.dataFiles(LIBRARY, 327);
+  const names = listed.ok ? listed.value.map(({ name }) => name) : [];
+  const entries = names.map(async (name) => {
+    const read = await server.dataFile(LIBRARY, 327, name);
+    return [name, read.ok ? new TextDecoder().decode(read.value) : "unreadable"] as const;
+  });
+  return Object.fromEntries(await Promise.all(entries));
+}
+
+const uploaded = (server: FakeContentServer) => server.dataFileUploads.map(({ name }) => name);
+
+/** The write port of `server`, with the methods of `over` in place of its own. */
+const writesOf = (server: FakeContentServer, over: Partial<MergeBooksPorts["writes"]>) => ({
+  writes: {
+    addDataFile: server.addDataFile.bind(server),
+    addFormat: server.addFormat.bind(server),
+    deleteBooks: server.deleteBooks.bind(server),
+    setFields: server.setFields.bind(server),
+    ...over,
+  },
+});
+
+/** The read port of `server`, with the methods of `over` in place of its own. */
+const readsOf = (server: FakeContentServer, over: Partial<MergeBooksPorts["server"]>) => ({
+  server: {
+    annotations: server.annotations.bind(server),
+    bookSummaries: server.bookSummaries.bind(server),
+    cover: server.cover.bind(server),
+    dataFile: server.dataFile.bind(server),
+    dataFiles: server.dataFiles.bind(server),
+    formatFile: server.formatFile.bind(server),
+    libraryInfo: server.libraryInfo.bind(server),
+    search: server.search.bind(server),
+    ...over,
+  },
+});
+
+describe("mergeBooks: Data files", () => {
+  it("puts each Source Book's Data files on the Target Book after the Fields and before the trash", async () => {
+    const server = filesShelf({ 1429: { "errata.txt": "one" }, 1500: { "code/a.py": "two" } });
+    await server.setFields({ libraryId: LIBRARY, bookId: 1429, changes: { publisher: "Penguin" } });
+    expect(await confirmed(server, BOTH)).toMatchObject({
+      ok: true,
+      value: {
+        outcome: "merged",
+        steps: [
+          { step: "fields" },
+          { step: "data_file", name: "errata.txt", sourceId: 1429, as: "errata.txt", size: 3 },
+          { step: "data_file", name: "code/a.py", sourceId: 1500, as: "code/a.py", size: 3 },
+          { step: "trash", bookIds: [1429, 1500] },
+        ],
+      },
+    });
+    expect(await filesNow(server)).toEqual({ "errata.txt": "one", "code/a.py": "two" });
+    expect(await left(server)).toEqual([327]);
+  });
+
+  // /data-files/upload overwrites a name the Book has; Calibre's own merge puts the second file into these folders (#489)
+  it("renames a file whose name is taken, and keeps the Target Book's own", async () => {
+    const server = filesShelf({
+      327: { "errata.txt": "mine", "code/a.py": "mine" },
+      1429: { "errata.txt": "one", "code/a.py": "one" },
+      1500: { "errata.txt": "two" },
+    });
+    const { dataFiles } = await previewOf(server, BOTH);
+    expect(dataFiles).toEqual([
+      { name: "errata.txt", sourceId: 1429, size: 3, action: "moves", as: "merge conflict/errata.txt" },
+      { name: "code/a.py", sourceId: 1429, size: 3, action: "moves", as: "merge conflict/code/a.py" },
+      { name: "errata.txt", sourceId: 1500, size: 3, action: "moves", as: "merge conflict 1/errata.txt" },
+    ]);
+    expect(uploaded(server)).toEqual([]);
+    await confirmed(server, BOTH);
+    expect(await filesNow(server)).toEqual({
+      "errata.txt": "mine",
+      "code/a.py": "mine",
+      "merge conflict/errata.txt": "one",
+      "merge conflict/code/a.py": "one",
+      "merge conflict 1/errata.txt": "two",
+    });
+  });
+
+  // On macOS and Windows these are one file: uploading Errata.txt overwrote errata.txt (#495 probe)
+  it.each([
+    ["only in case", "Errata.txt"],
+    ["only in how an accent is stored", "re\u0301sume\u0301.txt"],
+  ])("renames a file whose name differs from a taken one %s", async (_, name) => {
+    const server = filesShelf({
+      327: { "errata.txt": "mine", "r\u00e9sum\u00e9.txt": "mine" },
+      1429: { [name]: "one" },
+    });
+    expect((await previewOf(server)).dataFiles).toMatchObject([{ action: "moves", as: `merge conflict/${name}` }]);
+  });
+
+  it("does not add a file the Target Book holds byte for byte, and renames one that only has its size", async () => {
+    const server = filesShelf({
+      327: { "errata.txt": "one" },
+      1429: { "errata.txt": "one" },
+      1500: { "errata.txt": "two" },
+    });
+    expect((await previewOf(server, BOTH)).dataFiles).toEqual([
+      { name: "errata.txt", sourceId: 1429, size: 3, action: "already_there", as: "errata.txt" },
+      { name: "errata.txt", sourceId: 1500, size: 3, action: "moves", as: "merge conflict/errata.txt" },
+    ]);
+    await confirmed(server, BOTH);
+    expect(uploaded(server)).toEqual(["merge conflict/errata.txt"]);
+  });
+
+  it("adds a file two Source Books share once", async () => {
+    const server = filesShelf({ 1429: { "errata.txt": "one" }, 1500: { "errata.txt": "one" } });
+    await confirmed(server, BOTH);
+    expect(await filesNow(server)).toEqual({ "errata.txt": "one" });
+  });
+
+  it("adds an empty file", async () => {
+    const server = filesShelf({ 1429: { "empty.txt": "" } });
+    expect(await confirmed(server)).toMatchObject({ ok: true, value: { outcome: "merged" } });
+    expect(await filesNow(server)).toEqual({ "empty.txt": "" });
+  });
+});
+
+describe("mergeBooks: Data files on an older Calibre", () => {
+  const tooOld = err({ code: "calibre_too_old", retryable: false, url, needed: "9.18", libraryId: LIBRARY });
+
+  it("is refused before any write when a Source Book has a Data file and Calibre is older than 9.18", async () => {
+    const server = filesShelf({ 1500: { "errata.txt": "one" } }, "9.17.0");
+    expect(await run(server, BOTH)).toEqual(tooOld);
+    expect([server.writes, uploaded(server), server.deletions]).toEqual([[], [], []]);
+  });
+
+  it("goes on without one, also when the Target Book has some", async () => {
+    const server = filesShelf({ 327: { "errata.txt": "mine" } }, "9.17.0");
+    const preview = await previewOf(server);
+    expect([preview.dataFiles, preview.dataFilesUnread]).toEqual([[], undefined]);
+    expect(await confirmed(server)).toMatchObject({ ok: true, value: { outcome: "merged" } });
+  });
+
+  // `data_files` came to the Book's metadata in 7.23, so an older Calibre looks like one whose Books have none
+  it("says that they are not read when Calibre is older than 7.23", async () => {
+    const preview = await previewOf(filesShelf({}, "7.22.0"));
+    expect([preview.dataFiles, preview.dataFilesUnread]).toEqual([[], true]);
+    expect((await previewOf(filesShelf({}, "7.23.0"))).dataFilesUnread).toBeUndefined();
+  });
+});
+
+describe("mergeBooks: a Data file step without a good answer", () => {
+  const TWO = { 1429: { "a.txt": "one", "b.txt": "two" } };
+  const A = { step: "data_file", name: "a.txt", sourceId: 1429 };
+  const B = { step: "data_file", name: "b.txt", sourceId: 1429 };
+  const TRASH = { step: "trash", bookIds: [1429] };
+
+  it("counts it as done when one read of the Target Book's Data files shows it", async () => {
+    const server = filesShelf(TWO);
+    server.failNext("addDataFile", dropped, { afterApplying: true });
+    expect(await confirmed(server)).toMatchObject({
+      ok: true,
+      value: { outcome: "merged", steps: [{ ...A, confirmedByReRead: true }, B, TRASH] },
+    });
+    expect(uploaded(server)).toEqual(["a.txt", "b.txt"]);
+  });
+
+  it("leaves it unconfirmed when the read does not show it, and runs no step after it", async () => {
+    const server = filesShelf(TWO);
+    server.failNext("addDataFile", dropped);
+    expect(await confirmed(server)).toMatchObject({
+      ok: true,
+      value: { outcome: "stopped", steps: [], unconfirmed: { step: A, error: dropped, gone: [] }, notRun: [B, TRASH] },
+    });
+    expect([server.deletions, await left(server)]).toEqual([[], [327, 1429, 1500]]);
+  });
+
+  it("leaves it unconfirmed when the read shows a file of another size", async () => {
+    const server = filesShelf({ 1429: { "a.txt": "one" } });
+    const over = writesOf(server, {
+      addDataFile: async (call) => {
+        await server.addDataFile({ ...call, bytes: call.bytes.slice(1) });
+        return err(dropped);
+      },
+    });
+    expect(await confirmed(server, ONE, over)).toMatchObject({ ok: true, value: { unconfirmed: { step: A } } });
+  });
+
+  it("leaves it unconfirmed when the read fails", async () => {
+    const server = filesShelf(TWO);
+    const over = writesOf(server, {
+      addDataFile: () => {
+        server.failDataFilesWith(slow);
+        return Promise.resolve(err(dropped));
+      },
+    });
+    expect(await confirmed(server, ONE, over)).toMatchObject({ ok: true, value: { unconfirmed: { step: A } } });
+  });
+
+  // Calibre answers 200 with no error for a name it does not store (#489 probe of ../escape.txt)
+  it("keeps the Source Book out of the trash when Calibre's answer does not list the file", async () => {
+    const server = filesShelf(TWO);
+    const over = writesOf(server, { addDataFile: () => Promise.resolve(ok([])) });
+    expect(await confirmed(server, ONE, over)).toMatchObject({
+      ok: true,
+      value: { outcome: "stopped", unconfirmed: { step: A }, notRun: [B, TRASH] },
+    });
+    expect(server.deletions).toEqual([]);
+  });
+
+  it("stops at a refused one, and a re-run adds only the rest", async () => {
+    const server = filesShelf({ 327: { "a.txt": "mine" }, ...TWO });
+    let sent = 0;
+    const over = writesOf(server, {
+      addDataFile: (call) => {
+        sent += 1;
+        return sent === 2 ? Promise.resolve(err(refused)) : server.addDataFile(call);
+      },
+    });
+    expect(await confirmed(server, ONE, over)).toMatchObject({
+      ok: true,
+      value: { outcome: "stopped", steps: [A], failed: { step: B, error: refused }, notRun: [TRASH] },
+    });
+    expect((await previewOf(server)).dataFiles).toMatchObject([
+      { name: "a.txt", action: "already_there", as: "merge conflict/a.txt" },
+      { name: "b.txt", action: "moves", as: "b.txt" },
+    ]);
+    expect(await confirmed(server)).toMatchObject({ ok: true, value: { outcome: "merged", steps: [B, TRASH] } });
+    expect(await filesNow(server)).toEqual({ "a.txt": "mine", "merge conflict/a.txt": "one", "b.txt": "two" });
+  });
+
+  it("fails with nothing written when the first file cannot be read", async () => {
+    const server = filesShelf(TWO);
+    const over = readsOf(server, { dataFile: () => Promise.resolve(err(slow)) });
+    expect(await confirmed(server, ONE, over)).toEqual(err({ ...slow, libraryId: LIBRARY }));
+    expect([uploaded(server), server.deletions]).toEqual([[], []]);
+  });
+});
+
+describe("mergeBooks: a Preview that cannot read the Data files", () => {
+  const failure = err({ ...slow, libraryId: LIBRARY });
+
+  it.each([
+    ["the Source Book's", 1429],
+    ["the Target Book's", 327],
+  ])("fails when %s list cannot be read", async (_, unread) => {
+    const server = filesShelf({ 1429: { "errata.txt": "one" } });
+    const over = readsOf(server, {
+      dataFiles: (libraryId, id) => (id === unread ? Promise.resolve(err(slow)) : server.dataFiles(libraryId, id)),
+    });
+    expect(await run(server, ONE, over)).toEqual(failure);
+  });
+
+  it.each([
+    ["the Target Book's", 327],
+    ["the Source Book's", 1429],
+  ])("fails when %s file cannot be read to compare them", async (_, unread) => {
+    const server = filesShelf({ 327: { "errata.txt": "one" }, 1429: { "errata.txt": "one" } });
+    const over = readsOf(server, {
+      dataFile: (libraryId, id, name) =>
+        id === unread ? Promise.resolve(err(slow)) : server.dataFile(libraryId, id, name),
+    });
+    expect(await run(server, ONE, over)).toEqual(failure);
+  });
+
+  it("fails when Calibre's version cannot be read", async () => {
+    const server = filesShelf({});
+    const libraries = createLibraryResolver({ server });
+    const over = { libraries, ...readsOf(server, { libraryInfo: () => Promise.resolve(err(slow)) }) };
+    expect(await run(server, ONE, over)).toEqual(failure);
   });
 });

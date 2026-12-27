@@ -11,6 +11,7 @@ import { fenceGaps, parityGaps } from "../catalog/channel-parity.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
 import { startReplayServer, type ReplayServer } from "../fakes/replay-server.js";
+import { testLibraryFake } from "../fakes/test-library-fake.js";
 import { connectStdio, fakeSettings, type Connected, type Mode, type PortOverrides } from "../helpers.js";
 
 const open: Connected[] = [];
@@ -129,6 +130,52 @@ describe("calibre_merge_books over the recorded Test library", () => {
     // Book 21 has no tags, rating or publisher (docs/test-library.md)
     expect(fields.map(({ field }) => field)).toEqual(expect.arrayContaining(["publisher", "rating", "tags"]));
     expect(parityGaps(structured, textOf(result))).toEqual([]);
+  });
+});
+
+describe("calibre_merge_books: custom columns and Data files (#495)", () => {
+  const names = z.object({ notes: z.array(z.string()), fields: z.array(z.object({ field: z.string() })) });
+  const ERRATA = "Data file errata.txt of Book 12 (111 bytes) moves to Book 21";
+
+  // docs/test-library.md: Book 12 has data/errata.txt and a value in eight custom columns, Book 21 none
+  it("previews both in both channels, over the recorded Test library", async () => {
+    const replay = await startReplayServer();
+    replays.push(replay);
+    const server = createContentServer({ ...fakeSettings, serverUrl: replay.url, maxRetries: 0 });
+    const result = await merge(await connectWith({ server }), { target_id: 21, source_ids: [12] });
+    const structured = result.structuredContent ?? {};
+    const { notes, fields } = names.parse(structured);
+    expect(notes).toContain(ERRATA);
+    expect(textOf(result)).toContain(`\nData files of the Source Books:\n- ${ERRATA}\n`);
+    expect(fields).toEqual(
+      expect.arrayContaining([
+        { field: "#my_rating", before: null, after: 3 },
+        { field: "#owned", before: null, after: true },
+        { field: "#price", before: null, after: 0 },
+        { field: "#progress", before: null, after: 0 },
+        { field: "#read", before: null, after: "2026-03-01" },
+        { field: "#reading_list", before: null, after: "Maths [1]" },
+        { field: "#review", before: null, after: "34 chars" },
+        { field: "#status", before: null, after: "to read" },
+      ]),
+    );
+    expect(parityGaps(structured, textOf(result))).toEqual([]);
+  });
+
+  it("moves both to the Target Book on the human's yes", async () => {
+    const server = testLibraryFake();
+    const { client, asked } = await connectAsking(server, { action: "accept", content: { confirm: true } });
+    const result = await merge(client, { target_id: 21, source_ids: [12] });
+    expect(asked[0]?.message).toContain(`- ${ERRATA}\n`);
+    const { steps_done: steps } = z.object({ steps_done: z.array(z.string()) }).parse(result.structuredContent);
+    expect(steps.slice(-2)).toEqual(["add Data file errata.txt of Book 12", "send Book 12 to Calibre's trash"]);
+    expect(await server.dataFiles("test-library", 21)).toEqual({
+      ok: true,
+      value: [{ name: "errata.txt", size: 111 }],
+    });
+    const target = await server.book("test-library", 21);
+    const list = target.ok ? target.value?.customFields.find(({ key }) => key === "#reading_list") : undefined;
+    expect(list).toMatchObject({ value: "Maths", index: 1 });
   });
 });
 

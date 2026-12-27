@@ -39,8 +39,11 @@ import type { Clock, Settings, Signer } from "./ports/runtime.js";
 
 /** The ports mergeBooks reads, writes and signs through. */
 export interface MergeBooksPorts {
-  server: Pick<ContentServer, "annotations" | "bookSummaries" | "cover" | "formatFile" | "search">;
-  writes: Pick<ContentServerWrites, "addFormat" | "deleteBooks" | "setFields">;
+  server: Pick<
+    ContentServer,
+    "annotations" | "bookSummaries" | "cover" | "dataFile" | "dataFiles" | "formatFile" | "libraryInfo" | "search"
+  >;
+  writes: Pick<ContentServerWrites, "addDataFile" | "addFormat" | "deleteBooks" | "setFields">;
   libraries: LibraryResolver;
   signer: Signer;
   clock: Clock;
@@ -262,6 +265,8 @@ async function runStep(
         ? err({ code: "bad_response", retryable: false, url: settings.serverUrl, status: 200 })
         : stored;
     }
+    case "data_file":
+      throw new Error("not implemented: the Data file step");
     case "trash":
       return writes.deleteBooks(libraryId, step.bookIds);
   }

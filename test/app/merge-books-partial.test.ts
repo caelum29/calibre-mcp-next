@@ -51,6 +51,7 @@ type Writes = MergeBooksPorts["writes"];
 
 /** The write port of `server`, with the methods of `over` in place of its own. */
 const writesOf = (server: FakeContentServer, over: Partial<Writes>): Writes => ({
+  addDataFile: (call) => server.addDataFile(call),
   addFormat: (call) => server.addFormat(call),
   setFields: (call) => server.setFields(call),
   deleteBooks: (libraryId, ids) => server.deleteBooks(libraryId, ids),
@@ -150,6 +151,9 @@ describe("mergeBooks: a step with no answer that one read confirms (ADR-0027)", 
       const counted: MergeBooksPorts["server"] = {
         annotations: (...args) => server.annotations(...args),
         cover: (...args) => server.cover(...args),
+        dataFile: (...args) => server.dataFile(...args),
+        dataFiles: (...args) => server.dataFiles(...args),
+        libraryInfo: () => server.libraryInfo(),
         formatFile: (...args) => server.formatFile(...args),
         bookSummaries: (...args) => {
           count += 1;
@@ -225,6 +229,7 @@ describe("mergeBooks: a step with no answer that the read does not confirm", () 
       return answer;
     };
     const writes: Writes = {
+      addDataFile: (call) => unreadableOnceLost(server.addDataFile(call)),
       addFormat: (call) => unreadableOnceLost(server.addFormat(call)),
       setFields: (call) => unreadableOnceLost(server.setFields(call)),
       deleteBooks: (libraryId, ids) => unreadableOnceLost(server.deleteBooks(libraryId, ids)),
