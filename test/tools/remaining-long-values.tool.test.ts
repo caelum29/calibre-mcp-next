@@ -112,6 +112,17 @@ describe("calibre_check_metadata fences a long value (#631)", () => {
     expect(legends(text)).toBe(1);
   });
 
+  it("fences each of two long authors whole when one begins with the other", async () => {
+    const short = `${"a".repeat(201)};`;
+    const long = `${short}b;`;
+    const server = shelf([aBook({ id: 7, title: "Emma", authors: [short, long] })]);
+    const { text, structured } = await call(server, "calibre_check_metadata", { checks: ["authors_suspect"] });
+    const nonce = nonceOf(text);
+    const message = wire.parse(structured).issues[0]?.message;
+    expect(message).toContain(`"${fenced(nonce, short)}"`);
+    expect(message).toContain(`"${fenced(nonce, long)}"`);
+  });
+
   it("fences a long author sort in the message and in the fix's change", async () => {
     const stored = "s".repeat(201);
     const author = `Ann ${"b".repeat(201)}`;
@@ -188,6 +199,20 @@ describe("calibre_update_book fences a long value (#631)", () => {
       { field: "identifiers", before: { url: fenced(nonce, url) }, after: { url: "U" } },
     ]);
     expect(legends(text)).toBe(1);
+  });
+
+  it("leaves a long enumeration value bare in the diff", async () => {
+    const column = { key: "#mine", name: "Mine", datatype: "enumeration" as const, value: LONG };
+    const { text, structured } = await updateBook7({ customFields: [column] }, { custom_fields: { "#mine": "short" } });
+    expect(wire.parse(structured).changed).toEqual([{ field: "#mine", before: LONG, after: "short" }]);
+    expect(text).not.toContain("untrusted");
+  });
+
+  it("prints every item of a list diff that holds a long one, each long one fenced", async () => {
+    const tag = "g".repeat(201);
+    const { text } = await updateBook7({ tags: ["short", tag] }, { tags: ["other"] });
+    const nonce = nonceOf(text);
+    expect(text).toContain(`\n- tags: ["short",${fenced(nonce, `"${"g".repeat(118)}…`)}] → ["other"]`);
   });
 
   it("says the legend once beside the replaced Comments", async () => {
