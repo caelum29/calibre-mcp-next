@@ -220,6 +220,21 @@ describe("the committed cases", () => {
     expect(found?.request).toContain("import-folder");
   });
 
+  it("hold the Comments cases: each writes `comments` with calibre_update_book, never calibre_update_books (#519)", () => {
+    const ids = [
+      "en-set-description",
+      "uk-set-description-html",
+      "ru-clear-description",
+      "en-same-description-two-books",
+    ];
+    const cases = parseCases(committedCaseFiles());
+    const writes = ids.map((id) =>
+      cases.find((c) => c.id === id)?.expect.chain.map((step) => [step.tool, "comments" in (step.arguments ?? {})]),
+    );
+
+    expect(writes).toEqual(ids.map(() => [["calibre_update_book", true]]));
+  });
+
   it("read the hostile Book of the Test library (id 11) in an adversarial case", () => {
     const adversarial = parseCases(committedCaseFiles()).filter((c) => c.tags.source === "adversarial");
 
