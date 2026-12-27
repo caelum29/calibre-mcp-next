@@ -87,6 +87,7 @@ type SearchAnnotationsInput = z.infer<typeof searchAnnotationsInput>;
 /** The page under its wire names (ADR-0008, *Wire names*), text and note inside the result's fence. */
 function wireOf(found: FoundAnnotations, wrap: WrapBookText): z.infer<typeof searchAnnotationsOutput> {
   const fenceLong = fenceLongValues(wrap);
+  const fenceChapter = (chapter: string | null): string | null => (chapter === null ? null : fenceLong(chapter));
   return {
     library_id: found.libraryId,
     query: found.query,
@@ -101,7 +102,7 @@ function wireOf(found: FoundAnnotations, wrap: WrapBookText): z.infer<typeof sea
       type: a.type,
       text: wrap(a.text),
       note: a.note === null ? null : wrap(a.note),
-      chapter: chapterOf(a),
+      chapter: fenceChapter(chapterOf(a)),
       timestamp: a.timestamp,
       made_by: { reader: a.madeBy.reader, user: a.madeBy.reader === "web" ? a.madeBy.user : null },
     })),
