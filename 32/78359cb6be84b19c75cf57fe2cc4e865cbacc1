@@ -1,0 +1,19 @@
+docs/adr/0057-parity-is-the-old-servers-three-tiers-checked-on-ranked-lists.md
+  s_60f7a4baae1503::t_60ff67f8f1ff71 45,47-49
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3278359cb6be84b19c75cf57fe2cc4e865cbacc1",
+  "prompts": {},
+  "sessions": {
+    "s_60f7a4baae1503": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "14085faa-a9d5-4134-88ce-5fec399af2c1",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
