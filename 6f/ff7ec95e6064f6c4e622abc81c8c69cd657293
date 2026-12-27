@@ -1,0 +1,28 @@
+src/domain/curation/check-run.ts
+  s_6e0680cec91672::t_35da9186231556 21-22,28-29
+test/app/check-metadata-no-text.survivors.test.ts
+  s_6e0680cec91672::t_35da9186231556 11,33,36,47,81,134-145,170-180,190
+src/domain/curation/metadata-check.ts
+  s_6e0680cec91672::t_35da9186231556 3-4
+src/tools/check-metadata.tool.ts
+  s_6e0680cec91672::t_35da9186231556 12-16,50,59,194
+  s_6e0680cec91672::t_d9b4ffe0796837 11
+src/app/check-metadata.ts
+  s_6e0680cec91672::t_35da9186231556 63
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6fff7ec95e6064f6c4e622abc81c8c69cd657293",
+  "prompts": {},
+  "sessions": {
+    "s_6e0680cec91672": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3d58d6a1-9163-4929-b069-f1e0e8214151",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
