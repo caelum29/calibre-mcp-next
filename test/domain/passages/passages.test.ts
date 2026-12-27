@@ -31,11 +31,11 @@ describe("findPassages literal", () => {
   });
 
   it.each([
-    ["a line break", "theatrical, the\nhero and heroine", 31],
-    ["a page break", "theatrical, the\fhero and heroine", 31],
-    ["two spaces", "theatrical, the  hero and heroine", 32],
-    ["a non-breaking space", "theatrical, the\u00A0hero and heroine", 31],
-    ["a tab and a line break", "theatrical,\tthe\r\nhero and heroine", 32],
+    ["a line break", "theatrical, the\nhero and heroine", 32],
+    ["a page break", "theatrical, the\fhero and heroine", 32],
+    ["two spaces", "theatrical, the  hero and heroine", 33],
+    ["a non-breaking space", "theatrical, the\u00A0hero and heroine", 32],
+    ["a tab and a line break", "theatrical,\tthe\r\nhero and heroine", 33],
   ])("finds a phrase whose words %s separates, over the text it matched", (_, wrapped, length) => {
     expect(findLiteral(`It is ${wrapped}.`, "theatrical, the hero and heroine")).toEqual([{ index: 6, length }]);
   });
