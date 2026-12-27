@@ -17,6 +17,7 @@ import { ListCategoryItemsTool } from "../list-category-items.tool.js";
 import { ListLibrariesTool } from "../list-libraries.tool.js";
 import { LookupMetadataTool } from "../lookup-metadata.tool.js";
 import { OpenBookTool } from "../open-book.tool.js";
+import { PrototypeCatalog851Tool } from "../prototype-catalog-851.tool.js";
 import { ReadBookTool } from "../read-book.tool.js";
 import { ReaderBytesTool } from "../reader-bytes.tool.js";
 import { ReaderTool } from "../reader.tool.js";
@@ -49,6 +50,7 @@ export const toolProviders = [
   SearchFullTextTool,
   ReadBookTool,
   SearchInBookTool,
+  PrototypeCatalog851Tool,
   GetBookOutlineTool,
   SearchAnnotationsTool,
   SearchNotesTool,

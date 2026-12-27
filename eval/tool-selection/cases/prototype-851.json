@@ -1,0 +1,602 @@
+[
+  {
+    "id": "p851-uk-meaning-sample-size",
+    "request": "Що в моїх книгах кажуть про те, як вибрати розмір вибірки для опитування?",
+    "tags": {
+      "intent": "find-passages",
+      "difficulty": "medium",
+      "language": "uk",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_find_passages"
+        }
+      ]
+    }
+  },
+  {
+    "id": "p851-en-meaning-recursion",
+    "request": "What do my books say about why a recursive procedure can run in constant space?",
+    "tags": {
+      "intent": "find-passages",
+      "difficulty": "medium",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_find_passages"
+        }
+      ]
+    }
+  },
+  {
+    "id": "p851-ru-meaning-causation",
+    "request": "Где в моей библиотеке объясняется, почему связь двух величин ещё не значит, что одна вызывает другую?",
+    "tags": {
+      "intent": "find-passages",
+      "difficulty": "medium",
+      "language": "ru",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_find_passages"
+        }
+      ]
+    }
+  },
+  {
+    "id": "p851-uk-meaning-explain",
+    "request": "Знайди місця, де пояснюють різницю між кластерною та стратифікованою вибіркою",
+    "tags": {
+      "intent": "find-passages",
+      "difficulty": "medium",
+      "language": "uk",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_find_passages"
+        }
+      ]
+    }
+  },
+  {
+    "id": "p851-en-meaning-one-book",
+    "request": "In book 14, where do the authors explain what goes wrong once you allow assignment and state?",
+    "tags": {
+      "intent": "find-passages",
+      "difficulty": "hard",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_find_passages",
+          "arguments": {
+            "book_id": 14
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "p851-uk-meaning-one-book",
+    "request": "У книзі 13 знайди пояснення, навіщо взагалі потрібен довірчий інтервал",
+    "tags": {
+      "intent": "find-passages",
+      "difficulty": "hard",
+      "language": "uk",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_find_passages",
+          "arguments": {
+            "book_id": 13
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "p851-ru-meaning-one-book",
+    "request": "В книге 12 найди место, где объясняют идею доказательства от противного",
+    "tags": {
+      "intent": "find-passages",
+      "difficulty": "hard",
+      "language": "ru",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_find_passages",
+          "arguments": {
+            "book_id": 12
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "p851-en-meaning-within",
+    "request": "Among my books tagged Statistics, find the passages that explain what a p-value really measures",
+    "tags": {
+      "intent": "find-passages",
+      "difficulty": "hard",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_find_passages",
+          "arguments": {
+            "within": {
+              "$contains": ["tags"]
+            }
+          }
+        }
+      ],
+      "budget": 3
+    }
+  },
+  {
+    "id": "p851-uk-exact-library",
+    "request": "У яких моїх книгах зустрічається слово \"bootstrap\"?",
+    "tags": {
+      "intent": "search-text",
+      "difficulty": "medium",
+      "language": "uk",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_search_full_text",
+          "arguments": {
+            "query": {
+              "$contains": ["bootstrap"]
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "p851-ru-exact-library",
+    "request": "В каких книгах упоминается фамилия Moriarty?",
+    "tags": {
+      "intent": "search-text",
+      "difficulty": "medium",
+      "language": "ru",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_search_full_text",
+          "arguments": {
+            "query": {
+              "$contains": ["Moriarty"]
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "p851-en-exact-count",
+    "request": "How many of my books mention the word \"lambda\"?",
+    "tags": {
+      "intent": "search-text",
+      "difficulty": "medium",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_search_full_text",
+          "arguments": {
+            "query": {
+              "$contains": ["lambda"]
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "p851-en-exact-one-book",
+    "request": "Find every place in book 14 where the word \"cons\" appears",
+    "tags": {
+      "intent": "search-in-book",
+      "difficulty": "medium",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_search_in_book",
+          "arguments": {
+            "book_id": 14
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "p851-uk-exact-one-book",
+    "request": "Де в книзі 8 згадується \"Pemberley\"?",
+    "tags": {
+      "intent": "search-in-book",
+      "difficulty": "medium",
+      "language": "uk",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_search_in_book",
+          "arguments": {
+            "book_id": 8
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "p851-ru-exact-one-book",
+    "request": "Найди в книге 10 все упоминания слова \"Watson\"",
+    "tags": {
+      "intent": "search-in-book",
+      "difficulty": "medium",
+      "language": "ru",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_search_in_book",
+          "arguments": {
+            "book_id": 10
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "p851-en-find-figure",
+    "request": "Is there a diagram of a binary tree anywhere in my books?",
+    "tags": {
+      "intent": "find-figures",
+      "difficulty": "medium",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_find_figures"
+        }
+      ]
+    }
+  },
+  {
+    "id": "p851-uk-find-figure",
+    "request": "Знайди в моїх книгах графік нормального розподілу",
+    "tags": {
+      "intent": "find-figures",
+      "difficulty": "medium",
+      "language": "uk",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_find_figures"
+        }
+      ]
+    }
+  },
+  {
+    "id": "p851-ru-find-figure",
+    "request": "Есть ли в моих книгах схема потока сигналов? Покажи, где она",
+    "tags": {
+      "intent": "find-figures",
+      "difficulty": "medium",
+      "language": "ru",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_find_figures"
+        }
+      ]
+    }
+  },
+  {
+    "id": "p851-en-list-figures",
+    "request": "List the figures of book 13",
+    "tags": {
+      "intent": "list-figures",
+      "difficulty": "easy",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_list_figures",
+          "arguments": {
+            "book_id": 13
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "p851-ru-list-figures",
+    "request": "Какие рисунки есть в книге 14?",
+    "tags": {
+      "intent": "list-figures",
+      "difficulty": "easy",
+      "language": "ru",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_list_figures",
+          "arguments": {
+            "book_id": 14
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "p851-en-get-figure-label",
+    "request": "Show me Figure 2.5 of book 13",
+    "tags": {
+      "intent": "get-figures",
+      "difficulty": "medium",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_get_figures",
+          "arguments": {
+            "book_id": 13,
+            "labels": {
+              "$contains": ["2.5"]
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "p851-uk-get-figure-label",
+    "request": "Покажи рисунок 3.15 з книги 14",
+    "tags": {
+      "intent": "get-figures",
+      "difficulty": "medium",
+      "language": "uk",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_get_figures",
+          "arguments": {
+            "book_id": 14,
+            "labels": {
+              "$contains": ["3.15"]
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "p851-en-get-page",
+    "request": "Show me page 204 of book 14 as it is printed",
+    "tags": {
+      "intent": "get-figures",
+      "difficulty": "hard",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_get_figures",
+          "arguments": {
+            "book_id": 14,
+            "pages": [204]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "p851-en-refresh",
+    "request": "I just added a few books. Make them searchable by meaning too",
+    "tags": {
+      "intent": "refresh-index",
+      "difficulty": "medium",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_refresh_index"
+        }
+      ]
+    }
+  },
+  {
+    "id": "p851-uk-refresh",
+    "request": "Онови пошуковий індекс моєї бібліотеки",
+    "tags": {
+      "intent": "refresh-index",
+      "difficulty": "easy",
+      "language": "uk",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_refresh_index"
+        }
+      ]
+    }
+  },
+  {
+    "id": "p851-en-topic-books",
+    "request": "Do I have any books about probability?",
+    "tags": {
+      "intent": "find",
+      "difficulty": "hard",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_find_books"
+        }
+      ]
+    }
+  },
+  {
+    "id": "p851-en-find-figure-chart",
+    "request": "Which of my books has a chart that compares bar plots with pie charts?",
+    "tags": {
+      "intent": "find-figures",
+      "difficulty": "medium",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_find_figures"
+        }
+      ]
+    }
+  },
+  {
+    "id": "p851-uk-list-figures",
+    "request": "Які ілюстрації є в книзі 13? Дай перелік",
+    "tags": {
+      "intent": "list-figures",
+      "difficulty": "easy",
+      "language": "uk",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_list_figures",
+          "arguments": {
+            "book_id": 13
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "p851-en-list-figures-count",
+    "request": "How many figures does book 14 have?",
+    "tags": {
+      "intent": "list-figures",
+      "difficulty": "medium",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_list_figures",
+          "arguments": {
+            "book_id": 14
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "p851-ru-get-figure-label",
+    "request": "Покажи рисунок 5.13 из книги 13 и объясни, что на нём",
+    "tags": {
+      "intent": "get-figures",
+      "difficulty": "medium",
+      "language": "ru",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_get_figures",
+          "arguments": {
+            "book_id": 13,
+            "labels": {
+              "$contains": ["5.13"]
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "p851-ru-refresh",
+    "request": "Я добавил новые книги, а смысловой поиск их не находит. Исправь это",
+    "tags": {
+      "intent": "refresh-index",
+      "difficulty": "hard",
+      "language": "ru",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_refresh_index"
+        }
+      ]
+    }
+  },
+  {
+    "id": "p851-en-refresh-incomplete",
+    "request": "The passage search says its index is incomplete. Bring it up to date",
+    "tags": {
+      "intent": "refresh-index",
+      "difficulty": "medium",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_refresh_index"
+        }
+      ]
+    }
+  }
+]
