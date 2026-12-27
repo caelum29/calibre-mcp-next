@@ -93,7 +93,9 @@ describe("calibre_check_metadata's author_sort_mismatch fix (#524)", () => {
         z.object({ book_id: z.number(), fix: z.object({ changes: z.object({ author_sort: z.string() }) }) }),
       ),
     });
-    for (const { book_id, fix } of fixes.parse((await checkSort(client)).structured).issues) {
+    const { issues } = fixes.parse((await checkSort(client)).structured);
+    expect(issues).toHaveLength(1);
+    for (const { book_id, fix } of issues) {
       await call(client, "calibre_update_book", { book_id, author_sort: fix.changes.author_sort });
     }
     expect((await checkSort(client)).structured).toMatchObject({ issues: [] });
