@@ -445,3 +445,13 @@ describe("scoreCase: an argument expected absent (#184)", () => {
     ]);
   });
 });
+
+describe('scoreCase: two quote characters where a case expects "" (#898)', () => {
+  it("passes them, as the server reads them", () => {
+    expect(failuresOf("value", '""', "")).toEqual([]);
+  });
+
+  it.each(["''", '"" ', '""""'])("fails %j", (actual) => {
+    expect(failuresOf("value", actual, "")).toHaveLength(1);
+  });
+});
