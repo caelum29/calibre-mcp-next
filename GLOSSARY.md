@@ -111,7 +111,7 @@ _Avoid_: Bundle, shelf, collection
 
 **Book text**:
 The plain text of one Format of a Book, produced by a converter and then normalised. Every position
-the server hands out (cursors, passages, figure markers) is an offset into it.
+the server hands out (cursors, passages, figure positions) is an offset into it.
 _Avoid_: content (alone), raw text (that is the converter's output)
 
 **Offset map** _(from calibre-mcp)_:
@@ -153,9 +153,21 @@ The parts of a Book before its body (cover, title page, contents, preface) that 
 body text.
 
 **Passage**:
-A span of one Book text returned by a search inside a Book, with its character offset so the agent can
-read on from it.
-_Avoid_: snippet (a snippet is a short excerpt shown with a library-level hit), chunk (an index unit)
+A span of one Book text that any search returns, over the Library or inside one Book, with its character
+offset so the agent can read on from it. Calibre full-text search returns none: it has no location below the
+Book.
+_Avoid_: snippet (the short excerpt Calibre full-text search shows with a Book), chunk (that is the
+Index's unit, a [Chunk](#chunk))
+
+**Section label**:
+The titles that name the section of the [Outline](#outline) a Passage or a Figure stands in, from the outer
+title to the inner one.
+_Avoid_: chapter (a section can be smaller), section path
+
+**Page label**:
+The number of the PDF page a Passage or a Figure stands on, counted from the first page of the file. A Format
+without pages has none.
+_Avoid_: page (alone, when the number printed on the page could be meant)
 
 **Untrusted fence**:
 The delimiters around Book text and metadata in a tool result that mark it as data the agent must not
@@ -176,6 +188,19 @@ _Avoid_: image (when the captioned unit is meant), illustration
 **Caption** _(from calibre-mcp)_:
 The text line anchoring a Figure (`Figure 1-1. …`, `Рис. 1.1 …`).
 
+**Figure label**:
+The number a Book gives a Figure in its Caption (`3-2`). "3-2", "Fig. 3.2" and "Рис. 3.2" are one label.
+_Avoid_: figure number (it is not a count), figure id
+
+**Golden figure**:
+A labelled Figure with its expected Caption and crop box, used to check how Figures are extracted. An EPUB
+Figure has its expected image file in place of the box.
+_Avoid_: golden query (that one checks ranking)
+
+**Old extraction score**:
+What the [Old server](#old-server) returns for each Golden figure.
+_Avoid_: Baseline (that is the frozen lists of the Golden queries)
+
 ### Annotations and notes
 
 **Annotation** _(from calibre-mcp)_:
@@ -192,6 +217,15 @@ This server's own search data for a Library: chunk vectors, keyword stems, secti
 rows. Built from Book texts; Calibre does not know about it.
 _Avoid_: database, store (as a term)
 
+**Chunk**:
+The unit the Index divides a Book text into, and embeds and ranks. An agent never sees one as such: what a
+search returns is a **Passage**.
+_Avoid_: passage (for the Index's unit), fragment
+
+**Index coverage**:
+How many of a Library's Books the Index holds up to date, out of how many the Library has.
+_Avoid_: index status, progress
+
 **Calibre full-text search**:
 Calibre's own book-level full-text index, queried through the Content Server. Needs no Index of ours
 and has no location below the Book.
@@ -199,6 +233,11 @@ _Avoid_: FTS (alone, it is ambiguous with our keyword half)
 
 **Hybrid ranking**:
 Ranking that fuses the vector half and the keyword half of the Index into one list.
+
+**Query variant**:
+Another wording of a search's question, a translation or keywords, that only widens the candidates of Hybrid
+ranking. The question itself decides their final order.
+_Avoid_: keywords, related query
 
 **Language pack** _(from calibre-mcp)_:
 One language's stemmer, stop words and detection hints for the keyword half of Hybrid ranking. Three
@@ -351,7 +390,9 @@ A named group of tools that `CALIBRE_MCP_TOOLSETS` narrows `tools/list` to, for 
 every tool up front ([ADR-0008](docs/adr/0008-narrow-tools-for-host-tool-search.md)). Each tool
 declares its own; `core` is never switched off, and the `write` Toolset lists nothing without the
 Write gate (#178). A Toolset no tool declares yet (`trash`) is still on, and `calibre_status` marks it
-as having no tools yet.
+as having no tools yet. Two more are planned: `semantic` for the search by meaning and its Index
+([ADR-0059](docs/adr/0059-one-passage-search-tool-with-one-hit-shape.md)), and `figures` for listing and
+showing Figures ([ADR-0061](docs/adr/0061-figures-are-pointers-and-markers-live-only-in-the-indexs-view.md)).
 
 **Widget**:
 An MCP Apps view a client draws beside a tool result. Its data comes through app-only tools that
@@ -399,7 +440,8 @@ often it recurred, as `calibre_status` shows them.
 
 **Slice**:
 One end-to-end step of the rewrite that is usable on its own: Read, Write, Semantic search, in that
-order, and Curation (metadata checks, duplicates, Saved searches and Virtual libraries) after Write.
+order, Curation (metadata checks, duplicates, Saved searches and Virtual libraries) after Write, and
+Figures (listing them and showing them; the search over their Captions belongs to Semantic search).
 _Avoid_: phase, milestone (for one slice)
 
 **Old server**:

@@ -5,6 +5,9 @@ date: 2026-11-25
 
 # A full Index build runs from the command line
 
+Amended by [ADR-0060](0060-the-index-is-built-fresh-with-vectors-and-only-the-cli-downloads-models.md): one writer is kept by a claim in the Index, not by a ported lock, and only the CLI downloads the
+models.
+
 Building the Index for a whole Library takes from minutes to hours. A tool call that long outlives client
 timeouts, and a stdio server dies with the client that started it. The MCP Tasks extension is meant for
 long work, but `@nestjs/mcp` 0.0.5 gives no way to register its handlers (issue #10; findings in
