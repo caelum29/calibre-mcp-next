@@ -71,6 +71,23 @@ describe("lookupMetadata, the less usual paths", () => {
     expect(result).toMatchObject({ ok: true, value: { key: `isbn:${ISBN_B}`, found: { title: "Dune" } } });
   });
 
+  it("looks up by the first key however long the text took to read", async () => {
+    let now = 0;
+    const ports = world({}, `ISBN ${ISBN_A}\n\nISBN ${ISBN_B}`);
+    const extractor = new FakeTextExtractor((file) => {
+      now = 45_000;
+      return ok({ text: new TextDecoder().decode(file.bytes), converter: "ebook-convert" });
+    });
+    const result = await lookupMetadata({ ...ports, extractor, clock: { now: () => now } }, { bookId: 7 });
+    expect(result.ok && result.value.tried).toEqual([`isbn:${ISBN_A}`]);
+  });
+
+  it("keeps the first of two results whose titles both disagree", async () => {
+    const finds = { [ISBN_A]: [{ title: "Cooking for Geeks" }], [ISBN_B]: [{ title: "Learning Perl" }] };
+    const result = await lookupMetadata(world({}, `ISBN ${ISBN_A}\n\nISBN ${ISBN_B}`, finds), { bookId: 7 });
+    expect(result).toMatchObject({ ok: true, value: { key: `isbn:${ISBN_A}`, found: { title: "Cooking for Geeks" } } });
+  });
+
   it("names every ISBN that found nothing before the title did", async () => {
     const ports = world({ authors: ["Unknown"] }, `ISBN ${ISBN_A}\n\nISBN ${ISBN_B}`);
     const lookup = ports.server.lookupMetadata.bind(ports.server);

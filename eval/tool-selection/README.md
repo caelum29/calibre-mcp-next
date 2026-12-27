@@ -278,6 +278,23 @@ and `calibre_merge_books` passes 1 of its 4 cases.
 The cases were picked because they failed with the sentence, so the gap is wider than a fresh sample would show.
 `en-merge-books` still calls `calibre_merge_books`; it fails on its budget, after two `calibre_get_book` calls.
 
+[#461](https://github.com/caelum29/calibre-mcp-next/issues/461) added `calibre_lookup_metadata` with 5 cases and one more for
+`calibre_find_isbn`. Haiku 5.5, deferred, 2026-12-27, about $0.38 in all. With no loaded tool naming the lookup, the
+model never searched for it (0 of 5); `calibre_get_book` now names it, with its description limit raised from
+1000 to 1100, and the model picks the lookup in all 5. Alone on the server 3 of the 5 pass: the other two repeat a call
+whose lookup Calibre did not finish in 50 s, and go over budget. All 172 cases in one run: 149 pass. The 20
+failures outside the new cases were run twice more, and three times on `main`: all but two
+fail on `main` as well. Passes of those two:
+
+| case                  | with #461                           | `main` |
+| --------------------- | ----------------------------------- | ------ |
+| uk-notes-series       | 2/10                                | 8/8    |
+| en-update-book-author | 6/10 (3/4 on the final description) | 8/8    |
+
+`uk-notes-series` picks the right tool each time and fails on its budget, with a third `calibre_search_notes` call.
+`en-find-isbn-not-online`, the new case for `calibre_find_isbn`, fails as `en-find-isbn-in-text` does on `main`: the model reads
+the Book instead.
+
 ## Gate in deferred mode
 
 For a PR that adds cases for new tools

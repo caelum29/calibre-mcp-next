@@ -94,14 +94,15 @@ export class LookupMetadataTool {
     name: "calibre_lookup_metadata",
     title: "Look a Book's metadata up online",
     description:
-      "Look up the missing metadata of one book in my Calibre library online, and propose it: title, authors, " +
-      "publisher, publication date, series or ISBN. Use it when a Book's title is a raw file name, or when the user " +
-      "wants its missing details found. Calibre asks the metadata sources set up in it, by the Book's stored ISBN, " +
-      "else an ISBN printed in its text, else its title and author. The proposal fills only Fields that are empty or " +
-      "wrong-looking (a file name as title, a glued author list), never good ones. Read its warnings and show it to the " +
-      `user before applying it. ${LONG_VALUE_CLAUSE} Changes nothing itself. One Book per call, and a call is slow. A Book no source ` +
-      `knows is a result that says so; a failed lookup, a Calibre older than ${METADATA_LOOKUP_SINCE} or a login that may ` +
-      "not make changes comes back as an error. Not for the ISBN printed in the Book: use calibre_find_isbn instead, which works offline.",
+      "Look up what is missing about one book online: its real title, who wrote it, publisher, publication date, " +
+      "series or ISBN. Use it when a Book is titled like a raw file name, or when the user wants missing details " +
+      "found on the internet. Calibre asks the online metadata sources its owner set up, by the Book's stored ISBN, " +
+      "else an ISBN printed in its text, else its title. Proposes values only for Fields that are empty or look wrong " +
+      "(a file name as title, several names glued into one), never for good ones: show them and the warnings to the " +
+      `user before applying them. ${LONG_VALUE_CLAUSE} Changes nothing itself. One Book per call, and a call is slow. ` +
+      `A Book no source knows is a result that says so; a failed lookup, a Calibre older than ${METADATA_LOOKUP_SINCE} or ` +
+      "a login that may not make changes comes back as an error. Not for the ISBN printed in the Book: use " +
+      "calibre_find_isbn instead, which works offline.",
     inputSchema: lookupMetadataInput,
     outputSchema: lookupMetadataOutput,
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
