@@ -1,0 +1,19 @@
+src/domain/curation/metadata-proposal.ts
+  s_5b76b60839290e::t_8d02e6643f390e 144,151-153,159,166-169
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f30ebad8278ca8aa844f9008ac25bbb35a3b8a99",
+  "prompts": {},
+  "sessions": {
+    "s_5b76b60839290e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "74e7db2a-b7e8-4042-9eae-8c34e41994f3",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
