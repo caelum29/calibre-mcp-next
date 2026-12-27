@@ -43,16 +43,16 @@ a sum would pass the wall time. Steps with different names can still overlap, so
 
 A closed set, typed in the port: a kind, then what it waits on.
 
-| Kind         | Steps                                                                                                                                        | From     |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| `http`       | The route: its first two path parts, three for `/cdb/cmd/<command>`. Ids, Library IDs and file names come later in a path, so none can enter | now      |
-| `convert`    | The program: `pdftotext`, `pdftohtml`, `pdfinfo`, `ebook-convert`                                                                            | now      |
-| `text-cache` | `get`, `put`                                                                                                                                 | now      |
-| `wait`       | `retry` now; `embed` and `rerank`, the time in a model's queue, later                                                                        | now      |
-| `load`       | `embedder`, `reranker`: the time this call waited for a model to load, whichever call started it                                             | Semantic |
-| `embed`      | The query's embedding                                                                                                                        | Semantic |
-| `index`      | `vector`, `keyword`                                                                                                                          | Semantic |
-| `rerank`     | The cross-encoder, with `items` = the pairs scored                                                                                           | Semantic |
+| Kind         | Steps                                                                                                                                                          | From     |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| `http`       | The route, from a fixed list of those this server calls: `/get/PDF`, `/cdb/cmd/annotations`. Never a path as sent: ids, item values and file names stand in it | now      |
+| `convert`    | The program: `pdftotext`, `pdftohtml`, `pdfinfo`, `ebook-convert`                                                                                              | now      |
+| `text-cache` | `get`, `put`                                                                                                                                                   | now      |
+| `wait`       | `retry` now; `embed` and `rerank`, the time in a model's queue, later                                                                                          | now      |
+| `load`       | `embedder`, `reranker`: the time this call waited for a model to load, whichever call started it                                                               | Semantic |
+| `embed`      | The query's embedding                                                                                                                                          | Semantic |
+| `index`      | `vector`, `keyword`                                                                                                                                            | Semantic |
+| `rerank`     | The cross-encoder, with `items` = the pairs scored                                                                                                             | Semantic |
 
 The Semantic search Slice ([#840](https://github.com/caelum29/calibre-mcp-next/issues/840), its map) adds
 names, not fields. Waiting and running are two steps because the Old server's reranker runs one call at a
