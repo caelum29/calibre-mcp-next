@@ -1,6 +1,6 @@
-// Where each Data file of the Source Books goes in a Book merge (#495, ADR-0043): to the Target Book under its own
-// name, under a new one when another file has that name, or nowhere when the Target Book has the same file, as after a
-// merge that stopped. Pure: the use-case hands in the calls that list a Book's Data files and read one.
+// The Data files of a Book merge (#495, ADR-0043): which Calibre can merge them, where each file of a Source Book goes
+// (its own name, a new one when another file has that name, or nowhere when the Target Book has the same file), and what
+// a Confirmation binds of them. Pure: the use-case hands in the calls that list a Book's Data files and read one.
 import { DATA_FILES_LISTED_SINCE, DATA_FILES_SINCE, type DataFile } from "../book/book-files.js";
 import { isKnownOlder, type CalibreVersionInfo } from "../content-server/calibre-version.js";
 import type { ContentServerError } from "../content-server/content-server-error.js";
@@ -92,10 +92,10 @@ async function sameContent(
 }
 
 /**
- * The same for two names that are one file on macOS and Windows: names that differ in case (`Errata.txt`,
- * `errata.txt`) or in how an accent is stored. Upper case, since lower case writes a Greek sigma in two ways.
+ * One key for all names that are one file on macOS and Windows: they differ in case (`Errata.txt`, `errata.txt`) or in
+ * how an accent is stored. Both case steps are needed: one alone tells some Greek sigmas or a capital sharp s apart.
  */
-const fileKey = (name: string): string => name.normalize("NFC").toUpperCase();
+const fileKey = (name: string): string => name.normalize("NFC").toLowerCase().toUpperCase();
 
 /** The `nth` name to try for a file, its own first: then the folders Calibre's own merge gives a name that is taken (#489). */
 const nameToTry = (name: string, nth: number): string => {

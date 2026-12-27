@@ -205,3 +205,8 @@ describe("mergeCustomMetadata: what counts as empty and as already there", () =>
     expect(mergeCustomMetadata(review(null), [review(null)])).toEqual({});
   });
 });
+
+it("mergeCustomMetadata reads a column of several values that has none as an empty list", () => {
+  const none = [field({ key: "#g", separator: ",", value: null })];
+  expect(mergeCustomMetadata(none, [none, genre("a")])).toEqual({ "#g": ["a"] });
+});

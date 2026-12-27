@@ -553,3 +553,70 @@ it("renames a Data file whose Greek name differs from a taken one only in case",
   const server = filesShelf({ 327: { "οδοσ 1.txt": "mine" }, 1429: { "ΟΔΟΣ 1.txt": "one" } });
   expect((await previewOf(server)).dataFiles).toMatchObject([{ action: "moves", as: "merge conflict/ΟΔΟΣ 1.txt" }]);
 });
+
+it("renames a Data file whose German name differs from a taken one only in case", async () => {
+  const server = filesShelf({ 327: { "GRO\u1E9E.txt": "mine" }, 1429: { "gro\u00DF.txt": "one" } });
+  expect((await previewOf(server)).dataFiles).toMatchObject([{ action: "moves", as: "merge conflict/gro\u00DF.txt" }]);
+});
+
+describe("mergeBooks: what set-fields and the upload answer", () => {
+  // set-fields answers a long text as rendered HTML, and with every column of the Book, changed or not
+  it("takes a step as done, with no read after it, when only other columns of the answer differ", async () => {
+    const server = shelf({ 327: columnsOf(8), 1429: columnsOf(3) });
+    const over = setFieldsAs(server, async (call) => {
+      const stored = await server.setFields(call);
+      server.failSummariesWith(slow);
+      return stored.ok ? ok({ ...stored.value, "#review": "<p>rendered</p>" }) : stored;
+    });
+    expect(await confirmed(server, ONE, over)).toMatchObject({ ok: true, value: { outcome: "merged" } });
+  });
+
+  it("does not take another file of the same size for the one it added", async () => {
+    const server = filesShelf({ 1429: { "a.txt": "one" } });
+    const over = writesOf(server, { addDataFile: () => Promise.resolve(ok([{ name: "b.txt", size: 3 }])) });
+    expect(await confirmed(server, ONE, over)).toMatchObject({ ok: true, value: { outcome: "stopped" } });
+  });
+});
+
+describe("mergeBooks: Data files compared", () => {
+  it("renames a file that shares only some bytes with the one that has its name", async () => {
+    const server = filesShelf({ 327: { "errata.txt": "one" }, 1429: { "errata.txt": "ore" } });
+    expect((await previewOf(server)).dataFiles).toMatchObject([{ action: "moves", as: "merge conflict/errata.txt" }]);
+  });
+
+  it("reads no file to compare two of different sizes", async () => {
+    const server = filesShelf({ 327: { "errata.txt": "mine" }, 1429: { "errata.txt": "one" } });
+    const over = readsOf(server, { dataFile: () => Promise.resolve(err(slow)) });
+    expect(await run(server, ONE, over)).toMatchObject({ ok: true, value: { outcome: "preview" } });
+  });
+});
+
+/** The call with its Preview's Confirmation accepted. */
+const acceptedOf = async (server: FakeContentServer): Promise<MergeBooksRequest> => ({
+  ...ONE,
+  confirmation: { token: (await previewOf(server)).confirmation, accepted: true },
+});
+
+describe("mergeBooks: the Data files read again for a Confirmation", () => {
+  const TWO = { 1429: { "a.txt": "one", "b.txt": "two", "c.txt": "six" } };
+
+  it("holds when Calibre lists the same files in another order", async () => {
+    const server = filesShelf(TWO);
+    const request = await acceptedOf(server);
+    const over = readsOf(server, {
+      dataFiles: async (libraryId, id) => {
+        const listed = await server.dataFiles(libraryId, id);
+        return listed.ok ? ok(listed.value.toReversed()) : listed;
+      },
+    });
+    expect(await run(server, request, over)).toMatchObject({ ok: true, value: { outcome: "merged" } });
+  });
+
+  it("writes nothing when they cannot be read", async () => {
+    const server = filesShelf(TWO);
+    const request = await acceptedOf(server);
+    server.failDataFilesWith(slow);
+    expect(await run(server, request)).toEqual(err({ ...slow, libraryId: LIBRARY }));
+    expect([uploaded(server), server.deletions]).toEqual([[], []]);
+  });
+});
