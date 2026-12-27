@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { looksLikeRawFilename } from "../../../src/domain/book/filename-guess.js";
+import { isUsableTitle, looksLikeRawFilename } from "../../../src/domain/book/filename-guess.js";
 
 describe("looksLikeRawFilename", () => {
   it("catches the original three shapes (digits, ASIN, file extension)", () => {
@@ -67,5 +67,23 @@ describe("looksLikeRawFilename", () => {
     expect(looksLikeRawFilename("Python 3")).toBe(false);
     // Empty title is not raw (handled by callers).
     expect(looksLikeRawFilename("")).toBe(false);
+  });
+});
+
+describe("isUsableTitle", () => {
+  it("treats a raw slug title as unusable (fall back to ISBN)", () => {
+    expect(isUsableTitle("pro-vim-2014")).toBe(false);
+    expect(isUsableTitle("Cover")).toBe(false);
+    expect(isUsableTitle("215479-01")).toBe(false);
+  });
+
+  it("treats a real title as usable", () => {
+    expect(isUsableTitle("Head First Design Patterns")).toBe(true);
+    expect(isUsableTitle("Pro Vim")).toBe(true);
+  });
+
+  it("treats a too-short title as unusable regardless", () => {
+    expect(isUsableTitle("ab")).toBe(false);
+    expect(isUsableTitle("")).toBe(false);
   });
 });

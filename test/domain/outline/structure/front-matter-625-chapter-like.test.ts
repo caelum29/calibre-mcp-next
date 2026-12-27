@@ -41,7 +41,15 @@ describe("#625 chapter-like lead entries are never tolerated", () => {
   }
 
   it("the book-title entry is still dropped on both paths", () => {
-    const titles = ["AI-Powered Search", "Copyright", "Contents", "Chapter 1", "Chapter 2", "Chapter 3", "Chapter 4"];
+    const titles = [
+      "The Lamp Room Handbook",
+      "Copyright",
+      "Contents",
+      "Chapter 1",
+      "Chapter 2",
+      "Chapter 3",
+      "Chapter 4",
+    ];
     const es = titles.map((title, i) => ({ title, page: i + 1, level: 1 }));
     expect([selectChapterEntries(es, 50)?.map((x) => x.title), epubHeadings(titles)]).toEqual([
       ["Chapter 1", "Chapter 2", "Chapter 3", "Chapter 4"],
