@@ -1,0 +1,40 @@
+test/domain/curation/lookup-report-text.test.ts
+  s_5b76b60839290e::t_1c1362e91ec0b7 1-109
+test/domain/curation/metadata-check.survivors.test.ts
+  s_5b76b60839290e::t_1c1362e91ec0b7 28-32
+test/domain/book/filename-guess.test.ts
+  s_5b76b60839290e::t_ec28515c5fecb2 2
+test/tools/check-metadata-fields.tool.test.ts
+  s_5b76b60839290e::t_1c1362e91ec0b7 54-56
+test/catalog/scenarios.ts
+  s_5b76b60839290e::t_ec28515c5fecb2 19,53
+test/domain/curation/metadata-check.test.ts
+  s_5b76b60839290e::t_ec28515c5fecb2 116
+  s_5b76b60839290e::t_1c1362e91ec0b7 120-124
+test/tools/lookup-metadata.tool.test.ts
+  s_5b76b60839290e::t_ec28515c5fecb2 1-39,41-47,51-67,71-72,74-80,82-128,132-201,203-206
+  s_5b76b60839290e::t_1c1362e91ec0b7 40,48-50,129-131
+  s_5b76b60839290e::t_0d7254ef643210 68-70,73,81,202
+test/catalog/tool-identity.test.ts
+  s_5b76b60839290e::t_1c1362e91ec0b7 82
+src/domain/curation/lookup-report-text.ts
+  s_5b76b60839290e::t_1c1362e91ec0b7 4-9
+test/catalog/scenarios/lookup-metadata.ts
+  s_5b76b60839290e::t_ec28515c5fecb2 1-71
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e629189723cc5b96e65947014ac0eef91b18d210",
+  "prompts": {},
+  "sessions": {
+    "s_5b76b60839290e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "74e7db2a-b7e8-4042-9eae-8c34e41994f3",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
