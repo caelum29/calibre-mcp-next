@@ -1,13 +1,13 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-27
 ---
 
 # The `tool call` line carries the steps of its call
 
-Proposed for [#663](https://github.com/caelum29/calibre-mcp-next/issues/663) (traces for tool calls);
-Artem has not decided it. Once accepted it amends
-[ADR-0020](0020-server-log-written-for-agents.md), which then gets its `Amended by` line. The
+Decided with Artem on 2026-12-27, for
+[#663](https://github.com/caelum29/calibre-mcp-next/issues/663) (traces for tool calls). Amends
+[ADR-0020](0020-server-log-written-for-agents.md), _One `tool call` line closes every call_. The
 measurements are in [the research note](../research/tracing-for-tool-calls.md), section 5.
 
 ADR-0020's closing line says how long a call took, not what it waited for. On the real Library three

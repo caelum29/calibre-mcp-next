@@ -1,10 +1,12 @@
 # Traces for tool calls: facts for the grilling round
 
 Status: research note, 2026-12-15, for [#663](https://github.com/caelum29/calibre-mcp-next/issues/663)
-(grill: traces for tool calls on top of the Server log). No ADR yet; it gathers the ticket's "To
-research" list and decides nothing. **Updated 2026-12-27** with section 5: the real Library measured, the
-record formats compared on the same calls, and three statements above it corrected; the draft decision is
-[ADR-0056](../adr/0056-the-tool-call-line-carries-the-steps-of-its-call.md) (proposed). Basis of sections 1 to 4: `main` at `a40fafe8`, Node 24.15.0, macOS, Calibre 9.20.0,
+(grill: traces for tool calls on top of the Server log). It gathers the ticket's "To research" list and
+decides nothing. **Updated 2026-12-27** with section 5: the real Library measured, the record formats
+compared on the same calls, and three statements above it corrected. The decision is
+[ADR-0056](../adr/0056-the-tool-call-line-carries-the-steps-of-its-call.md), accepted on 2026-12-27; what
+the note calls the recommended record is the one it chose.
+Basis of sections 1 to 4: `main` at `a40fafe8`, Node 24.15.0, macOS, Calibre 9.20.0,
 Claude Code 2.1.347. "Seen" means observed in a run of this note's probes; "read" means read in a
 source and not run; "inferred" is neither.
 
