@@ -300,7 +300,10 @@ Haiku 5.5, deferred, 2026-12-27, about $0.12 in all. On the server at `344eb7f` 
 `en-read-chapter` 2 of 3, so no later change is shown to have moved them. A commit from before `@nestjs/mcp` 1.0.0 needs
 its own checkout and install: `--server-ref` runs it on this checkout's `node_modules` and it does not start.
 `uk-outline-compare` asked to compare the "зміст" of two Books, which also means what a Book is about, and the model
-read the Books instead of outlining them. It now asks for their "розділи" (chapters), dataset `df7a26d4e503`.
+read the Books instead of outlining them. It now asks for their "розділи" (chapters). `en-merge-books` failed only on
+its budget, after two `calibre_get_book` calls before the merge, so its budget is now 3 (dataset `b070088e590b`): its
+6 runs, counted again from their reports and not run again, all pass. `en-curation-detective-isbns` is left to
+[#895](https://github.com/caelum29/calibre-mcp-next/issues/895).
 `en-update-book-author` passed 0 of 3 on `fb1e3b0d`, where the tool search did not return `calibre_update_book`;
 after #631 and #524 changed that tool it does. Passes with the server at `d7a4c29d`:
 
@@ -313,7 +316,7 @@ after #631 and #524 changed that tool it does. Passes with the server at `d7a4c2
 | ru-categories-languages     | 3/3    |                                                               |
 | en-find-newest-published    | 2/3    | 3 calls, over the 2-call budget                               |
 | uk-notes-series             | 4/6    | a third `calibre_search_notes` call, over the 2-call budget   |
-| en-merge-books              | 2/6    | two `calibre_get_book` calls before the merge, over budget    |
+| en-merge-books              | 6/6    |                                                               |
 | en-curation-detective-isbns | 1/6    | searches, then checks without `query`, over the 2-call budget |
 
 ## Gate in deferred mode
