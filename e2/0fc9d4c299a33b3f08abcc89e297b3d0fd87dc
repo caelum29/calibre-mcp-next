@@ -1,0 +1,25 @@
+docs/adr/README.md
+  s_d7f3b1fd772c4a::t_c254e23143151d 72
+docs/research/tracing-for-tool-calls.md
+  s_d7f3b1fd772c4a::t_c254e23143151d 310,357,402-417
+  s_d7f3b1fd772c4a::t_32a4d57a164fe8 5-7,300-309,311-356,358-401,418-494
+  s_d7f3b1fd772c4a::t_6934eeba0e034b 495
+docs/adr/0056-the-tool-call-line-carries-the-steps-of-its-call.md
+  s_d7f3b1fd772c4a::t_c254e23143151d 1-110
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e20fc9d4c299a33b3f08abcc89e297b3d0fd87dc",
+  "prompts": {},
+  "sessions": {
+    "s_d7f3b1fd772c4a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cb535bb3-820c-42a6-93ad-a47ec5d066d1",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
