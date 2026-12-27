@@ -1,6 +1,7 @@
 // What calibre_get_book offers to download of one Book (#183): a Content Server link per Format and
 // one for the cover, never carrying the login, and the Data files Calibre keeps beside its Formats.
 // Pure: the use-case asks Calibre whether the Book has a cover and lists its Data files.
+import type { BookCover } from "./book.js";
 import { oneLine } from "../kernel/one-line.js";
 import { DASH, downloadLink, serverBase, type BookDetails, type LongTexts } from "./book-details.js";
 
@@ -33,9 +34,17 @@ export interface BookFiles extends BookLinks {
   dataFiles: DataFile[] | null;
 }
 
+/** The two sizes of a cover image a caller can ask calibre_get_book for (#474). */
+export type CoverSize = "thumbnail" | "large";
+
+/** The cover image a caller asked for: the image, or why there is none. */
+export type CoverImage = { state: "shown"; cover: BookCover } | { state: "none" } | { state: "unavailable" };
+
 /** What calibre_get_book gives of one Book: its details, its download links, its Data files and its long text. */
 export interface BookDetailsWithFiles extends BookDetails, BookFiles {
   longTexts: LongTexts;
+  /** Absent when the caller asked for no cover image. */
+  coverImage?: CoverImage;
 }
 
 /** The Book a download link names: its Library, its id and the Formats it has. */

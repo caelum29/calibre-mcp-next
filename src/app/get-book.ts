@@ -8,6 +8,7 @@ import {
   withoutCoverQuery,
   type BookDetailsWithFiles,
   type BookFiles,
+  type CoverSize,
   type DataFile,
 } from "../domain/book/book-files.js";
 import type { Book } from "../domain/book/book.js";
@@ -34,6 +35,8 @@ export interface GetBookRequest {
   library?: string | undefined;
   /** Long text whole, up to its ceiling, instead of the shortened view. */
   fullComments?: boolean | undefined;
+  /** The size of the cover image to add; omitted = none. */
+  includeCover?: CoverSize | undefined;
 }
 
 export type GetBookError = ContentServerError | LibraryNotFound | InLibrary<ContentServerError | BookNotFound>;
