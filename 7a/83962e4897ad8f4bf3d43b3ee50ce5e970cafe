@@ -1,0 +1,80 @@
+test/fixtures/content-server/ajax-book-4-test-library-after-spaces-b7061bb5.json
+  s_4cae795cf118d9::t_d47e756e18fc8c 1-372
+test/fixtures/content-server/post-cdb-set-fields-4-test-library-239821ea.json
+  s_4cae795cf118d9::t_d47e756e18fc8c 1-69
+test/fixtures/content-server/ajax-book-4-test-library-after-empty-126ef6df.json
+  s_4cae795cf118d9::t_d47e756e18fc8c 1-376
+test/fixtures/content-server/post-cdb-set-fields-4-test-library-1aaec818.json
+  s_4cae795cf118d9::t_d47e756e18fc8c 1-68
+test/fixtures/content-server/post-cdb-set-fields-4-test-library-110e4ea2.json
+  s_4cae795cf118d9::t_d47e756e18fc8c 1-68
+test/fixtures/content-server/post-cdb-set-fields-4-test-library-05aaeb95.json
+  s_4cae795cf118d9::t_d47e756e18fc8c 1-73
+test/fixtures/content-server/post-cdb-set-fields-4-test-library-7c6f4687.json
+  s_4cae795cf118d9::t_d47e756e18fc8c 1-67
+test/fixtures/content-server/post-cdb-set-fields-4-test-library-fa66d5eb.json
+  s_4cae795cf118d9::t_d47e756e18fc8c 1-69
+test/fixtures/content-server/ajax-book-4-test-library-after-blank-368905a0.json
+  s_4cae795cf118d9::t_d47e756e18fc8c 1-372
+docs/research/write-path.md
+  s_4cae795cf118d9::t_bd692db89891f4 440-447,449-468,470-478,481-490
+  s_4cae795cf118d9::t_4862cc64acd1c2 448,469,479-480
+test/fixtures/content-server/ajax-book-4-test-library-after-same-authors-f6a5c9b5.json
+  s_4cae795cf118d9::t_d47e756e18fc8c 1-376
+test/fixtures/content-server/ajax-book-3-test-library-after-start-6dbf7e8d.json
+  s_4cae795cf118d9::t_d47e756e18fc8c 1-380
+test/fixtures/content-server/ajax-book-4-test-library-after-start-4564f612.json
+  s_4cae795cf118d9::t_d47e756e18fc8c 1-376
+test/fixtures/content-server/ajax-book-4-test-library-after-newline-5f051826.json
+  s_4cae795cf118d9::t_d47e756e18fc8c 1-372
+test/fixtures/content-server/post-cdb-set-fields-3-test-library-1c3b5b7f.json
+  s_4cae795cf118d9::t_d47e756e18fc8c 1-86
+test/fixtures/content-server/post-cdb-set-fields-4-test-library-88028d3f.json
+  s_4cae795cf118d9::t_d47e756e18fc8c 1-67
+test/fixtures/content-server/post-cdb-set-fields-4-test-library-768d46a7.json
+  s_4cae795cf118d9::t_d47e756e18fc8c 1-73
+test/fixtures/content-server/post-cdb-set-fields-4-test-library-cfdc5ada.json
+  s_4cae795cf118d9::t_d47e756e18fc8c 1-67
+test/fixtures/content-server/post-cdb-set-fields-4-test-library-9cbe375c.json
+  s_4cae795cf118d9::t_d47e756e18fc8c 1-68
+test/fixtures/content-server/ajax-book-4-test-library-after-hand-set-84fcd5fe.json
+  s_4cae795cf118d9::t_d47e756e18fc8c 1-376
+test/fixtures/content-server/post-cdb-set-fields-4-test-library-4185cb78.json
+  s_4cae795cf118d9::t_d47e756e18fc8c 1-72
+test/fixtures/content-server/post-cdb-set-fields-4-test-library-341121e9.json
+  s_4cae795cf118d9::t_d47e756e18fc8c 1-74
+test/fixtures/content-server/ajax-book-4-test-library-after-alone-2fb6e105.json
+  s_4cae795cf118d9::t_d47e756e18fc8c 1-376
+test/fixtures/content-server/ajax-book-4-test-library-after-tags-after-empty-d6401c04.json
+  s_4cae795cf118d9::t_d47e756e18fc8c 1-372
+test/fixtures/content-server/ajax-book-4-test-library-after-ampersand-c25fabf1.json
+  s_4cae795cf118d9::t_d47e756e18fc8c 1-372
+test/fixtures/content-server/ajax-book-4-test-library-after-long-3e7dec64.json
+  s_4cae795cf118d9::t_d47e756e18fc8c 1-372
+test/fixtures/content-server/post-cdb-set-fields-4-test-library-2f0a2fed.json
+  s_4cae795cf118d9::t_d47e756e18fc8c 1-66
+test/fixtures/content-server/ajax-book-4-test-library-after-new-authors-dd77c335.json
+  s_4cae795cf118d9::t_d47e756e18fc8c 1-376
+test/fixtures/content-server/ajax-book-4-test-library-after-sort-then-authors-e0493e9b.json
+  s_4cae795cf118d9::t_d47e756e18fc8c 1-376
+test/fixtures/content-server/ajax-book-3-test-library-after-alone-eab40d22.json
+  s_4cae795cf118d9::t_d47e756e18fc8c 1-380
+test/fixtures/content-server/ajax-book-4-test-library-after-authors-then-sort-c9f7ea4d.json
+  s_4cae795cf118d9::t_d47e756e18fc8c 1-373
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7a83962e4897ad8f4bf3d43b3ee50ce5e970cafe",
+  "prompts": {},
+  "sessions": {
+    "s_4cae795cf118d9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f1ccd16a-562b-42e3-bb35-8ed613d39be8",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
