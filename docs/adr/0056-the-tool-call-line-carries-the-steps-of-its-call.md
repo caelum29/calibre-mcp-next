@@ -8,12 +8,13 @@ date: 2026-12-27
 Decided with Artem on 2026-12-27, for
 [#663](https://github.com/caelum29/calibre-mcp-next/issues/663) (traces for tool calls). Amends
 [ADR-0020](0020-server-log-written-for-agents.md), _One `tool call` line closes every call_. The
-measurements are in [the research note](../research/tracing-for-tool-calls.md), section 5.
+measurements are in [the research note](../research/tracing-for-tool-calls.md), section 5. The step names
+`wait lookup` and `open` were added with Artem the same day, after a review found those two waits.
 
 ADR-0020's closing line says how long a call took, not what it waited for. On the real Library three
-kinds of waiting explain 91% or more of every call over a second: Content Server HTTP, a converter, the
-pause before a retry. Nobody but this server can name them: no client sends a trace context over stdio
-as far as seen, and the model's own steps never reach a server.
+kinds of waiting explain 91% or more of each measured call over a second, at the median of 3 runs: Content
+Server HTTP, a converter, the pause before a retry. Nobody but this server can name them: no client sends a
+trace context over stdio as far as seen, and the model's own steps never reach a server.
 
 ## Decision
 
@@ -48,7 +49,8 @@ A closed set, typed in the port: a kind, then what it waits on.
 | `http`       | The route, from a fixed list of those this server calls: `/get/PDF`, `/cdb/cmd/annotations`. Never a path as sent: ids, item values and file names stand in it | now      |
 | `convert`    | The program: `pdftotext`, `pdftohtml`, `pdfinfo`, `ebook-convert`                                                                                              | now      |
 | `text-cache` | `get`, `put`                                                                                                                                                   | now      |
-| `wait`       | `retry` now; `embed` and `rerank`, the time in a model's queue, later                                                                                          | now      |
+| `wait`       | `retry`, and `lookup`, the pause between two polls of Calibre's metadata lookup job, now; `embed` and `rerank`, the time in a model's queue, later             | now      |
+| `open`       | The operating system's opener, handed a `calibre://` link                                                                                                      | now      |
 | `load`       | `embedder`, `reranker`: the time this call waited for a model to load, whichever call started it                                                               | Semantic |
 | `embed`      | The query's embedding                                                                                                                                          | Semantic |
 | `index`      | `vector`, `keyword`                                                                                                                                            | Semantic |
@@ -65,7 +67,8 @@ time: without them, a search stuck behind another looks like a slow model.
   failures are `Result` values ([ADR-0016](0016-expected-failures-are-result-values.md)). Outside a call
   it only runs `fn`.
 - **Adapters call it, around the wait itself**: the round trip and the retry pause in
-  `http/transport.ts`, each `runConverter`, the text cache's `get` and `put`; later the model and Index
+  `http/transport.ts`, the pause between lookup polls in `metadata-download.ts`, each `runConverter`, the text
+  cache's `get` and `put`, the opener in `calibre-viewer.ts`; later the model and Index
   adapters. ADR-0020's rule stands: use-cases never write the log, and the call's id stays in the log
   adapter's `AsyncLocalStorage`.
 - **Steps are leaves.** One step never holds another, so there are no ids or parents; the kind groups them.
@@ -77,7 +80,8 @@ time: without them, a search stuck behind another looks like a slow model.
 
 Steps are written for every call, at the level the closing line has today. The largest growth measured is
 377 bytes a call, which makes at most about 1.9 MB on a week of 4992 calls (2.2 MB today). A threshold
-would save that and lose the normal case a slow call is compared with. The 7 days stay.
+would save that and lose the normal case a slow call is compared with. How long the
+log is kept is not decided here: it stays at ADR-0020's 7 days.
 
 ### Who reads it
 

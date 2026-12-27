@@ -3,7 +3,7 @@
 Status: research note, 2026-12-15, for [#663](https://github.com/caelum29/calibre-mcp-next/issues/663)
 (grill: traces for tool calls on top of the Server log). It gathers the ticket's "To research" list and
 decides nothing. **Updated 2026-12-27** with section 5: the real Library measured, the record formats
-compared on the same calls, and three statements above it corrected. The decision is
+compared on the same calls, and what that changes in the other sections. The decision is
 [ADR-0056](../adr/0056-the-tool-call-line-carries-the-steps-of-its-call.md), accepted on 2026-12-27; what
 the note calls the recommended record is the one it chose.
 Basis of sections 1 to 4: `main` at `a40fafe8`, Node 24.15.0, macOS, Calibre 9.20.0,
@@ -314,7 +314,7 @@ that Content Server, reached over loopback; its name, titles and queries are lef
 - **Still no `traceparent`**: 0 of those 4992 lines has a `traceId`, and `client` is empty on all (counted).
 - **OpenTelemetry**: the JS OTLP file exporter (open-telemetry/opentelemetry-js#7228) is still open. This
   server now pins SDK 2.6.0; the pinned `@nestjs/mcp` 1.0.0 has no `telemetry` string in `dist/`, and the
-  release notes of 1.1.0 (2026-12-22) name no such option (read).
+  [release notes of 1.1.0](https://github.com/nestjs/mcp/releases/tag/1.1.0) (2026-12-22) name no such option (read).
 
 ### Method
 
@@ -336,6 +336,8 @@ Other agent sessions worked on the machine at the same time: the 1-minute load a
 ### Where slow calls spend their time (seen)
 
 3 runs, each a new server process and an empty Data directory, one call at a time; median (range).
+The share is the median of the three runs' own shares, so it can differ from the ratio of the two medians:
+`calibre_search_in_book` had 8.7%, 10.9% and 9.3%.
 
 | Call (real Library)                      | Wall ms          | Content Server HTTP ms (requests) | Converter ms | Text cache ms | Other ms (share) |
 | ---------------------------------------- | ---------------- | --------------------------------- | ------------ | ------------- | ---------------- |
@@ -471,6 +473,9 @@ jq -r 'select(.msg=="tool call" and (.meta.isError or .meta.durationMs>=1000)) |
 - **Calls inside adapters** see each of those, at few places: one HTTP round trip and the pause before a
   retry (both in `http/transport.ts`, which already holds the log), the callers of `runConverter`, and
   the text cache.
+- **Two waits the probe did not call** (read, `main` at `27194c57`): `calibre_lookup_metadata` sleeps 1 s
+  between polls of Calibre's lookup job, for up to 50 s a Book (`metadata-download.ts`), and
+  `calibre_open_book` waits for the operating system's opener, 10 s at most (`calibre-viewer.ts`).
 - **Parallel steps** kept their own call and overlap in time (`calibre_get_book`, two requests at once):
   only a union of intervals adds up, a sum does not.
 - **A step that outlives its call**: a call cancelled during a conversion closed at 1201 ms, and the killed
@@ -489,11 +494,11 @@ and carried that `traceId`. So both gaps close in `scripts/`, with no change to 
 for the milliseconds (3 runs, a busy machine, the hooks' overhead not subtracted); low for the cause of
 the early December tails.
 
-### Corrections to the sections above
+### What this changes in the other sections
 
-- Section 4 asks which step made the real Library's tails; this section answers it for tails seen now.
-- _Also found_, item 6: the server now pins SDK 2.6.0; the conclusion stands.
-- _Also found_, item 2: still true for 2705 of 4992 lines.
+- Answered: section 4 asks which step made the real Library's tails; this section answers it for tails seen now.
+- Out of date: the version in _Also found_, item 6. The server now pins SDK 2.6.0; the conclusion stands.
+- Confirmed: _Also found_, item 2, for 2705 of 4992 lines.
 
 ## Also found: what the ticket states wrongly or misses
 
@@ -528,7 +533,10 @@ the early December tails.
 
 ## Sources
 
-All accessed 2026-12-15.
+Accessed 2026-12-15, except those of section 5, accessed 2026-12-27:
+
+- `@nestjs/mcp` 1.1.0 release notes: https://github.com/nestjs/mcp/releases/tag/1.1.0
+- The JS OTLP file exporter, still open: https://github.com/open-telemetry/opentelemetry-js/pull/7228
 
 MCP and SDKs:
 
