@@ -103,6 +103,7 @@ describe("formatLookupReport", () => {
   ] as const)("says why there is no key to look it up by: %s", (noIsbn, words) => {
     const text = formatLookupReport(report({ outcome: "no_lookup_key", title: "795731065", tried: [], noIsbn }));
     expect(text).toContain(words);
+    expect(text).toContain('its title "795731065" is a raw file name');
     expect(text).toContain("Outcome: no_lookup_key.");
     expect(text).not.toContain("Looked up by");
   });
