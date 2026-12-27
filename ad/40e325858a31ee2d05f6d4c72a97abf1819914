@@ -1,0 +1,25 @@
+test/fixtures/content-server/ajax-book-4-test-library-after-long-3e7dec64.json
+  s_4cae795cf118d9::t_b0b3726122071d 5,8,13-28,35,328-340,345,356-363,369
+test/fixtures/content-server/post-cdb-set-fields-4-test-library-db9614d6.json
+  s_4cae795cf118d9::t_b0b3726122071d 1-68
+test/fakes/record-targets/writes.ts
+  s_4cae795cf118d9::t_b0b3726122071d 204
+docs/research/write-path.md
+  s_4cae795cf118d9::t_b0b3726122071d 475
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ad40e325858a31ee2d05f6d4c72a97abf1819914",
+  "prompts": {},
+  "sessions": {
+    "s_4cae795cf118d9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f1ccd16a-562b-42e3-bb35-8ed613d39be8",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
