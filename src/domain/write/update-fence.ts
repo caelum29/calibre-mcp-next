@@ -1,5 +1,5 @@
-// calibre_update_book's long values (#631): the Book's title and each value of a changed short Field
-// go inside the Untrusted fence when long, in the text line and in structuredContent. Pure.
+// calibre_update_book's long values (#631): each value of a changed short Field goes inside the
+// Untrusted fence when long, in the text line and in structuredContent. Pure.
 import { isLongValue, type FenceLongValue } from "../book-text/long-value.js";
 import type { CustomField } from "../book/book.js";
 import type { JsonValue } from "../kernel/json.js";
@@ -35,7 +35,7 @@ export function shortDiffShown(update: BookUpdate, diff: FieldDiff, fenceLong: F
   return { field: diff.field, before: fencedValue(diff.before, fenceLong), after: fencedValue(diff.after, fenceLong) };
 }
 
-/** A value as a diff line shows it, `shown` of each part; one holding no long string is shown whole, as ever. */
+/** A value as a diff line shows it, `shown` of each part; one with no long string is shown as one value. */
 export function shownWithFence(
   value: JsonValue,
   shown: (part: JsonValue) => string,

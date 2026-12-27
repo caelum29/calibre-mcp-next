@@ -18,8 +18,8 @@ export const WRITES_OFF_NOTE =
 /** `message` with each long value it names fenced, longest first, so a value inside another is not fenced twice. */
 function fencedMessage(message: string, values: readonly string[], fenceLong: FenceLongValue): string {
   const longestFirst = values.toSorted((a, b) => b.length - a.length);
-  const any = longestFirst.map((value) => value.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`)).join("|");
-  return message.replaceAll(new RegExp(any, "g"), (value) => fenceLong(value));
+  const pattern = longestFirst.map((value) => value.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`)).join("|");
+  return message.replaceAll(new RegExp(pattern, "g"), (value) => fenceLong(value));
 }
 
 /** One issue with its long title, the long values of its message and a long author sort fenced (#631). */
