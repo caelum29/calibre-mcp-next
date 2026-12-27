@@ -5,6 +5,7 @@ import type { Book } from "../domain/book/book.js";
 import type { BookNotFound } from "../domain/book/book-details.js";
 import { ISBN_SCAN_BOUND } from "../domain/book/file-probe.js";
 import type { ConversionAborted } from "../domain/book-text/extraction-error.js";
+import { quotable } from "../domain/book-text/long-value.js";
 import { isKnownOlder } from "../domain/content-server/calibre-version.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
 import type { NoIsbnReason } from "../domain/curation/isbn-finding.js";
@@ -20,7 +21,7 @@ import {
 import { describeLookupError } from "../domain/curation/lookup-report-text.js";
 import { foundMetadata, LOOKUP_START_MS, type LookupReport } from "../domain/curation/lookup-report.js";
 import { METADATA_LOOKUP_SINCE, type LookupCandidate } from "../domain/curation/metadata-lookup.js";
-import { buildProposal, chooseCandidate, quotable } from "../domain/curation/metadata-proposal.js";
+import { buildProposal, chooseCandidate } from "../domain/curation/metadata-proposal.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
 import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
 import type { LibraryNotFound } from "../domain/library/library-choice.js";

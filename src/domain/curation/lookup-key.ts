@@ -3,9 +3,9 @@
 import type { Book } from "../book/book.js";
 import { isUsableTitle, slugTitleQuery } from "../book/filename-guess.js";
 import { isbnToWrite, isValidIsbn } from "../book/isbn.js";
+import { quotable } from "../book-text/long-value.js";
 import { hasRealAuthor, isUnknownAuthor } from "./authors.js";
 import type { LookupCandidate, LookupQuery } from "./metadata-lookup.js";
-import { quotable } from "./metadata-proposal.js";
 
 /** One key: how the report names it, what Calibre's sources are asked, and what to warn of when it finds the Book. */
 export interface LookupKey {

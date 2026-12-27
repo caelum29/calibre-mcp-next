@@ -7,7 +7,7 @@ import type { Book } from "../../src/domain/book/book.js";
 import type { ContentServerError } from "../../src/domain/content-server/content-server-error.js";
 import type { LookupCandidate } from "../../src/domain/curation/metadata-lookup.js";
 import { err, ok } from "../../src/domain/kernel/result.js";
-import { aBook, aLibrary } from "../fakes/builders.js";
+import { aBook, aCalibreVersion, aLibrary } from "../fakes/builders.js";
 import { FakeContentServer, formatFileKey } from "../fakes/fake-content-server.js";
 import { FakeTextExtractor } from "../fakes/fake-text-extractor.js";
 
@@ -51,6 +51,18 @@ describe("lookupMetadata, the less usual paths", () => {
     const other = world({}, "");
     other.server.book = () => Promise.resolve(err(unreachable));
     expect(await lookupMetadata(other, { bookId: 7 })).toMatchObject({ ok: false, error: unreachable });
+  });
+
+  it("does not call an old Calibre worth another try", async () => {
+    const ports = world({}, "");
+    const info = await ports.server.libraryInfo();
+    if (!info.ok) throw new Error("the fake gives its library info");
+    const old = { ...info.value, calibreVersion: aCalibreVersion("9.18.0") };
+    ports.server.libraryInfo = () => Promise.resolve(ok(old));
+    expect(await lookupMetadata(ports, { bookId: 7 })).toMatchObject({
+      ok: false,
+      error: { code: "calibre_too_old", retryable: false, url: "http://localhost:8080" },
+    });
   });
 
   it("gives no reason for a missing ISBN when the file could not be read", async () => {

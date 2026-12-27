@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { isUsableTitle } from "../../../src/domain/book/filename-guess.js";
 import { isUnknownAuthor, normalizeAuthors, splitAuthorString } from "../../../src/domain/curation/authors.js";
-import { deSluggedTitleKey, usableTitleKey } from "../../../src/domain/curation/lookup-key.js";
+import { deSluggedTitleKey, isbnKey, usableTitleKey, withKeyIsbn } from "../../../src/domain/curation/lookup-key.js";
 import { foundMetadata } from "../../../src/domain/curation/lookup-report.js";
 import { buildProposal, type ProposedBook } from "../../../src/domain/curation/metadata-proposal.js";
 import { titlesAgree } from "../../../src/domain/curation/title-agreement.js";
@@ -124,6 +124,16 @@ describe("the title key, edge cases", () => {
   it("is the title itself, with nothing to warn of, when it is a real one", () => {
     const dune = { title: "Dune", authors: ["Frank Herbert"], identifiers: {} };
     expect(deSluggedTitleKey(dune)).toEqual(usableTitleKey(dune));
+  });
+});
+
+describe("withKeyIsbn", () => {
+  const key = isbnKey("9780306406157");
+
+  it("adds the ISBN the Book was found by only when the sources gave none", () => {
+    expect(withKeyIsbn({ title: "Dune" }, key).identifiers).toEqual({ isbn: "9780306406157" });
+    const other = { title: "Dune", identifiers: { isbn: "9780132350884", google: "g1" } };
+    expect(withKeyIsbn(other, key)).toEqual(other);
   });
 });
 

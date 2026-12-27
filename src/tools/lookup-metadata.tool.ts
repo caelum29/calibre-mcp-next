@@ -49,8 +49,17 @@ const lookupMetadataOutput = z.object({
 type LookupMetadataInput = z.infer<typeof lookupMetadataInput>;
 
 /** The proposed Fields under the names calibre_update_book takes them by. */
-function changesWireOf({ seriesIndex, ...changes }: ProposedChanges) {
-  return { ...changes, ...(seriesIndex !== undefined && { series_index: seriesIndex }) };
+function changesWireOf(changes: ProposedChanges) {
+  const { title, authors, publisher, pubdate, series, seriesIndex, identifiers } = changes;
+  return {
+    ...(title !== undefined && { title }),
+    ...(authors !== undefined && { authors }),
+    ...(publisher !== undefined && { publisher }),
+    ...(pubdate !== undefined && { pubdate }),
+    ...(series !== undefined && { series }),
+    ...(seriesIndex !== undefined && { series_index: seriesIndex }),
+    ...(identifiers !== undefined && { identifiers }),
+  };
 }
 
 const foundWireOf = ({ title, authors, sourceIds }: FoundMetadata, long: FenceLongValue) => ({

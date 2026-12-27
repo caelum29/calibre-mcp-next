@@ -44,7 +44,7 @@ function outcomeLine({ outcome, bookId, title, proposal, noIsbn }: LookupReport,
     case "proposal":
       return `Outcome: proposal. Apply: ${applyWords(bookId, proposal?.fields ?? [], long)}.`;
     case "nothing_to_propose":
-      return "Outcome: nothing_to_propose. The Fields the sources gave are already filled in, or Calibre is set to ignore them: nothing to change.";
+      return "Outcome: nothing_to_propose. What the sources gave is already filled in, Calibre is set to ignore it, or a warning above says why it is left out.";
     case "not_found":
       return "Outcome: not_found. No metadata source knows the Book by what it was looked up by: check its title, authors and ISBN against its own pages.";
     case "no_lookup_key":

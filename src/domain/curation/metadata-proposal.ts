@@ -4,8 +4,7 @@
 import type { Book } from "../book/book.js";
 import { looksLikeRawFilename, slugTitleQuery } from "../book/filename-guess.js";
 import { isValidIsbn, toIsbn13 } from "../book/isbn.js";
-import { isLongValue, LONG_VALUE_CHARS } from "../book-text/long-value.js";
-import { cut, oneLine } from "../kernel/one-line.js";
+import { isLongValue, LONG_VALUE_CHARS, quotable } from "../book-text/long-value.js";
 import { authorSuspectReason, isUnknownAuthor, normalizeAuthors } from "./authors.js";
 import type { LookupCandidate } from "./metadata-lookup.js";
 import { titlesAgree } from "./title-agreement.js";
@@ -173,9 +172,6 @@ const withItsIndex = (field: ProposedField["field"]): ProposedField["field"] =>
  */
 const holdsLongValue = (value: ProposedField["proposed"]): boolean =>
   typeof value === "string" ? isLongValue(value) : Array.isArray(value) && value.some((one) => isLongValue(one));
-
-/** A name or title as a warning quotes it: on one line, and no longer than a value shown without a fence. */
-export const quotable = (value: string): string => cut(oneLine(value), LONG_VALUE_CHARS);
 
 /** An ISBN can belong to another Book (an ad page): the titles are the tell (calibre-mcp #198). */
 function mismatchWarning(current: ProposedBook, found: LookupCandidate): string[] {
