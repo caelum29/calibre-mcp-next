@@ -51,9 +51,9 @@ export interface LinkSource extends DownloadSource {
 }
 
 /**
- * The oldest Calibre asked for Data files. `/interface-data/book-metadata` has listed them since 7.23
- * (#177, calibre commit 0177afafe6), but the gate is 9.18, as the ticket set it: decided with Artem on
- * 2026-12-07 in #183.
+ * The oldest Calibre calibre_get_book asks for Data files, and calibre_merge_books adds them on: 9.18, as the ticket set
+ * it, decided with Artem on 2026-12-07 in #183, though the upload route came in 7.23: it fails for a Book without any
+ * Data file before 9.13 (#489).
  */
 export const DATA_FILES_SINCE = "9.18";
 

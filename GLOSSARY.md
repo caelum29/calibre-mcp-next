@@ -319,8 +319,8 @@ _Avoid_: merge safety, cluster
 **Book merge**:
 Moving what one or more **Source Books** have into a **Target Book** of the same Library, as Calibre's
 own merge does: the Formats the Target Book lacks, Field values that fill what it leaves empty or
-add to its tags, identifiers and comments, and the Data files; then the Source Books go to Calibre's
-trash. A bare "merge" is the merge of two Category items.
+add to its tags, identifiers, comments and custom columns of the same kinds, and the Data files; then
+the Source Books go to Calibre's trash. A bare "merge" is the merge of two Category items.
 _Avoid_: dedupe, survivor
 
 **Target Book**:

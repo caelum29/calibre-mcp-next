@@ -435,3 +435,5 @@ disposable copy of the Test library with four more columns: `#genre` (several va
   spelling: the macOS file system ignores case. An empty file, `.hidden`, `what? 50%: *x*|.txt` and
   `merge conflict/code/a b.txt` were stored under their names. A name stored with a decomposed accent is a 404 when read
   with a composed one, so a merge reads each file by the name Calibre lists.
+- **The Confirmation**: adding a Data file does not move `last_modified` (section 8), so a merge's Confirmation binds each
+  Book's list of names and sizes beside it.

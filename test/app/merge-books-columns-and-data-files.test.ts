@@ -532,6 +532,16 @@ describe("mergeBooks: the Confirmation and the Data files the Preview showed", (
     expect(await confirmAfter(server, { "errata.txt": "longer" }, 1429)).toEqual(refusedFor(1429));
   });
 
+  it("is refused, and names the Book as gone, when the Target Book is in the trash", async () => {
+    const server = filesShelf({ 1429: { "errata.txt": "one" } });
+    const { confirmation } = await previewOf(server);
+    await server.deleteBooks(LIBRARY, [327]);
+    expect(await run(server, { ...ONE, confirmation: { token: confirmation, accepted: true } })).toMatchObject({
+      ok: false,
+      error: { code: "confirmation_invalid", reason: "books_changed", changed: [], gone: [327] },
+    });
+  });
+
   it("holds when only the Target Book has Data files and got another", async () => {
     const server = filesShelf({ 327: { "errata.txt": "mine" } });
     expect(await confirmAfter(server, { "notes.txt": "new" }, 327)).toMatchObject({ ok: true });

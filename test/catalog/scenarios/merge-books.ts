@@ -31,7 +31,7 @@ const source = aBook({
 });
 const persuasion = aBook({ id: 53, title: "Persuasion", authors: ["Jane Austen"], formats: [] });
 
-/** My_Books holds two copies of Emma, 51 without a cover and 52 with more of everything, a Data file of the same name among it, and Persuasion, 53. */
+/** My_Books holds two copies of Emma, 51 without a cover and 52 with more of everything, and a Data file whose name 51 has too, and Persuasion, 53. */
 const mergeShelf = () =>
   new FakeContentServer({
     info: { libraries: [myBooks, work], defaultLibraryId: myBooks.id },

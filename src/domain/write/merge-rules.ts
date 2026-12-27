@@ -1,6 +1,6 @@
-// What a Book merge moves (GLOSSARY: Book merge), ported from the Old server's src/domain/merge.ts
-// (ADR-0017): where each Format goes and which Fields change. An independent reimplementation of
-// what Calibre's own merge is seen to do, never a translation of its GPL code (ADR-0043). Pure.
+// What a Book merge moves (GLOSSARY: Book merge), ported from the Old server's src/domain/merge.ts (ADR-0017): where
+// each Format goes and which Fields change. The built-in Fields follow what Calibre's own merge is seen to do, never a
+// translation of its GPL code; custom columns, which it leaves behind, are ours (ADR-0043). Pure.
 import type { BookSummaryRecord, CustomField, FieldValue } from "../book/book.js";
 import { calendarDay } from "../book/calendar-day.js";
 import { sameFieldValue, type ChangeValue, type FieldChanges } from "./field-values.js";
@@ -165,8 +165,7 @@ function mergedColumn(own: CustomField, given: readonly CustomField[]): FieldVal
 
 /**
  * The custom columns the Source Books change on the Target Book, whole new values by key: one of several values and
- * a long text added to, any other filled when empty. Calibre's own merge leaves them behind (ADR-0043). `sources` is
- * each Source Book's columns.
+ * a long text added to, any other filled when empty. `sources` is each Source Book's columns.
  */
 export function mergeCustomMetadata(
   targetFields: readonly CustomField[],
