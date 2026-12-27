@@ -25,7 +25,11 @@ describe("the words of a finding", () => {
     const issues = runMetadataChecks(books, { checks, narrowed: false });
     expect(issues.map((issue) => [issue.check, issue.message, issue.fix.advice])).toEqual([
       ["missing_metadata", "Missing metadata: tags.", "Fill in the missing Fields."],
-      ["raw_filename_title", "Title looks like a raw file name.", "Look the Book up by its title."],
+      [
+        "raw_filename_title",
+        "Title looks like a raw file name.",
+        "Run calibre_lookup_metadata with this book_id: it looks the Book up online and proposes its title.",
+      ],
       [
         "series_gaps",
         'Series "S": missing index 2.',

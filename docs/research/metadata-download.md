@@ -92,6 +92,18 @@ Calibre passes `timeout: 30` to `identify()`, yet one source ran past it; `ident
 slowest source. Tens of seconds is normal, and close to the 60 s default tool timeout of MCP clients.
 The adapter polls every second and aborts a lookup still running after 50 s (`timeout`).
 
+The Amazon source of Calibre 9.21 fetches through a browser of its own (`uses_camoufox_worker`, _(source)_), and
+allows it 120 s (`browser_timeout`), so a lookup with that source on can run past the adapter's 50 s: on
+2026-12-27, of four lookups on the Test library run in pairs, two took 16 and 19 s, one 43 s and one timed out (#461).
+
+## A lookup can download a browser
+
+Calibre keeps that browser (Camoucat, over 1 GB unpacked) in `~/Library/Application Support/calibre-dbin` on macOS and downloads
+or updates it when a source first needs it. Its GUI asks first; a Content Server does not: on 2026-12-27 the
+lookups of #461, sent to a standalone `calibre-server` 9.21, installed version 159.0-beta.48 there with no question.
+While it downloads, the source falls back to a search engine _(source: `INSTALL_WAIT`, `identify`)_. Turning
+the Amazon and Google Images sources off in Calibre avoids it _(unconfirmed)_.
+
 ## Limits and failures
 
 - **Write access is needed**: without it, start and status answer 403 `Anonymous users are not allowed

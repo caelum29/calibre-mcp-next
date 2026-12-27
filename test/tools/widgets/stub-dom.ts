@@ -60,7 +60,7 @@ class StubText extends StubNode {
   }
 }
 
-/** An element as far as the Reader's script touches one. */
+/** An element as far as the Reader's and the Book card's scripts touch one. */
 export class StubElement extends StubNode {
   readonly #listeners = new Map<string, Listener>();
   readonly attributes = new Map<string, string>();
@@ -101,8 +101,9 @@ export class StubElement extends StubNode {
     this.childNodes.push(child);
   }
 
-  appendChild(child: StubNode): void {
+  appendChild(child: StubNode): StubNode {
     this.append(child);
+    return child;
   }
 
   replaceChildren(...children: StubNode[]): void {

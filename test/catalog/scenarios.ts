@@ -16,6 +16,7 @@ import { getBookOutlineScenarios } from "./scenarios/get-book-outline.js";
 import { getBookScenarios } from "./scenarios/get-book.js";
 import { listCategoryItemsScenarios } from "./scenarios/list-category-items.js";
 import { listLibrariesScenarios } from "./scenarios/list-libraries.js";
+import { lookupMetadataScenarios } from "./scenarios/lookup-metadata.js";
 import { manageSavedSearchesScenarios } from "./scenarios/manage-saved-searches.js";
 import { manageVirtualLibrariesScenarios } from "./scenarios/manage-virtual-libraries.js";
 import { mergeBooksScenarios } from "./scenarios/merge-books.js";
@@ -49,6 +50,7 @@ export const SCENARIOS: Scenario[] = [
   ...getBookScenarios,
   ...listCategoryItemsScenarios,
   ...listLibrariesScenarios,
+  ...lookupMetadataScenarios,
   ...manageSavedSearchesScenarios,
   ...manageVirtualLibrariesScenarios,
   ...mergeBooksScenarios,

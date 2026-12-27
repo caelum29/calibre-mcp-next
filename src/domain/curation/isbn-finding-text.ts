@@ -18,7 +18,7 @@ function outcomeLine(finding: IsbnFinding): string {
     case "proposal":
       return `Outcome: proposal. Apply: calibre_update_book with book_id ${bookId}, identifiers ${JSON.stringify(proposal?.changes.identifiers)}.`;
     case "ambiguous":
-      return "Outcome: ambiguous. The text prints more than one ISBN, so there is no proposal: pick the right one by its snippet, or look the Book up online with the metadata lookup.";
+      return "Outcome: ambiguous. The text prints more than one ISBN, so there is no proposal: pick the right one by its snippet, or look the Book up online with calibre_lookup_metadata.";
     case "already_stored":
       return "Outcome: already_stored. The Book already stores the ISBN its text prints: nothing to change.";
     case "no_isbn_in_text":

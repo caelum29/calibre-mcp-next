@@ -12,6 +12,9 @@ export const LONG_VALUE_CLAUSE = `A value over ${LONG_VALUE_CHARS} chars comes i
 // Code points, so an emoji counts as one character.
 export const isLongValue = (value: string): boolean => Array.from(value).length > LONG_VALUE_CHARS;
 
+/** A value as a sentence of this server quotes it: on one line, and never long, so it needs no fence. */
+export const quotable = (value: string): string => cut(oneLine(value), LONG_VALUE_CHARS);
+
 /**
  * Fences `value` when it is long and returns it as it is otherwise. `shown` is what a text line
  * prints of the value (cut, on one line): the value decides, and `shown` is what comes back.

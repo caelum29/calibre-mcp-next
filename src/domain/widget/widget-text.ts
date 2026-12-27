@@ -2,7 +2,7 @@
 // Cover board's Books, the Book card's details with its download links, and the find and get results
 // with the widget_handle line a Widget reads. A client that shows only text still gets every fact. Pure.
 import type { BookCover } from "../book/book.js";
-import { formatBookDetails, longTextsLines, type BookDetails } from "../book/book-details.js";
+import { COMMENTS_LABEL, formatBookDetails, longTextsLines, type BookDetails } from "../book/book-details.js";
 import { fenceLongValues } from "../book-text/long-value.js";
 import type { UntrustedFence } from "../book-text/untrusted-fence.js";
 import { bookFilesLines, downloadLines, type BookDetailsWithFiles, type FormatDownload } from "../book/book-files.js";
@@ -34,6 +34,8 @@ export interface CoverBoardView {
 export interface BookCardView {
   details: BookDetails;
   downloads: FormatDownload[];
+  /** The Book's Comments as plain text; left out when it has none. */
+  comments?: string | undefined;
   /** The cover thumbnail; null without one, or when it could not be fetched. */
   cover: BookCover | null;
 }
@@ -52,9 +54,13 @@ export function formatCoverBoard(board: CoverBoardView): string {
   return [heading, ...board.books.map(boardLine)].join("\n");
 }
 
-/** The Book card's text: the details calibre_get_book gives, then a download link per Format. */
+/**
+ * The Book card's text: the details calibre_get_book gives, a download link per Format, then the Comments.
+ * They stand without an Untrusted fence: the tool is app-only, so no model reads them here.
+ */
 export function formatBookCard(card: Omit<BookCardView, "cover">): string {
-  return [formatBookDetails(card.details), ...downloadLines(card.downloads)].join("\n");
+  const comments = card.comments === undefined ? [] : [COMMENTS_LABEL, card.comments];
+  return [formatBookDetails(card.details), ...downloadLines(card.downloads), ...comments].join("\n");
 }
 
 /**

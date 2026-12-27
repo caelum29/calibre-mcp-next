@@ -1,6 +1,6 @@
-// Calibre's HTML as the Markdown the human sees (#181, Artem's decision), for a Note: lines, `**`/`*`,
-// `- ` items, `[text](url)` for web and mail links; or as plain text, for a Comments excerpt (#680).
-// Scripts, styles, comments and images go. Linear: tags come from the markup scanner. Pure.
+// Calibre's HTML as Markdown for a Note (#181): lines, `**`/`*`, `- ` items, `[text](url)` for web and mail
+// links; or as plain text, for a Comments excerpt (#680) and the Book card (#475). Scripts, styles, comments
+// and images go. Linear: tags come from the markup scanner. Pure.
 import { markupTags, withoutComments, type MarkupTag } from "../outline/markup-tags.js";
 import { decodeEntities } from "../outline/pdf-outline.js";
 import { decodePlainEntities } from "./plain-entities.js";
@@ -62,12 +62,17 @@ function markOf(tag: MarkupTag, openLinks: (string | undefined)[]): string {
   const emphasis = EMPHASIS.get(tag.name);
   if (emphasis !== undefined) return emphasis;
   if (tag.name === "a") return linkMark(tag, openLinks);
-  if (tag.name === "li" && !tag.closing) return "\n- ";
-  return LINE_BREAKS.has(tag.name) ? "\n" : "";
+  return lineMarkOf(tag);
 }
 
 /** What a visible tag becomes in plain text: a space where it ends a line, else nothing, so a word stays whole. */
 const plainMarkOf = (tag: MarkupTag): string => (LINE_BREAKS.has(tag.name) || PLAIN_BREAKS.has(tag.name) ? " " : "");
+
+/** What a visible tag that is no emphasis or link becomes where lines are kept: a list item's dash or a line break. */
+function lineMarkOf(tag: MarkupTag): string {
+  if (tag.name === "li" && !tag.closing) return "\n- ";
+  return LINE_BREAKS.has(tag.name) ? "\n" : "";
+}
 
 /** The text between the tags with what `mark` makes of each visible tag, hidden elements left out. */
 function withMarks(html: string, mark: (tag: MarkupTag) => string): string {
@@ -94,11 +99,13 @@ function rawMarkdown(html: string): string {
   return withMarks(html, (tag) => markOf(tag, openLinks));
 }
 
+/** The text of `html`, entities decoded, with what `mark` makes of each visible tag. */
+const plainWith = (html: string, mark: (tag: MarkupTag) => string): string =>
+  decodePlainEntities(withMarks(withoutComments(html, ""), mark));
+
 /** `html` as plain text on one line: tags dropped, entities decoded, runs of whitespace one space (#680). */
 export function htmlPlainText(html: string): string {
-  return decodePlainEntities(withMarks(withoutComments(html, ""), plainMarkOf))
-    .replaceAll(/\s+/g, " ")
-    .trim();
+  return plainWith(html, plainMarkOf).replaceAll(/\s+/g, " ").trim();
 }
 
 /** A list item whose text starts on the next line (`<li><p>…`) gets it on its own dash's line. */
@@ -111,11 +118,21 @@ function joinBareDashes(lines: string[]): string[] {
   return out;
 }
 
-/** `html` as Markdown, one line per paragraph, blanks within a line collapsed, empty lines dropped. */
-export function htmlMarkdown(html: string): string {
-  const lines = decodeEntities(rawMarkdown(withoutComments(html, "")))
+/** One line per paragraph: blanks within a line collapsed, empty lines dropped. */
+function tidyLines(text: string): string {
+  const lines = text
     .split("\n")
     .map((line) => line.replaceAll(/\s+/g, " ").trim())
     .filter((line) => line !== "");
   return joinBareDashes(lines).join("\n");
+}
+
+/** `html` as Markdown, one line per paragraph. */
+export const htmlMarkdown = (html: string): string => tidyLines(decodeEntities(rawMarkdown(withoutComments(html, ""))));
+
+/** `html` as plain text, one line per paragraph and `- ` item: for a human, who would read Markdown's marks as typos. */
+export function htmlPlainLines(html: string): string {
+  // A line break is only a space in HTML, but Calibre may store Comments without any markup, whose breaks are the text's.
+  const source = markupTags(html).length > 0 ? html.replaceAll(/\s+/g, " ") : html;
+  return tidyLines(plainWith(source, (tag) => lineMarkOf(tag) || plainMarkOf(tag)));
 }
