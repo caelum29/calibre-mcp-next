@@ -107,6 +107,15 @@ describe("listCategoryItems with a name_filter", () => {
     expect(namesOf(result)).toEqual(["Martin Fowler", "Robert C. Martin", "robert MARTIN"]);
   });
 
+  it("finds a Cyrillic author by a whole word (#863)", async () => {
+    const authors = ["Анна Козак", "Лесь Подерв'янський", "Петро Козаченко"].map((name) => ({ name, count: 1 }));
+    const server = new FakeContentServer({
+      info: { libraries: [myBooks], defaultLibraryId: myBooks.id },
+      categories: { [myBooks.id]: [{ key: "authors", name: "Authors", items: authors }] },
+    });
+    expect(namesOf(await list(server, { nameFilter: String.raw`\bкозак\b` }))).toEqual(["Анна Козак"]);
+  });
+
   it("gives only the number of matches for limit 0", async () => {
     const result = await list(shelf(), { nameFilter: "martin", limit: 0 });
     expect(result).toMatchObject({ ok: true, value: { total: 4, items: [], nextCursor: null } });

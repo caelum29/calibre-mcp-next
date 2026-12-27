@@ -69,6 +69,15 @@ describe("searchInBook", () => {
     expect(result.ok && result.value.passages.map((p) => p.offset)).toEqual([29, 80]);
   });
 
+  it("finds a whole Cyrillic word in regex mode, not a longer one (#863)", async () => {
+    const { texts, search } = setup();
+    const text = "Табачок лежал рядом, а табак кончился.";
+    texts.setText({ libraryId: "My_Books", bookId: 5, format: "epub" }, text);
+    const result = await search({ id: 5, query: String.raw`\bтабак\b`, mode: "regex" });
+    expect(result).toMatchObject({ ok: true, value: { query: String.raw`\bтабак\b`, total: 1 } });
+    expect(result.ok && result.value.passages.map((p) => p.offset)).toEqual([23]);
+  });
+
   it("gives the first `limit` Passages with the total", async () => {
     const { search } = setup();
     const result = await search({ query: "event", limit: 2 });
