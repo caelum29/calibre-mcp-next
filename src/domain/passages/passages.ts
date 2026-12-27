@@ -1,5 +1,5 @@
 // Passages: where a query matches inside one Book text (calibre-mcp #637). Literal and keyword
-// matching compare case-folded text without the regex engine, so no query can backtrack; regex
+// matching compare case-folded text and give the regex engine no query, so none can backtrack; regex
 // matches come from the RegexScanner port. Both stop at MAX_MATCHES by one rule (#387): the first
 // MAX_MATCHES in text order, and whether another follows. Offsets are UTF-16 indexes into the
 // Book text, the ones calibre_read_book's offset takes. Pure.
@@ -43,7 +43,8 @@ export function findPassages(text: string, query: string, mode: Exclude<PassageM
   const words = query.split(/\s+/).filter(Boolean);
   if (words.length === 0) return { matches: [], more: false };
   const folded = fold(text);
-  const found = mode === "keyword" ? keywordSpans(folded, words.map(fold)) : occurrences(folded, fold(query.trim()));
+  const needles = words.map(fold);
+  const found = mode === "keyword" ? keywordSpans(folded, needles) : phraseSpans(folded, needles.join(" "));
   return firstMatches(found);
 }
 
@@ -75,6 +76,37 @@ function* occurrences(haystack: string, needle: string): Generator<TextMatch, vo
   for (let at = haystack.indexOf(needle); at !== -1; at = haystack.indexOf(needle, at + needle.length)) {
     yield { index: at, length: needle.length };
   }
+}
+
+/**
+ * Every occurrence of `phrase`, its words one space apart, wherever the text has any whitespace
+ * between them: a PDF's text keeps the page's line breaks. A match is as long as the text it
+ * covers, not as the phrase.
+ */
+function* phraseSpans(folded: string, phrase: string): Generator<TextMatch, void> {
+  const originalAt = originalIndexes(folded);
+  for (const { index, length } of occurrences(folded.replaceAll(/\s+/g, " "), phrase)) {
+    const start = originalAt(index);
+    yield { index: start, length: originalAt(index + length - 1) + 1 - start };
+  }
+}
+
+/**
+ * Takes an index of `text` with each whitespace run as one space back to `text`. Ask it for
+ * non-space characters only, in rising order: it reads each run once.
+ */
+function originalIndexes(text: string): (at: number) => number {
+  // only a run of two or more moves what follows it
+  const runs = text.matchAll(/\s{2,}/g);
+  let run = pull(runs);
+  let shift = 0;
+  return (at) => {
+    while (run !== undefined && run.index - shift < at) {
+      shift += run[0].length - 1;
+      run = pull(runs);
+    }
+    return at + shift;
+  };
 }
 
 /** A word's occurrence, tagged with which query word it is. */

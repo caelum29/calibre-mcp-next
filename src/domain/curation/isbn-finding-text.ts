@@ -40,7 +40,7 @@ export function formatIsbnFinding(finding: IsbnFinding, fence: UntrustedFence): 
   const note = writesOffNoteOf(finding);
   return [
     `${where}: ${candidates.length === 1 ? "1 ISBN candidate" : `${candidates.length} ISBN candidates`} in the text.`,
-    ...(storedIsbn === null ? [] : [`Stored ISBN: ${storedIsbn}.`]),
+    ...(storedIsbn === null ? [] : [`Stored ISBN: ${long.fenceLong(storedIsbn)}.`]),
     ...(candidates.length === 0 ? long.legend() : [UNTRUSTED_FENCE_LEGEND]),
     ...candidates.map(
       (c, i) => `${i + 1}. ${c.isbn} (${c.labeled ? 'after an "ISBN" label' : "no label"}):\n${fence.wrap(c.snippet)}`,

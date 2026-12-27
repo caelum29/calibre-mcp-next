@@ -48,12 +48,13 @@ type FindIsbnInput = z.infer<typeof findIsbnInput>;
 
 /** The finding under its wire names, each snippet inside the result's fence. */
 function wireOf(finding: IsbnFinding, wrap: WrapBookText) {
+  const fenceLong = fenceLongValues(wrap);
   return {
     library_id: finding.libraryId,
     book_id: finding.bookId,
-    title: fenceLongValues(wrap)(finding.title),
+    title: fenceLong(finding.title),
     format: finding.format,
-    stored_isbn: finding.storedIsbn,
+    stored_isbn: finding.storedIsbn === null ? null : fenceLong(finding.storedIsbn),
     outcome: finding.outcome,
     candidates: finding.candidates.map((c) => ({ isbn: c.isbn, labeled: c.labeled, snippet: wrap(c.snippet) })),
     proposal:
