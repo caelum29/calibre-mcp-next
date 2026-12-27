@@ -5,13 +5,14 @@ import { runInNewContext } from "node:vm";
 import type { RegexScan, RegexScanner } from "../../app/ports/matching.js";
 import type { TextMatch } from "../../domain/passages/passages.js";
 import { err, ok } from "../../domain/kernel/result.js";
-import type { PatternTimeout } from "../../domain/passages/safe-regex.js";
+import type { PatternTimeout, SafeRegex } from "../../domain/passages/safe-regex.js";
+import { unicodeWordSource } from "../../domain/passages/word-escapes.js";
 
 // Collects [index, length] pairs inside the context, so the time limit covers the whole scan.
 const SCAN = `
   const found = [];
   let more = false;
-  for (const m of text.matchAll(new RegExp(source, flags))) {
+  for (const m of texts[0].matchAll(new RegExp(source, flags))) {
     if (m[0].length === 0) continue;
     if (found.length === max) { more = true; break; }
     found.push([m.index, m[0].length]);
@@ -28,28 +29,22 @@ const MATCH_EACH = `
   hits;
 `;
 
-/** The globals a script sees: the regex, and the text or texts it runs over. */
-interface ScanGlobals {
-  source: string;
-  flags: string;
-  text?: string;
-  max?: number;
-  texts?: readonly string[];
-}
-
-/** One script run in a fresh context, and how its result is read back. */
+/** One script run in a fresh context: the globals it sees, and how its result is read back. */
 interface ScriptRun<T> {
   script: string;
-  globals: ScanGlobals;
+  regex: SafeRegex;
+  texts: readonly string[];
+  max?: number;
   readAs: (result: unknown) => T;
 }
 
 /** A {@link RegexScanner} that stops any scan after `timeoutMs`. */
 export function createVmRegexScanner(timeoutMs = 1000): RegexScanner {
   /** The script's result, or the timeout as the pattern's failure. */
-  function run<T>({ script, globals, readAs }: ScriptRun<T>) {
+  function run<T>({ script, regex, texts, max, readAs }: ScriptRun<T>) {
+    const globals = { source: unicodeWordSource(regex, texts), flags: regex.flags, texts, max };
     try {
-      return ok(readAs(runInNewContext(script, { ...globals }, { timeout: timeoutMs })));
+      return ok(readAs(runInNewContext(script, globals, { timeout: timeoutMs })));
     } catch (error) {
       // The only expected failure: the pattern passed the guard. Not `instanceof Error`: the
       // error may come from another realm.
@@ -59,16 +54,14 @@ export function createVmRegexScanner(timeoutMs = 1000): RegexScanner {
         "code" in error &&
         error.code === "ERR_SCRIPT_EXECUTION_TIMEOUT"
       ) {
-        return err<PatternTimeout>({ code: "pattern_timeout", pattern: globals.source, seconds: timeoutMs / 1000 });
+        return err<PatternTimeout>({ code: "pattern_timeout", pattern: regex.source, seconds: timeoutMs / 1000 });
       }
       throw error;
     }
   }
   return {
-    scan: ({ source, flags }, text, maxMatches) =>
-      run({ script: SCAN, globals: { source, flags, text, max: maxMatches }, readAs: read }),
-    matchingIndexes: ({ source, flags }, texts) =>
-      run({ script: MATCH_EACH, globals: { source, flags, texts }, readAs: readIndexes }),
+    scan: (regex, text, maxMatches) => run({ script: SCAN, regex, texts: [text], max: maxMatches, readAs: read }),
+    matchingIndexes: (regex, texts) => run({ script: MATCH_EACH, regex, texts, readAs: readIndexes }),
   };
 }
 
