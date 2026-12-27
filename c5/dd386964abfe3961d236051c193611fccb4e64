@@ -1,0 +1,19 @@
+src/domain/book-text/long-value.ts
+  s_a168e3078e353e::t_c65389c8971341 9
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c5dd386964abfe3961d236051c193611fccb4e64",
+  "prompts": {},
+  "sessions": {
+    "s_a168e3078e353e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "50e55515-f27e-482a-bd7e-8d964db30769",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
