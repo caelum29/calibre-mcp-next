@@ -141,30 +141,31 @@ export function buildProposal(
 ): MetadataProposal {
   // Sources return "Last, First" or glued strings; Calibre wants one "First Last" per entry.
   const foundAuthors = normalizeAuthors((found.authors ?? []).filter((a) => !isUnknownAuthor(a)));
-  const ignored = new Set(ignoredFields);
+  const ignored = new Set<string>(ignoredFields);
   const fields = [
     ...titleFill(current, found),
     ...authorsFill(current, foundAuthors),
     ...publicationFills(current, found, foundAuthors),
     ...seriesFill(current, found),
     ...isbnFill(current, found),
-  ].filter(({ field }) => !ignored.has(field === "seriesIndex" ? "series" : field));
-  const tooLong = new Set(fields.flatMap(({ field, proposed }) => (holdsLongValue(proposed) ? [field] : [])));
-  const warned = [...tooLong];
-  // a series without its name has no number to set
-  if (tooLong.has("series")) tooLong.add("seriesIndex");
-  const kept = fields.filter(({ field }) => !tooLong.has(field));
+  ].filter(({ field }) => !ignored.has(withItsIndex(field)));
+  const tooLong = fields.flatMap(({ field, proposed }) => (holdsLongValue(proposed) ? [field] : []));
+  const kept = fields.filter(({ field }) => !tooLong.includes(withItsIndex(field)));
   return {
     fields: kept,
     changes: Object.fromEntries(kept.map(({ field, proposed }) => [field, proposed])),
     warnings: [
       ...mismatchWarning(current, found),
-      ...warned.map(
+      ...tooLong.map(
         (field) => `${field}: the value found is over ${LONG_VALUE_CHARS} characters long, so it is not proposed`,
       ),
     ],
   };
 }
+
+/** The Field a change goes with: a series' number is dropped with its name. */
+const withItsIndex = (field: ProposedField["field"]): ProposedField["field"] =>
+  field === "seriesIndex" ? "series" : field;
 
 /**
  * Whether a proposed value holds a long string. The Untrusted fence would stand around it (ADR-0010),
