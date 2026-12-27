@@ -70,6 +70,16 @@ describe("word escapes on characters of two code units", () => {
   });
 });
 
+// The word characters sit on both sides of the units an emoji is made of, U+D800 to U+DFFF.
+describe("word escapes on an emoji between word characters of the text", () => {
+  it.each<[string, [string, string], string[]]>([
+    ["word", [String.raw`\w+`, "я ﬁ 😀"], ["я", "ﬁ"]],
+    ["non-word", [String.raw`\W+`, "漢Ａ😀"], ["😀"]],
+  ])("count it as no word character: %s", (_escape, [pattern, text], found) => {
+    expect(matchesOf(pattern, text)).toEqual(found);
+  });
+});
+
 describe("what the word escapes leave as it was", () => {
   // Each expected value is what JavaScript's own regex finds.
   it.each<[string, [string, string], string[]]>([
