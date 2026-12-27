@@ -9,10 +9,10 @@ Decided with Artem on 2026-12-27, for
 [#663](https://github.com/caelum29/calibre-mcp-next/issues/663) (traces for tool calls). Amends
 [ADR-0020](0020-server-log-written-for-agents.md), _One `tool call` line closes every call_. The
 measurements are in [the research note](../research/tracing-for-tool-calls.md), section 5. The step names
-`wait lookup` and `open` were added with Artem the same day, after a review found those two waits.
+`wait lookup` and `open link` were added with Artem the same day, after a review found those two waits.
 
 ADR-0020's closing line says how long a call took, not what it waited for. On the real Library three
-kinds of waiting explain 91% or more of each measured call over a second, at the median of 3 runs: Content
+kinds of waiting explain 90% or more of each measured call over a second, at the median of 3 runs: Content
 Server HTTP, a converter, the pause before a retry. Nobody but this server can name them: no client sends a
 trace context over stdio as far as seen, and the model's own steps never reach a server.
 
@@ -49,8 +49,9 @@ A closed set, typed in the port: a kind, then what it waits on.
 | `http`       | The route, from a fixed list of those this server calls: `/get/PDF`, `/cdb/cmd/annotations`. Never a path as sent: ids, item values and file names stand in it | now      |
 | `convert`    | The program: `pdftotext`, `pdftohtml`, `pdfinfo`, `ebook-convert`                                                                                              | now      |
 | `text-cache` | `get`, `put`                                                                                                                                                   | now      |
-| `wait`       | `retry`, and `lookup`, the pause between two polls of Calibre's metadata lookup job, now; `embed` and `rerank`, the time in a model's queue, later             | now      |
-| `open`       | The operating system's opener, handed a `calibre://` link                                                                                                      | now      |
+| `wait`       | `retry`, and `lookup`, the pause between two polls of Calibre's metadata lookup job                                                                            | now      |
+| `open`       | `link`: the operating system's opener, handed a `calibre://` link                                                                                              | now      |
+| `wait`       | `embed`, `rerank`: the time in a model's queue                                                                                                                 | Semantic |
 | `load`       | `embedder`, `reranker`: the time this call waited for a model to load, whichever call started it                                                               | Semantic |
 | `embed`      | The query's embedding                                                                                                                                          | Semantic |
 | `index`      | `vector`, `keyword`                                                                                                                                            | Semantic |
@@ -86,7 +87,7 @@ log is kept is not decided here: it stays at ADR-0020's 7 days.
 ### Who reads it
 
 An agent reads the tree of one call, and the largest step of each slow call, with two `jq` recipes that
-go into the log's README; both ran on the note's examples. `calibre_status` does not change: it already
+go into the log's README; both ran on the note's examples. `calibre_status` does not change here: it already
 names the log file, and the model cannot act on a timing.
 
 ## Considered options
@@ -110,5 +111,7 @@ names the log file, and the model cannot act on a timing.
 
 - The closing line grows from about 0.3 to 0.7 KB.
 - A new adapter that waits on something outside the process records a step, or its time lands in `otherMs`.
+- Reading the files a user names, as `calibre_add_books` does, is no step: a slow network folder shows in
+  `otherMs`.
 - Time in a step includes time the event loop was busy with another call.
 - A killed process leaves no closing line, so no steps, as today.

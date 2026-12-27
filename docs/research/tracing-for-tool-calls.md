@@ -352,7 +352,7 @@ The share is the median of the three runs' own shares, so it can differ from the
 | `calibre_find_isbn`, 14 MB EPUB          | 1727 (1634–3722) | 25 (3)                            | 1688         | –             | 16 (1%)          |
 | `calibre_find_books`, every Book         | 90 (64–307)      | 84 (3)                            | –            | –             | 6 (7%)           |
 
-- **Three kinds of waiting explain 91% or more of every call over a second** at the median: Content
+- **Three kinds of waiting explain 90% or more of every call over a second** at the median: Content
   Server HTTP, a converter, the pause before a retry. The server's own code matters only where the
   call is fast anyway.
 - **Full-text search is slow because of its snippets**: 10 requests one after another, 214 to 776 ms
