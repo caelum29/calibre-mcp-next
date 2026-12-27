@@ -1,11 +1,13 @@
 ---
-status: proposed
-date: 2026-12-27
+status: accepted
+date: 2026-12-28
 ---
 
 # Ordering rules are pure domain functions, and the Index store is tested on its real adapter
 
-Proposed: an agent wrote this ADR, and it waits for Artem. Its decisions are those of
+Decided with Artem on 2026-12-28, on [the pull request of this ADR](https://github.com/caelum29/calibre-mcp-next/pull/948).
+
+Its decisions are those of
 [Grilling round 9: the shape of the Semantic slice's code](https://github.com/caelum29/calibre-mcp-next/issues/946),
 "Round 9" below, where Artem said yes to each answer on 2026-12-27. "Round 7" is
 [Grilling round 7: Index coverage, one port for the status and the searches](https://github.com/caelum29/calibre-mcp-next/issues/943).
