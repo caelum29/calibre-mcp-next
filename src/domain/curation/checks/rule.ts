@@ -17,7 +17,7 @@ export interface Finding {
 
 /** The Metadata issue of `book` under `check`. */
 export const issueOf = (
-  book: CheckedBook,
+  book: Pick<CheckedBook, "id" | "title">,
   check: MetadataCheck,
   { message, fix, severity = "warn", names = [] }: Finding,
 ): MetadataIssue => {

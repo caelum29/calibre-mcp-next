@@ -17,6 +17,29 @@ export const MAX_CHECKED_BOOKS = 2000;
  */
 export const CHECK_ISSUES_LIMIT = { max: 50, default: 50, min: 1 } as const satisfies Limit;
 
+/**
+ * Books whose text one call checks at most (#459). Measured on a Library of mostly PDFs: a PDF takes
+ * 0.5 s, an EPUB 4.7 s, a Book 1.2 s on average, so 20 take about 25 s and NO_TEXT_START_MS cuts that.
+ */
+export const NO_TEXT_BATCH = 20;
+
+/**
+ * No Book's text but the first is started once this much of the call has passed (#459): the client gives
+ * a tool 60 s, and the last Book started may take its download and the 30 s of its extraction. Only a
+ * Book slow in both goes past the 60 s.
+ */
+export const NO_TEXT_START_MS = 20_000;
+
+/** How far the no_text check of a run has come, this page included (#459). */
+export interface TextProgress {
+  /** Books whose text was checked, so far. */
+  checked: number;
+  /** Books the run checks the text of. */
+  total: number;
+  /** Books, so far, whose text could not be read, so the check could not tell. */
+  unknown: number;
+}
+
 /** How many issues one check found over the whole run. */
 export interface CheckCount {
   check: MetadataCheck;
@@ -34,7 +57,7 @@ export interface MetadataCheckRun {
   hints: string[];
   /** The book_ids that selected the Books; null when it was not book_ids. */
   bookIds: number[] | null;
-  /** The checks run, in METADATA_CHECKS order. */
+  /** The checks run, in NAMED_CHECKS order. */
   checks: MetadataCheck[];
   /** How many Books the selection names: the query's matches, or the distinct book_ids. */
   matched: number;
@@ -44,9 +67,11 @@ export interface MetadataCheckRun {
   capped: boolean;
   /** book_ids no Book of the Library has. */
   notFound: number[];
-  /** Issues per check over the whole run, every check of the run, in its order. */
+  /** Issues per check over the whole run, every check of the run, in its order; for no_text, the Books without text so far. */
   counts: CheckCount[];
-  /** Issues over the whole run. */
+  /** How far the no_text check has come; absent when the run does not ask for it. */
+  textProgress?: TextProgress;
+  /** Issues over the whole run; with no_text, the ones found so far. */
   total: number;
   /** Where this page starts in the run's issue list. */
   offset: number;

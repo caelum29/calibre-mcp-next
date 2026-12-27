@@ -20,6 +20,13 @@ const isbnShelf = () => {
   });
 };
 
+/** My_Books holds 2 Books no converter reads (#459): a run over them downloads nothing. */
+const scanShelf = () =>
+  new FakeContentServer({
+    info: { libraries: [myBooks], defaultLibraryId: myBooks.id },
+    books: { [myBooks.id]: [211, 212].map((id) => aBook({ id, title: `Scan ${id}`, formats: ["DJVU"] })) },
+  });
+
 // Server-issued cursor into My_Books: a call that carries one names its Library even when it fails.
 const checkCursor = encodeCheckCursor({
   libraryId: myBooks.id,
@@ -65,6 +72,13 @@ export const checkMetadataScenarios: Scenario[] = [
     args: { cursor: checkCursor },
     server: isbnShelf,
     logged: { ...MY, bookIds: [203, 201] },
+  },
+  {
+    title: "a page of no_text, with a cursor (#459)",
+    tool: "calibre_check_metadata",
+    args: { checks: ["no_text"], limit: 1 },
+    server: scanShelf,
+    logged: { ...MY, bookIds: [211] },
   },
   {
     title: "both query and book_ids",

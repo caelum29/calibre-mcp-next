@@ -13,9 +13,9 @@ import {
   nextOffset,
   type InvalidCursor,
 } from "../kernel/cursor.js";
-import type { JsonObject } from "../kernel/json.js";
+import type { JsonObject, JsonValue } from "../kernel/json.js";
 import type { Result } from "../kernel/result.js";
-import { checksOf, METADATA_CHECKS, type MetadataCheck } from "./metadata-check.js";
+import { checksOf, NAMED_CHECKS, type MetadataCheck } from "./metadata-check.js";
 
 /** Where a page of a check run starts. */
 export interface CheckPosition {
@@ -24,9 +24,21 @@ export interface CheckPosition {
   query: string;
   /** The run's book_ids, ascending, without repeats; empty when it was not book_ids. */
   bookIds: number[];
-  /** The run's checks, in METADATA_CHECKS order. */
+  /** The run's checks, in NAMED_CHECKS order. */
   checks: MetadataCheck[];
   offset: number;
+  /** How far no_text has come; absent until its first batch. */
+  text?: TextPosition;
+}
+
+/** Where the no_text check of a run stands (#459): its last Book checked and what it found so far. */
+export interface TextPosition {
+  /** The id of the last Book checked. */
+  after: number;
+  /** Books without text, so far. */
+  noText: number;
+  /** Books it could not tell, so far. */
+  unknown: number;
 }
 
 /** What a call repeats of the run its Cursor continues; omitted, blank or empty = the Cursor's. */
@@ -41,8 +53,9 @@ export const distinctIds = (ids: readonly number[]): number[] => [...new Set(ids
 
 /** The token of a check run's position. */
 export function encodeCheckCursor(position: CheckPosition): string {
-  const { libraryId: l, query: q, bookIds: b, checks: c, offset: o } = position;
-  return encodeCursor("calibre_check_metadata", { l, q, b, c, o });
+  const { libraryId: l, query: q, bookIds: b, checks: c, offset: o, text } = position;
+  const t = text && { t: [text.after, text.noText, text.unknown] };
+  return encodeCursor("calibre_check_metadata", { l, q, b, c, o, ...t });
 }
 
 /** The position a token names, or why it was refused. */
@@ -86,10 +99,19 @@ export function nextCheckCursor(position: CheckPosition, shown: number, total: n
   return offset === null ? null : encodeCheckCursor({ ...position, offset });
 }
 
-const isCheck = (value: unknown): value is MetadataCheck => METADATA_CHECKS.some((check) => check === value);
+const isCheck = (value: unknown): value is MetadataCheck => NAMED_CHECKS.some((check) => check === value);
 
-function positionOf({ l, q, b, c, o }: JsonObject): CheckPosition | undefined {
+function positionOf({ l, q, b, c, o, t }: JsonObject): CheckPosition | undefined {
   if (typeof l !== "string" || typeof q !== "string" || !isCount(o)) return undefined;
   if (!Array.isArray(b) || !b.every(isCount) || !Array.isArray(c) || !c.every(isCheck)) return undefined;
-  return { libraryId: l, query: q, bookIds: b, checks: c, offset: o };
+  const position = { libraryId: l, query: q, bookIds: b, checks: c, offset: o };
+  if (t === undefined) return position;
+  const text = textPositionOf(t);
+  return text && { ...position, text };
+}
+
+function textPositionOf(value: JsonValue): TextPosition | undefined {
+  if (!Array.isArray(value) || !value.every(isCount)) return undefined;
+  const [after, noText, unknown] = value;
+  return after === undefined || noText === undefined || unknown === undefined ? undefined : { after, noText, unknown };
 }
