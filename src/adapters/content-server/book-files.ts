@@ -2,7 +2,7 @@
 // files and one Data file's bytes (#489), and the bytes of one of its Formats, whole or a byte range of it (#712).
 import type { ContentServer } from "../../app/ports/content-server.js";
 import type { BookCover } from "../../domain/book/book.js";
-import { DATA_FILES_SINCE } from "../../domain/book/book-files.js";
+import { DATA_FILES_SINCE, type CoverSize } from "../../domain/book/book-files.js";
 import type { FormatFile } from "../../domain/book/format-range.js";
 import type { ContentServerError } from "../../domain/content-server/content-server-error.js";
 import { err, ok, type Result } from "../../domain/kernel/result.js";
@@ -26,6 +26,10 @@ export function dataFileNotFound(url: string, answer: Pick<Answer, "bytes">): Co
 const formatTarget = ({ libraryId, bookId, format }: FormatFile): string =>
   `/get/${encodeURIComponent(format.toUpperCase())}/${bookId}/${encodeURIComponent(libraryId)}`;
 
+// 268x356: twice the cover board's 134x178 tile, sharp on a Retina screen, as calibre-mcp asked for;
+// 600x800: for small print on a cover, which the thumbnail loses (#474)
+const COVER_SIZES: Record<CoverSize, string> = { thumbnail: "268x356", large: "600x800" };
+
 /** The port's Book files calls, sent through `transport` and read with `reads`. */
 export function bookFilesOver(
   transport: Transport,
@@ -38,9 +42,8 @@ export function bookFilesOver(
       ? ok({ bytes, mimeType: headers.get("content-type") ?? "image/jpeg" })
       : err({ code: "bad_response", retryable: false, url: base, status });
   return {
-    async coverThumbnail(libraryId, id) {
-      // 268x356: twice the cover board's 134x178 tile, sharp on a Retina screen, as calibre-mcp asked for
-      const outcome = await get(`/get/thumb/${id}/${encodeURIComponent(libraryId)}?sz=268x356`);
+    async coverThumbnail(libraryId, id, size = "thumbnail") {
+      const outcome = await get(`/get/thumb/${id}/${encodeURIComponent(libraryId)}?sz=${COVER_SIZES[size]}`);
       if (!outcome.ok) return outcome;
       return outcome.value.status === 404 ? ok(undefined) : coverIn(outcome.value);
     },

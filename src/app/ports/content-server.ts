@@ -105,8 +105,8 @@ export interface ContentServer {
   /** Every Field and Format of one Book; undefined when the Library has no Book with that id. */
   book(libraryId: string, id: number): Promise<Result<Book | undefined, ContentServerError>>;
   /**
-   * A thumbnail of a Book's cover, small enough for a Widget to show many (#24); undefined when the
-   * Book has none. Sent with the login, so a remote Library's covers reach a Widget through this server.
+   * A thumbnail of a Book's cover, small enough for a Widget to show many (#24), or a larger one the
+   * model can read small print on (`size`, #474; `thumbnail` when omitted); undefined when the Book has none. Sent with the login, so a remote Library's covers reach a Widget through this server.
    */
   coverThumbnail(
     libraryId: string,

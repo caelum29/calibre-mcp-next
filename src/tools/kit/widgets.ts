@@ -29,7 +29,7 @@ export const drawnWith = (resourceUri: string) => ({ ui: { resourceUri } });
  */
 export const APP_ONLY = { ui: { visibility: ["app"] } };
 
-/** A cover as an image block, the way a Widget gets it from this server rather than from Calibre. */
+/** A cover as an image block, the way a client gets it from this server rather than from Calibre. */
 export const imageOf = (cover: BookCover): ImageBlock => ({
   type: "image",
   data: Buffer.from(cover.bytes).toString("base64"),

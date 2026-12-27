@@ -96,11 +96,18 @@ function dataFilesLine(dataFiles: readonly DataFile[]): string {
   return `Data files: ${listed.length > 0 ? listed.join(", ") : DASH}`;
 }
 
+/** Why a cover image asked for is not in the result; no line when it is, or none was asked. */
+function coverImageLines(image: CoverImage | undefined): string[] {
+  if (image?.state === "none") return ["No cover image: the Book has none"];
+  return image?.state === "unavailable" ? ["No cover image: Calibre could not send it"] : [];
+}
+
 /** The text lines of the links and the Data files: none for Data files Calibre could not list. */
-export function bookFilesLines(files: BookFiles): string[] {
+export function bookFilesLines(files: BookFiles & Pick<BookDetailsWithFiles, "coverImage">): string[] {
   return [
     ...downloadLines(files.downloads),
     `Cover: ${files.cover ?? DASH}`,
+    ...coverImageLines(files.coverImage),
     ...(files.dataFiles === null ? [] : [dataFilesLine(files.dataFiles)]),
   ];
 }
