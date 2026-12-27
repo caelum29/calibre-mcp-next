@@ -1,0 +1,21 @@
+docs/adr/0024-content-server-endpoints-map-to-task-tools.md
+  s_35a05afee54279::t_ef556474310914 12-13
+docs/adr/0059-one-passage-search-tool-with-one-hit-shape.md
+  s_35a05afee54279::t_7b4edeaeac93d8 9-11,30-31
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "220c5271ce8b4eaac9c1037c0adb631ddbd0bc1e",
+  "prompts": {},
+  "sessions": {
+    "s_35a05afee54279": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "201c5ebc-6b84-4104-8a4d-bbcdd9af0b5d",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
