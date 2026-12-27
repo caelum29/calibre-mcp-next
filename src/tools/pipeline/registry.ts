@@ -15,6 +15,7 @@ import { GetBookOutlineTool } from "../get-book-outline.tool.js";
 import { GetBookTool } from "../get-book.tool.js";
 import { ListCategoryItemsTool } from "../list-category-items.tool.js";
 import { ListLibrariesTool } from "../list-libraries.tool.js";
+import { LookupMetadataTool } from "../lookup-metadata.tool.js";
 import { OpenBookTool } from "../open-book.tool.js";
 import { ReadBookTool } from "../read-book.tool.js";
 import { ReaderBytesTool } from "../reader-bytes.tool.js";
@@ -67,6 +68,7 @@ export const toolProviders = [
 export const curationToolProviders = [
   CheckMetadataTool,
   FindIsbnTool,
+  LookupMetadataTool,
   FindDuplicatesTool,
 ] as const satisfies readonly ToolProvider[];
 

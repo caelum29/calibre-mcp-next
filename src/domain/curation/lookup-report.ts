@@ -36,7 +36,7 @@ export interface LookupReport {
   proposal: Pick<MetadataProposal, "fields" | "changes"> | null;
   /** Reasons to distrust the proposal, and what was not tried. */
   warnings: string[];
-  /** Why the Book's text gave no ISBN; null when it gave one or was not read. */
+  /** Why the Book's text gave no ISBN, when that left no key; null otherwise, and when its file could not be read. */
   noIsbn: NoIsbnReason | null;
   /** Whether the Write gate is off, so the proposal is applied in Calibre (Q18). */
   writesOff: boolean;

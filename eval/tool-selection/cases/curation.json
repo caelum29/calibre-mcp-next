@@ -144,5 +144,29 @@
     "request": "Есть ли у меня ещё одна копия книги 19?",
     "tags": { "intent": "find-duplicates", "difficulty": "easy", "language": "ru", "source": "synthetic" },
     "expect": { "chain": [{ "tool": "calibre_find_duplicates", "arguments": { "book_ids": [19] } }] }
+  },
+  {
+    "id": "en-lookup-metadata-missing",
+    "request": "Book 9 is missing its publisher and publication date. Can you look them up online?",
+    "tags": { "intent": "lookup-metadata", "difficulty": "easy", "language": "en", "source": "synthetic" },
+    "expect": { "chain": [{ "tool": "calibre_lookup_metadata", "arguments": { "book_id": 9 } }] }
+  },
+  {
+    "id": "uk-lookup-metadata-raw-title",
+    "request": "У книжки 24 замість назви ім'я файлу. Знайди в інтернеті її справжню назву й авторів",
+    "tags": { "intent": "lookup-metadata", "difficulty": "medium", "language": "uk", "source": "synthetic" },
+    "expect": { "chain": [{ "tool": "calibre_lookup_metadata", "arguments": { "book_id": 24 } }] }
+  },
+  {
+    "id": "ru-lookup-metadata-sources",
+    "request": "Подтяни недостающие метаданные для книги 15 из онлайн-источников",
+    "tags": { "intent": "lookup-metadata", "difficulty": "easy", "language": "ru", "source": "synthetic" },
+    "expect": { "chain": [{ "tool": "calibre_lookup_metadata", "arguments": { "book_id": 15 } }] }
+  },
+  {
+    "id": "en-find-isbn-not-online",
+    "request": "Book 3 has no ISBN. Don't look it up online, just check whether its own pages print one.",
+    "tags": { "intent": "find-isbn", "difficulty": "medium", "language": "en", "source": "synthetic" },
+    "expect": { "chain": [{ "tool": "calibre_find_isbn", "arguments": { "book_id": 3 } }] }
   }
 ]

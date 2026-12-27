@@ -92,8 +92,8 @@ export async function lookupMetadata(
     libraryId,
     bookId: request.bookId,
     title: book.value.title,
-    noIsbn,
     writesOff: !ports.settings.writeEnabled,
+    noIsbn: trial.value.tried.length === 0 ? noIsbn : null,
     ...reportOf(book.value, trial.value),
   });
 }
