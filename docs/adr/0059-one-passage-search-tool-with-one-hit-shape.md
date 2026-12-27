@@ -36,8 +36,10 @@ agent two calls per Passage, and it could not tell where the Passage's section e
   `calibre_find_books` (Round 2, Q9).
 - **`query` is the question, and it alone goes to the rerank. `variants[]`, at most 3, are Query variants**:
   they only widen the candidates of both halves. There is one rerank, over a pool of 30 (Round 2, Q10).
-- **`limit` is 10 by default and at most 30, the rerank pool, with no Cursor**, since a list below the pool
-  is not reranked (Catalog prototype, Q4).
+- **`limit` is 10 by default and at most 15, with no Cursor** (Catalog prototype, Q4 as corrected on
+  2026-12-27). A list below the rerank pool is not reranked, so there is no next page. Inside one Book a
+  Passage is a whole Chunk, 1,838 characters at the median, so 15 are about 7,000 tokens and stay under
+  ADR-0010's 8K; 30 would be about 14,000.
 
 ### The hit
 
@@ -93,8 +95,6 @@ agent two calls per Passage, and it could not tell where the Passage's section e
 
 - **Whether `variants[]` stays.** The open ticket [Do `variants[]` recover the cross-lingual misses?](https://github.com/caelum29/calibre-mcp-next/issues/850)
   ends with Artem's yes or no.
-- How a result of 30 Passages, or of whole Chunks inside one Book, stays under ADR-0010's 8K tokens with no
-  Cursor. Round 2, Q11 counts 10 hits, at about 5K tokens.
 - Which list names the Books that get a second rerank candidate when a call has `variants[]`.
 - The error codes of a missing or stale Index, a Book not indexed, and missing models.
 
