@@ -319,6 +319,12 @@ after #631 and #524 changed that tool it does. Passes with the server at `d7a4c2
 | en-merge-books              | 6/6    |                                                              |
 | en-curation-detective-isbns | 1/6    | searches, then checks without `query`; over budget in 3 of 5 |
 
+[#519](https://github.com/caelum29/calibre-mcp-next/issues/519) added 4 write cases for Comments, one each for
+plain text, HTML, clearing, and one description for two Books: 176 cases, 155 dev and 21 holdout, dataset
+`945c13a70a0d`. The two-Book case expects `calibre_update_book` as the first write: a model that asks the user
+first fails it, as the scorer cannot expect "either a write or a question". No description changed, so the other
+cases send the same requests as before.
+
 ## Gate in deferred mode
 
 For a PR that adds cases for new tools
