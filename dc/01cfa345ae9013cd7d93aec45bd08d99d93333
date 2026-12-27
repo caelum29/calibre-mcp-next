@@ -1,0 +1,23 @@
+src/app/library-resolver.ts
+  s_0241c60c33fa18::t_1c048dac377689 2,5,39,58-96
+test/fakes/fake-content-server/book-records.ts
+  s_0241c60c33fa18::t_1c048dac377689 93
+src/adapters/content-server/book-json.ts
+  s_0241c60c33fa18::t_1c048dac377689 169-173,187,189
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "dc01cfa345ae9013cd7d93aec45bd08d99d93333",
+  "prompts": {},
+  "sessions": {
+    "s_0241c60c33fa18": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3aa500d0-ab02-4ed4-8bbf-3e59ab149fe0",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
