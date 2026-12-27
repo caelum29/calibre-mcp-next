@@ -84,19 +84,40 @@ function matcherProblems(args: JsonObject, where: string): string[] {
   });
 }
 
+/** `any_of_arguments` as argument sets, or undefined with the problem added. */
+function readArgumentSets(value: JsonValue, where: string, problems: string[]): JsonObject[] | undefined {
+  if (!Array.isArray(value) || value.length === 0 || !value.every(isObject)) {
+    problems.push(`${where} is not a list of objects`);
+    return undefined;
+  }
+  problems.push(...value.flatMap((set, index) => matcherProblems(set, `${where}[${index}]`)));
+  return value;
+}
+
+/** What an expected call checks: `arguments`, or `any_of_arguments` (#895), never both. */
+function readExpectedArguments(value: JsonObject, where: string, problems: string[]): Omit<ExpectedCall, "tool"> {
+  const args = value["arguments"];
+  const sets = value["any_of_arguments"];
+  if (sets !== undefined) {
+    if (args !== undefined) problems.push(`${where} has both arguments and any_of_arguments`);
+    const anyOfArguments = readArgumentSets(sets, `${where}.any_of_arguments`, problems);
+    return anyOfArguments === undefined ? {} : { anyOfArguments };
+  }
+  if (args === undefined) return {};
+  if (!isObject(args)) {
+    problems.push(`${where}.arguments is not an object`);
+    return {};
+  }
+  problems.push(...matcherProblems(args, `${where}.arguments`));
+  return { arguments: args };
+}
+
 function readCall(value: JsonValue, index: number, problems: string[]): ExpectedCall {
   if (!isObject(value) || typeof value["tool"] !== "string") {
     problems.push(`expect.chain[${index}] names no tool`);
     return { tool: "" };
   }
-  const args = value["arguments"];
-  if (args === undefined) return { tool: value["tool"] };
-  if (isObject(args)) {
-    problems.push(...matcherProblems(args, `expect.chain[${index}].arguments`));
-    return { tool: value["tool"], arguments: args };
-  }
-  problems.push(`expect.chain[${index}].arguments is not an object`);
-  return { tool: value["tool"] };
+  return { tool: value["tool"], ...readExpectedArguments(value, `expect.chain[${index}]`, problems) };
 }
 
 /** The substrings the final answer must hold one of, when the case names any. */

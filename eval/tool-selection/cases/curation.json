@@ -28,7 +28,22 @@
     "request": "Are the ISBNs of my detective books valid?",
     "tags": { "intent": "check-metadata", "difficulty": "hard", "language": "en", "source": "synthetic" },
     "expect": {
-      "chain": [{ "tool": "calibre_check_metadata", "arguments": { "query": { "$contains": ["detective"] } } }]
+      "chain": [
+        {
+          "tool": "calibre_check_metadata",
+          "any_of_arguments": [
+            { "query": { "$contains": ["detective"] } },
+            {
+              "book_ids": {
+                "$one_of": [
+                  [3, 10],
+                  [10, 3]
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   },
   {

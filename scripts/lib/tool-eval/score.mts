@@ -4,7 +4,17 @@
 import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
 import { ClearableString, CoercedNumber, jsonArray } from "../../../src/tools/kit/coerce.js";
-import type { ArgumentExpectation, CaseTags, CatalogTool, EvalCase, ExpectedCall, JsonValue, Split } from "./case.mjs";
+import {
+  argumentSetsOf,
+  type ArgumentExpectation,
+  type ArgumentSet,
+  type CaseTags,
+  type CatalogTool,
+  type EvalCase,
+  type ExpectedCall,
+  type JsonValue,
+  type Split,
+} from "./case.mjs";
 
 /** A tool call the model made. */
 export interface RecordedCall {
@@ -129,12 +139,20 @@ function argumentMismatch(
   return matchesLiteral(actual, expected) ? undefined : `${is}, expected ${show(expected)}`;
 }
 
-/** Every argument mismatch of one call against one expected call. */
-function mismatches(call: RecordedCall, expected: ExpectedCall): string[] {
-  return Object.entries(expected.arguments ?? {}).flatMap(([name, expectation]) => {
+/** Every argument mismatch of one call against one argument set. */
+function setMismatches(call: RecordedCall, set: ArgumentSet): string[] {
+  return Object.entries(set).flatMap(([name, expectation]) => {
     const mismatch = argumentMismatch(name, call.arguments[name], expectation);
-    return mismatch === undefined ? [] : [`${call.tool}: ${mismatch}`];
+    return mismatch === undefined ? [] : [mismatch];
   });
+}
+
+/** Why a call fits none of the expected call's argument sets; empty when it fits one. */
+function mismatches(call: RecordedCall, expected: ExpectedCall): string[] {
+  const bySet = argumentSetsOf(expected).map((set) => setMismatches(call, set));
+  if (bySet.some((found) => found.length === 0)) return [];
+  if (bySet.length === 1) return (bySet[0] ?? []).map((mismatch) => `${call.tool}: ${mismatch}`);
+  return [`${call.tool}: ${bySet.map((found) => found.join(" and ")).join(", or ")}`];
 }
 
 /**

@@ -43,12 +43,15 @@ export interface CaseTags {
  */
 export type ArgumentExpectation = JsonValue | { $one_of: JsonValue[] } | { $contains: string[] } | { $absent: true };
 
+/** The arguments of one expected call that are checked, by name. */
+export type ArgumentSet = { [name: string]: ArgumentExpectation };
+
 /** One expected call: the tool, and the arguments checked (others are not). */
 export interface ExpectedCall {
   tool: string;
-  arguments?: { [name: string]: ArgumentExpectation } | undefined;
+  arguments?: ArgumentSet | undefined;
   /** Argument sets instead of `arguments`: the call must match one of them (#895). */
-  anyOfArguments?: { [name: string]: ArgumentExpectation }[] | undefined;
+  anyOfArguments?: ArgumentSet[] | undefined;
 }
 
 /** The dev cases tune descriptions; the holdout is never used to tune them nor pasted into them. */
@@ -176,12 +179,16 @@ function duplicateId(evalCase: EvalCase, firstFileOf: Map<string, string>): stri
   return [];
 }
 
+/** Every argument set an expected call may match: one of `anyOfArguments`, else its `arguments`. */
+export const argumentSetsOf = (call: ExpectedCall): ArgumentSet[] => call.anyOfArguments ?? [call.arguments ?? {}];
+
 /** An expected call must name a listed tool and only arguments its input schema declares. */
 function callProblems(call: ExpectedCall, tools: ReadonlyMap<string, CatalogTool>): string[] {
   const tool = tools.get(call.tool);
   if (tool === undefined) return [`unknown tool ${call.tool}: tools/list has no such tool`];
   const declared = Object.keys(tool.inputSchema.properties ?? {});
-  return Object.keys(call.arguments ?? {})
+  return argumentSetsOf(call)
+    .flatMap((set) => Object.keys(set))
     .filter((name) => !declared.includes(name))
     .map((name) => `${call.tool} takes no argument ${name}`);
 }
@@ -202,7 +209,7 @@ function stringsOf(evalCase: EvalCase): string[] {
     if (typeof value === "object" && value !== null) return Object.values(value).flatMap(walk);
     return [];
   };
-  return [evalCase.request, ...evalCase.expect.chain.flatMap((call) => walk(call.arguments ?? {}))];
+  return [evalCase.request, ...evalCase.expect.chain.flatMap((call) => argumentSetsOf(call).flatMap(walk))];
 }
 
 /**

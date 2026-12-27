@@ -381,7 +381,8 @@ describe("renderReport: page layout, empty modes and the failure list", () => {
     const run = await runToolEval({ model, tools: new StubTools() }, request([FIND], { modes: ["all"] }));
 
     expect(renderReport(run)).toContain(
-      "Failures:\n\n- uk-find (dev): expected calibre_find_books, called calibre_search_full_text\n",
+      "Failures:\n\n- uk-find (dev): expected calibre_find_books, called calibre_search_full_text; " +
+        "arguments: calibre_search_full_text {}\n",
     );
   });
 });
