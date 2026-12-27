@@ -1,0 +1,171 @@
+/* PROTOTYPE (#475), throwaway: three ways to show the description on the Book card. */
+.pbtn {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+}
+.pbtn:hover {
+  color: var(--accent-deep);
+}
+.ptext p {
+  margin: 0 0 8px;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.ptext p:last-child {
+  margin-bottom: 0;
+}
+.ptext {
+  scrollbar-width: thin;
+}
+
+/* ---- A: teaser under the hero, unfolds in place ---- */
+.pa-teaser {
+  margin: 18px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+.pa-teaser .ptext.cut {
+  max-height: 4.8em;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(#000 55%, transparent);
+  mask-image: linear-gradient(#000 55%, transparent);
+}
+.pa-teaser .pbtn {
+  margin-top: 4px;
+}
+
+/* ---- B: the back of the cover, flipped on click ---- */
+body[data-variant="B"] .coverwrap {
+  perspective: 900px;
+}
+.pb-flip {
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 0.45s ease;
+}
+.pb-flip.open {
+  transform: rotateY(180deg);
+}
+.pb-flip .coverbtn {
+  backface-visibility: hidden;
+  cursor: pointer;
+}
+.pb-back {
+  position: absolute;
+  inset: 0;
+  transform: rotateY(180deg);
+  backface-visibility: hidden;
+  border-radius: 12px 4px 4px 12px;
+  background: var(--card);
+  box-shadow: var(--shadow-lg);
+  border: 1px solid var(--line);
+  padding: 12px 12px 34px;
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+.pb-back .ptext {
+  height: 100%;
+  overflow-y: auto;
+}
+.pb-back .pbtn {
+  position: absolute;
+  left: 12px;
+  bottom: 9px;
+  font-size: 11px;
+}
+.pb-chip {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  z-index: 3;
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--scrim);
+  color: var(--tx);
+  box-shadow: var(--shadow);
+}
+
+/* ---- C: the dust-jacket flap, pulled out over the details ---- */
+.pc-tab {
+  position: absolute;
+  left: 100%;
+  top: 22px;
+  margin-left: 7px;
+  z-index: 2;
+  writing-mode: vertical-rl;
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  padding: 12px 3px;
+  border-radius: 0 7px 7px 0;
+  background: var(--accent-tint);
+  color: var(--accent-deep);
+}
+.pc-tab:hover {
+  background: var(--accent);
+  color: #fff;
+}
+body[data-variant="C"] .hero {
+  column-gap: 44px;
+}
+.pc-flap {
+  grid-area: meta;
+  align-self: stretch;
+  position: relative;
+  margin-left: -37px;
+  z-index: 3;
+  background: linear-gradient(90deg, var(--crease), transparent 16px), var(--card);
+  border: 1px solid var(--line);
+  border-left: 0;
+  border-radius: 0 12px 12px 0;
+  box-shadow: var(--shadow-lg);
+  transform-origin: left center;
+  animation: pc-out 0.3s ease;
+}
+@keyframes pc-out {
+  from {
+    transform: perspective(1200px) rotateY(-80deg);
+    opacity: 0.3;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+.pc-in {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 14px 18px 12px 22px;
+}
+.pc-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+  font-size: 11.5px;
+  color: var(--tx-muted);
+}
+.pc-in .ptext {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 6px;
+  font:
+    14px/1.6 "Iowan Old Style",
+    Palatino,
+    Georgia,
+    serif;
+}
+.hero.flap .meta {
+  visibility: hidden;
+}
+.hero.flap .pc-tab {
+  visibility: hidden;
+}
