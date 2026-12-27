@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { CustomField } from "../../../src/domain/book/book.js";
 import { mergeBuiltinMetadata, mergeCustomMetadata, planFormatMoves } from "../../../src/domain/write/merge-rules.js";
 import { aBook } from "../../fakes/builders.js";
+import { testLibraryColumns } from "../../fakes/test-library-columns.js";
 
 const book = (over: Parameters<typeof aBook>[0] = {}) =>
   aBook({ id: 1, title: "T", authors: ["A"], formats: [], ...over });
@@ -119,7 +120,7 @@ describe("mergeCustomMetadata", () => {
         field({ key: "#i", datatype: "int", value: 42 }),
       ],
     ];
-    expect(mergeCustomMetadata(target, src)).toEqual({ "#b": "true", "#s": "Saga [2]", "#i": 42 });
+    expect(mergeCustomMetadata(target, src)).toEqual({ "#b": true, "#s": "Saga [2]", "#i": 42 });
   });
 
   it("keeps a false bool on the target (false is a value, not empty)", () => {
@@ -138,5 +139,69 @@ describe("mergeCustomMetadata", () => {
     const target = [field({ key: "#comp", datatype: "composite", value: null })];
     const src = [[field({ key: "#comp", datatype: "composite", value: "computed" })]];
     expect(mergeCustomMetadata(target, src)).toEqual({});
+  });
+});
+
+const columnsOf = (id: number) => testLibraryColumns(id, "T");
+
+describe("mergeCustomMetadata on the Test library's columns", () => {
+  // docs/test-library.md, "Custom columns": Book 21 has no value, Book 3 has one of each type
+  it("fills each empty column with the value set-fields stores as it is, a date as its instant", () => {
+    expect(mergeCustomMetadata(columnsOf(21), [columnsOf(3)])).toEqual({
+      "#my_rating": 4.5,
+      "#owned": true,
+      "#price": 9.99,
+      "#progress": 307,
+      "#read": "2026-01-14T22:00:00+00:00",
+      "#reading_list": "Classics [1]",
+      "#review": "Holmes at his best.",
+      "#shelf": "Detective shelf",
+      "#status": "done",
+    });
+  });
+
+  it("changes no column the Target Book has a value in, a 0 and a no among them, but for the long text", () => {
+    expect(Object.keys(mergeCustomMetadata(columnsOf(12), [columnsOf(3)]))).toEqual(["#review", "#shelf"]);
+    expect(Object.keys(mergeCustomMetadata(columnsOf(8), [columnsOf(3)]))).toEqual(["#review", "#shelf"]);
+  });
+
+  it("takes each value from the first Source Book that has one", () => {
+    const changes = mergeCustomMetadata(columnsOf(21), [columnsOf(10), columnsOf(8), columnsOf(3)]);
+    expect(changes).toMatchObject({ "#shelf": "Detective shelf", "#progress": 120, "#reading_list": "Classics [2]" });
+  });
+});
+
+const rating = (value: number) => [field({ key: "#r", datatype: "rating", value })];
+const text = (value: string | null) => [field({ key: "#t", value })];
+const review = (value: string | null) => [field({ key: "#c", datatype: "comments", value })];
+const genre = (...value: string[]) => [field({ key: "#g", separator: ",", value })];
+const list = (value: string | null) => [field({ key: "#s", datatype: "series", value })];
+
+describe("mergeCustomMetadata: what counts as empty and as already there", () => {
+  // Calibre keeps an unrated Book's rating as 0 stars (#429)
+  it("reads a custom rating of 0 as empty, on both sides", () => {
+    expect(mergeCustomMetadata(rating(0), [rating(0), rating(4)])).toEqual({ "#r": 4 });
+    expect(mergeCustomMetadata(rating(0), [rating(0)])).toEqual({});
+  });
+
+  it("reads a blank text as empty", () => {
+    expect(mergeCustomMetadata(text(" "), [text(""), text("x")])).toEqual({ "#t": "x" });
+  });
+
+  it("gives a series without a number by its name", () => {
+    expect(mergeCustomMetadata(list(null), [list("Saga")])).toEqual({ "#s": "Saga" });
+  });
+
+  it("adds each value of several once, ignoring case, in the Source Books' order", () => {
+    expect(mergeCustomMetadata(genre("b", "a"), [genre("A", "c"), genre("C", "d")])).toEqual({
+      "#g": ["b", "a", "c", "d"],
+    });
+    expect(mergeCustomMetadata(genre("b", "a"), [genre("A")])).toEqual({});
+  });
+
+  // A merge that stopped before the trash left it there, and its re-run must not add it again (ADR-0043)
+  it("adds no long text the Target Book's already holds, and no blank one", () => {
+    expect(mergeCustomMetadata(review("mine\n\ntheirs\n\nlast"), [review("theirs\n"), review(" ")])).toEqual({});
+    expect(mergeCustomMetadata(review(null), [review(null)])).toEqual({});
   });
 });

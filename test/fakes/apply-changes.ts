@@ -2,7 +2,7 @@
 // whole, as Calibre's set-fields does (#31 live probe), a date-only pubdate kept as UTC midnight,
 // a languages entry that is no ISO 639-3 code dropped (#290 recording), and Comments and a comments
 // column stored with their ends stripped, none when empty, never sanitised (#514, #517).
-import type { Book } from "../../src/domain/book/book.js";
+import type { Book, CustomField } from "../../src/domain/book/book.js";
 import type { ChangeValue, FieldChanges } from "../../src/domain/write/field-values.js";
 import { languageCode } from "../../src/domain/write/language-codes.js";
 
@@ -81,6 +81,21 @@ function setOptional(book: Book, field: string, value: ChangeValue): boolean {
   }
 }
 
+const NAME_AND_NUMBER = /^(.+?)\s+\[([\d.]+)\]$/;
+
+/**
+ * A custom column set as Calibre 9.21 stores it (#495 probe): a series-like one from `Classics [2]`, its number kept
+ * when the value gives none (1 when there is none), and a long text as Comments are, ends stripped, none when empty (#514).
+ */
+function setColumn(column: CustomField, value: Exclude<ChangeValue, Record<string, string | null>>): void {
+  if (column.datatype === "comments") column.value = text(value) ?? null;
+  else if (column.datatype === "series" && typeof value === "string") {
+    const [, name = value, index = column.index ?? 1] = NAME_AND_NUMBER.exec(value) ?? [];
+    column.value = name;
+    column.index = Number(index);
+  } else column.value = value;
+}
+
 /** `book` with `changes` applied, a new object; undefined when a Field name is unknown. */
 export function applyChanges(book: Book, changes: FieldChanges): Book | undefined {
   const next = structuredClone(book);
@@ -90,8 +105,7 @@ export function applyChanges(book: Book, changes: FieldChanges): Book | undefine
     if (field.startsWith("#")) {
       const column = next.customFields.find((c) => c.key === field);
       if (!column || (typeof value === "object" && value !== null && !Array.isArray(value))) return undefined;
-      // a long-text column is stored as Comments are: ends stripped, none when empty (#514 recordings)
-      column.value = column.datatype === "comments" ? (text(value) ?? null) : value;
+      setColumn(column, value);
     } else if (!setBuiltIn(next, field, value)) {
       return undefined;
     }
