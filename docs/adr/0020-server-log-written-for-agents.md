@@ -7,6 +7,8 @@ date: 2026-11-26
 
 Amended by [ADR-0053](0053-sdk-rejections-are-logged-by-an-extension.md): an SDK extension replaces
 the wire tap of _What the SDK rejects before Nest_, and the `invalid frame` event is dropped.
+Amended by [ADR-0056](0056-the-tool-call-line-carries-the-steps-of-its-call.md): the `tool call` line
+also carries the steps of its call, which adapters record through the `ServerLog` port.
 
 Decided with Artem in the grilling of [#43](https://github.com/caelum29/calibre-mcp-next/issues/43).
 Before it, failures reached three places with no shared policy: a failed `Result` returned to the
