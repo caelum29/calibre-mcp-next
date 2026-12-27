@@ -1,0 +1,25 @@
+src/tools/kit/field-params.ts
+  s_d38163d445c6d6::t_abbf56ad03bde4 7,17,20-21,26
+src/tools/update-book.tool.ts
+  s_d38163d445c6d6::t_abbf56ad03bde4 19,37
+scripts/lib/tool-eval/score.mts
+  s_d38163d445c6d6::t_abbf56ad03bde4 6,96,98-103
+src/tools/kit/coerce.ts
+  s_d38163d445c6d6::t_abbf56ad03bde4 48-54
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6c5a48d0067e81e3adf0dcb99c9b89f4f8047b46",
+  "prompts": {},
+  "sessions": {
+    "s_d38163d445c6d6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "26723844-5878-40e8-9696-864265de714a",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
