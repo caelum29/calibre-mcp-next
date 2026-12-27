@@ -25,10 +25,20 @@ export const MAX_OUTPUT_SCHEMA_CHARS = 1500;
  * decided with Artem on 2026-12-04 in #350). A tool not named here stays within the limit.
  */
 export const DESCRIPTION_EXCEPTIONS = {
+  calibre_check_metadata: {
+    max: 1100,
+    reason:
+      "the sentence on long values coming fenced (#631) does not fit within 1,000 (1076); Artem chose the raise over trimming the description on 2026-12-27",
+  },
   calibre_find_books: {
     max: 1200,
     reason:
       "999 chars before #677 added one sentence naming include (1058; the raise was asked for by Artem on 2026-12-16); #498 adds the sentence on Saved searches and Virtual libraries (1131; Artem set the limit to 1150 on 2026-12-23); #496 adds the pointer to calibre_find_duplicates, which the duplicate-copy eval cases needed (1193; Artem set the limit to 1200 on 2026-12-26)",
+  },
+  calibre_find_duplicates: {
+    max: 1100,
+    reason:
+      "the sentence on long values coming fenced (#631) does not fit within 1,000 (1025); Artem chose the raise over trimming the description on 2026-12-27",
   },
   calibre_get_book: {
     max: 1100,

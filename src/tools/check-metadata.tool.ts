@@ -6,7 +6,7 @@ import { Tool } from "@nestjs/mcp";
 import { z } from "zod";
 import { NONCE_SOURCE, type NonceSource } from "../app/ports/runtime.js";
 import { CHECK_METADATA, type CheckMetadata, type CheckMetadataError } from "../app/check-metadata.js";
-import { fenceLongValues } from "../domain/book-text/long-value.js";
+import { fenceLongValues, LONG_VALUE_CLAUSE } from "../domain/book-text/long-value.js";
 import { describeInvalidCheckCursor } from "../domain/curation/check-cursor.js";
 import { CHECK_ISSUES_LIMIT, MAX_CHECKED_BOOKS, type MetadataCheckRun } from "../domain/curation/check-run.js";
 import {
@@ -177,7 +177,8 @@ export class CheckMetadataTool {
       "check over the whole run, then issue lines sorted by check and book_id; a line whose fix is known carries " +
       "the ready change of the Book's Fields (set an author_sort one in Calibre). Changes nothing itself. When more issues remain, the result " +
       "ends with a cursor: pass it back for the next page. Not for finding Books by their Fields: use " +
-      "calibre_find_books instead.",
+      "calibre_find_books instead. " +
+      LONG_VALUE_CLAUSE,
     inputSchema: checkMetadataInput,
     outputSchema: checkMetadataOutput,
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
