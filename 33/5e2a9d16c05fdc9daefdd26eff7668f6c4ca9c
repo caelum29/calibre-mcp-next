@@ -1,0 +1,19 @@
+docs/failure-taxonomy.md
+  s_02c475ad580c26::t_d93026601fba3b 1-239
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "335e2a9d16c05fdc9daefdd26eff7668f6c4ca9c",
+  "prompts": {},
+  "sessions": {
+    "s_02c475ad580c26": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3aec10be-c8a7-45c4-b493-fd3b6e15249d",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
