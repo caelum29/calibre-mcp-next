@@ -1,9 +1,10 @@
 // Use-case: merge Source Books into a Target Book (calibre_merge_books, ADR-0043): the Preview, or, once confirmed and
-// if no Book changed since, the missing Formats, the Fields with the cover, and the Source Books to the trash last. A
+// if no Book changed since, the missing Formats, the Fields with the cover, the Data files, and the Source Books to the trash last. A
 // step without a good answer is checked by one read (ADR-0027); one not done stops the rest. Domain + ports only.
 import type { BookSummaryRecord, CustomField } from "../domain/book/book.js";
 import { webUiLink } from "../domain/book/book-details.js";
-import { withoutCoverQuery } from "../domain/book/book-files.js";
+import { DATA_FILES_LISTED_SINCE, DATA_FILES_SINCE, withoutCoverQuery } from "../domain/book/book-files.js";
+import { isKnownOlder } from "../domain/content-server/calibre-version.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
 import { readAnnotationCounts } from "../domain/curation/book-facts.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
@@ -32,6 +33,7 @@ import { ratingColumnsOf } from "../domain/write/book-update.js";
 import { callDigest, heldSince, type BooksBinding, type ConfirmationRefused } from "../domain/write/confirmation.js";
 import { runConfirmationRoute, type ConfirmationAnswer, type RouteScope } from "../domain/write/confirmation-route.js";
 import type { NoBookFound } from "../domain/write/removal.js";
+import { listsFile, planDataFiles, type HeldDataFile } from "../domain/write/merge-data-files.js";
 import { missingFrom } from "../domain/write/report-lines.js";
 import type { ContentServer, ContentServerWrites } from "./ports/content-server.js";
 import type { LibraryResolutionError, LibraryResolver } from "./ports/library-resolver.js";
@@ -114,7 +116,7 @@ async function preview(
   const missing = missingFrom(ids, found.value);
   // every id is a Book: without the Target Book or a Source Book there is no merge to show
   if (target === undefined || missing.length > 0) return err({ code: "book_not_found", ids: missing });
-  const plan = await planOf(ports.server, libraryId, { target, sources });
+  const plan = await planOf(ports, libraryId, { target, sources });
   if (!plan.ok) return plan;
   const counts = await readAnnotationCounts(call.sourceIds, (bookId) =>
     ports.server.annotations(libraryId, { bookId }),
@@ -148,22 +150,81 @@ async function hasCover(
   return without.ok ? ok(without.value.total === 0) : without;
 }
 
-/** The plan of the merge. */
-async function planOf(
-  server: MergeBooksPorts["server"],
+/** The Source Book whose cover the Target Book takes, or that it has its own. */
+async function coverOf(
+  server: Pick<ContentServer, "search">,
   libraryId: string,
   { target, sources }: MergeBooksRead,
-): Promise<Result<MergePlan, ContentServerError>> {
+): Promise<Result<Pick<MergePlan, "coverFrom" | "hasCover">, ContentServerError>> {
   const own = await hasCover(server, libraryId, target.id);
   if (!own.ok) return own;
-  if (own.value) return ok({ ...mergePlan(target, sources, null), hasCover: true });
+  if (own.value) return ok({ coverFrom: null, hasCover: true });
   for (const { id } of sources) {
     // One at a time: the first Source Book with a cover ends the search, so the rest cost no request.
     const has = await hasCover(server, libraryId, id);
     if (!has.ok) return has;
-    if (has.value) return ok(mergePlan(target, sources, id));
+    if (has.value) return ok({ coverFrom: id });
   }
-  return ok(mergePlan(target, sources, null));
+  return ok({ coverFrom: null });
+}
+
+/** The Data files of these Books, in their order. */
+async function dataFilesOf(
+  server: Pick<ContentServer, "dataFiles">,
+  libraryId: string,
+  books: readonly BookSummaryRecord[],
+): Promise<Result<HeldDataFile[], ContentServerError>> {
+  const held: HeldDataFile[] = [];
+  for (const { id: bookId } of books) {
+    // Sequential on purpose: one request at a time on the Content Server.
+    const listed = await server.dataFiles(libraryId, bookId);
+    if (!listed.ok) return listed;
+    held.push(...listed.value.map((file) => ({ ...file, bookId })));
+  }
+  return ok(held);
+}
+
+/** Where the Source Books' Data files go; a Calibre too old to add them is refused only when there are some. */
+async function dataFilePlan(
+  { server, settings }: Pick<MergeBooksPorts, "server" | "settings">,
+  libraryId: string,
+  { target, sources }: MergeBooksRead,
+): Promise<Result<Pick<MergePlan, "dataFiles" | "dataFilesUnread">, ContentServerError>> {
+  const info = await server.libraryInfo();
+  if (!info.ok) return info;
+  const { calibreVersion } = info.value;
+  if (isKnownOlder(calibreVersion, DATA_FILES_LISTED_SINCE)) return ok({ dataFiles: [], dataFilesUnread: true });
+  const given = await dataFilesOf(server, libraryId, sources);
+  if (!given.ok) return given;
+  if (given.value.length === 0) return ok({ dataFiles: [] });
+  if (isKnownOlder(calibreVersion, DATA_FILES_SINCE)) {
+    return err({ code: "calibre_too_old", retryable: false, url: settings.serverUrl, needed: DATA_FILES_SINCE });
+  }
+  const own = await dataFilesOf(server, libraryId, [target]);
+  if (!own.ok) return own;
+  const bytesOf = ({ bookId, name }: HeldDataFile) => server.dataFile(libraryId, bookId, name);
+  const moves = await planDataFiles(own.value, given.value, async (a, b) => {
+    const [first, second] = [await bytesOf(a), await bytesOf(b)];
+    if (!first.ok) return first;
+    return second.ok ? ok(sameBytes(first.value, second.value)) : second;
+  });
+  return moves.ok ? ok({ dataFiles: moves.value }) : moves;
+}
+
+const sameBytes = (a: Uint8Array, b: Uint8Array): boolean =>
+  a.length === b.length && a.every((byte, i) => byte === b[i]);
+
+/** The plan of the merge. */
+async function planOf(
+  ports: Pick<MergeBooksPorts, "server" | "settings">,
+  libraryId: string,
+  read: MergeBooksRead,
+): Promise<Result<MergePlan, ContentServerError>> {
+  const cover = await coverOf(ports.server, libraryId, read);
+  if (!cover.ok) return cover;
+  const files = await dataFilePlan(ports, libraryId, read);
+  if (!files.ok) return files;
+  return ok({ ...mergePlan(read.target, read.sources, cover.value.coverFrom), ...cover.value, ...files.value });
 }
 
 /** The accepted merge: re-read, refuse when a Book changed since the Preview, else run the plan's steps. */
@@ -178,7 +239,7 @@ async function apply(
   const [target, ...sources] = found.value;
   // unreachable: the binding holds every Book of the call, so a missing one is not "held"
   if (target === undefined) return err({ code: "book_not_found", ids: [call.targetId] });
-  const plan = await planOf(ports.server, libraryId, { target, sources });
+  const plan = await planOf(ports, libraryId, { target, sources });
   if (!plan.ok) return plan;
   const report = namedIn(ports, libraryId, call);
   const steps = mergeSteps(plan.value);
@@ -218,7 +279,7 @@ async function settleStep(ports: MergeBooksPorts, at: MergeTarget, step: MergeSt
 
 /** Whether the Library holds what `step` wrote, and which Source Books are gone; a failed read shows neither. */
 async function readBack(
-  server: Pick<ContentServer, "bookSummaries" | "search">,
+  server: Pick<ContentServer, "bookSummaries" | "dataFiles" | "search">,
   { libraryId, targetId }: MergeTarget,
   step: MergeStep,
 ): Promise<{ landed: boolean; gone: number[] }> {
@@ -226,6 +287,10 @@ async function readBack(
     const still = await server.bookSummaries(libraryId, step.bookIds);
     const gone = still.ok ? missingFrom(step.bookIds, still.value) : [];
     return { landed: gone.length === step.bookIds.length, gone };
+  }
+  if (step.step === "data_file") {
+    const listed = await server.dataFiles(libraryId, targetId);
+    return { landed: listed.ok && listsFile(listed.value, step), gone: [] };
   }
   if (step.step === "fields" && Object.keys(step.changes).length === 0) {
     const covered = await hasCover(server, libraryId, targetId);
@@ -242,6 +307,8 @@ async function runStep(
   { libraryId, targetId: bookId, columns }: MergeTarget,
   step: MergeStep,
 ): Promise<Result<unknown, ContentServerError>> {
+  // an answer that shows less than was sent: the one read decides, as for an answer that cannot be read
+  const notShown = err({ code: "bad_response", retryable: false, url: settings.serverUrl, status: 200 } as const);
   switch (step.step) {
     case "format": {
       const { format, sourceId } = step;
@@ -260,13 +327,14 @@ async function runStep(
         ratingColumns: ratingColumnsOf(columns),
         ...(cover.value && { cover: cover.value }),
       });
-      // an answer that shows less than was sent: the one read decides, as for an answer that cannot be read
-      return stored.ok && leavesOutFixedValue(columns, changes, stored.value)
-        ? err({ code: "bad_response", retryable: false, url: settings.serverUrl, status: 200 })
-        : stored;
+      return stored.ok && leavesOutFixedValue(columns, changes, stored.value) ? notShown : stored;
     }
-    case "data_file":
-      throw new Error("not implemented: the Data file step");
+    case "data_file": {
+      const file = await server.dataFile(libraryId, step.sourceId, step.name);
+      if (!file.ok) return file;
+      const listed = await writes.addDataFile({ libraryId, bookId, name: step.as, bytes: file.value });
+      return listed.ok && !listsFile(listed.value, step) ? notShown : listed;
+    }
     case "trash":
       return writes.deleteBooks(libraryId, step.bookIds);
   }

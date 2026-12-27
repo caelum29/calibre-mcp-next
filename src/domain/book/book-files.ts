@@ -57,6 +57,9 @@ export interface LinkSource extends DownloadSource {
  */
 export const DATA_FILES_SINCE = "9.18";
 
+/** The Calibre that first listed Data files: an older one answers as if no Book had any (#177). */
+export const DATA_FILES_LISTED_SINCE = "7.23";
+
 /** A download link per Format, which the Book card and calibre_get_book share (#183). */
 export function formatDownloads(serverUrl: string, { libraryId, bookId, formats }: DownloadSource): FormatDownload[] {
   return formats.map((format) => ({

@@ -61,6 +61,8 @@ export interface MergePlan extends MergeCall {
   /** The Target Book has a cover of its own, or from a merge that stopped. */
   hasCover?: true;
   dataFiles: DataFileMove[];
+  /** Calibre does not list Data files, so any the Source Books have go to the trash with them. */
+  dataFilesUnread?: true;
 }
 
 /** The Fields `sources` change on `target`, custom columns after the built-in ones. */
@@ -96,13 +98,15 @@ export type MergeStep =
   | { step: "data_file"; name: string; sourceId: number; as: string; size: number }
   | { step: "trash"; bookIds: number[] };
 
-/** The writes of a plan in order: each Format, the Fields with the cover in one write, the trash last. */
-export function mergeSteps({ sourceIds, formats, changes, coverFrom }: MergePlan): MergeStep[] {
+/** The writes of a plan in order: each Format, the Fields with the cover in one write, each Data file, the trash last. */
+export function mergeSteps({ sourceIds, formats, changes, coverFrom, dataFiles }: MergePlan): MergeStep[] {
   const added = formats.filter(({ action }) => action === "moves");
+  const files = dataFiles.filter(({ action }) => action === "moves");
   const writesFields = Object.keys(changes).length > 0 || coverFrom !== null;
   return [
     ...added.map(({ format, sourceId }): MergeStep => ({ step: "format", format, sourceId })),
     ...(writesFields ? [{ step: "fields", changes, coverFrom } satisfies MergeStep] : []),
+    ...files.map(({ name, sourceId, as, size }): MergeStep => ({ step: "data_file", name, sourceId, as, size })),
     // Last, so a Source Book is never trashed before what it has is on the Target Book (ADR-0043)
     { step: "trash", bookIds: sourceIds },
   ];
@@ -127,8 +131,7 @@ export function mayBeWritten(error: ContentServerError): error is MayBeWritten {
  * Fields needs no look of its own: Calibre's set-fields stores the cover before the first Field (docs/research/write-path.md,
  * section 8). A cover sent alone is never held here, since no Book read says whether there is one.
  */
-export function holdsStep(target: BookSummaryRecord, step: Exclude<MergeStep, { step: "trash" }>): boolean {
-  if (step.step === "data_file") throw new Error("not implemented: holdsStep of a Data file");
+export function holdsStep(target: BookSummaryRecord, step: Extract<MergeStep, { step: "format" | "fields" }>): boolean {
   return step.step === "format"
     ? (target.formats ?? []).includes(step.format)
     : Object.keys(step.changes).length > 0 && holdsFields(target, step.changes);
@@ -225,7 +228,7 @@ export interface MergePreview extends MergeReportBase, PreviewConfirmation {
   fields: FieldDiff[];
   coverFrom: number | null;
   dataFiles: DataFileMove[];
-  /** Calibre does not list Data files, so any the Source Books have go to the trash with them. */
+  /** As in the plan. */
   dataFilesUnread?: true;
   /** The Fields the Source Books have and the Target Book already holds, its cover among them: nothing to write. */
   alreadyThere: string[];
@@ -307,6 +310,7 @@ export function mergePreviewOf(
     ),
     coverFrom: plan.coverFrom,
     dataFiles: plan.dataFiles,
+    ...(plan.dataFilesUnread && { dataFilesUnread: true }),
     alreadyThere: alreadyOnTarget(target, sources, plan),
     ...("unavailable" in annotations && { annotationsUnavailable: annotations.unavailable }),
   };
