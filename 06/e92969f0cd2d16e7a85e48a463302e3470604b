@@ -1,0 +1,21 @@
+test/app/search-in-book.test.ts
+  s_2763954b9ef81c::t_719977959483b1 109-119
+test/domain/passages/unicode-word-escapes.test.ts
+  s_2763954b9ef81c::t_719977959483b1 45-71
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "06e92969f0cd2d16e7a85e48a463302e3470604b",
+  "prompts": {},
+  "sessions": {
+    "s_2763954b9ef81c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1f7285b2-f013-4553-a467-fba9d06f9672",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
