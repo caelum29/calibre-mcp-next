@@ -1,5 +1,5 @@
 // Tool seam (#475): calibre_book_card gives the Book card the Book's Comments as plain text, a line per
-// paragraph and never fenced, since only the card reads them; cut at the length calibre_get_book cuts at.
+// paragraph and never fenced, since only the card reads them; whole, however long.
 import { afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 import { parityGaps } from "../catalog/channel-parity.js";
@@ -77,8 +77,8 @@ describe("calibre_book_card's description (#475)", () => {
     expect(comments).toBe("a".repeat(6000));
   });
 
-  it("is cut past 6,000 chars, with a mark that says where the rest is", async () => {
+  it("is whole past 6,000 chars", async () => {
     const { comments } = await cardOf({ comments: `<p>${"a".repeat(6001)}</p>` });
-    expect(comments).toBe(`${"a".repeat(6000)}… [cut at 6,000 of 6,001 chars; the whole text is in Calibre]`);
+    expect(comments).toBe("a".repeat(6001));
   });
 });

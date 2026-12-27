@@ -49,10 +49,10 @@ export function shownLongText(value: string, _form: LongTextForm, view: LongText
       );
 }
 
-/** A Book's Comments as its Book card shows them: plain text with a view's cut; undefined when they hold no text. */
+/** A Book's Comments as its Book card shows them: plain text, whole; undefined when they hold no text. */
 export function cardComments(html: string): string | undefined {
   const text = htmlPlainLines(html);
-  return text === "" ? undefined : cut(text, VIEW_CHARS, "; the whole text is in Calibre");
+  return text === "" ? undefined : text;
 }
 
 /** `value` as the diff of the write that replaced it shows it: a view's cut, whose mark says the rest is gone (#672). */
