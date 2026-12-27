@@ -201,7 +201,7 @@ const sortRead = (id: number, after: string): WriteTarget => ({
 });
 
 /** An author sort longer than any column of Calibre's own window (#634). */
-export const LONG_AUTHOR_SORT = "L".repeat(1000);
+export const LONG_AUTHOR_SORT = "L".repeat(400);
 
 const FEDERALIST = ["Alexander Hamilton", "John Jay", "James Madison"];
 

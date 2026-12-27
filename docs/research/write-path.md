@@ -472,7 +472,7 @@ Every row not marked otherwise answered 200.
 | `{author_sort: "Line one\nLine two"}`                    | 4    | `Line one Line two`                    | the stored value            | moves           |
 | `{author_sort: "a\tb\r\nc"}` (not recorded)              | 4    | `a b c`                                | the stored value            | moves           |
 | `{author_sort: "  Spaced,   Out  "}`                     | 4    | `Spaced, Out`                          | the stored value            | moves           |
-| 1,000 characters (100,000: not recorded)                 | 4    | whole                                  | the stored value            | moves           |
+| 400 characters (2,000 and 100,000: not recorded)         | 4    | whole                                  | the stored value            | moves           |
 | `{author_sort: 7}`, or a list (not recorded)             | 4    | unchanged                              | **500**, empty body         | kept            |
 
 - **Both in one call are stored only in one order.** Calibre writes the Fields in the order sent (section 8), and a

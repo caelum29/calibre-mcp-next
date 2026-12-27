@@ -2,43 +2,37 @@
   "target": "/ajax/book/4/test-library?after=long",
   "status": 200,
   "headers": {
-    "calibre-uncompressed-length": "7943",
+    "calibre-uncompressed-length": "7343",
     "content-type": "application/json; charset=UTF-8",
     "keep-alive": "timeout=120",
-    "last-modified": "Sun, 27 Dec 2026 12:10:53 GMT",
+    "last-modified": "Sun, 27 Dec 2026 12:14:56 GMT",
     "server": "calibre 9.21.0",
     "transfer-encoding": "chunked"
   },
   "json": {
-    "comments": "Essays promoting ratification of the United States Constitution. Three authors; no rating and no series.",
-    "uuid": "c1a4c1cf-7630-4ceb-9498-d0e016c6e7b5",
-    "authors": [
-      "John Jay",
-      "Alexander Hamilton",
-      "James Madison"
-    ],
-    "series_index": null,
-    "thumbnail": "/get/thumb/4/test-library",
-    "languages": [
-      "eng"
-    ],
-    "last_modified": "2026-12-27T12:10:53.923948+00:00",
-    "author_sort": "LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL",
-    "cover": "/get/cover/4/test-library",
-    "title": "The Federalist Papers",
-    "title_sort": "Federalist Papers, The",
-    "pubdate": "1998-06-30T21:00:00+00:00",
-    "application_id": 4,
+    "link_maps": {},
+    "pages": 438,
+    "last_modified": "2026-12-27T12:14:56.071373+00:00",
     "rating": 0,
-    "tags": [
-      "sort-probe"
-    ],
-    "user_categories": {},
+    "publisher": null,
+    "author_sort_map": {
+      "John Jay": "Jay, John",
+      "Alexander Hamilton": "Hamilton, Alexander",
+      "James Madison": "Madison, James"
+    },
     "identifiers": {
       "gutenberg": "1404"
     },
-    "pages": 438,
-    "publisher": null,
+    "user_categories": {},
+    "series": null,
+    "title": "The Federalist Papers",
+    "series_index": null,
+    "cover": "/get/cover/4/test-library",
+    "pubdate": "1998-06-30T21:00:00+00:00",
+    "tags": [
+      "sort-probe"
+    ],
+    "comments": "Essays promoting ratification of the United States Constitution. Three authors; no rating and no series.",
     "user_metadata": {
       "#label": {
         "table": "custom_column_10",
@@ -330,19 +324,25 @@
         "is_multiple2": {}
       }
     },
-    "link_maps": {},
-    "series": null,
-    "author_sort_map": {
-      "John Jay": "Jay, John",
-      "Alexander Hamilton": "Hamilton, Alexander",
-      "James Madison": "Madison, James"
-    },
     "timestamp": "2026-11-26T07:39:59+00:00",
+    "title_sort": "Federalist Papers, The",
+    "uuid": "c1a4c1cf-7630-4ceb-9498-d0e016c6e7b5",
+    "languages": [
+      "eng"
+    ],
+    "author_sort": "LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL",
+    "authors": [
+      "John Jay",
+      "Alexander Hamilton",
+      "James Madison"
+    ],
+    "application_id": 4,
+    "thumbnail": "/get/thumb/4/test-library",
     "format_metadata": {
       "epub": {
         "path": "/test-library/John Jay/The Federalist Papers (4)/The Federalist Papers - John Jay.epub",
         "size": 521100,
-        "mtime": "2026-12-27T12:10:52.273174+00:00"
+        "mtime": "2026-12-27T12:14:55.151098+00:00"
       }
     },
     "formats": [
@@ -353,20 +353,20 @@
     },
     "other_formats": {},
     "category_urls": {
+      "publisher": {},
+      "series": {},
+      "#shelf": {},
+      "tags": {
+        "sort-probe": "/ajax/books_in/74616773/3531/test-library"
+      },
+      "#reading_list": {},
+      "languages": {},
       "#status": {},
       "authors": {
         "John Jay": "/ajax/books_in/617574686f7273/34/test-library",
         "Alexander Hamilton": "/ajax/books_in/617574686f7273/33/test-library",
         "James Madison": "/ajax/books_in/617574686f7273/3232/test-library"
-      },
-      "languages": {},
-      "tags": {
-        "sort-probe": "/ajax/books_in/74616773/3531/test-library"
-      },
-      "#reading_list": {},
-      "#shelf": {},
-      "publisher": {},
-      "series": {}
+      }
     }
   }
 }
