@@ -47,7 +47,7 @@ const checkMetadataInput = z.object({
         "as ISBN-10 or with hyphens or spaces. raw_filename_title: the title is a raw file name. authors_suspect: " +
         "an author with no letters, a ; or a comma. author_sort_mismatch: the author sort differs from what the " +
         "authors give (info). series_gaps: a missing or repeated number in a series (info). no_text: no text to read or search, as in a scan that " +
-        `needs OCR; it opens each Book's file, at most ${NO_TEXT_BATCH} Books a call (a lower limit lowers it), so pass the cursor until it is done. With a cursor, omit ` +
+        `needs OCR; it opens each Book's file, at most ${NO_TEXT_BATCH} Books a call, so pass the cursor until it is done. With a cursor, omit ` +
         "them or repeat them.",
     ),
   library_id: z

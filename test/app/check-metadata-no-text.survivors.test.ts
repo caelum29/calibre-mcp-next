@@ -178,6 +178,12 @@ describe("no_text: its Cursor", () => {
     expect(second.issues.map(({ check: name, bookId }) => [name, bookId])).toEqual([["no_text", 2]]);
   });
 
+  it("opens Books past limit while they list nothing", async () => {
+    const texts = new FakeTextExtractor(() => ok({ text: "A page of text. ".repeat(20), converter: "pdftotext" }));
+    const result = await run(serving([book(1), book(2), book(3)]), { limit: 1 }, { extractor: texts });
+    expect(result).toMatchObject({ issues: [], textProgress: { checked: 3, total: 3 }, nextCursor: null });
+  });
+
   it("ends at once in a selection with no Books", async () => {
     const result = await run(serving([]));
     expect(result).toMatchObject({ issues: [], textProgress: { checked: 0, total: 0, unknown: 0 }, nextCursor: null });

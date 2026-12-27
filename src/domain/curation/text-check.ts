@@ -25,7 +25,7 @@ export interface TextReads {
 /** A failure that is not about one Book, so the call fails and its Cursor can be tried again. */
 export type TextRunStopped = ContentServerError | ConversionAborted;
 
-/** What one call checks: the Books after its position, at most `limit`, while `mayStart` says there is time. */
+/** What one call checks: a batch of the Books after its position, until it has `limit` lines or `mayStart` says there is no time. */
 export interface TextBatch {
   /** Where the call before ended; undefined on the first one. */
   from: TextPosition | undefined;
@@ -67,9 +67,9 @@ export async function checkTexts(
   const issues: MetadataIssue[] = [];
   const next = { ...position };
   let taken = 0;
-  for (const book of waiting.slice(0, Math.min(limit, NO_TEXT_BATCH))) {
+  for (const book of waiting.slice(0, NO_TEXT_BATCH)) {
     // always one, so a slow Library still moves on
-    if (taken > 0 && !mayStart()) break;
+    if (issues.length === limit || (taken > 0 && !mayStart())) break;
     const verdict = await verdictOn(book, reads);
     if (!verdict.ok) return verdict;
     taken += 1;
