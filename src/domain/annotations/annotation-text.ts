@@ -41,7 +41,7 @@ function scopeOf(found: FoundAnnotations): string {
 function annotationText(a: Annotation, fence: UntrustedFence): string {
   const chapter = chapterOf(a);
   const fenceLong = fenceLongValues((text) => fence.wrap(text));
-  // TOC text, yet fenced by length and not always as Outline titles are (#886)
+  // TOC text, but a place label in one line: only a long one has room to pose as instructions (#886)
   const where = chapter === null ? "" : ` in ${fenceLong(chapter)}`;
   const title = fenceLong(a.bookTitle, cut(oneLine(a.bookTitle), MAX_TITLE_CHARS));
   const head = `- Book ${a.bookId}: ${title} (${a.format}) — ${a.type}${where}, by ${readerOf(a.madeBy)}, ${a.timestamp}`;
