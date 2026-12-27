@@ -8,6 +8,10 @@ date: 2026-11-25
 Amended by [ADR-0021](0021-use-cases-are-bound-over-their-ports-in-the-slice-module.md): how a
 use-case is bound over its ports in the Slice module and injected into its tool.
 
+Amended by [ADR-0060](0060-the-index-is-built-fresh-with-vectors-and-only-the-cli-downloads-models.md): the
+limit of the Book text cache becomes a setting, 2 GB by default, and an Index build stores its texts as
+entries that are evicted first.
+
 Three decisions about the shape of the code that every [Slice](0001-port-by-vertical-slices.md) will
 copy. They are made before the first adapter exists so that later tickets do not each invent their own.
 

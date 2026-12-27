@@ -14,6 +14,11 @@ compared with it, and where each tier runs. Written from the closed tickets of [
 - [Grilling round 3: Index, markers, ranking order and delivery](https://github.com/caelum29/calibre-mcp-next/issues/843), "Round 3";
 - [Old Baseline reproduces today on this Mac with the pinned runtime](https://github.com/caelum29/calibre-mcp-next/issues/849), "Baseline run".
 
+One record was decided with Artem on 2026-12-27 after this ADR was written. Every sentence that cites it was
+added later, on the pull request that brought it:
+
+- [Grilling round 9: the shape of the Semantic slice's code](https://github.com/caelum29/calibre-mcp-next/issues/946), "Round 9".
+
 A number in code font (`#654`) is an issue of the Old server, left unlinked on purpose.
 
 ADR-0005 says the Semantic slice is done when it ranks exactly as the Old server does. Since then the
@@ -34,6 +39,20 @@ which Old server is meant and what "exactly" covers.
   are free from day one (Round 1, Q4).
 - **Figure indexing is inside parity**: the golden set holds 9 figure-caption queries, and the eval runs
   figure markers through the real path (Round 1, Q4).
+- **The eval compares a hit with the Baseline by its span in the text that holds figure markers**
+  (Round 9, Q5). The offsets of a Passage point into the clean Book text
+  ([ADR-0061](0061-figures-are-pointers-and-markers-live-only-in-the-indexs-view.md)), so beside the Passage
+  the ranking use-case answers per hit what only the eval reads: that span, the scores, whether the rerank
+  ran and the matter kind. None of it goes on the wire.
+- **`pnpm frozen:check` guards the Baseline files** (Round 9, Q6). A pull request that changes one fails in
+  CI unless its body has a `## Baseline re-freeze` section with the reason; without the guard a Baseline can
+  be frozen again in silence, and the gate sees nothing. This widens the check of
+  [ADR-0014](0014-test-first-at-seams-agreed-in-the-ticket.md), which guards test lines only. The change of
+  the check is a Deviation of the pull request that makes it.
+- **The hash gate stays out of mutation runs** (Round 9, Q7). Stryker mutates the ranking code against its
+  characterization tests only: the gate covers nearly all of ranking, so each mutant would run the whole
+  corpus, and [ADR-0036](0036-mutation-testing-is-a-signal-never-a-gate.md) already makes mutation a signal
+  and not a gate.
 - **The hash tier runs in `pnpm test` on every pull request. The model tiers run on the Mac** with
   `pnpm eval --gate`, and a pull request that touches the pipeline pastes the result. There is no nightly
   Linux gate, and the Linux tolerance rule is not carried (Round 3, Q22).
@@ -69,3 +88,5 @@ which Old server is meant and what "exactly" covers.
 - When the stems are rebuilt for stress marks in Cyrillic words (`#741`). Round 3 says both that it changes
   stems against the Baseline and so comes after parity (Q19), and that it may come at any time because it does
   not change ranking (Q23).
+- Whether the matter kind of a hit goes on the wire. Round 9, Q5 lists it among what only the eval reads, and
+  [ADR-0059](0059-one-passage-search-tool-with-one-hit-shape.md) puts it in a hit that is not body text.

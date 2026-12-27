@@ -36,7 +36,11 @@ adapter and its fake both pass), `catalog/` (checks over every listed tool) and 
   The ContentServer contract lies in one `content-server-<capability>.contract.ts` file per capability
   (ADR-0046; Metadata lookup stays in `metadata-lookup.contract.ts`), composed by
   `content-server.contract.ts`; its recording targets lie in `fakes/record-targets/<capability>.ts`,
-  assembled by `fakes/record-targets.ts`. A new capability adds files.
+  assembled by `fakes/record-targets.ts`. A new capability adds files. The Index store is the one
+  exception: it gets no hand-written fake, and use-case tests run on its real `node:sqlite` adapter with
+  a database in memory, because bm25 is inside parity and a fake of it would be a second ranking
+  ([ADR-0062](../docs/adr/0062-ordering-rules-are-pure-and-the-index-store-has-no-fake.md),
+  proposed).
 - **A test that needs a real binary** (`pdftotext`, `ebook-convert`) skips with the need in its
   name (`describe.skipIf(PDFTOTEXT === undefined)("… (needs poppler)")`).
 - **The Test library** (`assets/test-library/`, gitignored) is for re-recording fixtures with
