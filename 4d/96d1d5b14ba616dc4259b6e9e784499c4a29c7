@@ -1,0 +1,22 @@
+src/domain/passages/passages.ts
+  s_6b6463c54c2b5e::t_7ef0a3af5bf05e 2,46-47,81-110
+  s_6b6463c54c2b5e::t_12822dcf61437c 111
+test/domain/passages/passages.test.ts
+  s_6b6463c54c2b5e::t_7ef0a3af5bf05e 1-2
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4d96d1d5b14ba616dc4259b6e9e784499c4a29c7",
+  "prompts": {},
+  "sessions": {
+    "s_6b6463c54c2b5e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "faa0e1db-5656-4d19-b666-cc151ad7bf04",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
