@@ -18,8 +18,9 @@ class that keeps each class out of the Semantic slice. Input for that slice's sp
 - **Notation:** a number in code font (`#196`) is an issue of the Old server, left unlinked on purpose:
   `https://github.com/caelum29/calibre-mcp/issues/<number>`. A linked number is an issue of this repository.
 - **Status of the proposals:** Artem accepted P1 to P8 and E1 to E4 on 2026-12-27, in the pull request that added this file
-  ([#944](https://github.com/caelum29/calibre-mcp-next/pull/944)). P9 and P10 came later, from an
-  independent check of this file against #27, and are proposed until Artem accepts them.
+  ([#944](https://github.com/caelum29/calibre-mcp-next/pull/944)). P9 and P10 came from a
+  later check of this file against #27; he accepted them on 2026-12-27, in
+  [#947](https://github.com/caelum29/calibre-mcp-next/pull/947).
 
 ## Classes
 
@@ -182,8 +183,6 @@ not. Model inference brings the calls that can fail late: a search that timed ou
 > **Seam: the `Embedder` and `Reranker` adapters.** Every failure comes back as a `Result`, also one that arrives after the
 > caller was cancelled or timed out. Test: a model that rejects after the cancel; the process goes on and answers the next
 > call.
-
-## Proposed decisions
 
 ### P9. Models that arrive while a server runs
 
