@@ -1,0 +1,19 @@
+test/catalog/catalog-lint.ts
+  s_0241c60c33fa18::t_ae498d6bd9fd02 105-106,108
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "12a25b13b6e37d18bc89a7f4aa9c93990187fbb9",
+  "prompts": {},
+  "sessions": {
+    "s_0241c60c33fa18": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3aa500d0-ab02-4ed4-8bbf-3e59ab149fe0",
+        "model": "unknown"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
