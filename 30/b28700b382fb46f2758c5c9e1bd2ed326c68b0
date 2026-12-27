@@ -1,0 +1,20 @@
+test/tools/remaining-long-values.tool.test.ts
+  s_3805f22835ea98::t_f63b1acfa016fd 391-476,481-482
+  s_3805f22835ea98::t_42ebeaf495d900 477-480
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "30b28700b382fb46f2758c5c9e1bd2ed326c68b0",
+  "prompts": {},
+  "sessions": {
+    "s_3805f22835ea98": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "91441be4-e35b-41dd-90ec-5091496fca11",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
