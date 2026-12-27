@@ -30,6 +30,7 @@ export const ISBN_CHECKS: Record<"no_isbn" | "isbn_invalid" | "isbn_not_13", Boo
     if (isbn === undefined || isValidIsbn(isbn)) return undefined;
     return issueOf(book, "isbn_invalid", {
       message: `ISBN "${isbn}" fails its checksum.`,
+      names: [isbn],
       fix: adviceOnly("Check the ISBN printed in the Book's text (a typo, an X typed as 0) and set the right one."),
     });
   },
@@ -41,6 +42,7 @@ export const ISBN_CHECKS: Record<"no_isbn" | "isbn_invalid" | "isbn_not_13", Boo
     if (isbn13 === isbn) return undefined;
     return issueOf(book, "isbn_not_13", {
       message: `ISBN "${isbn}" is stored ${formOf(isbn)}.`,
+      names: [isbn],
       fix: {
         advice: `Store it as the ISBN-13 ${isbn13}.`,
         tool: "calibre_update_book",

@@ -4,6 +4,7 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { Tool } from "@nestjs/mcp";
 import { z } from "zod";
+import { NONCE_SOURCE, type NonceSource } from "../app/ports/runtime.js";
 import { FIND_DUPLICATES, type FindDuplicates, type FindDuplicatesError } from "../app/find-duplicates.js";
 import { describeSelectionBoth } from "../domain/curation/check-run-text.js";
 import { describeInvalidDuplicateCursor } from "../domain/curation/duplicate-cursor.js";
@@ -19,14 +20,17 @@ import {
 import {
   ANNOTATIONS_UNAVAILABLE_NOTES,
   DUPLICATES_WRITES_OFF_NOTE,
+  fenceDuplicateRun,
   formatDuplicateRun,
 } from "../domain/curation/duplicate-run-text.js";
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
+import { fenceLongValues, LONG_VALUE_CLAUSE } from "../domain/book-text/long-value.js";
 import type { JsonObject } from "../domain/kernel/json.js";
 import type { Toolset } from "../domain/kernel/toolset.js";
 import { CHOSEN_BOOK_FIELDS, chosenBookWire } from "./kit/chosen-book-wire.js";
 import { CoercedInt, jsonArray, limitParam } from "./kit/coerce.js";
-import { failedLibraryId, toolError, toolOk } from "./kit/result.js";
+import { fencedToolOk } from "./kit/fenced-result.js";
+import { failedLibraryId, toolError } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
 
 const findDuplicatesInput = z.object({
@@ -155,7 +159,10 @@ export class FindDuplicatesTool {
   static readonly toolset: Toolset = "curation";
 
   // Explicit @Inject: the build does not emit decorator metadata (see AGENTS.md).
-  constructor(@Inject(FIND_DUPLICATES) private readonly run: FindDuplicates) {}
+  constructor(
+    @Inject(FIND_DUPLICATES) private readonly run: FindDuplicates,
+    @Inject(NONCE_SOURCE) private readonly nonces: NonceSource,
+  ) {}
 
   @Tool({
     name: "calibre_find_duplicates",
@@ -169,7 +176,8 @@ export class FindDuplicatesTool {
       "to keep with the rule that chose it. Compares the whole Library, or the Books a Calibre query or book_ids " +
       `select against the whole Library; a Library over ${MAX_COMPARED_BOOKS} Books cannot be compared whole and needs a query or book_ids. ` +
       "Changes nothing: the result says how to merge a group. When more groups remain, the result ends with a cursor. " +
-      "Not for finding a Book by its Fields: use calibre_find_books instead.",
+      "Not for finding a Book by its Fields: use calibre_find_books instead. " +
+      LONG_VALUE_CLAUSE,
     inputSchema: findDuplicatesInput,
     outputSchema: findDuplicatesOutput,
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
@@ -188,6 +196,11 @@ export class FindDuplicatesTool {
     }
     const { libraryId, groups } = run.value;
     const bookIds = groups.flatMap((group) => group.books.map((book) => book.id));
-    return toolOk(formatDuplicateRun(run.value), wireOf(run.value), { libraryId, bookIds });
+    return fencedToolOk(this.nonces, {
+      text: (fence) => formatDuplicateRun(run.value, fence),
+      data: run.value,
+      fenceData: (data, wrap) => wireOf(fenceDuplicateRun(data, fenceLongValues(wrap))),
+      facts: { libraryId, bookIds },
+    });
   }
 }

@@ -1,6 +1,8 @@
 // The text of a calibre_find_duplicates run (ADR-0010): every fact of its structuredContent, since
 // some clients show only the text. Each group carries its verdict, its Books, what they share and
 // where they differ, its Target Book and how to merge it. Pure.
+import { fenceLongWithLegend, type FenceLongValue } from "../book-text/long-value.js";
+import type { UntrustedFence } from "../book-text/untrusted-fence.js";
 import { sentExpressionLine } from "../book/sent-expression.js";
 import { ANNOTATIONS_UNAVAILABLE_REASONS, bookLine, factLines } from "./book-facts.js";
 import type { DuplicateGroupReport, AnnotationsUnavailable, DuplicateRun, TargetRule } from "./duplicate-run.js";
@@ -35,11 +37,25 @@ const RULE_WORDS: Record<TargetRule, string> = {
   lowest_id: "the lowest id, all else equal",
 };
 
-/** The run as the model reads it: what was compared, one page of groups, and how to go on. */
-export function formatDuplicateRun(run: DuplicateRun): string {
+/** `run` with each long title and author of its Books fenced (#631). */
+export function fenceDuplicateRun(run: DuplicateRun, fenceLong: FenceLongValue): DuplicateRun {
+  const books = (group: DuplicateGroupReport): DuplicateGroupReport["books"] =>
+    group.books.map((book) => ({
+      ...book,
+      title: fenceLong(book.title),
+      authors: book.authors.map((author) => fenceLong(author)),
+    }));
+  return { ...run, groups: run.groups.map((group) => ({ ...group, books: books(group) })) };
+}
+
+/** The run as the model reads it: what was compared, one page of groups, and how to go on; long values inside `fence`. */
+export function formatDuplicateRun(plain: DuplicateRun, fence?: UntrustedFence): string {
+  const long = fence && fenceLongWithLegend((text) => fence.wrap(text));
+  const run = long ? fenceDuplicateRun(plain, long.fenceLong) : plain;
   const shown = run.groups.length;
   return [
     `Compared ${run.compared} of the ${plural(run.libraryBooks, "Book")} in Library ${run.libraryId} to find the Duplicates of ${selectionWords(run)}: ${plural(run.total, "Duplicate group")}.`,
+    ...(long?.legend() ?? []),
     ...sentLine(run),
     ...run.hints,
     ...cappedLine(run),

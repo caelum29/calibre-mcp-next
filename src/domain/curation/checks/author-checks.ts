@@ -19,6 +19,7 @@ export const AUTHOR_CHECKS: Record<"authors_suspect" | "author_sort_mismatch", B
     if (bad.length === 0) return undefined;
     return issueOf(book, "authors_suspect", {
       message: `Suspect author value(s): ${bad.join("; ")}.`,
+      names: book.authors.filter((author) => authorSuspectReason(author)),
       fix: adviceOnly("Set one person per author, First Last."),
     });
   },
@@ -31,6 +32,7 @@ export const AUTHOR_CHECKS: Record<"authors_suspect" | "author_sort_mismatch", B
     return issueOf(book, "author_sort_mismatch", {
       severity: "info",
       message: `author_sort "${stored}" differs from "${expected}".`,
+      names: [stored, expected],
       fix: {
         advice: "Verify first; set it in Calibre: calibre_update_book takes no author_sort.",
         tool: null,

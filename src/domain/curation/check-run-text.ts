@@ -1,6 +1,8 @@
 // The text of a check run (ADR-0010): what calibre_check_metadata shows the model, every fact of its
 // structuredContent included, since some clients show only the text. Each issue line carries its fix,
 // the ready change included, so a text-only client can apply it. Pure.
+import { fenceLongWithLegend, type FenceLongValue } from "../book-text/long-value.js";
+import type { UntrustedFence } from "../book-text/untrusted-fence.js";
 import { sentExpressionLine } from "../book/sent-expression.js";
 import type { MetadataCheckRun } from "./check-run.js";
 import { MAX_CHECKED_BOOKS } from "./check-run.js";
@@ -13,11 +15,41 @@ import type { MetadataIssue } from "./metadata-check.js";
 export const WRITES_OFF_NOTE =
   "Writes are off, so calibre_update_book is not listed: apply a fix in Calibre, or ask the user to set CALIBRE_MCP_ENABLE_WRITE=1 and restart this server.";
 
-/** The run as the model reads it: what was checked, the counts, one page of issue lines, and how to go on. */
-export function formatCheckRun(run: MetadataCheckRun): string {
+/** `message` with each long value it names fenced, longest first, so a value inside another is not fenced twice. */
+function fencedMessage(message: string, values: readonly string[], fenceLong: FenceLongValue): string {
+  const longestFirst = values.toSorted((a, b) => b.length - a.length);
+  const pattern = longestFirst.map((value) => value.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`)).join("|");
+  return message.replaceAll(new RegExp(pattern, "g"), (value) => fenceLong(value));
+}
+
+/** One issue with its long title, the long values of its message and a long author sort fenced (#631). */
+function fenceIssue(issue: MetadataIssue, fenceLong: FenceLongValue): MetadataIssue {
+  const { title, message, fix, outside } = issue;
+  const { changes } = fix;
+  return {
+    ...issue,
+    title: fenceLong(title),
+    message: outside === undefined ? message : fencedMessage(message, outside, fenceLong),
+    fix:
+      changes === null || !("authorSort" in changes)
+        ? fix
+        : { ...fix, changes: { authorSort: fenceLong(changes.authorSort) } },
+  };
+}
+
+/** `run` with each long value of its issues fenced (#631). */
+export function fenceCheckRun(run: MetadataCheckRun, fenceLong: FenceLongValue): MetadataCheckRun {
+  return { ...run, issues: run.issues.map((issue) => fenceIssue(issue, fenceLong)) };
+}
+
+/** The run as the model reads it: what was checked, the counts, one page of issue lines, and how to go on; long values inside `fence`. */
+export function formatCheckRun(plain: MetadataCheckRun, fence?: UntrustedFence): string {
+  const long = fence && fenceLongWithLegend((text) => fence.wrap(text));
+  const run = long ? fenceCheckRun(plain, long.fenceLong) : plain;
   const shown = run.issues.length;
   return [
     `Checked ${run.booksRead} of ${plural(run.matched, "Book")} matched by ${selectionWords(run)} in Library ${run.libraryId}: ${plural(run.total, "issue")}.`,
+    ...(long?.legend() ?? []),
     ...sentLine(run),
     ...run.hints,
     `Counts: ${run.counts.map(({ check, count }) => `${check} ${count}`).join(", ")}.`,

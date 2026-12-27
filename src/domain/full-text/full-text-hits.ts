@@ -8,6 +8,7 @@ import { describeUnknownNamedSearch, type UnknownNamedSearch } from "../library/
 import { bookLine } from "../book/book-line.js";
 import { oneLine } from "../kernel/one-line.js";
 import { sentExpressionLine } from "../book/sent-expression.js";
+import { fenceLongWithLegend, type FenceLongValue } from "../book-text/long-value.js";
 import { UNTRUSTED_FENCE_LEGEND, type UntrustedFence } from "../book-text/untrusted-fence.js";
 import { describeOtherToolCursor, type InvalidCursor } from "../kernel/cursor.js";
 import type { Limit } from "../kernel/limit.js";
@@ -65,10 +66,11 @@ const LEGEND_AND_HINT = `${UNTRUSTED_FENCE_LEGEND} >>…<< marks a match.`;
 const plural = (n: number): string => `${n} ${n === 1 ? "Book" : "Books"}`;
 
 /** The Book's line, then its snippets inside the fence, blank-line separated. */
-function hitText(book: FullTextHit, fence: UntrustedFence): string {
-  if (book.snippets === null) return `${bookLine(book)}\n  (no snippets: fetching stopped before this Book)`;
-  if (book.snippets.length === 0) return `${bookLine(book)}\n  (no snippet)`;
-  return `${bookLine(book)}\n${fence.wrap(book.snippets.join("\n\n"))}`;
+function hitText(book: FullTextHit, fence: UntrustedFence, fenceLong: FenceLongValue): string {
+  const line = bookLine(book, fenceLong);
+  if (book.snippets === null) return `${line}\n  (no snippets: fetching stopped before this Book)`;
+  if (book.snippets.length === 0) return `${line}\n  (no snippet)`;
+  return `${line}\n${fence.wrap(book.snippets.join("\n\n"))}`;
 }
 
 /** A count (limit 0): matches, and no page of them asked for. */
@@ -166,8 +168,10 @@ export function formatFullTextHits(hits: FullTextHits, fence: UntrustedFence): s
   const head = [summaryLine(hits), ...withinLines(hits), ...pagingLines(hits)];
   if (hits.total === 0) return [...head, ...noMatchWithinLines(hits), ...notes(hits)].join("\n");
   const fenced = hits.books.some((b) => b.snippets !== null && b.snippets.length > 0);
-  const legend = fenced ? [LEGEND_AND_HINT] : [];
-  const blocks = hits.books.map((b) => hitText(b, fence));
+  const long = fenceLongWithLegend((text) => fence.wrap(text));
+  const blocks = hits.books.map((b) => hitText(b, fence, long.fenceLong));
+  // a long title or author needs the legend on a page without snippets too (#631)
+  const legend = fenced ? [LEGEND_AND_HINT] : long.legend();
   return [...head, ...legend, ...blocks, ...cursorLine(hits), ...notes(hits)].join("\n");
 }
 
