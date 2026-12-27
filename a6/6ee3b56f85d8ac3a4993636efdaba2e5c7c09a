@@ -1,0 +1,28 @@
+test/contracts/content-server-writes.contract.ts
+  s_58857c0237d592::t_9646ad4156b6fa 19,111,139-152
+test/tools/author-sort.tool.test.ts
+  s_58857c0237d592::t_9646ad4156b6fa 89-95,99-101
+  s_58857c0237d592::t_e86e54df16e8a3 96-98
+src/domain/curation/check-run-text.ts
+  s_58857c0237d592::t_9646ad4156b6fa 78,85-87
+src/domain/curation/check-run.ts
+  s_58857c0237d592::t_9646ad4156b6fa 14-16
+src/adapters/content-server/book-json.ts
+  s_58857c0237d592::t_9646ad4156b6fa 164-168,188
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a66ee3b56f85d8ac3a4993636efdaba2e5c7c09a",
+  "prompts": {},
+  "sessions": {
+    "s_58857c0237d592": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8cfeda74-b321-4bc0-8c07-aba80d49629f",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
