@@ -53,6 +53,16 @@ describe("calibre_book_card's description (#475)", () => {
     expect(comments).toBe("Use <b> for bold");
   });
 
+  it("keeps the lines of Comments stored as plain text, which have no paragraph tags", async () => {
+    const { comments } = await cardOf({ comments: "About Python.\n\nFor x < y  readers." });
+    expect(comments).toBe("About Python.\nFor x < y readers.");
+  });
+
+  it("leaves out an HTML comment without a gap in the word around it", async () => {
+    const { comments } = await cardOf({ comments: "<p>Py<!-- soft -->thon</p>" });
+    expect(comments).toBe("Python");
+  });
+
   it.each([
     ["without Comments", {}],
     ["whose Comments hold no text", { comments: '<p><img src="x.jpg"/></p>' }],

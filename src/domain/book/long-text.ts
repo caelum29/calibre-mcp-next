@@ -1,7 +1,6 @@
 // The display rule for Calibre's long text (ADR-0049): a Book's Comments and a custom column of
-// datatype comments. Shown as Calibre stores it, HTML too, so what the model reads is what it
-// writes back. Cut past 6,000 chars, whole on request up to 30,000. The Book card shows
-// the human the Comments as plain text instead (#475). Pure.
+// datatype comments. Shown as Calibre stores it, HTML too, so the model reads what it writes back (the
+// Book card's human reads plain text). Cut past 6,000 chars, whole on request up to 30,000. Pure.
 import { htmlPlainLines } from "../book-text/html-markdown.js";
 
 /** How Calibre interprets a long-text column (`display.interpret_as`); Comments are always HTML. */

@@ -378,7 +378,7 @@
     if (!openLinksOk) document.body.dataset.noread = "1";
     document.getElementById("coverBtn").disabled = document.body.dataset.noread === "1";
 
-    /* description: plain text from the server, one paragraph per line */
+    /* Comments: plain text from the server, one paragraph per line */
     var flapText = document.getElementById("flapText");
     flapText.replaceChildren();
     if (b.comments) b.comments.split("\n").forEach(function (p) { flapText.appendChild(el("p", null, p)); });
@@ -400,7 +400,7 @@
     });
   }
 
-  // "none" for a Book without a description, else "closed" or "open"
+  // "none" for a Book without Comments, else "closed" or "open"
   function setFlap(state) {
     var tab = document.getElementById("flapTab");
     document.getElementById("hero").dataset.flap = state;

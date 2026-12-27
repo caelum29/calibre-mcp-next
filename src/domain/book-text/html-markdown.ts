@@ -1,7 +1,6 @@
-// Calibre's HTML as the Markdown the human sees (#181, Artem's decision), for a Note: lines, `**`/`*`,
-// `- ` items, `[text](url)` for web and mail links; or as plain text, for a
-// Comments excerpt (#680) and the Book card (#475).
-// Scripts, styles, comments and images go. Linear: tags come from the markup scanner. Pure.
+// Calibre's HTML as Markdown for a Note (#181): lines, `**`/`*`, `- ` items, `[text](url)` for web and mail
+// links; or as plain text, for a Comments excerpt (#680) and the Book card (#475). Scripts, styles, comments
+// and images go. Linear: tags come from the markup scanner. Pure.
 import { markupTags, withoutComments, type MarkupTag } from "../outline/markup-tags.js";
 import { decodeEntities } from "../outline/pdf-outline.js";
 import { decodePlainEntities } from "./plain-entities.js";
@@ -100,11 +99,13 @@ function rawMarkdown(html: string): string {
   return withMarks(html, (tag) => markOf(tag, openLinks));
 }
 
+/** The text of `html`, entities decoded, with what `mark` makes of each visible tag. */
+const plainWith = (html: string, mark: (tag: MarkupTag) => string): string =>
+  decodePlainEntities(withMarks(withoutComments(html, ""), mark));
+
 /** `html` as plain text on one line: tags dropped, entities decoded, runs of whitespace one space (#680). */
 export function htmlPlainText(html: string): string {
-  return decodePlainEntities(withMarks(withoutComments(html, ""), plainMarkOf))
-    .replaceAll(/\s+/g, " ")
-    .trim();
+  return plainWith(html, plainMarkOf).replaceAll(/\s+/g, " ").trim();
 }
 
 /** A list item whose text starts on the next line (`<li><p>…`) gets it on its own dash's line. */
@@ -131,7 +132,7 @@ export const htmlMarkdown = (html: string): string => tidyLines(decodeEntities(r
 
 /** `html` as plain text, one line per paragraph and `- ` item: for a human, who would read Markdown's marks as typos. */
 export function htmlPlainLines(html: string): string {
-  // a line break in the HTML is only a space in what a browser draws
-  const oneLine = withoutComments(html, "").replaceAll(/\s+/g, " ");
-  return tidyLines(decodePlainEntities(withMarks(oneLine, (tag) => lineMarkOf(tag) || plainMarkOf(tag))));
+  // A line break is only a space in HTML, but Calibre may store Comments without any markup, whose breaks are the text's.
+  const source = markupTags(html).length > 0 ? html.replaceAll(/\s+/g, " ") : html;
+  return tidyLines(plainWith(source, (tag) => lineMarkOf(tag) || plainMarkOf(tag)));
 }

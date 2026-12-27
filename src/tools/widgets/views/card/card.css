@@ -119,13 +119,13 @@ body[data-noread="1"] .coverbtn{cursor:default; pointer-events:none}
   border-left:1px solid var(--line)}
 .pair .pdl:hover{background:var(--accent-tint); color:var(--accent)}
 
-/* ============ description: the dust jacket's front flap ============ */
+/* ============ Comments: the dust jacket's front flap ============ */
 .flaptab{position:absolute; left:100%; top:22px; margin-left:7px; z-index:2; writing-mode:vertical-rl;
   font-size:10.5px; font-weight:650; letter-spacing:.06em; padding:12px 3px; border-radius:0 7px 7px 0;
   background:var(--accent-tint); color:var(--accent-deep)}
 .flaptab:hover{background:var(--accent); color:#fff}
 .flaptab[hidden],.flap[hidden]{display:none} /* so no display set here ever outranks the hidden attribute */
-/* the tab takes its room from the details, so only a Book with a description gives it any */
+/* the tab takes its room from the details, so only a Book with Comments gives it any */
 .hero[data-flap="closed"],.hero[data-flap="open"]{column-gap:44px}
 /* over the details, whose height it keeps: the text scrolls, the card never grows */
 .flap{grid-area:meta; align-self:stretch; position:relative; margin-left:-37px; z-index:3;
