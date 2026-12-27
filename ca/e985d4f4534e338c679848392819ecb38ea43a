@@ -1,0 +1,19 @@
+src/domain/annotations/annotation-text.ts
+  s_3805f22835ea98::t_668e7457deef69 44
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "cae985d4f4534e338c679848392819ecb38ea43a",
+  "prompts": {},
+  "sessions": {
+    "s_3805f22835ea98": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "91441be4-e35b-41dd-90ec-5091496fca11",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
