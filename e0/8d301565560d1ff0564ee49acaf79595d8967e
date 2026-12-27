@@ -1,0 +1,19 @@
+test/tools/book-card-description.tool.test.ts
+  s_4ae32242e7d927::t_e4cd9a33dd546c 1-74
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e08d301565560d1ff0564ee49acaf79595d8967e",
+  "prompts": {},
+  "sessions": {
+    "s_4ae32242e7d927": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "99deaab3-57cd-4f85-9bc5-646b599b2d49",
+        "model": "unknown"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
