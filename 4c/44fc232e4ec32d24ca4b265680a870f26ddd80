@@ -1,0 +1,19 @@
+docs/adr/0059-one-passage-search-tool-with-one-hit-shape.md
+  s_35a05afee54279::t_86ab2dd3498a7d 39-42
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4c44fc232e4ec32d24ca4b265680a870f26ddd80",
+  "prompts": {},
+  "sessions": {
+    "s_35a05afee54279": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "201c5ebc-6b84-4104-8a4d-bbcdd9af0b5d",
+        "model": "unknown"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
