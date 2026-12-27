@@ -1,0 +1,19 @@
+src/domain/passages/passages.ts
+  s_1786fe8527e333::t_ad37b6123b8d65 28,32-36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "35f12ca3cf08e4bfcf197b6a9d509828911a2648",
+  "prompts": {},
+  "sessions": {
+    "s_1786fe8527e333": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "048f690e-8a2e-4dfa-b9b2-583fb21af264",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
