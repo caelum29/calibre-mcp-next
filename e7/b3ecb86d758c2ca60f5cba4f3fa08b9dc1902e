@@ -1,0 +1,28 @@
+test/AGENTS.md
+  s_60f7a4baae1503::t_a00c9aea8ff34e 42
+  s_60f7a4baae1503::t_f6fb91d3adcf04 36-38
+docs/adr/0060-the-index-is-built-fresh-with-vectors-and-only-the-cli-downloads-models.md
+  s_60f7a4baae1503::t_d7dc583ca0d28a 11-13,81-83,158-161
+docs/adr/0014-test-first-at-seams-agreed-in-the-ticket.md
+  s_60f7a4baae1503::t_d7dc583ca0d28a 12
+GLOSSARY.md
+  s_60f7a4baae1503::t_c64a1ad6a95228 226-228
+docs/adr/0057-parity-is-the-old-servers-three-tiers-checked-on-ranked-lists.md
+  s_60f7a4baae1503::t_d7dc583ca0d28a 11-13,48
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e7b3ecb86d758c2ca60f5cba4f3fa08b9dc1902e",
+  "prompts": {},
+  "sessions": {
+    "s_60f7a4baae1503": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "14085faa-a9d5-4134-88ce-5fec399af2c1",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
