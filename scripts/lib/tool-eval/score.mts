@@ -3,7 +3,7 @@
 // cannot hide hard ones. Pure: no model, no server.
 import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
-import { CoercedNumber, jsonArray } from "../../../src/tools/kit/coerce.js";
+import { ClearableString, CoercedNumber, jsonArray } from "../../../src/tools/kit/coerce.js";
 import type { ArgumentExpectation, CaseTags, CatalogTool, EvalCase, ExpectedCall, JsonValue, Split } from "./case.mjs";
 
 /** A tool call the model made. */
@@ -93,12 +93,14 @@ function textsOf(actual: JsonValue | undefined): string[] {
 // the server's own argument schemas, so the scorer cannot drift from what a tool accepts
 const SERVER_NUMBER = CoercedNumber();
 const SERVER_ARRAY = jsonArray(z.unknown());
+const SERVER_CLEARABLE = ClearableString();
 
-/** Whether the server would read `actual` as the number `expected`; anything but a number must be equal. */
-const readsAs = (actual: unknown, expected: JsonValue): boolean =>
-  typeof expected === "number"
-    ? SERVER_NUMBER.safeParse(actual).data === expected
-    : isDeepStrictEqual(actual, expected);
+/** A number is read as the server coerces it, an expected `""` as a clearable Field reads it; else they must be equal. */
+function readsAs(actual: unknown, expected: JsonValue): boolean {
+  if (typeof expected === "number") return SERVER_NUMBER.safeParse(actual).data === expected;
+  if (expected === "") return SERVER_CLEARABLE.safeParse(actual).data === "";
+  return isDeepStrictEqual(actual, expected);
+}
 
 /** Whether the server would read `actual` as the literal `expected`, a JSON-string array included (#322). */
 function matchesLiteral(actual: JsonValue | undefined, expected: JsonValue): boolean {
