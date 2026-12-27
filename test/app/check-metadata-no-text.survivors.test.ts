@@ -167,13 +167,14 @@ describe("no_text: its Cursor", () => {
     ]);
   });
 
-  it("goes on with no_text when a Book fails another check since", async () => {
+  it("goes on with no_text when Books fail another check since", async () => {
     const isbn = { isbn: "9780132350884" };
     const [one, two] = [book(1), book(2)].map((b) => ({ ...b, identifiers: isbn }));
     if (!one || !two) throw new Error("no Books");
     const checks = ["no_isbn", "no_text"] as const;
     const first = await run(serving([one, two]), { checks, limit: 1 });
-    const later = serving([{ ...one, identifiers: {} }, two]);
+    // more issues now than the lines already shown, so the offset alone would go back to no_isbn
+    const later = serving([one, two].map((b) => ({ ...b, identifiers: {} })));
     const second = await run(later, { limit: 1, cursor: first.nextCursor ?? "" });
     expect(second.issues.map(({ check: name, bookId }) => [name, bookId])).toEqual([["no_text", 2]]);
   });
