@@ -9,7 +9,8 @@ export type RegexScan = PassageMatches;
 
 /**
  * Runs a user's regex over a Book text under a time limit, so no pattern can stall the server
- * (calibre-mcp #637). Only patterns from compileSafeRegex reach it.
+ * (calibre-mcp #637). Only patterns from compileSafeRegex reach it; `\b`, `\B`, `\w` and `\W` in them
+ * count the letters and digits of every script (unicodeWordSource).
  */
 export interface RegexScanner {
   scan(regex: SafeRegex, text: string, maxMatches: number): Result<RegexScan, PatternTimeout>;

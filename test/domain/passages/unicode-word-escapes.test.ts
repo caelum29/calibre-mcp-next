@@ -69,3 +69,53 @@ describe("word escapes on characters of two code units", () => {
     expect(matchesOf(pattern, text)).toEqual(found);
   });
 });
+
+describe("what the word escapes leave as it was", () => {
+  // Each expected value is what JavaScript's own regex finds.
+  it.each<[string, [string, string], string[]]>([
+    ["ASCII words", [String.raw`\b\w+\b`, "the store_2, it's"], ["the", "store_2", "it", "s"]],
+    ["ASCII non-words", [String.raw`\W+`, "a, b-c"], [", ", "-"]],
+    ["an escaped hyphen, refused under the u flag", [String.raw`\w\-\w`, "a-b"], ["a-b"]],
+    ["a lone brace, refused under the u flag", [String.raw`\w{`, "a{ b"], ["a{"]],
+    ["a hyphen after an escape in a class", [String.raw`[\w-.]+`, "a-b.c d"], ["a-b.c", "d"]],
+    ["a backspace in a class", [String.raw`\w[\b]`, "a\bb"], ["a\b"]],
+    ["an escaped backslash before w", [String.raw`\\w\b`, String.raw`\w w`], [String.raw`\w`]],
+    ["both escapes in one class", [String.raw`^[\w\W]+$`, "a, b"], ["a, b"]],
+    ["both escapes in one negated class", [String.raw`[^\w\W]`, "a, b"], []],
+    ["an inline flag", [String.raw`(?s)\w.\w`, "a\nb"], ["a\nb"]],
+    ["a circled letter, a symbol with a case pair", [String.raw`[\w]+`, "яⓐѐ"], ["я", "ѐ"]],
+  ])("matches as before: %s", (_form, [pattern, text], found) => {
+    expect(matchesOf(pattern, text)).toEqual(found);
+  });
+
+  it("finds no word character in a text that has none", () => {
+    expect(matchesOf(String.raw`\w`, "… — !")).toEqual([]);
+  });
+
+  it("judges the pattern as written: 100 escapes are 200 characters, and pass", () => {
+    expect(matchesOf(String.raw`\w`.repeat(100), "ї".repeat(100))).toEqual(["ї".repeat(100)]);
+  });
+});
+
+describe("the time a word escape takes", () => {
+  // The scanner's own limit of one second applies: a slower scan gives pattern_timeout.
+  it.each([
+    ["a word boundary", String.raw`\bкит\b`],
+    ["a repeated class", String.raw`[\w-]+!`],
+  ])("stays within the time limit on 700,000 Cyrillic characters: %s", (_form, pattern) => {
+    const text = "Он достал из кармана табак, а табачок лежал рядом; їжак і єнот. ".repeat(11_000);
+    expect(matchesOf(pattern, text.slice(0, 700_000))).toEqual([]);
+  });
+
+  it("does not backtrack exponentially on a repeated class", () => {
+    expect(matchesOf(String.raw`[\w-]+x!`, "a".repeat(2000))).toEqual([]);
+  });
+
+  it("compiles a long pattern on a text of every script at once", () => {
+    let text = "";
+    for (let point = 0x21; point < 0x2_00_00; point += 3) {
+      if (point < 0xd8_00 || point > 0xdf_ff) text += `${String.fromCodePoint(point)} `;
+    }
+    expect(matchesOf(String.raw`\w`.repeat(100), text)).toEqual([]);
+  });
+});
