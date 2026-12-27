@@ -476,12 +476,12 @@ Every row not marked otherwise answered 200.
 | `{author_sort: 7}`, or a list (not recorded)             | 4    | unchanged                              | **500**, empty body         | kept            |
 
 - **Both in one call are stored only in one order.** Calibre writes the Fields in the order sent (section 8), and a
-  change of authors computes `author_sort` again, so it must come **after** `authors`. With unchanged authors either
+  change of authors (more than case alone) computes `author_sort` again, so it must come **after** `authors`. With unchanged authors either
   order stores the value sent (not recorded). A recording's name hashes the
   body with its keys sorted, so the replay server answers both orders alike: a test of the order has to look at the
   body sent.
-- **Only a change of authors computes the sort again.** The same list is no write at all. A change of case alone keeps
-  the hand-set sort but renames the folder, unlike the `items` rename of section 7, which computes it from the new name.
+- **Only a change of authors beyond case computes the sort again.** The same list is no write at all. A change of case
+  alone keeps the hand-set sort but renames the folder, unlike the `items` rename of section 7, which computes it from the new name.
 - **An empty value clears, it does not compute again**, and the set-fields answer then leaves `author_sort` out, while
   `/ajax/book` reads it as `""`. A reader of the answer must take the absent key as empty.
 - **Value rules Calibre applies**: a run of whitespace, newlines and tabs included, is one space, the ends are trimmed,

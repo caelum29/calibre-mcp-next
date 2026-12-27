@@ -185,8 +185,6 @@ export const EDIT_TARGETS: readonly WriteTarget[] = [
   { method: "GET", target: `/ajax/books/${LIBRARY}?ids=5` },
 ];
 
-// #634: the probe's own server, a fresh copy where Book 3 still has the sort Calibre computes and
-// Book 4 the hand-set one
 const sortWrite = (id: number, changes: Record<string, string | string[]>): WriteTarget => ({
   method: "POST",
   target: `/cdb/set-fields/${id}/${LIBRARY}`,
@@ -200,7 +198,7 @@ const sortRead = (id: number, after: string): WriteTarget => ({
   server: "author-sort",
 });
 
-/** An author sort longer than any column of Calibre's own window (#634). */
+/** A very long author sort that still fits a recording's 500-character line (#634). */
 export const LONG_AUTHOR_SORT = "L".repeat(400);
 
 const FEDERALIST = ["Alexander Hamilton", "John Jay", "James Madison"];
