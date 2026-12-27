@@ -8,7 +8,9 @@ date: 2026-12-27
 Decided with Artem on 2026-12-27, on [the pull request of this ADR](https://github.com/caelum29/calibre-mcp-next/pull/942).
 
 Amends [ADR-0005](0005-port-semantic-search-behind-the-eval-gate.md): what the Baseline holds, what is
-compared with it, and where each tier runs. Written from the closed tickets of [the map of the port](https://github.com/caelum29/calibre-mcp-next/issues/840):
+compared with it, and where each tier runs. Amends
+[ADR-0014](0014-test-first-at-seams-agreed-in-the-ticket.md): `pnpm frozen:check` guards the Baseline files
+too (Round 9, Q6). Written from the closed tickets of [the map of the port](https://github.com/caelum29/calibre-mcp-next/issues/840):
 
 - [Grilling round 1: destination, journeys and ground rules](https://github.com/caelum29/calibre-mcp-next/issues/841), "Round 1" below;
 - [Grilling round 3: Index, markers, ranking order and delivery](https://github.com/caelum29/calibre-mcp-next/issues/843), "Round 3";
@@ -43,7 +45,7 @@ which Old server is meant and what "exactly" covers.
   (Round 9, Q5). The offsets of a Passage point into the clean Book text
   ([ADR-0061](0061-figures-are-pointers-and-markers-live-only-in-the-indexs-view.md)), so beside the Passage
   the ranking use-case answers per hit what only the eval reads: that span, the scores, whether the rerank
-  ran and the matter kind. None of it goes on the wire.
+  ran and the matter kind. None of it goes on the wire; for the matter kind that is open, see _Not decided_.
 - **`pnpm frozen:check` guards the Baseline files** (Round 9, Q6). A pull request that changes one fails in
   CI unless its body has a `## Baseline re-freeze` section with the reason; without the guard a Baseline can
   be frozen again in silence, and the gate sees nothing. This widens the check of

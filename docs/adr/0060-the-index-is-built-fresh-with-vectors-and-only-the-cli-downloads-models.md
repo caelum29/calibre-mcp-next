@@ -8,7 +8,9 @@ date: 2026-12-27
 Decided with Artem on 2026-12-27, on [the pull request of this ADR](https://github.com/caelum29/calibre-mcp-next/pull/942).
 
 Amends [ADR-0011](0011-full-index-build-runs-from-the-cli.md): what a build and a refresh share, how one
-writer is kept, and who downloads the models. Keeps
+writer is kept, and who downloads the models. Amends
+[ADR-0019](0019-use-cases-compose-through-ports-and-modules-follow-slices.md): the limit of the Book text
+cache is a setting (Round 8, Q2). Keeps
 [ADR-0006](0006-next-becomes-calibre-mcp-1-0.md): no Index is shared with the Old server. Written from the
 closed tickets of [the map of the port](https://github.com/caelum29/calibre-mcp-next/issues/840):
 
@@ -76,7 +78,9 @@ Cyrillic words (`#741`) are fixed later by rebuilding stems only.
   `index_busy` that names the holder and its progress; a claim without a heartbeat frees itself (Round 6,
   Q3). This replaces ADR-0011's "the Old server's index-busy lock is ported": the Old server had no lock
   between processes. The Index runs in WAL mode, and a process detects another one's commits (Round 3, Q20).
-- **`calibre_refresh_index` works from any state, in pages of 40 s.** When much is left, its result tells the
+- **`calibre_refresh_index` works from any state, in pages of 40 s.** "Any state" is an empty Index or one
+  that is far behind (Round 6, Q2); an Index it cannot use is under _Error codes of the Index states_ below.
+  When much is left, its result tells the
   agent to stop and ask the human to run the CLI (Round 6, Q2 and Q12). A Book too long for an empty page is
   marked as one for the CLI (Round 6, Q6). Its only parameter is `library_id`, and it takes the newest added
   Books first. A Selection is for the CLI: `index build --within <expr>` (Round 6, Q8 as amended; Catalog
@@ -151,6 +155,10 @@ taxonomy").
   `book_not_indexed` picks the next step (Round 7, "After the failure taxonomy").
 - **There is no code for "stale"**: outdated Books are a number of the coverage, and a search goes on
   answering (Round 7, Q6).
+- **On an incompatible Index a refresh changes nothing and answers `index_incompatible`** with that code's
+  one next step. It never deletes or replaces the file, and `index build` from the CLI answers alike
+  (Taxonomy, P10, which Artem accepted on 2026-12-27 in
+  [the pull request of P9 and P10](https://github.com/caelum29/calibre-mcp-next/pull/947)).
 - **A search works while a build runs**: `index_busy` goes to a second writer only (Round 7, Q6). The
   Taxonomy's candidate E2 widens the code to a reader that meets a lock, which is under _Not decided_.
 
@@ -200,7 +208,5 @@ taxonomy").
 - The final set of error codes. The Taxonomy adds four candidates to the starting set: `index_damaged`,
   `index_busy` for a reader that meets a lock (E2, which changes Round 7, Q6), `models_unusable` and
   `disk_full`. The Semantic spec decides (Round 7, "After the failure taxonomy").
-- What `calibre_refresh_index` answers on an Index that is `index_incompatible`. "Works from any state" above
-  came from Round 6, Q2, before that code existed (Round 7, Q6; Round 9, Q4).
 - The CLI's limit for one conversion: the spec sets the value (Round 8, Q3).
 - Packing the models into the MCPB bundle: decided with the 1.0 release machinery (Round 3, Q21).

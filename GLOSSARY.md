@@ -223,9 +223,9 @@ search returns is a **Passage**.
 _Avoid_: passage (for the Index's unit), fragment
 
 **Index coverage**:
-How many of a Library's Books the Index holds up to date, out of how many the Library has. A Book is up to
-date when the Index holds it as made by the rules for Book text that the server has now. Books that cannot be
-indexed, such as a scan with no text layer, are a count of their own and do not make the coverage incomplete.
+How many of a Library's Books the Index holds up to date, that is as made by the rules for Book text that the
+server has now, out of how many the Library has. Books that cannot be indexed, such as a scan with no text
+layer, are a count of their own.
 _Avoid_: index status, progress
 
 **Calibre full-text search**:
