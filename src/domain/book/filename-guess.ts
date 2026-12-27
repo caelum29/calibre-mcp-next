@@ -1,8 +1,8 @@
 // Decide whether a book's title is a real title or a raw filename left over from import.
-// Drives the lookup-key choice in calibre_recover_metadata (a raw-filename title can't be
-// searched, so we fall back to ISBN) and the title-weak check in proposal.ts. This is the
+// Drives the lookup-key choice in calibre_lookup_metadata (a raw-filename title can't be
+// searched, so we fall back to ISBN) and the title-weak check in curation/metadata-proposal.ts. This is the
 // single source of truth for the raw-filename heuristics — the raw_filename_title quality
-// check (curation/quality.ts) routes through looksLikeRawFilename so the two stay in sync.
+// check (curation/checks/field-checks.ts) routes through looksLikeRawFilename so the two stay in sync.
 // slugTitleQuery turns a slug-shaped one back into a searchable title query (#549).
 //
 // Heuristics (see issue #200): all-digits, a digit-pair id (215479-01), an ASIN, a
@@ -78,6 +78,17 @@ export function looksLikeRawFilename(title: string, authors: string[] = []): boo
     return true;
   }
   return authors.length > 0 && endsWithAuthorName(t, authors);
+}
+
+/** True if the title is an importer placeholder (Cover, Untitled, "book (3)"): no search value at all. */
+export function isPlaceholderTitle(title: string): boolean {
+  return PLACEHOLDER.test(title.trim());
+}
+
+/** True if the title is usable as a title/author search key (real words, not a filename). */
+export function isUsableTitle(title: string, authors: string[] = []): boolean {
+  const t = title.trim();
+  return t.length >= 3 && !looksLikeRawFilename(t, authors);
 }
 
 // Word's PDF export prefixes the document title: "Microsoft Word - Report.docx".
