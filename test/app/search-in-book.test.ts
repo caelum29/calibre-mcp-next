@@ -91,6 +91,17 @@ describe("searchInBook", () => {
     expect(result.ok && result.value.passages.map((p) => p.offset)).toEqual([29, 80]);
   });
 
+  it.each([
+    { mode: "regex", query: String.raw`Title[\s\S]*` },
+    { mode: "literal", query: `Title${"b".repeat(1000)}` },
+  ] as const)("cuts the excerpt of a long $mode match, at the match's offset (#864)", async ({ mode, query }) => {
+    const { texts, search } = setup();
+    const text = `Preface. Title${"b".repeat(20_000)}`;
+    texts.setText({ libraryId: "My_Books", bookId: 5, format: "epub" }, text);
+    const result = await search({ id: 5, query, mode });
+    expect(result.ok && result.value.passages).toEqual([{ offset: 9, excerpt: `Preface. Title${"b".repeat(335)}…` }]);
+  });
+
   it("finds a whole Cyrillic word in regex mode, not a longer one (#863)", async () => {
     const { texts, search } = setup();
     const text = "Табачок лежал рядом, а табак кончился.";
