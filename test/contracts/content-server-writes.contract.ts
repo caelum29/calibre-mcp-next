@@ -93,6 +93,61 @@ interface ItemCase {
   after: Record<number, { has: string; lacks?: string }>;
 }
 
+const FEDERALISTS = ["Alexander Hamilton", "John Jay", "James Madison"];
+
+/** One recorded `author_sort` write (#634) and the author sort Calibre stores, "" when it is empty. */
+interface SortCase {
+  title: string;
+  id: number;
+  /** The write recorded right before it, which it needs to be a change. */
+  given?: Record<string, string | string[]>;
+  changes: Record<string, string | string[]>;
+  stored: string;
+}
+
+const SORT_CASES: SortCase[] = [
+  { title: "stores a sort sent alone", id: 3, changes: { author_sort: "Probe, Sort" }, stored: "Probe, Sort" },
+  {
+    title: "stores a sort sent after new authors",
+    id: 4,
+    changes: { authors: ["Alexander Hamilton", "John Jay"], author_sort: "Sent after authors" },
+    stored: "Sent after authors",
+  },
+  {
+    title: "loses a sort sent before new authors, computing it again",
+    id: 4,
+    given: { authors: ["Alexander Hamilton", "John Jay"], author_sort: "Sent after authors" },
+    changes: { author_sort: "Sent before authors", authors: FEDERALISTS },
+    stored: "Hamilton, Alexander & Jay, John & Madison, James",
+  },
+  {
+    title: "keeps a hand-set sort when the authors sent are the ones held",
+    id: 4,
+    changes: { authors: FEDERALISTS },
+    stored: "Hamilton, Alexander",
+  },
+  {
+    title: "computes the sort again for authors in another order",
+    id: 4,
+    changes: { authors: ["John Jay", "Alexander Hamilton", "James Madison"] },
+    stored: "Jay, John & Hamilton, Alexander & Madison, James",
+  },
+  { title: "clears the sort for an empty string", id: 4, changes: { author_sort: "" }, stored: "" },
+  { title: "clears the sort for only spaces", id: 4, changes: { author_sort: "   " }, stored: "" },
+  {
+    title: "stores a line break as one space",
+    id: 4,
+    changes: { author_sort: "Line one\nLine two" },
+    stored: "Line one Line two",
+  },
+  {
+    title: "trims the ends and stores a run of spaces as one",
+    id: 4,
+    changes: { author_sort: "  Spaced,   Out  " },
+    stored: "Spaced, Out",
+  },
+];
+
 const renameTag = (item: string, newName: string) => ({ action: "rename", field: "tags", item, newName }) as const;
 
 const ITEM_CASES: ItemCase[] = [
@@ -269,7 +324,10 @@ async function modifiedTimes(reads: WritesTarget["reads"], ids: number[]): Promi
 const moves = (before: Map<number, number>, after: Map<number, number>): [number, number][] =>
   [...after].map(([id, time]) => [id, Math.sign(time - (before.get(id) ?? Number.NaN))]);
 
-export function describeContentServerWritesContract(name: string, makeTarget: () => Promise<WritesTarget>): void {
+export function describeContentServerWritesContract(
+  name: string,
+  makeTarget: (server?: "author-sort") => Promise<WritesTarget>,
+): void {
   describe(`ContentServerWrites contract: ${name}`, () => {
     it("sets a Field and answers with the Book's Fields as stored, the Field replaced whole", async () => {
       const result = await (
@@ -290,6 +348,17 @@ export function describeContentServerWritesContract(name: string, makeTarget: ()
           "#shelf": "Detective shelf",
         },
       });
+    });
+
+    // #634 recordings, on a write server of their own: they start from the Test library's sorts
+    it.each(SORT_CASES)("$title", async ({ id, given, changes, stored }) => {
+      const { writes } = await makeTarget("author-sort");
+      const write = (sent: Record<string, string | string[]>) =>
+        writes.setFields({ libraryId: "test-library", bookId: id, changes: sent });
+      if (given) await write(given);
+      const result = await write(changes);
+      // an empty sort is left out of Calibre's answer, and is null in the fake's
+      expect(result.ok && (result.value["author_sort"] ?? "")).toBe(stored);
     });
 
     it("adds a new file as the next Book, with the title and authors Calibre read from it", async () => {

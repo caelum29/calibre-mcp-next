@@ -30,6 +30,8 @@ export interface Book {
   uuid: string;
   title: string;
   authors: string[];
+  /** Calibre's stored author sort (`Doyle, Arthur Conan`); absent when it is empty. */
+  authorSort?: string;
   /** Formats in upper case (`EPUB`, `PDF`). */
   formats: string[];
   series?: { name: string; index: number };
@@ -75,13 +77,11 @@ export interface BookSnapshot extends BookVersion, SettableFields, Pick<Book, "a
  * What the Book summaries read gives: a snapshot with what only the Metadata checks (#456, #458),
  * calibre_find_duplicates (#490) and calibre_find_books' Comments excerpt (#680) read.
  */
-export interface BookSummaryRecord extends BookSnapshot, Pick<Book, "identifiers" | "comments"> {
+export interface BookSummaryRecord extends BookSnapshot, Pick<Book, "identifiers" | "comments" | "authorSort"> {
   /** Formats in upper case, as in a Book; absent when the answer lists none. */
   formats?: string[];
   /** Each Format's file size in bytes (#491); absent when the answer lists none. */
   formatSizes?: FormatSize[];
-  /** Calibre's stored author sort (`Doyle, Arthur Conan`). */
-  authorSort?: string;
 }
 
 /** A Book's cover image as Calibre serves it: the bytes and their media type (`image/jpeg`). */

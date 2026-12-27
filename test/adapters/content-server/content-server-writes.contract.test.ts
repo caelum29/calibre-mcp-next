@@ -51,9 +51,10 @@ afterAll(async () => {
   await Promise.all(started.map((s) => s.close()));
 });
 
-async function replayTarget(): Promise<WritesTarget> {
+async function replayTarget(writeServer?: "author-sort"): Promise<WritesTarget> {
   const planned = new Map<WriteMethod, Canned>();
   const replay = await startReplayServer({
+    ...(writeServer && { writeServer }),
     intercept: (target) => {
       const method = WRITE_METHODS.find((m) => target.startsWith(ROUTE[m]) && planned.has(m));
       const canned = method && planned.get(method);

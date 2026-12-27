@@ -45,6 +45,15 @@ describe("set-fields over HTTP", () => {
     ]);
   });
 
+  // #524: Calibre writes the Fields in the order sent, and the replay server cannot tell the orders apart
+  it("sends the changes in the order given, so an author_sort stays after its authors", async () => {
+    const { replay, writes } = await writesOver({ writeServer: "author-sort" });
+    const changes = { authors: ["Alexander Hamilton", "John Jay"], author_sort: "Sent after authors" };
+    await writes.setFields({ libraryId: "test-library", bookId: 4, changes });
+    // the body as text: its keys in the order they went out
+    expect(new TextDecoder().decode(replay.requests[0]?.body)).toBe(JSON.stringify({ changes, loaded_book_ids: [4] }));
+  });
+
   it("sends a rating in Calibre's units, twice the stars", async () => {
     const { replay, writes } = await writesOver({ intercept: () => ({ status: 200, body: '{"3": {"rating": 8}}' }) });
     const result = await writes.setFields({ libraryId: "test-library", bookId: 3, changes: { rating: 4 } });

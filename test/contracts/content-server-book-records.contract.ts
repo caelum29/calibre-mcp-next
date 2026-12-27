@@ -211,6 +211,16 @@ export function describeBookRecordsContract(makeServer: (writes?: CalibreWrites)
     });
   });
 
+  // #524: calibre_update_book reads the sort it is about to overwrite.
+  it("reads one Book with its author sort", async () => {
+    const server = await makeServer();
+    const reads = await Promise.all([3, 4].map((id) => server.book("test-library", id)));
+    expect(reads.map((read) => read.ok && read.value?.authorSort)).toEqual([
+      "Doyle, Arthur Conan",
+      "Hamilton, Alexander",
+    ]);
+  });
+
   // #680: calibre_find_books shows an excerpt of each Book's Comments from the summary; Book 11's are injected instructions.
   it("gives each Book's Comments in its summary, as stored", async () => {
     const result = await (await makeServer()).bookSummaries("test-library", ALL_IDS);

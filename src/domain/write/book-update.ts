@@ -37,6 +37,8 @@ export type CustomValue = string | number | boolean | string[] | null;
 export interface FieldEdits {
   title?: string | undefined;
   authors?: string[] | undefined;
+  /** The Book's author sort as it is to be stored; an empty string clears it (#524). */
+  authorSort?: string | undefined;
   tags?: string[] | undefined;
   /** Series name; an empty string removes the Book from its series. */
   series?: string | undefined;
