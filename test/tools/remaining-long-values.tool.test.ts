@@ -388,3 +388,95 @@ describe("the descriptions (#631)", () => {
     );
   });
 });
+
+const twinsWithIsbn = (isbn: string): FakeContentServer =>
+  shelf([
+    aBook({ id: 7, title: "Emma", authors: ["Ann Author"], identifiers: { isbn } }),
+    aBook({ id: 8, title: "Emma", authors: ["Ann Author"] }),
+  ]);
+
+describe("calibre_find_duplicates fences a long stored ISBN (#886)", () => {
+  const wire = z.object({ groups: z.array(z.object({ books: z.array(z.object({ isbn: z.string().optional() })) })) });
+  it("fences a 201-character ISBN", async () => {
+    const isbn = "9".repeat(201);
+    const { text, structured } = await call(twinsWithIsbn(isbn), "calibre_find_duplicates", {});
+    const nonce = nonceOf(text);
+    expect(text).toContain(` | ISBN ${fenced(nonce, isbn)}`);
+    expect(wire.parse(structured).groups[0]?.books[0]?.isbn).toBe(fenced(nonce, isbn));
+    expect(legends(text)).toBe(1);
+  });
+
+  it("leaves a 200-character ISBN bare", async () => {
+    const isbn = "9".repeat(200);
+    const { text, structured } = await call(twinsWithIsbn(isbn), "calibre_find_duplicates", {});
+    expect(text).toContain(` | ISBN ${isbn}`);
+    expect(wire.parse(structured).groups[0]?.books[0]?.isbn).toBe(isbn);
+    expect(text).not.toContain("untrusted");
+  });
+});
+
+const findStoredIsbn = (isbn: string, body: string) =>
+  call(
+    new FakeContentServer({
+      info,
+      books: { [myBooks.id]: [aBook({ id: 7, title: "Emma", formats: ["EPUB"], identifiers: { isbn } })] },
+      files: { [formatFileKey(myBooks.id, 7, "epub")]: new TextEncoder().encode(body) },
+    }),
+    "calibre_find_isbn",
+    { book_id: 7 },
+  );
+
+describe("calibre_find_isbn fences a long stored ISBN (#886)", () => {
+  const wire = z.object({ stored_isbn: z.string() });
+
+  it.each([
+    { what: "with a candidate", body: "ISBN 9780306406157" },
+    { what: "with none", body: "no number here" },
+  ])("fences a 201-character stored ISBN $what, with one legend", async ({ body }) => {
+    const isbn = "9".repeat(201);
+    const { text, structured } = await findStoredIsbn(isbn, body);
+    const nonce = nonceOf(text);
+    expect(wire.parse(structured).stored_isbn).toBe(fenced(nonce, isbn));
+    expect(text).toContain(`\nStored ISBN: ${fenced(nonce, isbn)}.\n`);
+    expect(legends(text)).toBe(1);
+  });
+
+  it("leaves a 200-character stored ISBN bare", async () => {
+    const isbn = "9".repeat(200);
+    const { text, structured } = await findStoredIsbn(isbn, "no number here");
+    expect(wire.parse(structured).stored_isbn).toBe(isbn);
+    expect(text).toContain(`\nStored ISBN: ${isbn}.\n`);
+    expect(text).not.toContain("untrusted");
+  });
+});
+
+const searchChapter = (chapter: string[]) =>
+  call(
+    new FakeContentServer({
+      info,
+      books: { [myBooks.id]: [aBook({ id: 7, title: "Emma" })] },
+      annotations: { [myBooks.id]: [anAnnotation({ bookId: 7, bookTitle: "Emma", chapter })] },
+    }),
+    "calibre_search_annotations",
+    { book_id: 7 },
+  );
+
+describe("calibre_search_annotations fences a long chapter path (#886)", () => {
+  const wire = z.object({ annotations: z.array(z.object({ chapter: z.string() })) });
+
+  it("fences a path of 201 characters as one value", async () => {
+    const path = `${"c".repeat(99)} › ${"d".repeat(99)}`;
+    const { text, structured } = await searchChapter(["c".repeat(99), "d".repeat(99)]);
+    const nonce = nonceOf(text);
+    expect(wire.parse(structured).annotations[0]?.chapter).toBe(fenced(nonce, path));
+    expect(text).toContain(` — highlight in ${fenced(nonce, path)}, by the desktop viewer, `);
+    expect(legends(text)).toBe(1);
+  });
+
+  it("leaves a path of 200 characters bare", async () => {
+    const path = `${"c".repeat(98)} › ${"d".repeat(99)}`;
+    const { text, structured } = await searchChapter(["c".repeat(98), "d".repeat(99)]);
+    expect(wire.parse(structured).annotations[0]?.chapter).toBe(path);
+    expect(text).toContain(` — highlight in ${path}, by the desktop viewer, `);
+  });
+});

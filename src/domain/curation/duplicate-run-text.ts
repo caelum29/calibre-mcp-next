@@ -37,13 +37,14 @@ const RULE_WORDS: Record<TargetRule, string> = {
   lowest_id: "the lowest id, all else equal",
 };
 
-/** `run` with each long title and author of its Books fenced (#631). */
+/** `run` with each long title, author and stored ISBN of its Books fenced. */
 export function fenceDuplicateRun(run: DuplicateRun, fenceLong: FenceLongValue): DuplicateRun {
   const books = (group: DuplicateGroupReport): DuplicateGroupReport["books"] =>
     group.books.map((book) => ({
       ...book,
       title: fenceLong(book.title),
       authors: book.authors.map((author) => fenceLong(author)),
+      isbn: book.isbn === null ? null : fenceLong(book.isbn),
     }));
   return { ...run, groups: run.groups.map((group) => ({ ...group, books: books(group) })) };
 }
