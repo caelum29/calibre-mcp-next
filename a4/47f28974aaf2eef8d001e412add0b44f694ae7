@@ -1,0 +1,100 @@
+src/domain/curation/duplicate-run.ts
+  s_0241c60c33fa18::t_b7fc2ca9abcc9f 103,116
+  s_0241c60c33fa18::t_e5044a0ece9171 4
+src/tools/remove-books.tool.ts
+  s_0241c60c33fa18::t_8ea2ce402e802b 9,29,37,39,60,108-112,115,171
+src/tools/update-books.tool.ts
+  s_0241c60c33fa18::t_8ea2ce402e802b 31,44-46,169
+  s_0241c60c33fa18::t_c21b3640bf46ea 30
+src/domain/write/report-lines.ts
+  s_0241c60c33fa18::t_b7fc2ca9abcc9f 4,21,33,35,40
+  s_0241c60c33fa18::t_c21b3640bf46ea 34
+src/app/update-books.ts
+  s_0241c60c33fa18::t_e5044a0ece9171 8,53-54,62,71,82-83,117-118,120,122-138,172
+src/domain/write/bulk-selection.ts
+  s_0241c60c33fa18::t_b7fc2ca9abcc9f 7,52-53,110,206
+src/domain/curation/check-run.ts
+  s_0241c60c33fa18::t_e5044a0ece9171 4
+  s_0241c60c33fa18::t_b7fc2ca9abcc9f 60,70
+src/domain/write/removal.ts
+  s_0241c60c33fa18::t_b7fc2ca9abcc9f 4,22-23,35,58
+src/domain/write/confirmation-route.ts
+  s_0241c60c33fa18::t_b7fc2ca9abcc9f 76-87,102-103
+src/domain/curation/duplicate-cursor.ts
+  s_0241c60c33fa18::t_b7fc2ca9abcc9f 5,25-26,34,46,61
+src/domain/write/bulk-update.ts
+  s_0241c60c33fa18::t_b7fc2ca9abcc9f 5,52,62
+src/app/check-metadata.ts
+  s_0241c60c33fa18::t_e5044a0ece9171 7,36,39,47,60-61,86,88-94,108-111,115,174,241,243
+src/app/update-book.ts
+  s_0241c60c33fa18::t_8ea2ce402e802b 37
+  s_0241c60c33fa18::t_e5044a0ece9171 45,52-53,78-80
+src/app/remove-books.ts
+  s_0241c60c33fa18::t_e5044a0ece9171 6,12-13,18,27,36-37,55,58,60-79,88,90,93,107
+src/tools/kit/bulk-update-wire.ts
+  s_0241c60c33fa18::t_8ea2ce402e802b 18,46
+src/tools/update-book.tool.ts
+  s_0241c60c33fa18::t_8ea2ce402e802b 18,26,167
+src/tools/check-metadata.tool.ts
+  s_0241c60c33fa18::t_8ea2ce402e802b 7,28,41-43,76,80,114,116-117,222
+  s_0241c60c33fa18::t_c21b3640bf46ea 27
+src/domain/write/bulk-update-report.ts
+  s_0241c60c33fa18::t_e5044a0ece9171 5
+  s_0241c60c33fa18::t_b7fc2ca9abcc9f 58,87,119
+src/app/merge-books.ts
+  s_0241c60c33fa18::t_8ea2ce402e802b 100-101
+  s_0241c60c33fa18::t_c21b3640bf46ea 33,90,96-97
+  s_0241c60c33fa18::t_e5044a0ece9171 34,45,55,64-65,67,91,93-95,98-99,102-113
+src/tools/merge-books.tool.ts
+  s_0241c60c33fa18::t_8ea2ce402e802b 24,32-33,111-114
+src/app/lookup-metadata.ts
+  s_0241c60c33fa18::t_e5044a0ece9171 30,38,48-49,95,105,107,114-116,118
+src/domain/write/confirmation.ts
+  s_0241c60c33fa18::t_b7fc2ca9abcc9f 7,145,213-216,220,228
+  s_0241c60c33fa18::t_8ea2ce402e802b 155
+src/app/find-duplicates.ts
+  s_0241c60c33fa18::t_e5044a0ece9171 6,25,27,35,45-46,66,68-69,71-72,86-91,124,219,253,257-258
+  s_0241c60c33fa18::t_8ea2ce402e802b 202-203
+src/tools/find-duplicates.tool.ts
+  s_0241c60c33fa18::t_c21b3640bf46ea 31
+  s_0241c60c33fa18::t_8ea2ce402e802b 32,45-47,76,81,195
+src/domain/curation/check-cursor.ts
+  s_0241c60c33fa18::t_b7fc2ca9abcc9f 5,26-27,48,71,104
+src/tools/find-isbn.tool.ts
+  s_0241c60c33fa18::t_8ea2ce402e802b 15,21,99
+src/tools/kit/book-id.ts
+  s_0241c60c33fa18::t_8ea2ce402e802b 3,17-22
+  s_0241c60c33fa18::t_e5044a0ece9171 1,5,8,14-16
+  s_0241c60c33fa18::t_e133dc173083f1 23
+src/domain/write/books-route.ts
+  s_0241c60c33fa18::t_ff5d7078b880ba 1-3,7-16,19,24-36,38-43,45,47,49,56-57,59,61-69,87
+  s_0241c60c33fa18::t_c21b3640bf46ea 4-5,17-18,71-86
+  s_0241c60c33fa18::t_b7fc2ca9abcc9f 6,20-23,37,44,46,48,50-55,58,60,70
+src/domain/write/book-merge-text.ts
+  s_0241c60c33fa18::t_8ea2ce402e802b 283-286
+src/app/find-isbn.ts
+  s_0241c60c33fa18::t_e5044a0ece9171 15,23,32-33,63-66,69,75,81
+src/domain/book/book-ref.ts
+  s_0241c60c33fa18::t_e5044a0ece9171 2,44-46
+  s_0241c60c33fa18::t_8ea2ce402e802b 15,23-26
+  s_0241c60c33fa18::t_b7fc2ca9abcc9f 14,16-22,27-28
+  s_0241c60c33fa18::t_508641df7c863f 47
+src/tools/lookup-metadata.tool.ts
+  s_0241c60c33fa18::t_8ea2ce402e802b 15,21,123,131
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a447f28974aaf2eef8d001e412add0b44f694ae7",
+  "prompts": {},
+  "sessions": {
+    "s_0241c60c33fa18": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3aa500d0-ab02-4ed4-8bbf-3e59ab149fe0",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
