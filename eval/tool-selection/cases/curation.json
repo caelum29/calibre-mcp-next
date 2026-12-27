@@ -152,10 +152,10 @@
     "expect": { "chain": [{ "tool": "calibre_lookup_metadata", "arguments": { "book_id": 9 } }] }
   },
   {
-    "id": "uk-lookup-metadata-raw-title",
-    "request": "У книжки 24 замість назви ім'я файлу. Знайди в інтернеті її справжню назву й авторів",
+    "id": "uk-lookup-metadata-publisher",
+    "request": "Знайди в інтернеті видавця книжки 3, у метаданих його немає",
     "tags": { "intent": "lookup-metadata", "difficulty": "medium", "language": "uk", "source": "synthetic" },
-    "expect": { "chain": [{ "tool": "calibre_lookup_metadata", "arguments": { "book_id": 24 } }] }
+    "expect": { "chain": [{ "tool": "calibre_lookup_metadata", "arguments": { "book_id": 3 } }] }
   },
   {
     "id": "ru-lookup-metadata-sources",
@@ -164,20 +164,20 @@
     "expect": { "chain": [{ "tool": "calibre_lookup_metadata", "arguments": { "book_id": 15 } }] }
   },
   {
-    "id": "uk-lookup-metadata-series",
-    "request": "Подивись в онлайн-джерелах, до якої серії належить книжка 10, у метаданих серії немає",
-    "tags": { "intent": "lookup-metadata", "difficulty": "medium", "language": "uk", "source": "synthetic" },
-    "expect": { "chain": [{ "tool": "calibre_lookup_metadata", "arguments": { "book_id": 10 } }] }
+    "id": "uk-lookup-metadata-missing",
+    "request": "Доповни метадані книжки 19 з онлайн-джерел: там порожні поля",
+    "tags": { "intent": "lookup-metadata", "difficulty": "easy", "language": "uk", "source": "synthetic" },
+    "expect": { "chain": [{ "tool": "calibre_lookup_metadata", "arguments": { "book_id": 19 } }] }
   },
   {
-    "id": "ru-lookup-metadata-file-name",
-    "request": "Книга 25 названа как файл. Найди в интернете, что это за книга",
+    "id": "ru-lookup-metadata-isbn-online",
+    "request": "У книги 17 нет ISBN. Найди его в интернете",
     "tags": { "intent": "lookup-metadata", "difficulty": "medium", "language": "ru", "source": "synthetic" },
-    "expect": { "chain": [{ "tool": "calibre_lookup_metadata", "arguments": { "book_id": 25 } }] }
+    "expect": { "chain": [{ "tool": "calibre_lookup_metadata", "arguments": { "book_id": 17 } }] }
   },
   {
     "id": "en-find-isbn-not-online",
-    "request": "Book 3 has no ISBN. Don't look it up online, just check whether its own pages print one.",
+    "request": "Book 3 has no ISBN. Find the one printed in the book itself, not one from the internet.",
     "tags": { "intent": "find-isbn", "difficulty": "medium", "language": "en", "source": "synthetic" },
     "expect": { "chain": [{ "tool": "calibre_find_isbn", "arguments": { "book_id": 3 } }] }
   }
