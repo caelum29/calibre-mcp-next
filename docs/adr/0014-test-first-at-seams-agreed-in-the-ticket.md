@@ -5,6 +5,12 @@ date: 2026-11-25
 
 # Test first, at seams agreed in the ticket
 
+Amended by [ADR-0057](0057-parity-is-the-old-servers-three-tiers-checked-on-ranked-lists.md):
+`pnpm frozen:check` also guards the Baseline files of the retrieval eval.
+
+Amended by [ADR-0062](0062-ordering-rules-are-pure-and-the-index-store-has-no-fake.md):
+the Index store has no hand-written fake; use-case tests run on its real adapter in memory.
+
 Every change to `src/` is built test-first with the `tdd` skill (`.claude/skills/tdd/`): one failing
 test, the least code that passes it, then the next test. Refactoring happens at review, not inside the
 loop.

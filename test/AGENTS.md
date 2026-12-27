@@ -33,6 +33,9 @@ adapter and its fake both pass), `catalog/` (checks over every listed tool) and 
   ([ADR-0015](../docs/adr/0015-content-server-tests-replay-recorded-responses.md)).
 - **Fakes keep a contract:** each `*.contract.ts` suite in `contracts/` runs against the fake and
   the real adapter alike, so a use-case test cannot pass on behaviour Calibre does not have.
+  The Index store is the one port with no hand-written fake: use-case tests run on its real
+  `node:sqlite` adapter with a database in memory
+  ([ADR-0062](../docs/adr/0062-ordering-rules-are-pure-and-the-index-store-has-no-fake.md)).
   The ContentServer contract lies in one `content-server-<capability>.contract.ts` file per capability
   (ADR-0046; Metadata lookup stays in `metadata-lookup.contract.ts`), composed by
   `content-server.contract.ts`; its recording targets lie in `fakes/record-targets/<capability>.ts`,
