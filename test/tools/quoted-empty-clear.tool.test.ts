@@ -49,12 +49,18 @@ const update = async (args: JsonObject) => {
   return call(client, "calibre_update_book", { book_id: 21, ...args });
 };
 
+// each call draws its own nonce for the Untrusted fence, and each built Book its own uuid
+const comparable = (value: unknown) =>
+  JSON.stringify(value)
+    .replaceAll(/untrusted [0-9a-f]{8}/gu, "untrusted")
+    .replaceAll(/"uuid":"[0-9a-f-]+"/gu, '"uuid":""');
+
 describe("calibre_update_book with two quote characters (#898)", () => {
   it.each(["comments", "author_sort", "publisher", "series", "pubdate"])('clears %s as "" does', async (name) => {
     const cleared = await update({ [name]: QUOTES });
     expect(cleared.isError).toBe(false);
     expect(cleared.structured).toMatchObject({ changed: [{ after: null }] });
-    expect(cleared).toEqual(await update({ [name]: "" }));
+    expect(comparable(cleared)).toBe(comparable(await update({ [name]: "" })));
   });
 
   it("stores no paragraph of quotes in the Comments", async () => {
@@ -89,8 +95,10 @@ describe("calibre_update_books with two quote characters (#898)", () => {
     };
     const quoted = await run(QUOTES);
     const empty = await run("");
-    expect(quoted.preview).toMatchObject({ outcome: "preview", books: [{ changed: [{ after: null }] }] });
+    const booksOf = (report: unknown) => comparable(z.object({ books: z.array(z.unknown()) }).parse(report).books);
+    expect(quoted.preview).toMatchObject({ outcome: "preview" });
+    expect(booksOf(quoted.preview)).toBe(booksOf(empty.preview));
     expect(quoted.applied).toMatchObject({ outcome: "updated" });
-    expect(quoted.after).toEqual(empty.after);
+    expect(comparable(quoted.after)).toBe(comparable(empty.after));
   });
 });
