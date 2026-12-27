@@ -91,10 +91,12 @@ export async function mergeBooks(
   return runBooksRoute(
     {
       signer,
-      now: () => clock.now(),
-      resolve: (request) => libraries.resolve(request),
-      bookIds: async (libraryId, refs) =>
-        everyBookId(await libraries.bookIds(libraryId, refs), (ids) => server.bookSummaries(libraryId, ids)),
+      clock,
+      libraries: {
+        resolve: (request) => libraries.resolve(request),
+        bookIds: async (libraryId, refs) =>
+          everyBookId(await libraries.bookIds(libraryId, refs), (ids) => server.bookSummaries(libraryId, ids)),
+      },
     },
     { purpose: "merge_books", refs: [targetId, ...sourceIds], library, confirmation },
     // the Target Book is the first ref, so it is always there

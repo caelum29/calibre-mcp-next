@@ -2,7 +2,7 @@
 // list starts, bound to its Library, its selection (query or book_ids) and its checks, so a Cursor
 // used with other arguments is refused, never restarted (Spec #455, Q11). The token format is the
 // kernel's (#389). Pure.
-import { distinctBookIds, isNamedBookId, type NamedBookId } from "../book/book-ref.js";
+import { distinctBookIds, isResolvedBookRef, type ResolvedBookRef } from "../book/book-ref.js";
 import {
   continuePosition,
   decodePosition,
@@ -24,7 +24,7 @@ export interface CheckPosition {
   /** The run's Calibre query; "" when it was not a query. */
   query: string;
   /** The run's book_ids as {@link distinctBookIds} orders them; empty when it was not book_ids. */
-  bookIds: NamedBookId[];
+  bookIds: ResolvedBookRef[];
   /** The run's checks, in NAMED_CHECKS order. */
   checks: MetadataCheck[];
   offset: number;
@@ -45,7 +45,7 @@ export interface TextPosition {
 /** What a call repeats of the run its Cursor continues; omitted, blank or empty = the Cursor's. */
 export interface CheckRepeated {
   query?: string | undefined;
-  bookIds?: readonly NamedBookId[] | undefined;
+  bookIds?: readonly ResolvedBookRef[] | undefined;
   checks?: readonly MetadataCheck[] | undefined;
 }
 
@@ -101,7 +101,7 @@ const isCheck = (value: unknown): value is MetadataCheck => NAMED_CHECKS.some((c
 
 function positionOf({ l, q, b, c, o, t }: JsonObject): CheckPosition | undefined {
   if (typeof l !== "string" || typeof q !== "string" || !isCount(o)) return undefined;
-  if (!Array.isArray(b) || !b.every(isNamedBookId) || !Array.isArray(c) || !c.every(isCheck)) return undefined;
+  if (!Array.isArray(b) || !b.every(isResolvedBookRef) || !Array.isArray(c) || !c.every(isCheck)) return undefined;
   const position = { libraryId: l, query: q, bookIds: b, checks: c, offset: o };
   if (t === undefined) return position;
   const text = textPositionOf(t);

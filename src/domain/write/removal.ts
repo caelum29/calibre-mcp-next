@@ -1,7 +1,7 @@
 // Removing Books (calibre_remove_books, #34): the Preview a first call shows, the report of a
 // removal the human confirmed or declined, the failures only a removal has, and their text. Calibre
 // moves removed Books to its trash, so every text says where they went. Pure.
-import type { NamedBookId } from "../book/book-ref.js";
+import type { ResolvedBookRef } from "../book/book-ref.js";
 import type { ContentServerError } from "../content-server/content-server-error.js";
 import type { RefusedCall } from "./confirmation-text.js";
 import { bookCount, fencedNames, idList, named, notFoundLine, type WrapMetadata } from "./report-lines.js";
@@ -20,7 +20,7 @@ export interface RemovalPreview {
   libraryId: string;
   books: RemovalBook[];
   /** Ids and uuids the call asked for that are no Book of the Library. */
-  notFound: NamedBookId[];
+  notFound: ResolvedBookRef[];
   /** The signed Confirmation token of this Preview. */
   confirmation: string;
   /** ISO time from which the Confirmation is refused. */
@@ -32,7 +32,7 @@ export interface Removal {
   outcome: "removed";
   libraryId: string;
   books: RemovalBook[];
-  notFound: NamedBookId[];
+  notFound: ResolvedBookRef[];
   /** The answer was lost, and a read afterwards found the Books gone (ADR-0027). */
   confirmedByReRead: boolean;
 }
@@ -55,7 +55,7 @@ export function removalBookIds(report: RemovalReport): number[] {
 /** No id the call gave is a Book of the Library: there is nothing to preview. */
 export interface NoBookFound {
   code: "book_not_found";
-  ids: NamedBookId[];
+  ids: ResolvedBookRef[];
 }
 
 /** A removal sent with no answer, or answered 5xx, that one read did not confirm, per Book (ADR-0027). */

@@ -4,7 +4,7 @@
 // run. no_text, only when asked for, follows the other checks' issues and downloads a batch of Books per
 // page (#459). A Cursor continues the run it came from, and nothing else. Read-only. Domain + ports only.
 import type { BookSummaryRecord } from "../domain/book/book.js";
-import { bookIdsOf, distinctBookIds, namesUuid, type NamedBookId } from "../domain/book/book-ref.js";
+import { bookIdsOf, type ResolvedBookRef } from "../domain/book/book-ref.js";
 import { searchHintsOf } from "../domain/book/search-hints-of.js";
 import { sentExpression } from "../domain/book/sent-expression.js";
 import { ISBN_SCAN_BOUND } from "../domain/book/file-probe.js";
@@ -29,6 +29,7 @@ import {
   type MetadataIssue,
 } from "../domain/curation/metadata-check.js";
 import { checkTexts, type TextPage, type TextRunStopped } from "../domain/curation/text-check.js";
+import { startRun } from "../domain/curation/run-start.js";
 import { givenText } from "../domain/kernel/cursor.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
 import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
@@ -86,43 +87,24 @@ export async function checkMetadata(
   const refs = request.bookIds ?? [];
   // Both named: neither is dropped in silence, as calibre_update_books does (old #214).
   if (query !== undefined && refs.length > 0) return err({ code: "invalid_input", reason: "selection_both" });
-  const continued = (bookIds: readonly NamedBookId[] | undefined) =>
-    request.cursor === undefined
-      ? ok(undefined)
-      : continueCheckCursor(request.cursor, { query, bookIds, checks: request.checks });
-  // A uuid is a book id only in the run's Library, so it is compared with the Cursor's once that is known.
-  const position = continued(namesUuid(refs) ? undefined : refs);
-  if (!position.ok) return position;
-  const cursor = position.value;
-  const library = await ports.libraries.resolve({
-    requested: request.library,
-    boundLibraryId: cursor?.libraryId,
-    purpose: "read",
+  const run = await startRun(ports.libraries, {
+    library: request.library,
+    refs,
+    continued: (bookIds) =>
+      request.cursor === undefined
+        ? ok(undefined)
+        : continueCheckCursor(request.cursor, { query, bookIds, checks: request.checks }),
   });
-  // The LibraryResolver answers in its own terms; a Cursor bound elsewhere is another run here.
-  if (!library.ok) {
-    return library.error.code === "bound_to_other_library"
-      ? err({ code: "invalid_cursor", reason: "other_run" })
-      : err(library.error);
-  }
-  const bookIds = await ports.libraries.bookIds(library.value, refs);
-  if (!bookIds.ok) return inLibrary(library.value, bookIds);
-  const same = continued(bookIds.value);
-  if (!same.ok) return same;
-  const start = cursor ?? {
-    libraryId: library.value,
-    query: query ?? "",
-    bookIds: distinctBookIds(bookIds.value),
-    checks: checksOf(request.checks),
-    offset: 0,
-  };
+  if (!run.ok) return run;
+  const { libraryId, cursor, bookIds } = run.value;
+  const start = cursor ?? { libraryId, query: query ?? "", bookIds, checks: checksOf(request.checks), offset: 0 };
   const selected = await selectBooks(ports.server, start);
-  if (!selected.ok) return inLibrary(library.value, selected);
+  if (!selected.ok) return inLibrary(libraryId, selected);
   // A filler-word hint would send the model to a search of Book text, which checks nothing.
-  const search = { libraryId: start.libraryId, query: start.query, total: selected.value.matched };
+  const search = { libraryId, query: start.query, total: selected.value.matched };
   const hints = await searchHintsOf(ports.server, search, { fillerWords: false });
   const page = await pageOf(ports, request, { start, selected: selected.value, hints, startedAt });
-  return page.ok ? page : inLibrary(library.value, page);
+  return page.ok ? page : inLibrary(libraryId, page);
 }
 
 /** A run whose Books are read, before its checks. */
@@ -171,7 +153,7 @@ function textPage(
 interface SelectedBooks {
   books: BookSummaryRecord[];
   matched: number;
-  notFound: NamedBookId[];
+  notFound: ResolvedBookRef[];
 }
 
 /** What a page shows of a run. */

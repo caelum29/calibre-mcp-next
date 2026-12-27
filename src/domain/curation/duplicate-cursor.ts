@@ -2,7 +2,7 @@
 // selection (query or book_ids), it continues after the lowest Book id of the last group shown, so a
 // group merged between calls shifts nothing; reused with other arguments it is refused, never
 // restarted (Spec #483). The token format is the kernel's (#389). Pure.
-import { distinctBookIds, isNamedBookId, type NamedBookId } from "../book/book-ref.js";
+import { distinctBookIds, isResolvedBookRef, type ResolvedBookRef } from "../book/book-ref.js";
 import {
   continuePosition,
   decodePosition,
@@ -23,7 +23,7 @@ export interface DuplicatePosition {
   /** The run's Calibre query; "" when it was not a query. */
   query: string;
   /** The run's book_ids as {@link distinctBookIds} orders them; empty when it was not book_ids. */
-  bookIds: NamedBookId[];
+  bookIds: ResolvedBookRef[];
   /** The page holds the groups whose lowest Book id is above this one; 0 on the first page. */
   after: number;
 }
@@ -31,7 +31,7 @@ export interface DuplicatePosition {
 /** What a call repeats of the run its Cursor continues; omitted, blank or empty = the Cursor's. */
 export interface DuplicateRepeated {
   query?: string | undefined;
-  bookIds?: readonly NamedBookId[] | undefined;
+  bookIds?: readonly ResolvedBookRef[] | undefined;
 }
 
 const KIND = "calibre_find_duplicates";
@@ -43,7 +43,7 @@ export function encodeDuplicateCursor({ libraryId: l, query: q, bookIds: b, afte
 
 function positionOf({ l, q, b, a }: JsonObject): DuplicatePosition | undefined {
   if (typeof l !== "string" || typeof q !== "string" || !isCount(a)) return undefined;
-  if (!Array.isArray(b) || !b.every(isNamedBookId)) return undefined;
+  if (!Array.isArray(b) || !b.every(isResolvedBookRef)) return undefined;
   return { libraryId: l, query: q, bookIds: b, after: a };
 }
 

@@ -19,7 +19,7 @@ export const bookIdsParam = (words: string, size?: { min: number; max: number })
  * An item of a result's list of the Books a call named: a book id, or the uuid or other string that names
  * no Book. Any JSON value to the schema: spelled out, the two types cost the ADR-0010 budget 40 characters a list.
  */
-export const namedBookId = z.unknown();
+export const resolvedBookRef = z.unknown();
 
 /** The Book id a call's `book_id` names itself; none for a uuid, which the log never guesses. */
 export const namedBookIds = (bookId: number | string): number[] => {

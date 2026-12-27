@@ -9,17 +9,17 @@ const UUID = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i;
  * A Book of a list once the list's uuids are looked up: its numeric id, or, when it names no Book, the
  * uuid or other string as the call gave it.
  */
-export type NamedBookId = number | string;
+export type ResolvedBookRef = number | string;
 
 /** Whether a value of a Cursor is one: a number as a string is not, since a list holds it as the number. */
-export const isNamedBookId = (value: unknown): value is NamedBookId =>
+export const isResolvedBookRef = (value: unknown): value is ResolvedBookRef =>
   typeof value === "string" ? numericBookRef(value) === undefined : isCount(value);
 
 /** The numeric ids among `ids`, in their order: the Books a read can ask for. */
-export const bookIdsOf = (ids: readonly NamedBookId[]): number[] => ids.filter((id) => typeof id === "number");
+export const bookIdsOf = (ids: readonly ResolvedBookRef[]): number[] => ids.filter((id) => typeof id === "number");
 
 /** `ids` without repeats: the numeric ones ascending, then what names no Book. */
-export const distinctBookIds = (ids: readonly NamedBookId[]): NamedBookId[] => {
+export const distinctBookIds = (ids: readonly ResolvedBookRef[]): ResolvedBookRef[] => {
   const distinct = [...new Set(ids)];
   return [
     ...bookIdsOf(distinct).toSorted((a, b) => a - b),
@@ -43,7 +43,7 @@ export function numericBookRef(id: number | string): number | undefined {
 }
 
 /** Whether a call names a Book by anything but its number, so only its Library says which Book that is. */
-export const namesUuid = (refs: readonly (number | string)[]): boolean =>
+export const needsLibrary = (refs: readonly (number | string)[]): boolean =>
   refs.some((ref) => numericBookRef(ref) === undefined);
 
 /**

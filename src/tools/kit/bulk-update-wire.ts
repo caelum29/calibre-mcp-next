@@ -15,7 +15,7 @@ import {
   type ChangedBook,
 } from "../../domain/write/bulk-update-report.js";
 import { listedBooks, summarisesBulkUpdate } from "../../domain/write/bulk-update-text.js";
-import { namedBookId } from "./book-id.js";
+import { resolvedBookRef } from "./book-id.js";
 import type { WrapBookText } from "./fenced-result.js";
 
 /**
@@ -43,7 +43,7 @@ export const updateBooksOutput = z.object({
     }),
   ),
   unchanged: z.array(z.number()),
-  not_found: z.array(namedBookId),
+  not_found: z.array(resolvedBookRef),
   retry_ids: z.array(z.number()),
   confirmation: z.string().nullable(),
   expires_at: z.string().nullable(),

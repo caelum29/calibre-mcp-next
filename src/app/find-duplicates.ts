@@ -3,7 +3,7 @@
 // one per selected Book, groups with the one Duplicate rule and gives one page of the groups, with the
 // Annotation counts of that page's Books. Read-only.
 import type { BookSummaryRecord } from "../domain/book/book.js";
-import { bookIdsOf, distinctBookIds, namesUuid, type NamedBookId } from "../domain/book/book-ref.js";
+import { bookIdsOf, type ResolvedBookRef } from "../domain/book/book-ref.js";
 import { searchHintsOf } from "../domain/book/search-hints-of.js";
 import { sentExpression } from "../domain/book/sent-expression.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
@@ -18,6 +18,7 @@ import {
   type DuplicateRun,
   type InvalidDuplicateCursor,
 } from "../domain/curation/duplicate-run.js";
+import { startRun } from "../domain/curation/run-start.js";
 import { givenText } from "../domain/kernel/cursor.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
 import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
@@ -66,33 +67,19 @@ export async function findDuplicates(
   const refs = request.bookIds ?? [];
   // Both named: neither is dropped in silence, as calibre_check_metadata does (#455).
   if (query !== undefined && refs.length > 0) return err({ code: "invalid_input", reason: "selection_both" });
-  const continued = (bookIds: readonly NamedBookId[] | undefined) =>
-    request.cursor === undefined ? ok(undefined) : continueDuplicateCursor(request.cursor, { query, bookIds });
-  // A uuid is a book id only in the run's Library, so it is compared with the Cursor's once that is known.
-  const position = continued(namesUuid(refs) ? undefined : refs);
-  if (!position.ok) return position;
-  const cursor = position.value;
-  const library = await ports.libraries.resolve({
-    requested: request.library,
-    boundLibraryId: cursor?.libraryId,
-    purpose: "read",
+  const started = await startRun(ports.libraries, {
+    library: request.library,
+    refs,
+    continued: (bookIds) =>
+      request.cursor === undefined ? ok(undefined) : continueDuplicateCursor(request.cursor, { query, bookIds }),
   });
-  // The LibraryResolver answers in its own terms; a Cursor bound elsewhere is another run here.
-  if (!library.ok) {
-    return library.error.code === "bound_to_other_library"
-      ? err({ code: "invalid_cursor", reason: "other_run" })
-      : err(library.error);
-  }
-  const named = await ports.libraries.bookIds(library.value, refs);
-  if (!named.ok) return inLibrary(library.value, named);
-  const same = continued(named.value);
-  if (!same.ok) return same;
-  const bookIds = distinctBookIds(named.value);
-  const start = cursor ?? { libraryId: library.value, query: query ?? "", bookIds, after: 0 };
+  if (!started.ok) return started;
+  const { libraryId, cursor, bookIds } = started.value;
+  const start = cursor ?? { libraryId, query: query ?? "", bookIds, after: 0 };
   const compared = await compare(ports.server, start);
-  if (!compared.ok) return inLibrary(library.value, compared);
+  if (!compared.ok) return inLibrary(libraryId, compared);
   const run = runPage(start, compared.value, { limit: request.limit, writesOff: !ports.settings.writeEnabled });
-  return inLibrary(library.value, await withAnnotations(ports.server, run, compared.value.books));
+  return inLibrary(libraryId, await withAnnotations(ports.server, run, compared.value.books));
 }
 
 /**
@@ -121,7 +108,7 @@ interface Compared {
   /** The summaries the groups came from: a page's Target Books are ranked from them again (#491). */
   books: readonly BookSummaryRecord[];
   selected: number;
-  notFound: NamedBookId[];
+  notFound: ResolvedBookRef[];
   hints: string[];
 }
 
@@ -250,7 +237,7 @@ async function selection(
   server: FindDuplicatesServer,
   { libraryId, query, bookIds }: DuplicatePosition,
   books: readonly BookSummaryRecord[],
-): Promise<Result<{ selected: Set<number>; notFound: NamedBookId[]; hints: string[] }, ContentServerError>> {
+): Promise<Result<{ selected: Set<number>; notFound: ResolvedBookRef[]; hints: string[] }, ContentServerError>> {
   const held = new Set(books.map((book) => book.id));
   if (bookIds.length > 0) {
     return ok({

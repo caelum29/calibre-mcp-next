@@ -4,7 +4,7 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { Tool, type McpContext } from "@nestjs/mcp";
 import { z } from "zod";
-import type { NamedBookId } from "../domain/book/book-ref.js";
+import type { ResolvedBookRef } from "../domain/book/book-ref.js";
 import { NONCE_SOURCE, type NonceSource } from "../app/ports/runtime.js";
 import { CHECK_METADATA, type CheckMetadata, type CheckMetadataError } from "../app/check-metadata.js";
 import { fenceLongValues, LONG_VALUE_CLAUSE } from "../domain/book-text/long-value.js";
@@ -25,7 +25,7 @@ import { NAMED_CHECKS, type FixChanges, type MetadataIssue } from "../domain/cur
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
 import type { Toolset } from "../domain/kernel/toolset.js";
 import { jsonArray, limitParam } from "./kit/coerce.js";
-import { bookIdsParam, namedBookId, namedBookIds } from "./kit/book-id.js";
+import { bookIdsParam, resolvedBookRef, namedBookIds } from "./kit/book-id.js";
 import { fencedToolOk } from "./kit/fenced-result.js";
 import { failedLibraryId, toolError } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
@@ -73,11 +73,11 @@ const checkMetadataOutput = z.object({
   sent_query: z.string().nullable(),
   // absent when there are none, as in calibre_update_books
   hints: z.array(z.string()).optional(),
-  book_ids: z.array(namedBookId).nullable(),
+  book_ids: z.array(resolvedBookRef).nullable(),
   matched: z.number(),
   books_read: z.number(),
   capped: z.boolean(),
-  not_found: z.array(namedBookId),
+  not_found: z.array(resolvedBookRef),
   counts: z.record(z.string(), z.number()),
   // only in a run that asks for no_text (#459): books_checked, books_total and could_not_tell; a loose
   // record, as counts, since declaring them costs 130 characters more
@@ -113,8 +113,8 @@ type IssueWire = Omit<DeclaredWire["issues"][number], "fix"> & {
 // The optional fields without `| undefined`, as a JsonObject takes them.
 type CheckMetadataWire = Omit<DeclaredWire, "issues" | "hints" | "no_text_progress" | "book_ids" | "not_found"> & {
   issues: IssueWire[];
-  book_ids: NamedBookId[] | null;
-  not_found: NamedBookId[];
+  book_ids: ResolvedBookRef[] | null;
+  not_found: ResolvedBookRef[];
   hints?: string[];
   no_text_progress?: { books_checked: number; books_total: number; could_not_tell: number };
 };

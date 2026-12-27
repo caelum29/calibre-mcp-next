@@ -116,14 +116,9 @@ export async function updateBooks(
   // The Confirmation binds the change too, so it cannot apply another change to the same Books.
   const change = canonicalChange(plan.value.change);
   const refs = "ids" in plan.value ? plan.value.ids : [];
-  const { signer, clock, libraries } = ports;
+  const { signer } = ports;
   return runBooksRoute(
-    {
-      signer,
-      now: () => clock.now(),
-      resolve: (asked) => libraries.resolve(asked),
-      bookIds: (libraryId, named) => libraries.bookIds(libraryId, named),
-    },
+    ports,
     { purpose: "update_books", refs, library: request.library, confirmation: request.confirmation },
     (ids) => {
       // A Book the call named twice, by id and by uuid, counts once.

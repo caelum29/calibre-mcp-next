@@ -6,7 +6,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import { Tool, type McpContext } from "@nestjs/mcp";
 import { z } from "zod";
 import { REMOVE_BOOKS, type RemoveBooks, type RemoveBooksError } from "../app/remove-books.js";
-import type { NamedBookId } from "../domain/book/book-ref.js";
+import type { ResolvedBookRef } from "../domain/book/book-ref.js";
 import { NONCE_SOURCE, type NonceSource } from "../app/ports/runtime.js";
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
 import type { JsonObject } from "../domain/kernel/json.js";
@@ -26,7 +26,7 @@ import {
   type RemovalBook,
   type RemovalReport,
 } from "../domain/write/removal.js";
-import { bookIdsParam, namedBookId, namedBookIds } from "./kit/book-id.js";
+import { bookIdsParam, resolvedBookRef, namedBookIds } from "./kit/book-id.js";
 import { confirmedWrite } from "./kit/confirmed-write.js";
 import { fencedToolOk, type WrapBookText } from "./kit/fenced-result.js";
 import { failedLibraryId, toolError } from "./kit/result.js";
@@ -57,7 +57,7 @@ const removeBooksOutput = z.object({
   library_id: z.string(),
   book_ids: z.array(z.number()),
   books: z.array(z.object({ book_id: z.number(), title: z.string(), authors: z.string(), link: z.string() })),
-  not_found: z.array(namedBookId),
+  not_found: z.array(resolvedBookRef),
   confirmation: z.string().nullable(),
   expires_at: z.string().nullable(),
   confirmed_by_reread: z.boolean(),
@@ -107,7 +107,7 @@ function wireOf(report: RemovalReport, wrap: WrapBookText): JsonObject {
 
 const booksWire = (
   books: readonly RemovalBook[],
-  notFound: readonly NamedBookId[],
+  notFound: readonly ResolvedBookRef[],
   wrap: WrapBookText,
 ): JsonObject => ({
   book_ids: books.map((book) => book.id),

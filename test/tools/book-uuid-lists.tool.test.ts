@@ -106,6 +106,19 @@ describe("a call that names its Books by uuid", () => {
   });
 });
 
+describe("the uuid calibre_get_book gives", () => {
+  it("names the same Book to calibre_update_book and in a list of calibre_remove_books", async () => {
+    const server = shelf();
+    const call = await connect(server);
+    const got = await call("calibre_get_book", { book_id: 42 });
+    const { uuid } = z.object({ book: z.object({ uuid: z.string() }) }).parse(got.structuredContent).book;
+    const updated = await call("calibre_update_book", { book_id: uuid, rating: 5 });
+    const removal = await call("calibre_remove_books", { book_ids: [7, uuid] });
+    expect(updated.structuredContent).toMatchObject({ book_id: 42 });
+    expect(removal.structuredContent).toMatchObject({ book_ids: [7, 42] });
+  });
+});
+
 describe("the Confirmation of a Preview made by uuid", () => {
   const update = { book_ids: [DUNE, 7], rating: 5 };
 
@@ -227,6 +240,14 @@ describe("a uuid with no Book", () => {
       expect(result.structuredContent).toMatchObject({ book_ids: [NO_BOOK], not_found: [NO_BOOK], total: 0 });
     },
   );
+});
+
+describe("calibre_merge_books with Books that are not there", () => {
+  it("names a missing id beside a uuid with no Book in one error", async () => {
+    const args = { target_id: 7, source_ids: [999, NO_BOOK] };
+    const result = await (await connect(shelf()))("calibre_merge_books", args);
+    expect(textOf(result)).toContain(`[book_not_found] Library ${LIB} has no Book with id 999, ${NO_BOOK}.`);
+  });
 });
 
 describe("calibre_merge_books with one Book named two ways", () => {

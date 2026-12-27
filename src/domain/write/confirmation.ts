@@ -4,7 +4,7 @@
 // expiry, signed through the Signer port because it comes back from the client; a Folder import's binds
 // the folder's file count and size instead (#574), a Saved search's its name and expression (#499). Three operations:
 // issue a binding's token, read one for a call, and judge whether its yes still holds (#288). Pure.
-import { distinctBookIds, type NamedBookId } from "../book/book-ref.js";
+import { distinctBookIds, type ResolvedBookRef } from "../book/book-ref.js";
 import { fromBase64Url, toBase64Url } from "../kernel/base64url.js";
 import type { JsonObject } from "../kernel/json.js";
 import { err, ok, type Result } from "../kernel/result.js";
@@ -142,7 +142,7 @@ export const OTHER_CALL = { code: "confirmation_invalid", reason: "other_call" }
 
 /** What one call asks for: its Books by id or by query, and its change in canonical form. */
 export type ConfirmedCall =
-  | { ids: readonly NamedBookId[]; change?: string }
+  | { ids: readonly ResolvedBookRef[]; change?: string }
   | { query: string; change: string }
   // A Category item call names no Selection: its change names the item (ADR-0037).
   | { change: string };

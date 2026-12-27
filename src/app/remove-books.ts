@@ -3,7 +3,7 @@
 // Books, removes them only if none changed since the Preview, and after a removal with no answer
 // checks one read before it reports an Unconfirmed write (ADR-0027). Domain + ports only.
 import type { BookVersion } from "../domain/book/book.js";
-import { bookIdsOf, type NamedBookId } from "../domain/book/book-ref.js";
+import { bookIdsOf, type ResolvedBookRef } from "../domain/book/book-ref.js";
 import { webUiLink } from "../domain/book/book-details.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
 import type { InLibrary } from "../domain/library/in-library.js";
@@ -54,38 +54,29 @@ export function removeBooks(
   ports: RemoveBooksPorts,
   { ids: refs, library, confirmation }: RemoveBooksRequest,
 ): Promise<Result<RemovalReport, RemoveBooksError>> {
-  const { signer, clock, libraries } = ports;
-  return runBooksRoute(
-    {
-      signer,
-      now: () => clock.now(),
-      resolve: (request) => libraries.resolve(request),
-      bookIds: (libraryId, named) => libraries.bookIds(libraryId, named),
-    },
-    { purpose: "remove_books", refs, library, confirmation },
-    (named) => {
-      const ids = [...new Set(named)];
-      return ok({
-        call: callDigest(signer, { ids }),
-        steps: {
-          preview: (scope) => preview(ports, scope, ids),
-          declined: (libraryId, { books }) => ({
-            outcome: "declined",
-            libraryId,
-            bookIds: books.map((book) => book.id),
-          }),
-          confirm: ({ libraryId }, binding) => apply(ports, libraryId, { ids, binding }),
-        },
-      });
-    },
-  );
+  const { signer } = ports;
+  return runBooksRoute(ports, { purpose: "remove_books", refs, library, confirmation }, (named) => {
+    const ids = [...new Set(named)];
+    return ok({
+      call: callDigest(signer, { ids }),
+      steps: {
+        preview: (scope) => preview(ports, scope, ids),
+        declined: (libraryId, { books }) => ({
+          outcome: "declined",
+          libraryId,
+          bookIds: books.map((book) => book.id),
+        }),
+        confirm: ({ libraryId }, binding) => apply(ports, libraryId, { ids, binding }),
+      },
+    });
+  });
 }
 
 /** The Preview of removing `ids`, with its signed Confirmation. */
 async function preview(
   ports: RemoveBooksPorts,
   { libraryId, issue }: RouteScope<"remove_books">,
-  ids: readonly NamedBookId[],
+  ids: readonly ResolvedBookRef[],
 ): Promise<Result<RemovalReport, RemovalFailure>> {
   const found = await ports.server.bookSummaries(libraryId, bookIdsOf(ids));
   // Calibre's delete-books answers the same for a missing id, so existence is settled here (#31).
@@ -104,7 +95,7 @@ async function preview(
 async function apply(
   ports: RemoveBooksPorts,
   libraryId: string,
-  { ids, binding }: { ids: readonly NamedBookId[]; binding: BooksBinding },
+  { ids, binding }: { ids: readonly ResolvedBookRef[]; binding: BooksBinding },
 ): Promise<Result<Removal, ContentServerError | ConfirmationRefused | RemovalUnconfirmed>> {
   const previewed = binding.books.map((book) => book.id);
   const current = await ports.server.bookSummaries(libraryId, previewed);

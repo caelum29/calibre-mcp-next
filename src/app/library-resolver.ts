@@ -2,7 +2,7 @@
 // no cache, then the domain's choice. It also resolves the Books a call names by number or uuid (#473, #476).
 // Read and Write use-cases depend on the port, never on each other (ADR-0019). Domain + ports only.
 import type { BookNotFound } from "../domain/book/book-details.js";
-import { parseBookRef, uuidQuery, type NamedBookId } from "../domain/book/book-ref.js";
+import { parseBookRef, uuidQuery, type ResolvedBookRef } from "../domain/book/book-ref.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
 import { inLibrary } from "../domain/library/in-library.js";
 import { resolveLibrary, type LibraryRequest } from "../domain/library/library-choice.js";
@@ -67,7 +67,7 @@ async function bookIdsIn(
   server: LibraryResolverServer,
   libraryId: string,
   refs: readonly (number | string)[],
-): Promise<Result<NamedBookId[], ContentServerError>> {
+): Promise<Result<ResolvedBookRef[], ContentServerError>> {
   const parsed = refs.map((ref) => ({ ref, named: parseBookRef(ref) }));
   const uuids = [...new Set(parsed.flatMap(({ named }) => (named?.kind === "uuid" ? [named.uuid] : [])))];
   const idOf = new Map<string, number>();

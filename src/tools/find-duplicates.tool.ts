@@ -29,7 +29,7 @@ import type { JsonObject } from "../domain/kernel/json.js";
 import type { Toolset } from "../domain/kernel/toolset.js";
 import { CHOSEN_BOOK_FIELDS, chosenBookWire } from "./kit/chosen-book-wire.js";
 import { limitParam } from "./kit/coerce.js";
-import { bookIdsParam, namedBookId, namedBookIds } from "./kit/book-id.js";
+import { bookIdsParam, resolvedBookRef, namedBookIds } from "./kit/book-id.js";
 import { fencedToolOk } from "./kit/fenced-result.js";
 import { failedLibraryId, toolError } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
@@ -73,12 +73,12 @@ const findDuplicatesOutput = z.object({
   query: z.string().optional(),
   sent_query: z.string().optional(),
   hints: z.array(z.string()).optional(),
-  book_ids: z.array(namedBookId).optional(),
+  book_ids: z.array(resolvedBookRef).optional(),
   library_books: z.number(),
   compared: z.number(),
   selected: z.number(),
   capped: z.boolean(),
-  not_found: z.array(namedBookId),
+  not_found: z.array(resolvedBookRef),
   total: z.number(),
   groups: z.array(
     z.object({
