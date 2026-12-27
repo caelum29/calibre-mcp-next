@@ -3,13 +3,15 @@
 // the stored Book, a duplicate, the trash after a delete, a refused write and a 413. #223 adds the
 // Write access probe, one request recorded on two servers, each answered by its own server's replay;
 // #360 adds the authors renamed with `items`, #370 a merge of authors on the Books a search finds;
-// #177's Annotation and Note reads go through the same servers (category-annotation-note-recordings.test.ts).
+// #177's Annotation and Note reads go through the same servers (category-annotation-note-recordings.test.ts);
+// #634 adds what set-fields does with `author_sort`, on a server of its own.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { z } from "zod";
 import {
   BOOK_IDS,
+  LONG_AUTHOR_SORT,
   recordingFileName,
   type WriteServer,
   WRITE_TARGETS,
@@ -405,6 +407,99 @@ describe("an author merged on the Books a search finds", () => {
       .toSorted()
       .at(-1);
     expect(Object.keys(books).filter((id) => books[id]?.last_modified === newest)).toEqual(["14"]);
+  });
+});
+
+const SortedBook = z.looseObject({
+  authors: z.array(z.string()),
+  author_sort: z.string(),
+  last_modified: z.string(),
+  format_metadata: z.record(z.string(), z.looseObject({ path: z.string() })),
+});
+
+const onSortServer = (target: string): WriteTarget[] => writesTo(target, "author-sort");
+
+/** The Book as the `author_sort` story read it at the step `after`. */
+async function sortedBook(id: number, after: string): Promise<z.infer<typeof SortedBook>> {
+  const [read] = onSortServer(`/ajax/book/${id}/test-library?after=${after}`);
+  if (!read) throw new Error(`no write target reads Book ${id} after ${after}`);
+  return SortedBook.parse(await jsonOf(read));
+}
+
+// a Book of a set-fields answer: `author_sort` is absent when it is empty
+const AnsweredBooks = z.record(
+  z.string(),
+  z.looseObject({ authors: z.array(z.string()), author_sort: z.string().optional() }),
+);
+
+/** The set-fields answer of the write sent right before that read, for the Book it wrote. */
+async function sortAnswer(id: number, after: string): Promise<z.infer<typeof AnsweredBooks>[string]> {
+  const target = `/ajax/book/${id}/test-library?after=${after}`;
+  const story = WRITE_TARGETS.filter(({ server }) => server === "author-sort");
+  const write = story[story.findIndex((step) => step.target === target) - 1];
+  if (!write) throw new Error(`no write comes before the read of Book ${id} after ${after}`);
+  const answered = AnsweredBooks.parse(await jsonOf(write))[String(id)];
+  if (!answered) throw new Error(`the write before ${after} answers without Book ${id}`);
+  return answered;
+}
+
+const COMPUTED_FEDERALIST = "Hamilton, Alexander & Jay, John & Madison, James";
+
+// #634: what #524 builds on (docs/research/write-path.md)
+describe("an author_sort written through set-fields", () => {
+  it("starts from a computed sort on Book 3 and a hand-set one on Book 4", async () => {
+    const sorts = [(await sortedBook(3, "start")).author_sort, (await sortedBook(4, "start")).author_sort];
+    expect(sorts).toEqual(["Doyle, Arthur Conan", "Hamilton, Alexander"]);
+  });
+
+  it.each([
+    { id: 3, after: "alone", sort: "Probe, Sort" },
+    { id: 4, after: "alone", sort: "Probe, Sort" },
+    { id: 4, after: "authors-then-sort", sort: "Sent after authors" },
+    { id: 4, after: "sort-then-authors", sort: COMPUTED_FEDERALIST },
+    { id: 4, after: "hand-set", sort: "Hamilton, Alexander" },
+    { id: 4, after: "same-authors", sort: "Hamilton, Alexander" },
+    { id: 4, after: "new-authors", sort: "Jay, John & Hamilton, Alexander & Madison, James" },
+    { id: 4, after: "ampersand", sort: "Jay, John & Hamilton, Alexander &Co" },
+    { id: 4, after: "newline", sort: "Line one Line two" },
+    { id: 4, after: "spaces", sort: "Spaced, Out" },
+    { id: 4, after: "long", sort: LONG_AUTHOR_SORT },
+  ])("is $after on Book $id: stored and answered as $sort", async ({ id, after, sort }) => {
+    const [answer, read] = [await sortAnswer(id, after), await sortedBook(id, after)];
+    expect([answer.author_sort, read.author_sort]).toEqual([sort, sort]);
+  });
+
+  // the answer leaves an empty Field out, while /ajax/book reads it as ""
+  it.each(["empty", "tags-after-empty", "blank"])("is cleared and left out of the answer (%s)", async (after) => {
+    const [answer, read] = [await sortAnswer(4, after), await sortedBook(4, after)];
+    expect(answer).not.toHaveProperty("author_sort");
+    expect(read.author_sort).toBe("");
+  });
+
+  it.each([
+    { id: 3, before: "start", after: "alone", moved: true },
+    { id: 4, before: "start", after: "alone", moved: true },
+    { id: 4, before: "hand-set", after: "same-authors", moved: false },
+    { id: 4, before: "same-authors", after: "new-authors", moved: true },
+    { id: 4, before: "new-authors", after: "empty", moved: true },
+  ])("moves last_modified of Book $id from $before to $after: $moved", async ({ id, before, after, moved }) => {
+    const [earlier, later] = [await sortedBook(id, before), await sortedBook(id, after)];
+    expect(later.last_modified !== earlier.last_modified).toBe(moved);
+  });
+
+  // the folder and file names follow the first author, never the sort
+  it.each([
+    { id: 3, before: "start", after: "alone" },
+    { id: 4, before: "start", after: "alone" },
+  ])("moves no Format file of Book $id", async ({ id, before, after }) => {
+    const [earlier, later] = [await sortedBook(id, before), await sortedBook(id, after)];
+    expect(later.format_metadata["epub"]?.path).toBe(earlier.format_metadata["epub"]?.path);
+  });
+
+  it("leaves the Format files to the authors, which move them", async () => {
+    expect((await sortedBook(4, "new-authors")).format_metadata["epub"]?.path).toBe(
+      "/test-library/John Jay/The Federalist Papers (4)/The Federalist Papers - John Jay.epub",
+    );
   });
 });
 
