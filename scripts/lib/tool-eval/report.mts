@@ -43,6 +43,22 @@ function saidNote({ calls, answer }: PlayedCase): string {
   return `; model said: ${JSON.stringify(shown)}`;
 }
 
+const VALUE_LIMIT = 100;
+
+/** A call with its arguments as JSON, each long value cut so the names after it still show. */
+function callText({ tool, arguments: args }: PlayedCase["calls"][number]): string {
+  const fields = Object.entries(args).map(([name, value]) => {
+    const json = JSON.stringify(value);
+    return `${JSON.stringify(name)}:${json.length > VALUE_LIMIT ? `${json.slice(0, VALUE_LIMIT)}…` : json}`;
+  });
+  return `${tool} {${fields.join(",")}}`;
+}
+
+/** What a failure line adds: each call's arguments, so a wrong or missing one can be read (#895). */
+function argumentsNote({ calls }: PlayedCase): string {
+  return calls.length === 0 ? "" : `; arguments: ${calls.map(callText).join(" → ")}`;
+}
+
 /** The passed cases that searched; a failed case shows its searches on its failure line. */
 function passedSearches(scores: readonly PlayedCase[]): string[] {
   const searched = scores.filter((score) => score.pass && score.searches.length > 0);
@@ -60,7 +76,8 @@ function modeSection(run: ModeRun): string[] {
   );
   const failures = run.scores.flatMap((score) =>
     score.failures.map(
-      (f) => `- ${score.caseId} (${score.split}): ${f}${searchNote(run.mode, score)}${saidNote(score)}`,
+      (f) =>
+        `- ${score.caseId} (${score.split}): ${f}${searchNote(run.mode, score)}${argumentsNote(score)}${saidNote(score)}`,
     ),
   );
   return [
