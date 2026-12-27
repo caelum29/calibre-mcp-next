@@ -60,6 +60,18 @@ describe("searchInBook", () => {
     ]);
   });
 
+  it("finds a phrase copied from an excerpt, where each line wrap shows as one space", async () => {
+    const { texts, search } = setup();
+    const body = "Admittedly theatrical, the\nhero and heroine are\ninsipid.";
+    const long = `${"Preface. ".repeat(20)}${body}${" The end.".repeat(40)}`;
+    texts.setText({ libraryId: "My_Books", bookId: 3, format: "pdf" }, long);
+    const first = await search({ id: 3, query: "theatrical" });
+    const excerpt = first.ok ? (first.value.passages[0]?.excerpt ?? "") : "";
+    const copied = excerpt.slice(excerpt.indexOf("the hero"), excerpt.indexOf("insipid"));
+    const again = await search({ id: 3, query: copied });
+    expect(again.ok && again.value.passages.map((p) => p.offset)).toEqual([long.indexOf("the\nhero")]);
+  });
+
   it("answers no match with 0 Passages and a hint, not a failure", async () => {
     const { search } = setup();
     const result = await search({ query: "kafka streams" });
