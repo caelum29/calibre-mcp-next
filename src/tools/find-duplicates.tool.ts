@@ -24,7 +24,7 @@ import {
   formatDuplicateRun,
 } from "../domain/curation/duplicate-run-text.js";
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
-import { fenceLongValues, LONG_VALUE_CLAUSE } from "../domain/book-text/long-value.js";
+import { fenceLongValues } from "../domain/book-text/long-value.js";
 import type { JsonObject } from "../domain/kernel/json.js";
 import type { Toolset } from "../domain/kernel/toolset.js";
 import { CHOSEN_BOOK_FIELDS, chosenBookWire } from "./kit/chosen-book-wire.js";
@@ -176,8 +176,7 @@ export class FindDuplicatesTool {
       "to keep with the rule that chose it. Compares the whole Library, or the Books a Calibre query or book_ids " +
       `select against the whole Library; a Library over ${MAX_COMPARED_BOOKS} Books cannot be compared whole and needs a query or book_ids. ` +
       "Changes nothing: the result says how to merge a group. When more groups remain, the result ends with a cursor. " +
-      "Not for finding a Book by its Fields: use calibre_find_books instead. " +
-      LONG_VALUE_CLAUSE,
+      "Not for finding a Book by its Fields: use calibre_find_books instead.",
     inputSchema: findDuplicatesInput,
     outputSchema: findDuplicatesOutput,
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
