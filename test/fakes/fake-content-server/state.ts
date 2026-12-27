@@ -1,7 +1,7 @@
 // The state every part of FakeContentServer shares: the Libraries it serves, the Books it holds, the
 // one failure that fails every call, and the answers Calibre gives before any capability runs.
 // The parts extend it one after the other (ADR-0046), so a read after a write sees the write (ADR-0025).
-import type { Book, BookSummaryRecord } from "../../../src/domain/book/book.js";
+import type { Book } from "../../../src/domain/book/book.js";
 import type { ContentServerError } from "../../../src/domain/content-server/content-server-error.js";
 import type { WriteAccess } from "../../../src/domain/content-server/write-access.js";
 import type { CustomColumn } from "../../../src/domain/library/custom-column.js";
@@ -12,8 +12,8 @@ import { itemSearch } from "../category-items.js";
 import { steppingNow } from "../last-modified.js";
 import { duplicateSearchIds } from "./duplicate-search.js";
 
-/** A Book the fake holds: Calibre's `author_sort` besides, which only the summaries give (#458). */
-export type FakeBook = Book & Pick<BookSummaryRecord, "authorSort">;
+/** A Book the fake holds: a Book as read, its author sort included (#524). */
+export type FakeBook = Book;
 
 /** The options every part of the fake reads: what the Content Server is, serves and holds. */
 export interface FakeStateOptions {

@@ -83,7 +83,7 @@ const checkMetadataOutput = z.object({
       fix: z.object({
         advice: z.string(),
         tool: z.string().nullable(),
-        // by wire name: identifiers as calibre_update_book takes them, or author_sort, which it does not (#458)
+        // by the wire names calibre_update_book takes them by: identifiers or author_sort (#458, #524)
         changes: z.record(z.string(), z.unknown()).nullable(),
       }),
     }),
@@ -175,7 +175,7 @@ export class CheckMetadataTool {
       "user wants to clean up or audit their library's metadata. Checks the whole Library, or the Books a Calibre query or " +
       `book_ids name, up to ${MAX_CHECKED_BOOKS} Books; a run past that says so. Every page gives the counts per ` +
       "check over the whole run, then issue lines sorted by check and book_id; a line whose fix is known carries " +
-      "the ready change of the Book's Fields (set an author_sort one in Calibre). Changes nothing itself. When more issues remain, the result " +
+      "the ready change of the Book's Fields. Changes nothing itself. When more issues remain, the result " +
       "ends with a cursor: pass it back for the next page. Not for finding Books by their Fields: use " +
       "calibre_find_books instead. " +
       LONG_VALUE_CLAUSE,

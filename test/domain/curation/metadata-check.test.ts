@@ -185,10 +185,10 @@ describe("author_sort_mismatch", () => {
     expect(issue).toMatchObject({
       severity: "info",
       message: 'author_sort "Steve Klabnik" differs from "Klabnik, Steve & Nichols, Carol".',
-      fix: { tool: null, changes: { authorSort: "Klabnik, Steve & Nichols, Carol" } },
+      fix: { tool: "calibre_update_book", changes: { authorSort: "Klabnik, Steve & Nichols, Carol" } },
     });
     expect(issue?.fix.advice).toMatch(/^Verify/);
-    expect(issue?.fix.advice).toContain("calibre_update_book takes no author_sort");
+    expect(issue?.fix.advice).toContain("Verify first");
   });
 
   it("ignores case and surrounding spaces", () => {
