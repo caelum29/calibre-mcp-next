@@ -437,3 +437,54 @@ disposable copy of the Test library with four more columns: `#genre` (several va
   with a composed one, so a merge reads each file by the name Calibre lists.
 - **The Confirmation**: adding a Data file does not move `last_modified` (section 8), so a merge's Confirmation binds each
   Book's list of names and sizes beside it.
+
+### 11. `author_sort` through `set-fields`
+
+2026-12-27, Calibre 9.21.0 (`Server: calibre 9.21.0`), macOS (case-insensitive APFS), for
+[#634](https://github.com/caelum29/calibre-mcp-next/issues/634), which
+[#524](https://github.com/caelum29/calibre-mcp-next/issues/524) builds on. The recordings are
+`AUTHOR_SORT_TARGETS` in `test/fakes/record-targets/writes.ts`, checked by `test/fakes/write-recordings.test.ts`,
+on a server of their own, so they start from the Test library's authors and sorts. Each write was read back with
+`/ajax/book`. Folders, files and each author's own sort were also read from disk and `metadata.db` of another
+disposable copy, which the rows marked "not recorded" ran on too.
+
+Book 3 is `[Arthur Conan Doyle]` with the computed sort `Doyle, Arthur Conan`. Book 4 is
+`[Alexander Hamilton, John Jay, James Madison]` with the hand-set sort `Hamilton, Alexander`. `H, J, M` below are
+those three; "computed" is `Hamilton, Alexander & Jay, John & Madison, James`, or the same names in the new order.
+Every row not marked otherwise answered 200.
+
+| Request (`changes`, keys in this order)                  | Book | Stored `author_sort`                   | `author_sort` in the answer | `last_modified` |
+| -------------------------------------------------------- | ---- | -------------------------------------- | --------------------------- | --------------- |
+| `{author_sort: "Probe, Sort"}`, computed sort            | 3    | `Probe, Sort`                          | the stored value            | moves           |
+| `{author_sort: "Probe, Sort"}`, hand-set sort            | 4    | `Probe, Sort`                          | the stored value            | moves           |
+| the stored value again (not recorded)                    | 4    | unchanged                              | the stored value            | **kept**        |
+| `{authors: [H, J], author_sort: "Sent after authors"}`   | 4    | `Sent after authors`                   | the stored value            | moves           |
+| `{author_sort: "Sent before authors", authors: [H,J,M]}` | 4    | computed: **the value sent is lost**   | the stored value            | moves           |
+| `{authors: [H,J,M]}`, unchanged, hand-set sort           | 4    | `Hamilton, Alexander` (kept)           | the stored value            | **kept**        |
+| `{authors: [J, H, M]}`, hand-set sort                    | 4    | computed: **the hand-set one is lost** | the stored value            | moves           |
+| `{authors: ["alexander hamilton", J, M]}` (not recorded) | 4    | `Hamilton, Alexander` (kept)           | the stored value            | moves           |
+| `{author_sort: ""}`                                      | 4    | `""`                                   | **no `author_sort` key**    | moves           |
+| `{tags: ["sort-probe"]}` after that                      | 4    | `""` (not computed again)              | no `author_sort` key        | moves           |
+| `{author_sort: null}` (not recorded)                     | 4    | `""`                                   | no `author_sort` key        | moves           |
+| `{author_sort: "   "}`                                   | 4    | `""`                                   | no `author_sort` key        | moves           |
+| `{authors: [H, J], author_sort: ""}` (not recorded)      | 4    | `""`                                   | no `author_sort` key        | moves           |
+| `{author_sort: "Jay, John & Hamilton, Alexander &Co"}`   | 4    | as sent                                | the stored value            | moves           |
+| `{author_sort: "Line one\nLine two"}`                    | 4    | `Line one Line two`                    | the stored value            | moves           |
+| `{author_sort: "a\tb\r\nc"}` (not recorded)              | 4    | `a b c`                                | the stored value            | moves           |
+| `{author_sort: "  Spaced,   Out  "}`                     | 4    | `Spaced, Out`                          | the stored value            | moves           |
+| 1,000 characters (100,000: not recorded)                 | 4    | whole                                  | the stored value            | moves           |
+| `{author_sort: 7}`, or a list (not recorded)             | 4    | unchanged                              | **500**, empty body         | kept            |
+
+- **Both in one call are stored only in one order.** Calibre writes the Fields in the order sent (section 8), and a
+  change of authors computes `author_sort` again, so it must come **after** `authors`. With unchanged authors either
+  order stores the value sent (not recorded). A recording's name hashes the
+  body with its keys sorted, so the replay server answers both orders alike: a test of the order has to look at the
+  body sent.
+- **Only a change of authors computes the sort again.** The same list is no write at all. A change of case alone keeps
+  the hand-set sort but renames the folder, unlike the `items` rename of section 7, which computes it from the new name.
+- **An empty value clears, it does not compute again**, and the set-fields answer then leaves `author_sort` out, while
+  `/ajax/book` reads it as `""`. A reader of the answer must take the absent key as empty.
+- **Value rules Calibre applies**: a run of whitespace, newlines and tabs included, is one space, the ends are trimmed,
+  `&` is an ordinary character, and no length limit was found up to 100,000 characters.
+- **An `author_sort` write moves no folder and no Format file** (the Format paths of `/ajax/book` stay), and leaves each
+  author's own sort as it was.
