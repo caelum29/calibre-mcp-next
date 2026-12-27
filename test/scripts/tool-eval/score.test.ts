@@ -455,3 +455,41 @@ describe('scoreCase: two quote characters where a case expects "" (#898)', () =>
     expect(failuresOf("value", actual, "")).toHaveLength(1);
   });
 });
+
+describe("scoreCase: any of several argument sets (#895)", () => {
+  const PATH = "eval/tool-selection/cases/curation.json";
+  const committed = parseCases([{ path: PATH, text: readFileSync(PATH, "utf8") }]);
+  const detective = committed.find((c) => c.id === "en-curation-detective-isbns") ?? aCase();
+  const catalog = [read("calibre_find_books", ["query"]), read("calibre_check_metadata", ["query", "book_ids"])];
+  const check = (args: { [name: string]: JsonValue }) =>
+    scoreCase(
+      detective,
+      [call("calibre_find_books", { query: "tags:Detective" }), call("calibre_check_metadata", args)],
+      catalog,
+    );
+
+  it.each([
+    ["a query naming detective", { query: "tags:Detective" }],
+    ["the two detective Books", { book_ids: [3, 10] }],
+    ["the two detective Books in the other order", { book_ids: [10, 3] }],
+    ["the two detective Books as a JSON string", { book_ids: "[3,10]" }],
+  ])("passes %s", (_label, args) => {
+    expect(check(args).failures).toEqual([]);
+  });
+
+  it.each([
+    ["no scope", {}],
+    ["other Books", { book_ids: [3, 8] }],
+    ["one of the two", { book_ids: [3] }],
+    ["a third Book beside them", { book_ids: [3, 8, 10] }],
+    ["another query", { query: "tags:Fantasy" }],
+  ])("fails %s", (_label, args) => {
+    expect(check(args).layers.arguments).toBe(false);
+  });
+
+  it("says why each set does not fit", () => {
+    expect(check({ book_ids: [3] }).failures).toEqual([
+      'calibre_check_metadata: query is missing, expected it to contain one of "detective", or book_ids is [3], expected one of [3,10], [10,3]',
+    ]);
+  });
+});

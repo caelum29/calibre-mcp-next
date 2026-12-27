@@ -87,6 +87,8 @@ never scored and never counts against the budget.
   matches any of several, `{"$contains": [...]}` matches a string (or string array) containing any
   of the substrings, ignoring case, and `{"$absent": true}` passes only when the call leaves the
   argument out (a plain search that should not sort, #184).
+- `any_of_arguments`: a list of such argument sets instead of `arguments`, for a request with more than one
+  right way; the call must match one of them ([#895](https://github.com/caelum29/calibre-mcp-next/issues/895)).
 - The scorer reads numbers and arrays as the server's input coercion does (`src/tools/kit/coerce.ts`):
   `"8"` matches an expected `8`, and `"[4]"` or `["4"]` an expected `[4]`, also inside `$one_of`. Nothing
   else is loosened: an expected string needs a string. A failure line shows the value as the model sent it.
@@ -326,6 +328,12 @@ first fails it, as the scorer cannot expect "either a write or a question". No d
 cases send the same requests as before. The 4 cases were run on 2026-12-27 (Haiku 5.5, deferred, $0.0072 with the
 reruns): 3 passed the one run made. `ru-clear-description` passed 1 of 3: in the other 2 the model passed `comments`
 as two quote characters, `""` as text, which is left to [#898](https://github.com/caelum29/calibre-mcp-next/issues/898).
+
+[#895](https://github.com/caelum29/calibre-mcp-next/issues/895): `en-curation-detective-isbns` now passes two paths
+(decided by Artem on 2026-12-27): a `query` containing "detective", or `book_ids` naming the two detective Books
+(3 and 10). A failure line now shows each call's arguments. Haiku 5.5, deferred, 2026-12-27, $0.0084 in all. The
+unchanged case passed 1 of 3 (once with `book_ids` 3 and 10, once over the budget with 4 calls); the new one passed 3
+of 3, dataset `4fadff8003dd` with this case alone.
 
 ## Gate in deferred mode
 
