@@ -1,0 +1,37 @@
+test/domain/curation/metadata-proposal.test.ts
+  s_5b76b60839290e::t_f4a1da84e51636 1-223
+test/domain/curation/title-agreement.test.ts
+  s_5b76b60839290e::t_f4a1da84e51636 1-77
+test/domain/book/filename-guess.test.ts
+  s_5b76b60839290e::t_f4a1da84e51636 2,72-97
+src/domain/curation/authors.ts
+  s_5b76b60839290e::t_f4a1da84e51636 2-3,13-44
+  s_5b76b60839290e::t_9a4b22165c8374 45
+src/domain/curation/metadata-proposal.ts
+  s_5b76b60839290e::t_474d11ad60f04d 115-152,160,165-176
+  s_5b76b60839290e::t_f4a1da84e51636 1-114,153-159,161-164,177
+  s_5b76b60839290e::t_76f1c013cb6673 178-186
+src/domain/curation/title-agreement.ts
+  s_5b76b60839290e::t_f4a1da84e51636 1-40
+test/domain/curation/authors.test.ts
+  s_5b76b60839290e::t_f4a1da84e51636 3-65
+src/domain/book/filename-guess.ts
+  s_5b76b60839290e::t_f4a1da84e51636 2-3,5,83-92
+  s_5b76b60839290e::t_4da9cdd6e96e78 93
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7fc681a0646c4de11e31c8f28b2b1467ff19b716",
+  "prompts": {},
+  "sessions": {
+    "s_5b76b60839290e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "74e7db2a-b7e8-4042-9eae-8c34e41994f3",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
