@@ -1,0 +1,45 @@
+docs/adr/0019-use-cases-compose-through-ports-and-modules-follow-slices.md
+  s_60f7a4baae1503::t_3922355458942f 11-14
+docs/adr/0014-test-first-at-seams-agreed-in-the-ticket.md
+  s_60f7a4baae1503::t_4caa7edbea9882 11
+  s_60f7a4baae1503::t_fdb912e6b29c44 8-10,12-13
+docs/adr/README.md
+  s_60f7a4baae1503::t_4caa7edbea9882 78
+docs/adr/0057-parity-is-the-old-servers-three-tiers-checked-on-ranked-lists.md
+  s_60f7a4baae1503::t_bfafb56944eebe 18
+  s_60f7a4baae1503::t_fed8a74912364a 42-55
+  s_60f7a4baae1503::t_75fc6fff343543 17,19-21
+  s_60f7a4baae1503::t_2c85f6c5c4a61c 91-92
+GLOSSARY.md
+  s_60f7a4baae1503::t_568a7a8f8a8123 226-228
+test/AGENTS.md
+  s_60f7a4baae1503::t_4caa7edbea9882 42
+  s_60f7a4baae1503::t_a0229ad9f27e11 39-41,43
+docs/adr/0060-the-index-is-built-fresh-with-vectors-and-only-the-cli-downloads-models.md
+  s_60f7a4baae1503::t_bfafb56944eebe 22
+  s_60f7a4baae1503::t_a4c63195b4e40e 57-63
+  s_60f7a4baae1503::t_f9ac46385f1b2d 200-205
+  s_60f7a4baae1503::t_10f4db94af7f76 187-191
+  s_60f7a4baae1503::t_c8349974a880c8 31-32
+  s_60f7a4baae1503::t_e2d70d428781c9 90-142,144-155
+  s_60f7a4baae1503::t_95c88a676853ad 21,23-30
+  s_60f7a4baae1503::t_7f8eff25a68aac 143
+docs/adr/0062-ordering-rules-are-pure-and-the-index-store-has-no-fake.md
+  s_60f7a4baae1503::t_e3740a03b36623 1-70
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4117eb832f0b50bc6e2a37a017957ec36f21ba74",
+  "prompts": {},
+  "sessions": {
+    "s_60f7a4baae1503": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "14085faa-a9d5-4134-88ce-5fec399af2c1",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
