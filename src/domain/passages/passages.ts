@@ -25,12 +25,15 @@ export const MAX_MATCHES = 1000;
 /** How close together, in characters, a keyword query's words must be. */
 export const KEYWORD_SPAN = 200;
 
-/** Context an excerpt keeps before and after its match. */
+/** Context an excerpt keeps before its match, and after it when FROM_MATCH leaves room. */
 const BEFORE = 60;
 const AFTER = 140;
 
-/** Most characters an excerpt takes from its match's start on: a greedy regex can match the rest of the Book. */
-const FROM_MATCH = 340;
+/**
+ * Most characters an excerpt takes from its match's start on: a greedy regex or a long query can
+ * match the rest of the Book. A keyword match spans at most KEYWORD_SPAN, so it keeps all of AFTER.
+ */
+const FROM_MATCH = KEYWORD_SPAN + AFTER;
 
 /** The first MAX_MATCHES matches of a search, and whether another match follows them. */
 export interface PassageMatches {
