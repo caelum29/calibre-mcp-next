@@ -1,0 +1,27 @@
+src/domain/write/book-merge-text.ts
+  s_74170549da94e2::t_23e3ba6bd2a166 4,6,11,61-64,74,82-83,139-152,169,218
+src/domain/write/merge-data-files.ts
+  s_74170549da94e2::t_23e3ba6bd2a166 2-6,18-80
+src/domain/write/book-merge.ts
+  s_74170549da94e2::t_23e3ba6bd2a166 64-65,101-102,104,109,134,231,313
+src/app/merge-books.ts
+  s_74170549da94e2::t_23e3ba6bd2a166 2,6-7,36,119,153-155,158,161,166-201,203-227,242,282,291-294,310-311,330-336
+src/domain/book/book-files.ts
+  s_74170549da94e2::t_23e3ba6bd2a166 60-62
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0acbe7c33f669de22bb6ed77bb6fbb2fe7019d14",
+  "prompts": {},
+  "sessions": {
+    "s_74170549da94e2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4e520760-02ed-4f4c-a41b-3e9892f6e5de",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
