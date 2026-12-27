@@ -164,6 +164,18 @@
     "expect": { "chain": [{ "tool": "calibre_lookup_metadata", "arguments": { "book_id": 15 } }] }
   },
   {
+    "id": "uk-lookup-metadata-series",
+    "request": "Подивись в онлайн-джерелах, до якої серії належить книжка 10, у метаданих серії немає",
+    "tags": { "intent": "lookup-metadata", "difficulty": "medium", "language": "uk", "source": "synthetic" },
+    "expect": { "chain": [{ "tool": "calibre_lookup_metadata", "arguments": { "book_id": 10 } }] }
+  },
+  {
+    "id": "ru-lookup-metadata-file-name",
+    "request": "Книга 25 названа как файл. Найди в интернете, что это за книга",
+    "tags": { "intent": "lookup-metadata", "difficulty": "medium", "language": "ru", "source": "synthetic" },
+    "expect": { "chain": [{ "tool": "calibre_lookup_metadata", "arguments": { "book_id": 25 } }] }
+  },
+  {
     "id": "en-find-isbn-not-online",
     "request": "Book 3 has no ISBN. Don't look it up online, just check whether its own pages print one.",
     "tags": { "intent": "find-isbn", "difficulty": "medium", "language": "en", "source": "synthetic" },
