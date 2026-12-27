@@ -47,6 +47,8 @@ export type ArgumentExpectation = JsonValue | { $one_of: JsonValue[] } | { $cont
 export interface ExpectedCall {
   tool: string;
   arguments?: { [name: string]: ArgumentExpectation } | undefined;
+  /** Argument sets instead of `arguments`: the call must match one of them (#895). */
+  anyOfArguments?: { [name: string]: ArgumentExpectation }[] | undefined;
 }
 
 /** The dev cases tune descriptions; the holdout is never used to tune them nor pasted into them. */

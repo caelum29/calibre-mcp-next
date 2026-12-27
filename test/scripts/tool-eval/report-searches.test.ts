@@ -64,19 +64,20 @@ describe("renderReport: tool searches in deferred mode", () => {
   it("shows a failing case's searches in order with its calls, on the failure line", async () => {
     expect(renderReport(await play(READ_AFTER_SEARCH))).toContain(
       "- en-chapter (dev): expected calibre_get_book_outline → calibre_read_book, called calibre_read_book → calibre_read_book; " +
-        'steps: calibre_read_book → search "table of contents" (found calibre_find_books, calibre_read_book) → calibre_read_book\n',
+        'steps: calibre_read_book → search "table of contents" (found calibre_find_books, calibre_read_book) → calibre_read_book; ' +
+        "arguments: calibre_read_book {} → calibre_read_book {}\n",
     );
   });
 
   it("says on the failure line when the model never searched", async () => {
     expect(renderReport(await play([{ calls: calls("calibre_read_book") }]))).toContain(
-      "called calibre_read_book; no tool search\n",
+      "called calibre_read_book; no tool search; arguments: calibre_read_book {}\n",
     );
   });
 
   it("says nothing about searches with all tools loaded", async () => {
     expect(renderReport(await play([{ calls: calls("calibre_read_book") }], "all"))).toContain(
-      "called calibre_read_book\n",
+      "called calibre_read_book; arguments: calibre_read_book {}\n",
     );
   });
 
@@ -101,7 +102,7 @@ describe("renderReport: tool searches in deferred mode", () => {
     ];
 
     expect(renderReport(await play(late))).toContain(
-      'steps: search "chapters" (no result) → search "toc" (found calibre_get_book_outline) → calibre_read_book\n',
+      'steps: search "chapters" (no result) → search "toc" (found calibre_get_book_outline) → calibre_read_book; arguments: calibre_read_book {}\n',
     );
   });
 
@@ -112,7 +113,7 @@ describe("renderReport: tool searches in deferred mode", () => {
     ];
 
     expect(renderReport(await play([{ calls: calls("calibre_read_book"), searches }]))).toContain(
-      'steps: calibre_read_book → search "outline" (found nothing) → search "toc" (failed: unavailable)\n',
+      'steps: calibre_read_book → search "outline" (found nothing) → search "toc" (failed: unavailable); arguments: calibre_read_book {}\n',
     );
   });
 });
@@ -180,5 +181,23 @@ describe("runToolEval: a tool search is not a call", () => {
     const [plain, searched] = [await play(without), await play(many)];
     expect(searched.modes[0]?.summary).toEqual(plain.modes[0]?.summary);
     expect(searched.modes[0]?.scores[0]).toMatchObject({ pass: true, calls: plain.modes[0]?.scores[0]?.calls });
+  });
+});
+
+const withArguments = (args: { [name: string]: string | number[] }): Turn[] => [
+  { calls: [{ id: "1", tool: "calibre_read_book", arguments: args }] },
+];
+
+describe("renderReport: the arguments of a failed case (#895)", () => {
+  it("shows each call's arguments on the failure line", async () => {
+    expect(renderReport(await play(withArguments({ query: "tags:Detective", book_ids: [3, 10] }), "all"))).toContain(
+      'called calibre_read_book; arguments: calibre_read_book {"query":"tags:Detective","book_ids":[3,10]}\n',
+    );
+  });
+
+  it("cuts a long value and keeps the ones after it", async () => {
+    const report = renderReport(await play(withArguments({ query: "x".repeat(200), book_ids: [3] }), "all"));
+
+    expect(report).toContain(`{"query":"${"x".repeat(99)}…,"book_ids":[3]}\n`);
   });
 });

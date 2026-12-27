@@ -453,3 +453,54 @@ describe("lintCases: short and relative paths", () => {
     },
   );
 });
+
+describe("lintCases: any_of_arguments (#895)", () => {
+  const step = (over: JsonObject) =>
+    file(FIND, [aCase({ expect: { chain: [{ tool: "calibre_find_books", ...over }] } })]);
+  const where = `${FIND} uk-find-author: `;
+
+  it("passes sets of declared arguments, and keeps them on the parsed case", () => {
+    const sets = [{ query: "a" }, { query: { $contains: ["b"] } }];
+
+    expect(lines([step({ any_of_arguments: sets })])).toEqual([]);
+    expect(parseCases([step({ any_of_arguments: sets })])[0]?.expect.chain).toEqual([
+      { tool: "calibre_find_books", anyOfArguments: sets },
+    ]);
+  });
+
+  it.each([
+    [
+      "an argument the tool lacks",
+      { any_of_arguments: [{ query: "a" }, { nope: 1 }] },
+      "calibre_find_books takes no argument nope",
+    ],
+    [
+      "a malformed matcher",
+      { any_of_arguments: [{ query: { $one_of: "a" } }] },
+      "expect.chain[0].any_of_arguments[0].query: $one_of is not a list",
+    ],
+    ["an empty list", { any_of_arguments: [] }, "expect.chain[0].any_of_arguments is not a list of objects"],
+    [
+      "a set that is not an object",
+      { any_of_arguments: [1] },
+      "expect.chain[0].any_of_arguments is not a list of objects",
+    ],
+    [
+      "something not a list",
+      { any_of_arguments: { query: "a" } },
+      "expect.chain[0].any_of_arguments is not a list of objects",
+    ],
+    [
+      "both forms at once",
+      { arguments: {}, any_of_arguments: [{ query: "a" }] },
+      "expect.chain[0] has both arguments and any_of_arguments",
+    ],
+    [
+      "a path in a set",
+      { any_of_arguments: [{ query: "/home/reader/books" }] },
+      "path-like string /home/reader/books: anonymize it before commit",
+    ],
+  ])("fails %s", (_label, over, message) => {
+    expect(lines([step(over)])).toEqual([`${where}${message}`]);
+  });
+});
