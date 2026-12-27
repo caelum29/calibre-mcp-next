@@ -59,6 +59,8 @@ export interface MetadataIssue {
   severity: IssueSeverity;
   message: string;
   fix: MetadataFix;
+  /** The long values from outside the Library that `message` names, for the fence (#631); absent when none. */
+  outside?: string[];
 }
 
 /** What a run asks of the checks. */

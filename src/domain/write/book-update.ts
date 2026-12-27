@@ -3,7 +3,8 @@
 // them (ADR-0027), and the diff of only the Fields that changed (#202). Pure: the use-case in
 // app/update-book.ts reads the Book and sends the write.
 import type { Book, CustomField, SettableFields } from "../book/book.js";
-import type { UntrustedFence } from "../book-text/untrusted-fence.js";
+import { fenceLongWithLegend, type FenceLongValue } from "../book-text/long-value.js";
+import { UNTRUSTED_FENCE_LEGEND, type UntrustedFence } from "../book-text/untrusted-fence.js";
 import { calendarDay } from "../book/calendar-day.js";
 import type { JsonValue } from "../kernel/json.js";
 import { oneLine } from "../kernel/one-line.js";
@@ -19,6 +20,7 @@ import {
   type FieldValue,
   type StoredFields,
 } from "./field-values.js";
+import { shownWithFence } from "./update-fence.js";
 import {
   customDateToWrite,
   customRatingToWrite,
@@ -108,6 +110,8 @@ export type BookUpdate = {
   confirmedByReRead: boolean;
   /** The values written in the Library's spelling, not the case asked for; absent when there are none. Text only (ADR-0039). */
   librarySpellings?: LibrarySpelling[];
+  /** The changed enumeration columns holding a long value, which stays bare (#631); absent when there are none. */
+  longEnumerations?: string[];
 };
 
 /** The built-in Fields a call may set, by Calibre's names (also their wire names), in the order a diff lists them. */
@@ -297,24 +301,34 @@ export function shown(value: JsonValue): string {
   return json.length > MAX_SHOWN_VALUE ? `${json.slice(0, MAX_SHOWN_VALUE - 1)}…` : json;
 }
 
+/** One changed Field as a text line: before → after, a long value inside the fence. */
+function diffLine(update: BookUpdate, diff: FieldDiff, fenceLong: FenceLongValue): string {
+  if (isLongTextDiff(update, diff)) return longTextDiffLine(diff);
+  const show = update.longEnumerations?.includes(diff.field)
+    ? shown
+    : (value: JsonValue): string => shownWithFence(value, shown, fenceLong);
+  return `- ${diff.field}: ${show(diff.before)} → ${show(diff.after)}`;
+}
+
 /**
  * The update as text: what changed, each value written in the Library's spelling instead of the case
  * asked for (ADR-0039), each changed Field before → after, and how it was confirmed.
  */
 export function formatBookUpdate(update: BookUpdate, fence: UntrustedFence | null = null): string {
-  const head = `Updated Book ${update.bookId} in Library ${update.libraryId}: ${oneLine(update.title)}.`;
+  // without a fence nothing is wrapped: the long values stay as they are
+  const long = fenceLongWithLegend(fence ? (text) => fence.wrap(text) : (text) => text);
+  const title = long.fenceLong(update.title, oneLine(update.title));
+  const head = `Updated Book ${update.bookId} in Library ${update.libraryId}: ${title}.`;
   const changed =
     update.changed.length === 0
       ? " No Field changed: each already held the value asked for."
       : ` Changed: ${update.changed.map((diff) => diff.field).join(", ")}.`;
-  const lines = [
-    head + changed,
-    ...(update.librarySpellings ?? []).map((spelling) => spellingLine("wrote", spelling)),
-    ...update.changed.map((d) =>
-      isLongTextDiff(update, d) ? longTextDiffLine(d) : `- ${d.field}: ${shown(d.before)} → ${shown(d.after)}`,
-    ),
-    ...droppedMarkupLines(update),
-  ];
+  const spellings = (update.librarySpellings ?? []).map((spelling) =>
+    spellingLine("wrote", { ...spelling, written: long.fenceLong(spelling.written) }),
+  );
+  const diffs = update.changed.map((d) => diffLine(update, d, long.fenceLong));
+  const legend = fence ? long.legend() : [];
+  const lines = [head + changed, ...legend, ...spellings, ...diffs, ...droppedMarkupLines(update)];
   if (update.confirmedByReRead) {
     // The model must not repeat a write that already landed (#342, #413).
     lines.push(
@@ -322,7 +336,9 @@ export function formatBookUpdate(update: BookUpdate, fence: UntrustedFence | nul
     );
   }
   // Last: the old long texts can be long, and what the model must act on comes before them.
-  lines.push(...replacedLongTextLines(update, fence));
+  const replaced = replacedLongTextLines(update, fence);
+  // the legend is said once: the replaced long texts bring their own only when no value above was fenced
+  lines.push(...(legend.length > 0 ? replaced.filter((line) => line !== UNTRUSTED_FENCE_LEGEND) : replaced));
   return lines.join("\n");
 }
 

@@ -4,15 +4,23 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { Tool } from "@nestjs/mcp";
 import { z } from "zod";
+import { NONCE_SOURCE, type NonceSource } from "../app/ports/runtime.js";
 import { CHECK_METADATA, type CheckMetadata, type CheckMetadataError } from "../app/check-metadata.js";
+import { fenceLongValues, LONG_VALUE_CLAUSE } from "../domain/book-text/long-value.js";
 import { describeInvalidCheckCursor } from "../domain/curation/check-cursor.js";
 import { CHECK_ISSUES_LIMIT, MAX_CHECKED_BOOKS, type MetadataCheckRun } from "../domain/curation/check-run.js";
-import { describeSelectionBoth, formatCheckRun, WRITES_OFF_NOTE } from "../domain/curation/check-run-text.js";
+import {
+  describeSelectionBoth,
+  fenceCheckRun,
+  formatCheckRun,
+  WRITES_OFF_NOTE,
+} from "../domain/curation/check-run-text.js";
 import { METADATA_CHECKS, type FixChanges, type MetadataIssue } from "../domain/curation/metadata-check.js";
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
 import type { Toolset } from "../domain/kernel/toolset.js";
 import { CoercedInt, jsonArray, limitParam } from "./kit/coerce.js";
-import { failedLibraryId, toolError, toolOk } from "./kit/result.js";
+import { fencedToolOk } from "./kit/fenced-result.js";
+import { failedLibraryId, toolError } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
 
 const checkMetadataInput = z.object({
@@ -151,7 +159,10 @@ export class CheckMetadataTool {
   static readonly toolset: Toolset = "curation";
 
   // Explicit @Inject: the build does not emit decorator metadata (see AGENTS.md).
-  constructor(@Inject(CHECK_METADATA) private readonly run: CheckMetadata) {}
+  constructor(
+    @Inject(CHECK_METADATA) private readonly run: CheckMetadata,
+    @Inject(NONCE_SOURCE) private readonly nonces: NonceSource,
+  ) {}
 
   @Tool({
     name: "calibre_check_metadata",
@@ -166,7 +177,8 @@ export class CheckMetadataTool {
       "check over the whole run, then issue lines sorted by check and book_id; a line whose fix is known carries " +
       "the ready change of the Book's Fields (set an author_sort one in Calibre). Changes nothing itself. When more issues remain, the result " +
       "ends with a cursor: pass it back for the next page. Not for finding Books by their Fields: use " +
-      "calibre_find_books instead.",
+      "calibre_find_books instead. " +
+      LONG_VALUE_CLAUSE,
     inputSchema: checkMetadataInput,
     outputSchema: checkMetadataOutput,
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
@@ -186,6 +198,11 @@ export class CheckMetadataTool {
     }
     const { libraryId, issues } = run.value;
     const bookIds = issues.map((issue) => issue.bookId);
-    return toolOk(formatCheckRun(run.value), wireOf(run.value), { libraryId, bookIds });
+    return fencedToolOk(this.nonces, {
+      text: (fence) => formatCheckRun(run.value, fence),
+      data: run.value,
+      fenceData: (data, wrap) => wireOf(fenceCheckRun(data, fenceLongValues(wrap))),
+      facts: { libraryId, bookIds },
+    });
   }
 }

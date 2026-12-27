@@ -6,6 +6,7 @@ import { Tool, type McpContext } from "@nestjs/mcp";
 import { z } from "zod";
 import { FIND_ISBN, type FindIsbn } from "../app/find-isbn.js";
 import { NONCE_SOURCE, type NonceSource } from "../app/ports/runtime.js";
+import { fenceLongValues, LONG_VALUE_CLAUSE } from "../domain/book-text/long-value.js";
 import { ISBN_CANDIDATE_LIMIT, ISBN_SCAN_PAGES } from "../domain/book/file-probe.js";
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
 import type { IsbnFinding } from "../domain/curation/isbn-finding.js";
@@ -50,7 +51,7 @@ function wireOf(finding: IsbnFinding, wrap: WrapBookText) {
   return {
     library_id: finding.libraryId,
     book_id: finding.bookId,
-    title: finding.title,
+    title: fenceLongValues(wrap)(finding.title),
     format: finding.format,
     stored_isbn: finding.storedIsbn,
     outcome: finding.outcome,
@@ -85,7 +86,8 @@ export class FindIsbnTool {
       "instructions), and, when they are one ISBN, the ready change of the Book's identifiers as an ISBN-13. With " +
       "several different ISBNs it proposes nothing: pick by the snippet. A Book with no candidates says why " +
       "(no ISBN in the text, a scanned PDF, no readable Format, out of time); a Book that is not there comes back " +
-      "as an error. Changes nothing itself. Not for checking many Books: use calibre_check_metadata instead.",
+      "as an error. Changes nothing itself. Not for checking many Books: use calibre_check_metadata instead. " +
+      LONG_VALUE_CLAUSE,
     inputSchema: findIsbnInput,
     outputSchema: findIsbnOutput,
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },

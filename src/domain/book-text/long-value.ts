@@ -1,6 +1,7 @@
 // The length rule of the Untrusted fence (ADR-0010, #478): a short Field's value from outside the
 // Library (a title, an author, a tag) is shown bare, and goes inside the fence only when it is long. Pure.
 import { cut, oneLine } from "../kernel/one-line.js";
+import { UNTRUSTED_FENCE_LEGEND } from "./untrusted-fence.js";
 
 /** A value of more than this many characters is long. */
 export const LONG_VALUE_CHARS = 200;
@@ -20,6 +21,19 @@ export type FenceLongValue = (value: string, shown?: string) => string;
 /** The wrapper for one result's short Field values; `wrap` is the result's fence. */
 export function fenceLongValues(wrap: (text: string) => string): FenceLongValue {
   return (value, shown = value) => (isLongValue(value) ? wrap(shown) : shown);
+}
+
+/** The wrapper for a text whose legend depends on it: `legend` is the line to say once, when something was fenced. */
+export function fenceLongWithLegend(wrap: (text: string) => string): {
+  fenceLong: FenceLongValue;
+  legend: () => string[];
+} {
+  let fenced = false;
+  const fenceLong = fenceLongValues((text) => {
+    fenced = true;
+    return wrap(text);
+  });
+  return { fenceLong, legend: () => (fenced ? [UNTRUSTED_FENCE_LEGEND] : []) };
 }
 
 /** What a long value shows at least: enough to recognise it (60 characters, as much as the channel parity check compares) and the `…`. */

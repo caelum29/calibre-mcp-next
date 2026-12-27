@@ -2,6 +2,7 @@
 // structuredContent included, since some clients show only the text. The snippets are Book text,
 // so each sits inside the result's Untrusted fence. Pure.
 import { ISBN_SCAN_PAGES, ISBN_SCAN_TIMEOUT_MS } from "../book/file-probe.js";
+import { fenceLongWithLegend } from "../book-text/long-value.js";
 import { UNTRUSTED_FENCE_LEGEND, type UntrustedFence } from "../book-text/untrusted-fence.js";
 import { WRITES_OFF_NOTE } from "./check-run-text.js";
 import type { IsbnFinding } from "./isbn-finding.js";
@@ -34,12 +35,13 @@ function outcomeLine(finding: IsbnFinding): string {
 /** The finding as the model reads it, its snippets inside `fence`. */
 export function formatIsbnFinding(finding: IsbnFinding, fence: UntrustedFence): string {
   const { bookId, title, libraryId, format, storedIsbn, candidates } = finding;
-  const where = `Book ${bookId} "${title}" (Library ${libraryId}${format === null ? "" : `, ${format}`})`;
+  const long = fenceLongWithLegend((text) => fence.wrap(text));
+  const where = `Book ${bookId} "${long.fenceLong(title)}" (Library ${libraryId}${format === null ? "" : `, ${format}`})`;
   const note = writesOffNoteOf(finding);
   return [
     `${where}: ${candidates.length === 1 ? "1 ISBN candidate" : `${candidates.length} ISBN candidates`} in the text.`,
     ...(storedIsbn === null ? [] : [`Stored ISBN: ${storedIsbn}.`]),
-    ...(candidates.length === 0 ? [] : [UNTRUSTED_FENCE_LEGEND]),
+    ...(candidates.length === 0 ? long.legend() : [UNTRUSTED_FENCE_LEGEND]),
     ...candidates.map(
       (c, i) => `${i + 1}. ${c.isbn} (${c.labeled ? 'after an "ISBN" label' : "no label"}):\n${fence.wrap(c.snippet)}`,
     ),
