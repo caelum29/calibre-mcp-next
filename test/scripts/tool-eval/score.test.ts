@@ -489,7 +489,7 @@ describe("scoreCase: any of several argument sets (#895)", () => {
 
   it("says why each set does not fit", () => {
     expect(check({ book_ids: [3] }).failures).toEqual([
-      "calibre_check_metadata: query is missing, or book_ids is [3], expected one of [3,10], [10,3]",
+      'calibre_check_metadata: query is missing, expected it to contain one of "detective", or book_ids is [3], expected one of [3,10], [10,3]',
     ]);
   });
 });
