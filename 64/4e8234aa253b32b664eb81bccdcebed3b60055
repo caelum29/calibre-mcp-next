@@ -1,0 +1,21 @@
+test/domain/curation/check-run-text.test.ts
+  s_58857c0237d592::t_686b78dd590d61 1-40
+test/adapters/content-server/book-json.test.ts
+  s_58857c0237d592::t_686b78dd590d61 100-123
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "644e8234aa253b32b664eb81bccdcebed3b60055",
+  "prompts": {},
+  "sessions": {
+    "s_58857c0237d592": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8cfeda74-b321-4bc0-8c07-aba80d49629f",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
