@@ -2,7 +2,7 @@
 // it accounts for every Format of every Source Book, whatever the Books hold.
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import type { Book } from "../../../src/domain/book/book.js";
+import type { Book, CustomField } from "../../../src/domain/book/book.js";
 import { mergePlan } from "../../../src/domain/write/book-merge.js";
 import { aBook } from "../../fakes/builders.js";
 
@@ -80,6 +80,72 @@ describe("mergePlan, for any Books", () => {
         const moved = formats.filter((f) => f.action === "moves").map((f) => f.format);
         expect(moved.toSorted()).toEqual([...lacked].toSorted());
         expect(formats).toHaveLength(sources.flatMap((book) => book.formats).length);
+      }),
+    );
+  });
+});
+
+const column = (over: Omit<CustomField, "name">): CustomField => ({ name: "Column", ...over });
+const isEmpty = ({ datatype, value }: CustomField): boolean =>
+  value === null || (Array.isArray(value) && value.length === 0) || (datatype === "rating" && value === 0);
+
+/** One Book's custom columns, the same on every Book of a Library: one of each kind of merge rule. */
+const customFields = fc
+  .record({
+    owned: some(null, true, false),
+    progress: some(null, 0, 7),
+    stars: some(null, 0, 2.5),
+    read: some(null, "2026-02-28T22:00:00+00:00", "2025-11-01T22:00:00+00:00"),
+    list: some(null, "Classics", "Maths"),
+    genre: subset("Novel", "novel", "Classic"),
+    review: some(null, "one", "two"),
+  })
+  .map(({ owned, progress, stars, read, list, genre, review }): CustomField[] => [
+    column({ key: "#owned", datatype: "bool", value: owned }),
+    column({ key: "#progress", datatype: "int", value: progress }),
+    column({ key: "#stars", datatype: "rating", value: stars }),
+    column({ key: "#read", datatype: "datetime", value: read }),
+    column({ key: "#list", datatype: "series", value: list, ...(list !== null && { index: 2 }) }),
+    column({ key: "#genre", datatype: "text", separator: ",", value: genre }),
+    column({ key: "#review", datatype: "comments", value: review }),
+    column({ key: "#label", datatype: "composite", value: "Emma ()" }),
+  ]);
+
+describe("mergePlan, for any custom columns (#495)", () => {
+  const books = fc.tuple(customFields, fc.array(customFields, { minLength: 1, maxLength: 4 }));
+
+  it("never replaces a value the Target Book has, only adds to a list or a long text", async () => {
+    await fc.assert(
+      fc.property(books, ([own, given]) => {
+        const target = aBook({ id: 1, customFields: own });
+        const sources = given.map((fields, i) => aBook({ id: i + 2, customFields: fields }));
+        const { changes } = mergePlan(target, sources, null);
+        expect(changes).not.toHaveProperty("#label");
+        for (const field of own.filter((f) => !isEmpty(f) && f.key in changes)) {
+          expect(["#genre", "#review"]).toContain(field.key);
+          expect(changes[field.key]).toEqual(
+            Array.isArray(field.value)
+              ? expect.arrayContaining(field.value)
+              : expect.stringContaining(`${field.value}`),
+          );
+        }
+      }),
+    );
+  });
+
+  it("fills every empty column some Source Book has a value in", async () => {
+    await fc.assert(
+      fc.property(books, ([own, given]) => {
+        const target = aBook({ id: 1, customFields: own });
+        const sources = given.map((fields, i) => aBook({ id: i + 2, customFields: fields }));
+        const { changes } = mergePlan(target, sources, null);
+        const fillable = own.filter(
+          (field) =>
+            field.datatype !== "composite" &&
+            isEmpty(field) &&
+            given.some((fields) => fields.some((f) => f.key === field.key && !isEmpty(f))),
+        );
+        expect(Object.keys(changes)).toEqual(expect.arrayContaining(fillable.map(({ key }) => key)));
       }),
     );
   });

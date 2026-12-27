@@ -9,7 +9,13 @@ import { MY, myBooks, unreachable, work, WRITES_ON } from "../shelves.js";
 import type { Scenario } from "./scenario.js";
 
 const copies = { title: "Emma", authors: ["Jane Austen"] };
-const target = aBook({ id: 51, ...copies, formats: ["PDF"], tags: ["Novel"] });
+const target = aBook({
+  id: 51,
+  ...copies,
+  formats: ["PDF"],
+  tags: ["Novel"],
+  customFields: [{ key: "#shelf", name: "Shelf", datatype: "text", value: null }],
+});
 const source = aBook({
   id: 52,
   ...copies,
@@ -21,16 +27,18 @@ const source = aBook({
   rating: 4.5,
   identifiers: { isbn: "9780141439587" },
   comments: "<p>A matchmaker is matched.</p>",
+  customFields: [{ key: "#shelf", name: "Shelf", datatype: "text", value: "Regency" }],
 });
 const persuasion = aBook({ id: 53, title: "Persuasion", authors: ["Jane Austen"], formats: [] });
 
-/** My_Books holds two copies of Emma, 51 without a cover and 52 with more of everything, and Persuasion, 53. */
+/** My_Books holds two copies of Emma, 51 without a cover and 52 with more of everything, and a Data file whose name 51 has too, and Persuasion, 53. */
 const mergeShelf = () =>
   new FakeContentServer({
     info: { libraries: [myBooks, work], defaultLibraryId: myBooks.id },
     books: { [myBooks.id]: [target, source, persuasion] },
     matches: { [myBooks.id]: { [withoutCoverQuery(51)]: [51] } },
     annotations: { [myBooks.id]: [anAnnotation({ bookId: 52 })] },
+    dataFiles: { [myBooks.id]: { 51: [{ name: "errata.txt", size: 40 }], 52: [{ name: "errata.txt", size: 111 }] } },
   });
 
 /** {@link mergeShelf} whose Fields write is refused, after the Format is added. */

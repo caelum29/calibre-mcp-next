@@ -85,13 +85,14 @@ export class MergeBooksTool {
     description:
       "Merge duplicate books in my Calibre library into one, as Calibre's own merge does. Use it when the user asks to " +
       "merge copies of a book, with the target_id and source_ids calibre_find_duplicates gives. The Book to keep gets " +
-      `the formats, empty Fields, tags, identifiers, comments and cover it lacks from up to ${MAX_SOURCE_BOOKS} Source Books; ` +
-      "its own values win. The Source Books then go to Calibre's trash, where the user can restore them. Nothing is " +
-      "merged without the user's yes: clients that can ask the user show them the whole merge and run it on their answer; " +
-      "in other clients the first call returns a Preview (each format and Field that changes, how the Books differ, what " +
-      "is lost) and a confirmation, which you show the user and pass back in a second call only after the user agrees. A " +
-      "confirmation expires, and is refused when a Book changed after the Preview. A step that fails stops the rest. Not " +
-      "for merging two authors, tags, series or publishers: use calibre_rename_category_item instead.",
+      "the formats, empty Fields, tags, identifiers, comments, custom columns, data files and cover it lacks from up to " +
+      `${MAX_SOURCE_BOOKS} Source Books; its own values win. The Source Books then go to Calibre's trash, where the user ` +
+      "can restore them. Nothing is merged without the user's yes: clients that can ask the user show them the whole " +
+      "merge and run it on their answer; in other clients the first call returns a Preview (each format and Field that " +
+      "changes, how the Books differ, what is lost) and a confirmation, to show the user and pass back in a second call " +
+      "once they agree. A confirmation expires, and is refused when a Book changed after the Preview. A step that " +
+      "fails stops the rest. Not for merging two authors, tags, series or publishers: use calibre_rename_category_item " +
+      "instead.",
     inputSchema: mergeBooksInput,
     outputSchema: mergeBooksOutput,
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },

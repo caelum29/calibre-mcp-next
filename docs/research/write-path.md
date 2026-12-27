@@ -412,3 +412,28 @@ its source was not read. The second is `/cdb/set-fields` on a copy of the Test l
   `/ajax/book` then shows as null; `{"series_index": 4, "series": "Austen"}` gives Austen 4. A merge sends the index
   first: a write cut off after `series` alone would leave Austen 1, which a re-run could not tell from the Target
   Book's own.
+
+### 10. A Book merge's custom columns and Data file names
+
+2026-12-27, Calibre 9.21.0, macOS, for [#495](https://github.com/caelum29/calibre-mcp-next/issues/495), on a
+disposable copy of the Test library with four more columns: `#genre` (several values), `#people` (several names),
+`#md` and `#longt` (long text, `interpret_as` `markdown` and `long-text`). Not recorded. Each value went through
+`/cdb/set-fields` and was read back with `/ajax/books`; every answer was a 200.
+
+- **Series-like**: `Maths [2.5]` is stored as `Maths` with the number 2.5, `Vol [3] [4]` as `Vol [3]` with 4. A name
+  without a number keeps the number the Book had, so a merge always sends it.
+- **Date**: a stored instant is kept to the second (`2026-05-31T21:00:00+00:00`), with no shift of the 1st or a month's
+  last day as `pubdate` has. So a merge sends the instant, not the day.
+- **Yes/No, numbers, rating, text**: stored as sent, `false` and `0` too; a rating in half stars (9 is 4½).
+- **Fixed set**: a value the column does not allow is answered 200 and **not stored**: `#status` kept `done`. A merge
+  looks for it in the answer, so the Source Book that has such a value never goes to the trash.
+- **Several values**: a list is stored in the order sent. `A, c` in `#genre` comes back as `A; c`, and `Bo & Co` in
+  `#people` as `Bo ; Co`, so no stored value holds its column's separator.
+- **Long text**: stored with its ends stripped. A `markdown` column reads back from `/ajax/books` as the Markdown sent,
+  so a merge can join one, though the set-fields answer renders it ([#517](https://github.com/caelum29/calibre-mcp-next/issues/517)).
+- **Data file names**: `Errata.txt` sent to a Book with `errata.txt` **overwrote it**, answered 200 and kept the old
+  spelling: the macOS file system ignores case. An empty file, `.hidden`, `what? 50%: *x*|.txt` and
+  `merge conflict/code/a b.txt` were stored under their names. A name stored with a decomposed accent is a 404 when read
+  with a composed one, so a merge reads each file by the name Calibre lists.
+- **The Confirmation**: adding a Data file does not move `last_modified` (section 8), so a merge's Confirmation binds each
+  Book's list of names and sizes beside it.

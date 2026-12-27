@@ -1,13 +1,14 @@
 // The texts of calibre_merge_books (#493): the Preview, in-band or as the form the human answers, the merge
 // that ran, one that stopped, a declined one, and why a call is refused. Every fact of structuredContent is in
 // them too (ADR-0010); a title, author or Field value over 200 characters is fenced on its own (#478). Pure.
-import { fenceLongValues, isLongValue, type FenceLongValue } from "../book-text/long-value.js";
+import { fenceLongValues, isLongValue, LONG_VALUE_CHARS, type FenceLongValue } from "../book-text/long-value.js";
 import { UNTRUSTED_FENCE_LEGEND } from "../book-text/untrusted-fence.js";
+import { DATA_FILES_SINCE } from "../book/book-files.js";
 import { describeContentServerError } from "../content-server/content-server-error.js";
 import { ANNOTATIONS_UNAVAILABLE_REASONS, bookLine, factLines } from "../curation/book-facts.js";
 import type { DuplicateVerdict } from "../curation/duplicates.js";
 import type { JsonValue } from "../kernel/json.js";
-import { oneLine } from "../kernel/one-line.js";
+import { cut, oneLine } from "../kernel/one-line.js";
 import {
   MAX_SOURCE_BOOKS,
   type BooksMerged,
@@ -49,10 +50,6 @@ const VERDICT_WARNINGS: Record<Exclude<DuplicateVerdict, "same">, string> = {
     "Verdict different: these Books do not look like the same work. Merge them only if one Book should hold them all.",
 };
 
-// #495 merges them; until then a human who confirms must know what the merge leaves behind
-const NOT_MERGED =
-  "Custom column values and Data files of the Source Books are not merged: they go to the trash with them.";
-
 /** The verdict's warning, said before anything else; none for `same`. */
 const verdictWarning = ({ facts }: MergePreview): string[] =>
   facts.verdict === "same" ? [] : [VERDICT_WARNINGS[facts.verdict]];
@@ -61,8 +58,10 @@ const verdictWarning = ({ facts }: MergePreview): string[] =>
 const alreadyThereLine = ({ targetId, alreadyThere: fields }: MergePreview): string[] =>
   fields.length === 0 ? [] : [`Already on Book ${targetId}, so not written: ${fields.join(", ")}.`];
 
-/** What goes to the trash with the Source Books: their Annotations, and what this server does not merge. */
-function lossNotes({ facts, annotationsUnavailable }: MergePreview): string[] {
+const DATA_FILES_UNREAD = `Any Data files of the Source Books go to the trash with them: this Calibre does not list them, and merging them needs Calibre ${DATA_FILES_SINCE} or newer.`;
+
+/** What goes to the trash with the Source Books: their Annotations, and Data files Calibre does not list. */
+function lossNotes({ facts, annotationsUnavailable, dataFilesUnread }: MergePreview): string[] {
   const unknown = annotationsUnavailable && ANNOTATIONS_UNAVAILABLE_REASONS[annotationsUnavailable];
   const annotated = facts.books.flatMap(({ id, annotationCount: count }) =>
     count ? [`Book ${id} has ${count} Annotation${count === 1 ? "" : "s"}: they go to the trash with it.`] : [],
@@ -72,7 +71,7 @@ function lossNotes({ facts, annotationsUnavailable }: MergePreview): string[] {
     ...(unknown === undefined
       ? []
       : [`Any Annotations of the Source Books go to the trash with them; how many is unknown: ${unknown}`]),
-    NOT_MERGED,
+    ...(dataFilesUnread ? [DATA_FILES_UNREAD] : []),
   ];
 }
 
@@ -80,6 +79,8 @@ function lossNotes({ facts, annotationsUnavailable }: MergePreview): string[] {
 export const mergeNotes = (preview: MergePreview): string[] => [
   ...verdictWarning(preview),
   ...lossNotes(preview),
+  // a field of their own would pass the schema budget (ADR-0010)
+  ...dataFileWords(preview),
   ...alreadyThereLine(preview),
 ];
 
@@ -135,6 +136,20 @@ export function formatWords({ formats, targetId }: MergePreview): string[] {
   });
 }
 
+/** A Data file's name on a line of its own length: a path of folders has no limit. */
+const fileName = (name: string): string => cut(oneLine(name), LONG_VALUE_CHARS);
+
+/** Each Data file of the Source Books: the name it gets on the Target Book, or that the same file is there. */
+function dataFileWords({ dataFiles, targetId }: MergePreview): string[] {
+  return dataFiles.map(({ name, sourceId, size, action, as }) => {
+    const file = `Data file ${fileName(name)} of Book ${sourceId} (${size} bytes)`;
+    if (action === "already_there") {
+      return `${file} is not added again: Book ${targetId} has or gets the same file as ${fileName(as)}`;
+    }
+    return `${file} moves to Book ${targetId}${as === name ? "" : ` as ${fileName(as)}: another file has its name`}`;
+  });
+}
+
 /** The Target Book's Fields that change, the cover it gets among them, as Calibre takes it as a Field. */
 export const fieldChanges = ({ fields, coverFrom }: MergePreview): FieldDiff[] =>
   coverFrom === null ? fields : [...fields, { field: "cover", before: null, after: `the cover of Book ${coverFrom}` }];
@@ -151,6 +166,7 @@ function planLines(preview: MergePreview): string[] {
     ...facts.books.map((book) => `${bookLine(book)} | ${book.link}${book.id === targetId ? " (Target Book)" : ""}`),
     ...factLines(facts),
     ...listed("Formats of the Source Books", formatWords(preview)),
+    ...listed("Data files of the Source Books", dataFileWords(preview)),
     ...listed(
       `Fields of Book ${targetId} that change`,
       fieldChanges(preview).map(({ field, before, after }) => `${field}: ${valueWords(before)} → ${valueWords(after)}`),
@@ -198,6 +214,8 @@ export function stepWords(step: MergeStep): string {
       const cover = step.coverFrom === null ? "" : `the cover of Book ${step.coverFrom}`;
       return `write ${[fields, cover].filter(Boolean).join(" and ")}`;
     }
+    case "data_file":
+      return `add Data file ${fileName(step.name)} of Book ${step.sourceId}${step.as === step.name ? "" : ` as ${fileName(step.as)}`}`;
     case "trash":
       return `send ${books(step.bookIds)} to Calibre's trash`;
   }
