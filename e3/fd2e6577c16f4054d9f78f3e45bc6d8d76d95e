@@ -1,0 +1,21 @@
+src/domain/write/merge-rules.ts
+  s_74170549da94e2::t_06fbf0bb7de088 4,134-136,140,142,145-146,149,155,160,165-166,170,172
+test/domain/write/merge-rules.test.ts
+  s_74170549da94e2::t_6c7ec0f548d5f9 4-5,94-96,104-105,111-113,117-119,126-127,132-133,138-139
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e3fd2e6577c16f4054d9f78f3e45bc6d8d76d95e",
+  "prompts": {},
+  "sessions": {
+    "s_74170549da94e2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4e520760-02ed-4f4c-a41b-3e9892f6e5de",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
