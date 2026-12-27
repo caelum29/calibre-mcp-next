@@ -1,0 +1,26 @@
+docs/adr/0014-test-first-at-seams-agreed-in-the-ticket.md
+  s_60f7a4baae1503::t_62fd61849c1c34 12
+docs/adr/0062-ordering-rules-are-pure-and-the-index-store-has-no-fake.md
+  s_60f7a4baae1503::t_62fd61849c1c34 2-3,8
+  s_60f7a4baae1503::t_9518a3d72ba532 9-10
+docs/adr/README.md
+  s_60f7a4baae1503::t_62fd61849c1c34 78
+test/AGENTS.md
+  s_60f7a4baae1503::t_62fd61849c1c34 38
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2e7ee5b84c8b1a93dad9e24feb4a4e793ad760af",
+  "prompts": {},
+  "sessions": {
+    "s_60f7a4baae1503": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "14085faa-a9d5-4134-88ce-5fec399af2c1",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
