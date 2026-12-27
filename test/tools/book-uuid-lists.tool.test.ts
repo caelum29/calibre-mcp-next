@@ -1,7 +1,7 @@
 // Tool seam (#476): the write and Curation tools take a Book's uuid wherever they take its book_id, mixed
 // with ids in a list. A uuid is looked up before anything else, so every result, Preview and Confirmation
 // names Books by numeric id, and a uuid with no Book is reported as a missing id is.
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 import { NONCE_SOURCE } from "../../src/app/ports/runtime.js";
 import type { JsonObject } from "../../src/domain/kernel/json.js";
@@ -339,9 +339,8 @@ describe("the requests of a call", () => {
     async (name) => {
       const server = shelf();
       const search = server.search.bind(server);
-      vi.spyOn(server, "search").mockImplementation((libraryId, query, page) =>
-        query.startsWith("uuid:") ? Promise.resolve(err(TIMEOUT)) : search(libraryId, query, page),
-      );
+      server.search = (libraryId, query, page) =>
+        query.startsWith("uuid:") ? Promise.resolve(err(TIMEOUT)) : search(libraryId, query, page);
       expect(textOf(await (await connect(server))(name, { book_ids: [DUNE] }))).toContain("[timeout]");
     },
   );
@@ -357,11 +356,16 @@ describe("the requests of a call", () => {
 
   it("never ask Calibre for a Book by a uuid it does not have", async () => {
     const server = shelf();
-    const read = vi.spyOn(server, "bookSummaries");
+    const read = server.bookSummaries.bind(server);
+    const asked: unknown[] = [];
+    server.bookSummaries = (libraryId, ids) => {
+      asked.push(...ids);
+      return read(libraryId, ids);
+    };
     await (
       await connect(server)
     )("calibre_merge_books", { target_id: 7, source_ids: [EMMA_COPY, NO_BOOK] });
-    expect(read.mock.calls.flatMap(([, ids]) => ids).filter((id) => typeof id !== "number")).toEqual([]);
+    expect(asked.filter((id) => typeof id !== "number")).toEqual([]);
   });
 });
 
