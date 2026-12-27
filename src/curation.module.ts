@@ -5,10 +5,11 @@ import { Module, type DynamicModule, type Provider } from "@nestjs/common";
 import { CHECK_METADATA, createCheckMetadata } from "./app/check-metadata.js";
 import { createFindDuplicates, FIND_DUPLICATES } from "./app/find-duplicates.js";
 import { createFindIsbn, FIND_ISBN } from "./app/find-isbn.js";
+import { createLookupMetadata, LOOKUP_METADATA } from "./app/lookup-metadata.js";
 import { TEXT_EXTRACTOR } from "./app/ports/converters.js";
 import { CONTENT_SERVER } from "./app/ports/content-server.js";
 import { LIBRARY_RESOLVER } from "./app/ports/library-resolver.js";
-import { SETTINGS, type Settings } from "./app/ports/runtime.js";
+import { CLOCK, SETTINGS, type Settings } from "./app/ports/runtime.js";
 import { provideOverPorts } from "./provide-over-ports.js";
 import { listedCurationTools } from "./tools/pipeline/registry.js";
 
@@ -17,12 +18,21 @@ const useCases: Provider[] = [
   provideOverPorts(CHECK_METADATA, createCheckMetadata, {
     server: CONTENT_SERVER,
     libraries: LIBRARY_RESOLVER,
+    extractor: TEXT_EXTRACTOR,
+    clock: CLOCK,
     settings: SETTINGS,
   }),
   provideOverPorts(FIND_ISBN, createFindIsbn, {
     server: CONTENT_SERVER,
     libraries: LIBRARY_RESOLVER,
     extractor: TEXT_EXTRACTOR,
+    settings: SETTINGS,
+  }),
+  provideOverPorts(LOOKUP_METADATA, createLookupMetadata, {
+    server: CONTENT_SERVER,
+    libraries: LIBRARY_RESOLVER,
+    extractor: TEXT_EXTRACTOR,
+    clock: CLOCK,
     settings: SETTINGS,
   }),
   provideOverPorts(FIND_DUPLICATES, createFindDuplicates, {

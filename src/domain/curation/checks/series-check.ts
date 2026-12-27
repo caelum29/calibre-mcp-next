@@ -69,6 +69,7 @@ export function seriesGaps(byId: readonly CheckedBook[], narrowed: boolean): Met
     return issueOf(volumes[0], "series_gaps", {
       severity: "info",
       message: `Series "${name}": ${problem}`,
+      names: [name],
       fix: adviceOnly("Check the series_index of the series' Books, or add the missing volume."),
     });
   });

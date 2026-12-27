@@ -7,9 +7,12 @@ For a Book titled like a raw file name (`795731065`), or with a bad or missing I
    with several, pick by the snippet around each or ask the user. A scanned PDF gives none.
 3. For a title or authors, read the first pages with `calibre_read_book`: the title page usually
    names both.
-4. Propose the change to the user, old value and new value, and say where the new one came from.
-5. After their yes, apply it with `calibre_update_book` and report it as
+4. For what the Book does not say, or a title page that cannot be read, `calibre_lookup_metadata` asks
+   the online sources set up in Calibre and proposes only missing or raw Fields. Read its warnings: a
+   title mismatch usually means another book.
+5. Propose the change to the user, old value and new value, and say where the new one came from.
+6. After their yes, apply it with `calibre_update_book` and report it as
    [Change metadata](change-metadata.md) says.
 
-Do not fill a value you did not find in the Book or get from the user. With writes off, stop after
+Do not fill a value you did not find in the Book, in the lookup or get from the user. With writes off, stop after
 the proposal.

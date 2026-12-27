@@ -4,6 +4,8 @@
 // column stored with their ends stripped, none when empty, never sanitised (#514, #517).
 import type { Book, CustomField } from "../../src/domain/book/book.js";
 import type { ChangeValue, FieldChanges } from "../../src/domain/write/field-values.js";
+import { authorToAuthorSort } from "../../src/domain/curation/authors.js";
+import { sameItemName } from "../../src/domain/write/field-values.js";
 import { languageCode } from "../../src/domain/write/language-codes.js";
 
 const text = (value: ChangeValue): string | undefined =>
@@ -29,6 +31,24 @@ function identifiers(value: ChangeValue): Record<string, string> {
   return Object.fromEntries(Object.entries(value).flatMap(([scheme, id]) => (id === null ? [] : [[scheme, id]])));
 }
 
+/**
+ * The authors set as Calibre does (#634 probe): a change beyond case computes the author sort again, so a
+ * hand-set one is lost; the same authors, or a change of case alone, keep it.
+ */
+function setAuthors(book: Book, authors: string[]): void {
+  const same =
+    authors.length === book.authors.length && authors.every((name, i) => sameItemName(name, book.authors[i] ?? ""));
+  book.authors = authors;
+  if (!same) book.authorSort = authors.map(authorToAuthorSort).join(" & ");
+}
+
+/** The author sort as stored (#634 probe): a run of whitespace one space, the ends trimmed, none when empty. */
+function setAuthorSort(book: Book, value: ChangeValue): void {
+  const given = text(value)?.replaceAll(/\s+/g, " ");
+  if (given === undefined) delete book.authorSort;
+  else book.authorSort = given;
+}
+
 /** One built-in Field set on `book`; false for a Field name Calibre does not have. */
 function setBuiltIn(book: Book, field: string, value: ChangeValue): boolean {
   switch (field) {
@@ -36,8 +56,13 @@ function setBuiltIn(book: Book, field: string, value: ChangeValue): boolean {
       book.title = text(value) ?? "Unknown";
       return true;
     case "authors":
+      setAuthors(book, strings(value));
+      return true;
+    case "author_sort":
+      setAuthorSort(book, value);
+      return true;
     case "tags":
-      book[field] = strings(value);
+      book.tags = strings(value);
       return true;
     case "languages":
       book.languages = strings(value).filter((entry) => isStoredLanguage(entry));

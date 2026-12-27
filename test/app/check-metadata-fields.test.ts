@@ -5,11 +5,19 @@ import { checkMetadata, type CheckMetadataRequest } from "../../src/app/check-me
 import { createLibraryResolver } from "../../src/app/library-resolver.js";
 import type { MetadataCheckRun } from "../../src/domain/curation/check-run.js";
 import type { MetadataCheck, MetadataIssue } from "../../src/domain/curation/metadata-check.js";
+import { FakeTextExtractor } from "../fakes/fake-text-extractor.js";
 import { fieldShelf, NEW_CHECKS } from "../fakes/field-shelf.js";
+import { ManualClock } from "../fakes/manual-clock.js";
 
 async function run(request: Partial<CheckMetadataRequest> = {}): Promise<MetadataCheckRun> {
   const { server } = fieldShelf();
-  const ports = { server, libraries: createLibraryResolver({ server }), settings: { writeEnabled: true } };
+  const ports = {
+    server,
+    libraries: createLibraryResolver({ server }),
+    extractor: new FakeTextExtractor(),
+    clock: new ManualClock(),
+    settings: { writeEnabled: true },
+  };
   const result = await checkMetadata(ports, { limit: 50, checks: NEW_CHECKS, ...request });
   if (!result.ok) throw new Error(JSON.stringify(result.error));
   return result.value;

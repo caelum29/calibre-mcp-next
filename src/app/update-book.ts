@@ -22,6 +22,7 @@ import {
   type FieldEdits,
   type InvalidInput,
 } from "../domain/write/book-update.js";
+import { longEnumerationsOf } from "../domain/write/update-fence.js";
 import { normaliseFieldEdits, type FieldRefusal, type NormalisedFieldEdits } from "../domain/write/field-edit-rules.js";
 import type { StoredFields } from "../domain/write/field-values.js";
 import { commentsColumnReports, commentsColumnsToWrite, lostByChange } from "../domain/write/comments-columns.js";
@@ -107,6 +108,7 @@ async function updateIn(
   );
   const lost = lostByChange("comments", changed);
   const reports = commentsColumnReports(before.value.customFields, columns.value.removed, changed);
+  const enumerations = longEnumerationsOf(before.value.customFields, changed);
   return ok({
     libraryId,
     bookId: id,
@@ -117,6 +119,7 @@ async function updateIn(
     ...(reports.length > 0 && { commentsColumns: reports }),
     confirmedByReRead: after.value.confirmedByReRead,
     ...(differing.length > 0 && { librarySpellings: differing }),
+    ...(enumerations.length > 0 && { longEnumerations: enumerations }),
   });
 }
 

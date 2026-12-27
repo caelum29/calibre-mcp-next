@@ -97,3 +97,27 @@ describe("parseBookJson, the shape of a Book", () => {
     ]);
   });
 });
+
+// #524: calibre_update_book shows the author sort it overwrites, so an empty one must read as none.
+describe("parseBookJson, the author sort", () => {
+  const book = {
+    title: "A",
+    uuid: "u",
+    authors: ["B"],
+    formats: ["epub"],
+    last_modified: "2026-01-01T00:00:00+00:00",
+    timestamp: "2025-12-31T00:00:00+00:00",
+  };
+
+  it("reads a stored one", () => {
+    expect(parse({ ...book, author_sort: "Author, Ann" })?.authorSort).toBe("Author, Ann");
+  });
+
+  it.each([
+    ["an empty one", ""],
+    ["null", null],
+    ["a number", 5],
+  ])("gives none for %s", (_name, value) => {
+    expect(parse({ ...book, author_sort: value })).not.toHaveProperty("authorSort");
+  });
+});

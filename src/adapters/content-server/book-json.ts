@@ -161,6 +161,11 @@ function formatSizesFromMetadata(json: Field): FormatSize[] | undefined {
   });
 }
 
+/** Calibre's stored author sort; an empty one, which it gives as "", is left out. */
+function authorSortOf(json: Field): Pick<Book, "authorSort"> {
+  return typeof json === "string" && json !== "" ? { authorSort: json } : {};
+}
+
 /** What a Book summary carries beside its Fields: identifiers, Formats and their sizes, author sort and Comments. */
 type SummaryExtras = Pick<BookSummaryRecord, "identifiers" | "formats" | "formatSizes" | "authorSort" | "comments">;
 
@@ -175,13 +180,12 @@ export function summaryExtras(entry: JsonObject): SummaryExtras | undefined {
   const formats = listed === undefined ? undefined : formatsOf(listed);
   const comments = optionalString(entry["comments"]);
   if (!identifiers || comments === false || (listed !== undefined && formats === undefined)) return undefined;
-  const authorSort = entry["author_sort"];
   const formatSizes = formatSizesFromMetadata(entry["format_metadata"]);
   return {
     identifiers,
     ...(formats !== undefined && { formats }),
     ...(formatSizes !== undefined && { formatSizes }),
-    ...(typeof authorSort === "string" && { authorSort }),
+    ...authorSortOf(entry["author_sort"]),
     ...(comments !== undefined && { comments }),
   };
 }
@@ -193,7 +197,8 @@ export function parseBookJson(json: unknown, id: number, readDatatype: ReadDatat
   const identifiers = identifiersOf(json["identifiers"]);
   const custom = customFields(json["user_metadata"], readDatatype);
   if (!required || optional === false || !identifiers || !custom) return undefined;
-  return { id, ...required, ...optional, identifiers, customFields: custom };
+  const authorSort = authorSortOf(json["author_sort"]);
+  return { id, ...required, ...authorSort, ...optional, identifiers, customFields: custom };
 }
 
 /**

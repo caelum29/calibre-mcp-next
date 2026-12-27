@@ -8,10 +8,12 @@ import { Tool } from "@nestjs/mcp";
 import { z } from "zod";
 import { NONCE_SOURCE, type NonceSource } from "../app/ports/runtime.js";
 import { UPDATE_BOOK, type UpdateBook, type UpdateBookError } from "../app/update-book.js";
+import { fenceLongValues, LONG_VALUE_CLAUSE } from "../domain/book-text/long-value.js";
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
 import { describeInvalidInput, formatBookUpdate, type BookUpdate } from "../domain/write/book-update.js";
-import { longTextDiffShown } from "../domain/write/comments-diff.js";
+import { isLongTextDiff, longTextDiffShown } from "../domain/write/comments-diff.js";
 import { KEPT_MARKUP_CLAUSE } from "../domain/write/comments-html.js";
+import { shortDiffShown } from "../domain/write/update-fence.js";
 import { describeFieldRefusal, isFieldRefusal } from "../domain/write/field-edit-rules.js";
 import { CoercedInt } from "./kit/coerce.js";
 import { FIELD_PARAMS, fieldEditsOf, SHARED_FIELD_TEXT } from "./kit/field-params.js";
@@ -30,6 +32,13 @@ const updateBookInput = z.object({
     ),
   title: FIELD_PARAMS.title.describe("New title."),
   authors: FIELD_PARAMS.authors.describe("All authors, in order, one per entry (no &); replaces the list."),
+  // here only, not in FIELD_PARAMS: one author sort for many Books is rarely right (#524)
+  author_sort: z
+    .string()
+    .optional()
+    .describe(
+      'Author sort, replacing the stored one ("Doe, Jane & Roe, John"); "" clears it. New authors compute it again unless the call sets it too.',
+    ),
   tags: FIELD_PARAMS.tags.describe(
     "All tags, no comma inside one; replaces the list, so include the ones to keep. [] clears them.",
   ),
@@ -106,11 +115,14 @@ function columnsWireOf(update: BookUpdate): ColumnWire[] {
 /** The update under its wire names; `changed[].field` is data, the Field's wire name already. */
 function wireOf(update: BookUpdate, wrap: WrapBookText): UpdateWire {
   const columns = columnsWireOf(update);
+  const fenceLong = fenceLongValues(wrap);
   return {
     library_id: update.libraryId,
     book_id: update.bookId,
-    title: update.title,
-    changed: update.changed.map((diff) => longTextDiffShown(update, diff, wrap)),
+    title: fenceLong(update.title),
+    changed: update.changed.map((diff) =>
+      isLongTextDiff(update, diff) ? longTextDiffShown(update, diff, wrap) : shortDiffShown(update, diff, fenceLong),
+    ),
     ...(update.commentsRemoved && { comments_removed: update.commentsRemoved }),
     ...(update.lostMarkup && { lost_markup: update.lostMarkup }),
     ...(columns.length > 0 && { comments_columns: columns }),
@@ -141,14 +153,16 @@ export class UpdateBookTool {
       "you leave out stay as they are. The result lists each Field that changed, before and after. Find the Book's " +
       "book_id with calibre_find_books first. Not for reading a Book's Fields: use calibre_get_book instead. A write " +
       "Calibre refuses, or whose answer was lost and not confirmed by a read, comes back as an error that says what " +
-      "to check.",
+      "to check. " +
+      LONG_VALUE_CLAUSE,
     inputSchema: updateBookInput,
     outputSchema: updateBookOutput,
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
   })
   async updateBook(input: UpdateBookInput): Promise<ToolResult> {
     const id = input.book_id;
-    const updated = await this.run({ id, library: input.library_id, fields: fieldEditsOf(input) });
+    const fields = { ...fieldEditsOf(input), authorSort: input.author_sort };
+    const updated = await this.run({ id, library: input.library_id, fields });
     if (!updated.ok) {
       const facts = { libraryId: failedLibraryId(updated.error), bookIds: [id] };
       return toolError(updated.error.code, describeUpdateError(updated.error), facts);

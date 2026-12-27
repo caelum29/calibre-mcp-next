@@ -24,6 +24,7 @@ import { NOTE_TARGETS } from "./record-targets/notes.js";
 import { SAVED_SEARCH_OPEN_TARGETS, SAVED_SEARCH_TARGETS } from "./record-targets/saved-searches.js";
 import type { WriteServer, WriteTarget } from "./record-targets/shared.js";
 import {
+  AUTHOR_SORT_TARGETS,
   AUTHOR_TARGETS,
   CUSTOM_DATE_TARGETS,
   EDIT_TARGETS,
@@ -43,7 +44,13 @@ export {
   LOOKUP_REFUSED,
   LOOKUP_TOO_MANY,
 } from "./record-targets/metadata-lookup.js";
-export { CASE_ONLY_SERIES, CASE_ONLY_TAGS, MIXED_LANGUAGES, PROBE_EPUB } from "./record-targets/writes.js";
+export {
+  CASE_ONLY_SERIES,
+  CASE_ONLY_TAGS,
+  LONG_AUTHOR_SORT,
+  MIXED_LANGUAGES,
+  PROBE_EPUB,
+} from "./record-targets/writes.js";
 
 // still exported from here, as before the split (#549); each is also used below, which knip counts as use
 export { AUTHOR_TARGETS, CUSTOM_DATE_TARGETS, ITEM_TARGETS, LOOKUP_TARGETS, STORAGE_RULE_TARGETS };
@@ -94,6 +101,7 @@ export const WRITE_SERVER_FLAGS: Readonly<Record<WriteServer, readonly string[]>
   "small-body-limit": [...NO_ADDRESS_FALLBACK, "--enable-local-write", "--max-request-body-size", "0.001"],
   "metadata-download": [...NO_ADDRESS_FALLBACK, "--enable-local-write"],
   "book-edit": [...NO_ADDRESS_FALLBACK, "--enable-local-write"],
+  "author-sort": [...NO_ADDRESS_FALLBACK, "--enable-local-write"],
 };
 
 /**
@@ -119,7 +127,8 @@ export const ANNOTATION_NOTE_TARGETS: readonly WriteTarget[] = [
  * (#290), the authors renamed with `items` (#360), a day written into a custom date column (#431), and
  * Comments written to one new Book per case and column (#514), then the steps of a Book merge: Formats,
  * Data files and a missing cover (#489). Calibre's metadata lookups (#457) run on their own server, and
- * so do the byte ranges of Book 10's PDF before and after a metadata edit (#712).
+ * so do the byte ranges of Book 10's PDF before and after a metadata edit (#712) and the
+ * `author_sort` writes of #634.
  */
 export const WRITE_TARGETS: readonly WriteTarget[] = [
   ...ANNOTATION_NOTE_TARGETS,
@@ -135,6 +144,7 @@ export const WRITE_TARGETS: readonly WriteTarget[] = [
   ...BOOK_FILE_WRITE_TARGETS,
   ...LOOKUP_TARGETS,
   ...FORMAT_RANGE_TARGETS,
+  ...AUTHOR_SORT_TARGETS,
 ];
 
 /** One server the recorder starts, with the write targets it sends there in order. */

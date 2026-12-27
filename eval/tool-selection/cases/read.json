@@ -190,7 +190,7 @@
   },
   {
     "id": "uk-outline-compare",
-    "request": "Порівняй зміст книг 12 і 13: які теми є в обох?",
+    "request": "Порівняй розділи книг 12 і 13: які теми є в обох?",
     "tags": {
       "intent": "outline",
       "difficulty": "hard",

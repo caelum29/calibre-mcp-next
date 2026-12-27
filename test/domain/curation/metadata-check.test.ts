@@ -113,11 +113,15 @@ describe("raw_filename_title", () => {
     expect(titled("Head First Design Patterns")).not.toContain("raw_filename_title");
   });
 
-  it("advises looking the Book up by its title", () => {
+  it("advises looking the Book up with calibre_lookup_metadata", () => {
     const [issue] = run([book({ title: "795731065" })], ["raw_filename_title"]);
     expect(issue).toMatchObject({
       severity: "warn",
-      fix: { advice: "Look the Book up by its title.", tool: null, changes: null },
+      fix: {
+        advice: "Run calibre_lookup_metadata with this book_id: it looks the Book up online and proposes its title.",
+        tool: null,
+        changes: null,
+      },
     });
   });
 });
@@ -181,10 +185,10 @@ describe("author_sort_mismatch", () => {
     expect(issue).toMatchObject({
       severity: "info",
       message: 'author_sort "Steve Klabnik" differs from "Klabnik, Steve & Nichols, Carol".',
-      fix: { tool: null, changes: { authorSort: "Klabnik, Steve & Nichols, Carol" } },
+      fix: { tool: "calibre_update_book", changes: { authorSort: "Klabnik, Steve & Nichols, Carol" } },
     });
     expect(issue?.fix.advice).toMatch(/^Verify/);
-    expect(issue?.fix.advice).toContain("calibre_update_book takes no author_sort");
+    expect(issue?.fix.advice).toContain("Verify first");
   });
 
   it("ignores case and surrounding spaces", () => {

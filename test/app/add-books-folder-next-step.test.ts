@@ -60,7 +60,7 @@ function world(names: string[]) {
     addBooks(ports, { library: testLibrary.id, allowDuplicate: false, ...request });
   const check = (query: string) =>
     checkMetadata(
-      { server, libraries, settings: { writeEnabled: true } },
+      { server, libraries, extractor, clock, settings: { writeEnabled: true } },
       { library: testLibrary.id, query, limit: 100 },
     );
   return { add, check };

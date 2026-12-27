@@ -837,7 +837,8 @@
           "tool": "calibre_merge_books",
           "arguments": { "target_id": 8, "source_ids": [16] }
         }
-      ]
+      ],
+      "budget": 3
     }
   },
   {
@@ -942,6 +943,102 @@
         }
       ],
       "budget": 3
+    }
+  },
+  {
+    "id": "en-set-description",
+    "request": "Set the description of book 9 to this text: \"A Victorian inventor travels to the year 802701 and finds humanity split in two.\"",
+    "tags": {
+      "intent": "comments",
+      "difficulty": "easy",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_update_book",
+          "arguments": {
+            "book_id": 9,
+            "comments": {
+              "$contains": ["802701"]
+            }
+          }
+        }
+      ],
+      "budget": 3
+    }
+  },
+  {
+    "id": "uk-set-description-html",
+    "request": "Заміни опис книги 12 на цей HTML: <h3>Зміст</h3> <table> <tr> <th>Розділ</th> <th>Тема</th> </tr> <tr> <td>1</td> <td>Логіка</td> </tr> </table>",
+    "tags": {
+      "intent": "comments",
+      "difficulty": "medium",
+      "language": "uk",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_update_book",
+          "arguments": {
+            "book_id": 12,
+            "comments": {
+              "$contains": ["<table"]
+            }
+          }
+        }
+      ],
+      "budget": 3
+    }
+  },
+  {
+    "id": "ru-clear-description",
+    "request": "Очисти описание книги 21, оно больше не нужно",
+    "tags": {
+      "intent": "comments",
+      "difficulty": "easy",
+      "language": "ru",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_update_book",
+          "arguments": {
+            "book_id": 21,
+            "comments": ""
+          }
+        }
+      ],
+      "budget": 3
+    }
+  },
+  {
+    "id": "en-same-description-two-books",
+    "request": "Give books 19 and 20 the same description: \"A young man leaves his castle and goes looking for the best of all possible worlds.\"",
+    "tags": {
+      "intent": "comments",
+      "difficulty": "hard",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_update_book",
+          "arguments": {
+            "book_id": {
+              "$one_of": [19, 20]
+            },
+            "comments": {
+              "$contains": ["best of all possible worlds"]
+            }
+          }
+        }
+      ],
+      "budget": 4
     }
   }
 ]

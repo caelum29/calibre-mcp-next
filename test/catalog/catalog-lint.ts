@@ -25,10 +25,25 @@ export const MAX_OUTPUT_SCHEMA_CHARS = 1500;
  * decided with Artem on 2026-12-04 in #350). A tool not named here stays within the limit.
  */
 export const DESCRIPTION_EXCEPTIONS = {
+  calibre_check_metadata: {
+    max: 1100,
+    reason:
+      "the sentence on long values coming fenced (#631) does not fit within 1,000 (1076); Artem chose the raise over trimming the description on 2026-12-27",
+  },
   calibre_find_books: {
     max: 1200,
     reason:
       "999 chars before #677 added one sentence naming include (1058; the raise was asked for by Artem on 2026-12-16); #498 adds the sentence on Saved searches and Virtual libraries (1131; Artem set the limit to 1150 on 2026-12-23); #496 adds the pointer to calibre_find_duplicates, which the duplicate-copy eval cases needed (1193; Artem set the limit to 1200 on 2026-12-26)",
+  },
+  calibre_find_duplicates: {
+    max: 1100,
+    reason:
+      "the sentence on long values coming fenced (#631) does not fit within 1,000 (1025); Artem chose the raise over trimming the description on 2026-12-27",
+  },
+  calibre_get_book: {
+    max: 1100,
+    reason:
+      "994 chars before #461 added the pointer to calibre_lookup_metadata: without it the lookup's eval cases stop at this tool (1074)",
   },
   calibre_update_books: {
     max: 1150,
@@ -51,6 +66,11 @@ export const OUTPUT_SCHEMA_EXCEPTIONS = {
     max: 1910,
     reason:
       "1476 chars before #223 declared write_access ({access, reason}) in full, so a client that reads only the schema sees Write access's shape (1683; decided with Artem on 2026-12-01); #111 asks for converters in the schema too (1901)",
+  },
+  calibre_check_metadata: {
+    max: 1610,
+    reason:
+      "1492 chars before #459 put how far a no_text run has come in structuredContent, no_text_progress (1604; asked of Artem in #459)",
   },
   calibre_rename_category_item: {
     max: 1780,

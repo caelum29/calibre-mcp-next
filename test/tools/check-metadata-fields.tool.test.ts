@@ -46,16 +46,19 @@ describe("calibre_check_metadata: the checks ported from the Old server", () => 
       [304, "author_sort_mismatch", "info"],
       [305, "series_gaps", "info"],
     ]);
-    expect(page.issues[3]?.fix).toEqual({ tool: null, changes: { author_sort: "Author, Real" } });
+    expect(page.issues[3]?.fix).toEqual({ tool: "calibre_update_book", changes: { author_sort: "Author, Real" } });
 
     const text = result.content.map((c) => (c.type === "text" ? c.text : "")).join("\n");
     expect(text).toContain("- Book 301: Good Title 301 — missing_metadata (warn): Missing metadata: publisher, tags.");
     expect(text).toContain("- Book 302: pro-vim-2014 — raw_filename_title (warn):");
-    expect(text).toContain("Fix: Look the Book up by its title.");
+    expect(text).toContain(
+      "Fix: Run calibre_lookup_metadata with this book_id: it looks the Book up online and proposes its title.",
+    );
     expect(text).toContain('authors_suspect (warn): Suspect author value(s): "PRESSMAN;"');
     expect(text).toContain('author_sort "Real Author" differs from "Author, Real". Fix: Verify');
     expect(text).toContain('series_gaps (info): Series "Dune": missing index 2.');
-    expect(text).not.toContain("Apply:");
+    expect(text.match(/Apply:/g)).toHaveLength(1);
+    expect(text).toContain('Apply: calibre_update_book with book_id 304, author_sort "Author, Real".');
     expect(toolParityGaps("calibre_check_metadata", result.structuredContent, text)).toEqual([]);
   });
 

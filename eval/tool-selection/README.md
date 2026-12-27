@@ -278,6 +278,55 @@ and `calibre_merge_books` passes 1 of its 4 cases.
 The cases were picked because they failed with the sentence, so the gap is wider than a fresh sample would show.
 `en-merge-books` still calls `calibre_merge_books`; it fails on its budget, after two `calibre_get_book` calls.
 
+[#461](https://github.com/caelum29/calibre-mcp-next/issues/461) added `calibre_lookup_metadata` with 5 cases and one more for
+`calibre_find_isbn`. Haiku 5.5, deferred, 2026-12-27, about $0.38 in all. With no loaded tool naming the lookup, the
+model never searched for it (0 of 5); `calibre_get_book` now names it, with its description limit raised from
+1000 to 1100, and the model picks the lookup in all 5. Alone on the server 3 of the 5 pass: the other two repeat a call
+whose lookup Calibre did not finish in 50 s, and go over budget. All 172 cases in one run: 149 pass. The 20
+failures outside the new cases were run twice more, and three times on `main`. Of the
+ones that failed at least 2 of their 3 runs, all but two do so on `main` as well. Passes of those two:
+
+| case                  | with #461                           | `main` |
+| --------------------- | ----------------------------------- | ------ |
+| uk-notes-series       | 2/10                                | 8/8    |
+| en-update-book-author | 6/10 (3/4 on the final description) | 8/8    |
+
+`uk-notes-series` picks the right tool each time and fails on its budget, with a third `calibre_search_notes` call.
+`en-find-isbn-not-online`, the new case for `calibre_find_isbn`, fails as `en-find-isbn-in-text` does on `main`: the model reads
+the Book instead.
+
+[#444](https://github.com/caelum29/calibre-mcp-next/issues/444) looked at the cases that failed most often.
+Haiku 5.5, deferred, 2026-12-27, about $0.12 in all. On the server at `344eb7f` `uk-outline-compare` passed 1 of 3 and
+`en-read-chapter` 2 of 3, so no later change is shown to have moved them. A commit from before `@nestjs/mcp` 1.0.0 needs
+its own checkout and install: `--server-ref` runs it on this checkout's `node_modules` and it does not start.
+`uk-outline-compare` asked to compare the "зміст" of two Books, which also means what a Book is about, and the model
+read the Books instead of outlining them. It now asks for their "розділи" (chapters). `en-merge-books` failed only on
+its budget, after two `calibre_get_book` calls before the merge, so its budget is now 3: its 6 runs, counted again from
+their reports and not run again, all pass. The runs are of dataset `df7a26d4e503`; the budget makes it `b070088e590b`. `en-curation-detective-isbns` is left to
+[#895](https://github.com/caelum29/calibre-mcp-next/issues/895).
+`en-update-book-author` passed 0 of 3 on `fb1e3b0d`, where the tool search did not return `calibre_update_book`;
+after #631 and #524 changed that tool it does. Passes with the server at `d7a4c29d`:
+
+| case                        | passes | how it fails                                                 |
+| --------------------------- | ------ | ------------------------------------------------------------ |
+| uk-outline-compare          | 3/3    |                                                              |
+| en-read-chapter             | 3/3    |                                                              |
+| uk-remove-publisher         | 3/3    |                                                              |
+| en-update-book-author       | 6/6    |                                                              |
+| ru-categories-languages     | 3/3    |                                                              |
+| en-find-newest-published    | 2/3    | 3 calls, over the 2-call budget                              |
+| uk-notes-series             | 4/6    | a third `calibre_search_notes` call, over the 2-call budget  |
+| en-merge-books              | 6/6    |                                                              |
+| en-curation-detective-isbns | 1/6    | searches, then checks without `query`; over budget in 3 of 5 |
+
+[#519](https://github.com/caelum29/calibre-mcp-next/issues/519) added 4 write cases for Comments, one each for
+plain text, HTML, clearing, and one description for two Books: 176 cases, 155 dev and 21 holdout, dataset
+`945c13a70a0d`. The two-Book case expects `calibre_update_book` as the first write: a model that asks the user
+first fails it, as the scorer cannot expect "either a write or a question". No description changed, so the other
+cases send the same requests as before. The 4 cases were run on 2026-12-27 (Haiku 5.5, deferred, $0.0072 with the
+reruns): 3 passed the one run made. `ru-clear-description` passed 1 of 3: in the other 2 the model passed `comments`
+as two quote characters, `""` as text, which is left to [#898](https://github.com/caelum29/calibre-mcp-next/issues/898).
+
 ## Gate in deferred mode
 
 For a PR that adds cases for new tools
@@ -295,9 +344,7 @@ proposed there. Run `--mode deferred` on `claude-haiku-5-5`:
 
 Reference run: the deferred baseline of dataset `bee1ec463547` in "Size", 109/113. It failed
 `uk-annotations-habits` and `en-in-book-not-annotations` (each over its call budget), `uk-outline-compare` and
-`uk-in-book-translate`; every other case passed. `uk-outline-compare`, `en-read-chapter` and `uk-remove-publisher`
-fail often on `main`'s descriptions as well ([#444](https://github.com/caelum29/calibre-mcp-next/issues/444)):
-one failure of theirs is weak evidence of a regression.
+`uk-in-book-translate`; every other case passed.
 
 The reference of dataset `a97f82577023` was its deferred Haiku row, 74/82. It failed `en-find-recent`,
 `ru-in-book-keyword`, `uk-in-book-translate`, `ru-update-books-query`, `uk-add-file`, `uk-copy-shelf`,

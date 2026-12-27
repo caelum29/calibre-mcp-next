@@ -1,6 +1,7 @@
 // What `calibre_search_annotations` says (#180): the page of Annotations as text, with highlighted
 // text and notes inside the Untrusted fence, and the messages of its own failures. Pure: the tool
 // picks which one to call.
+import { fenceLongValues } from "../book-text/long-value.js";
 import { UNTRUSTED_FENCE_LEGEND, type UntrustedFence } from "../book-text/untrusted-fence.js";
 import { MAX_TITLE_CHARS } from "../book/book-line.js";
 import { cut, oneLine } from "../kernel/one-line.js";
@@ -40,7 +41,9 @@ function scopeOf(found: FoundAnnotations): string {
 function annotationText(a: Annotation, fence: UntrustedFence): string {
   const chapter = chapterOf(a);
   const where = chapter === null ? "" : ` in ${chapter}`;
-  const head = `- Book ${a.bookId}: ${cut(oneLine(a.bookTitle), MAX_TITLE_CHARS)} (${a.format}) — ${a.type}${where}, by ${readerOf(a.madeBy)}, ${a.timestamp}`;
+  const fenceLong = fenceLongValues((text) => fence.wrap(text));
+  const title = fenceLong(a.bookTitle, cut(oneLine(a.bookTitle), MAX_TITLE_CHARS));
+  const head = `- Book ${a.bookId}: ${title} (${a.format}) — ${a.type}${where}, by ${readerOf(a.madeBy)}, ${a.timestamp}`;
   const note = a.note === null ? [] : ["  Note:", fence.wrap(a.note)];
   return [head, fence.wrap(a.text), ...note].join("\n");
 }

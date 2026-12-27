@@ -26,12 +26,13 @@ export const FIELD_CHECKS: Record<"missing_metadata" | "raw_filename_title", Boo
       fix: adviceOnly("Fill in the missing Fields."),
     });
   },
-  // names calibre_lookup_metadata once that tool exists
   raw_filename_title: (book) =>
     looksLikeRawFilename(book.title, book.authors)
       ? issueOf(book, "raw_filename_title", {
           message: "Title looks like a raw file name.",
-          fix: adviceOnly("Look the Book up by its title."),
+          fix: adviceOnly(
+            "Run calibre_lookup_metadata with this book_id: it looks the Book up online and proposes its title.",
+          ),
         })
       : undefined,
 };
