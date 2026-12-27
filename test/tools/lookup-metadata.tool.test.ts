@@ -162,6 +162,28 @@ describe("calibre_lookup_metadata over FakeContentServer", () => {
     expect(textOf(result)).toContain('series "Discworld", series_index 4.');
   });
 
+  it("proposes only the Fields it fills, an ISBN as an identifier", async () => {
+    const isbnless = {
+      books: { [myBooks.id]: [aBook({ id: 7, title: "Mort", authors: ["Terry Pratchett"], formats: [] })] },
+      lookups: {
+        [myBooks.id]: [
+          {
+            bookId: 7,
+            query: { title: "Mort", authors: ["Terry Pratchett"] },
+            found: { candidates: [{ title: "Mort", identifiers: { isbn: ISBN } }], ignoredFields: [] },
+          },
+        ],
+      },
+    };
+    const result = await lookUp(await connect(shelf(isbnless)), 7);
+    expect(result.structuredContent).toMatchObject({ proposal: { changes: { identifiers: { isbn: ISBN } } } });
+    const { proposal } = z
+      .object({ proposal: z.object({ changes: z.object({}).loose() }) })
+      .parse(result.structuredContent);
+    expect(Object.keys(proposal.changes)).toEqual(["identifiers"]);
+    expect(textOf(result)).toContain(`identifiers {"isbn":"${ISBN}"}.`);
+  });
+
   it("keeps the proposal with the Write gate off, and says writes are off", async () => {
     const result = await lookUp(await connect(shelf(), { writeEnabled: false }), 7);
     const found = z.object({ proposal: z.unknown(), writes_off_note: z.string() }).parse(result.structuredContent);
