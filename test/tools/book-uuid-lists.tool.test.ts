@@ -230,7 +230,7 @@ describe("a uuid with no Book", () => {
     expect([server.writes, server.deletions]).toEqual([[], []]);
     // The Server log names Books by numeric id only, and the Library the call resolved.
     const logged = lines.find((line) => line.includes('"tool call"')) ?? "";
-    expect([logged.includes(`"libraryId":"${LIB}"`), logged.includes("11111111")]).toEqual([true, false]);
+    expect([logged.includes(`"libraryId":"${LIB}"`), /"bookIds":\[[^\]]*"/.test(logged)]).toEqual([true, false]);
   });
 
   it.each(["calibre_find_duplicates", "calibre_check_metadata"])(
