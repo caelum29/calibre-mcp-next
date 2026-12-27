@@ -1,12 +1,8 @@
 // The Old server's merge rules and their tests (ADR-0017, #493, #495): where each Format goes and which
 // Fields change, custom columns among them.
 import { describe, expect, it } from "vitest";
-import {
-  mergeBuiltinMetadata,
-  mergeCustomMetadata,
-  planFormatMoves,
-  type CustomFieldValue,
-} from "../../../src/domain/write/merge-rules.js";
+import type { CustomField } from "../../../src/domain/book/book.js";
+import { mergeBuiltinMetadata, mergeCustomMetadata, planFormatMoves } from "../../../src/domain/write/merge-rules.js";
 import { aBook } from "../../fakes/builders.js";
 
 const book = (over: Parameters<typeof aBook>[0] = {}) =>
@@ -95,52 +91,52 @@ describe("mergeBuiltinMetadata", () => {
   });
 });
 
-const field = (over: Partial<CustomFieldValue>): CustomFieldValue => ({
-  label: "#x",
+const field = (over: Partial<CustomField>): CustomField => ({
+  key: "#x",
+  name: "X",
   datatype: "text",
-  isMultiple: false,
   value: null,
   ...over,
 });
 
 describe("mergeCustomMetadata", () => {
   it("unions multi-value columns (replace-wholesale means the union is computed here)", () => {
-    const target = [field({ label: "#m", isMultiple: true, value: ["a"] })];
-    const src = [[field({ label: "#m", isMultiple: true, value: ["a", "b"] })]];
+    const target = [field({ key: "#m", separator: ",", value: ["a"] })];
+    const src = [[field({ key: "#m", separator: ",", value: ["a", "b"] })]];
     expect(mergeCustomMetadata(target, src)).toEqual({ "#m": ["a", "b"] });
   });
 
   it("fills empty scalar columns and encodes per datatype", () => {
     const target = [
-      field({ label: "#b", datatype: "bool", value: null }),
-      field({ label: "#s", datatype: "series", value: null }),
-      field({ label: "#i", datatype: "int", value: null }),
+      field({ key: "#b", datatype: "bool", value: null }),
+      field({ key: "#s", datatype: "series", value: null }),
+      field({ key: "#i", datatype: "int", value: null }),
     ];
     const src = [
       [
-        field({ label: "#b", datatype: "bool", value: true }),
-        field({ label: "#s", datatype: "series", value: "Saga", extra: 2 }),
-        field({ label: "#i", datatype: "int", value: 42 }),
+        field({ key: "#b", datatype: "bool", value: true }),
+        field({ key: "#s", datatype: "series", value: "Saga", index: 2 }),
+        field({ key: "#i", datatype: "int", value: 42 }),
       ],
     ];
     expect(mergeCustomMetadata(target, src)).toEqual({ "#b": "true", "#s": "Saga [2]", "#i": 42 });
   });
 
   it("keeps a false bool on the target (false is a value, not empty)", () => {
-    const target = [field({ label: "#b", datatype: "bool", value: false })];
-    const src = [[field({ label: "#b", datatype: "bool", value: true })]];
+    const target = [field({ key: "#b", datatype: "bool", value: false })];
+    const src = [[field({ key: "#b", datatype: "bool", value: true })]];
     expect(mergeCustomMetadata(target, src)).toEqual({});
   });
 
   it("concatenates comments-type columns", () => {
-    const target = [field({ label: "#c", datatype: "comments", value: "one" })];
-    const src = [[field({ label: "#c", datatype: "comments", value: "two" })]];
+    const target = [field({ key: "#c", datatype: "comments", value: "one" })];
+    const src = [[field({ key: "#c", datatype: "comments", value: "two" })]];
     expect(mergeCustomMetadata(target, src)).toEqual({ "#c": "one\n\ntwo" });
   });
 
   it("skips composite (computed) columns", () => {
-    const target = [field({ label: "#comp", datatype: "composite", value: null })];
-    const src = [[field({ label: "#comp", datatype: "composite", value: "computed" })]];
+    const target = [field({ key: "#comp", datatype: "composite", value: null })];
+    const src = [[field({ key: "#comp", datatype: "composite", value: "computed" })]];
     expect(mergeCustomMetadata(target, src)).toEqual({});
   });
 });
