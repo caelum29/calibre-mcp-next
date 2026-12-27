@@ -1,0 +1,59 @@
+src/domain/curation/checks/series-check.ts
+  s_a168e3078e353e::t_ded92c832dbb85 72
+src/domain/write/book-update.ts
+  s_a168e3078e353e::t_ded92c832dbb85 6-7,23,113-114,304-312,318-321,326-331,339-341
+src/domain/curation/duplicate-run-text.ts
+  s_a168e3078e353e::t_ded92c832dbb85 4-5,40-54,58
+src/domain/curation/isbn-finding-text.ts
+  s_a168e3078e353e::t_ded92c832dbb85 5,38-39,44
+src/domain/write/update-fence.ts
+  s_a168e3078e353e::t_ded92c832dbb85 1-51
+  s_a168e3078e353e::t_7a9085c7227709 52
+src/app/update-book.ts
+  s_a168e3078e353e::t_ded92c832dbb85 25,111,122
+src/domain/curation/checks/isbn-checks.ts
+  s_a168e3078e353e::t_ded92c832dbb85 33,45
+src/domain/curation/metadata-check.ts
+  s_a168e3078e353e::t_ded92c832dbb85 62-63
+src/tools/search-annotations.tool.ts
+  s_a168e3078e353e::t_ded92c832dbb85 20,89,99,157-158
+src/tools/update-book.tool.ts
+  s_a168e3078e353e::t_ded92c832dbb85 11,14,16,111,115-118,149-150
+src/tools/check-metadata.tool.ts
+  s_a168e3078e353e::t_ded92c832dbb85 7,9,12-17,22-23,162-165,180-181,201-206
+src/domain/annotations/annotation-text.ts
+  s_a168e3078e353e::t_ded92c832dbb85 4,44-46
+src/domain/full-text/full-text-hits.ts
+  s_a168e3078e353e::t_ded92c832dbb85 11,69-73,171-174
+src/tools/search-full-text.tool.ts
+  s_a168e3078e353e::t_ded92c832dbb85 18,86,97-98,146-147
+src/domain/curation/checks/rule.ts
+  s_a168e3078e353e::t_ded92c832dbb85 2,14-15,22-27
+src/domain/book-text/long-value.ts
+  s_a168e3078e353e::t_ded92c832dbb85 4,26-36
+  s_a168e3078e353e::t_7484bf6a137d03 37-38
+src/domain/curation/check-run-text.ts
+  s_a168e3078e353e::t_ded92c832dbb85 4-5,18-48,52
+src/domain/curation/checks/author-checks.ts
+  s_a168e3078e353e::t_ded92c832dbb85 22,35
+src/tools/find-duplicates.tool.ts
+  s_a168e3078e353e::t_ded92c832dbb85 7,23,27,32-33,162-165,179-180,199-204
+src/tools/find-isbn.tool.ts
+  s_a168e3078e353e::t_ded92c832dbb85 9,54,89-90
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "68897c89e561872099d0c16ede98785d56014398",
+  "prompts": {},
+  "sessions": {
+    "s_a168e3078e353e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "50e55515-f27e-482a-bd7e-8d964db30769",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
