@@ -5,6 +5,9 @@ date: 2026-11-25
 
 # Port semantic search behind the old retrieval eval gate, then improve
 
+Amended by [ADR-0057](0057-parity-is-the-old-servers-three-tiers-checked-on-ranked-lists.md): the
+Baseline is the Old server at `dfe9a8e5`, which already holds the fixes of old #654 and old #634.
+
 The Semantic slice ports the old retrieval eval first, before any search code: its fixture corpus, the
 113 Golden queries, the metrics (Hit@1, Recall@5, MRR, nDCG@10), the top-10 list diff and the hash-tier
 gate that runs in `pnpm test`. Then it ports the pipeline (chunking, `multilingual-e5-small` embeddings,
