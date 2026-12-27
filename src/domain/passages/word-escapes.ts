@@ -22,9 +22,7 @@ const TOKEN = /\\[^]|\[(?:\\[^]|[^\]\\])*\]/g;
  */
 export function unicodeWordSource({ source, flags }: SafeRegex, texts: readonly string[]): string {
   if (!/\\[bBwW]/.test(source)) return source;
-  // (?-i: keeps the word class to what it lists: under the i flag a range would also match the
-  // other case of every character it spans.
-  const word = flags.includes("u") ? `(?-i:${WORD_CLASS})` : wordUnit(texts);
+  const word = flags.includes("u") ? WORD_CLASS : wordUnit(texts);
   const rewritten: Record<string, string> = {
     [String.raw`\w`]: word,
     [String.raw`\W`]: nonWord(word),
@@ -43,17 +41,16 @@ const nonWord = (word: string) => `(?:(?!${word})[^])`;
  * its word escape does not decide. The two ways to match share no character: a repeated group
  * whose alternatives overlap backtracks exponentially.
  */
-function rewrittenClass(source: string, word: string): string {
-  const escapes = new Set(source.match(ESCAPE));
+function rewrittenClass(charClass: string, word: string): string {
+  const escapes = new Set(charClass.match(ESCAPE));
   const holdsWord = escapes.has(String.raw`\w`);
   const holdsNonWord = escapes.has(String.raw`\W`);
-  if (!holdsWord && !holdsNonWord) return source;
-  const negated = source.startsWith("[^");
-  if (holdsWord && holdsNonWord) return negated ? "[]" : "[^]";
-  if (holdsWord) return negated ? `(?:(?!${word})${source})` : `(?:${word}|(?!${word})${source})`;
+  if (!holdsWord && !holdsNonWord) return charClass;
+  const negated = charClass.startsWith("[^");
+  if (holdsWord) return negated ? `(?:(?!${word})${charClass})` : `(?:${word}|(?!${word})${charClass})`;
   // JavaScript's \W holds every letter that is not ASCII. \s holds no word character, and reads the
   // same to its neighbours: a hyphen next to it is a literal one.
-  const rest = source.replaceAll(ESCAPE, (escape) => (escape === String.raw`\W` ? String.raw`\s` : escape));
+  const rest = charClass.replaceAll(ESCAPE, (escape) => (escape === String.raw`\W` ? String.raw`\s` : escape));
   return negated ? `(?:(?=${word})${rest})` : `(?:${nonWord(word)}|(?=${word})${rest})`;
 }
 
@@ -65,7 +62,10 @@ function wordUnit(texts: readonly string[]): string {
   const seen = new Set<string>();
   for (const text of texts) for (const char of text) seen.add(char);
   const chars = [...seen].sort();
-  const single = `(?-i:[${wordRanges(chars.filter((char) => char.length === 1))}])`;
+  // no range may span the surrogates: the halves of an emoji would count as word characters
+  const below = wordRanges(chars.filter((char) => char < "\ud800"));
+  const above = wordRanges(chars.filter((char) => char > "\udfff"));
+  const single = `[${below}${above}]`;
   const pairs = wordPairs(chars.filter((char) => char.length === 2));
   if (pairs === "") return single;
   return String.raw`(?:${single}|(?=${pairs})[\ud800-\udbff]|[\udc00-\udfff](?<=${pairs}))`;
@@ -89,7 +89,7 @@ function wordRanges(chars: readonly string[]): string {
       ranges.push(open);
     }
   }
-  return ranges.map(({ from, to }) => `${lastUnit(from)}-${lastUnit(to)}`).join("");
+  return ranges.map(({ from, to }) => `${escapedLastUnit(from)}-${escapedLastUnit(to)}`).join("");
 }
 
 /** The two-unit word characters among `chars` as alternatives, one per set of second units. */
@@ -104,12 +104,12 @@ function wordPairs(chars: readonly string[]): string {
   for (const [first, group] of byFirst) {
     // most first units lead only to letters: one alternative for all of them keeps the source short
     const seconds = group.every((char) => WORD_CHAR.test(char)) ? String.raw`\udc00-\udfff` : wordRanges(group);
-    if (seconds !== "") firstsOf.set(seconds, (firstsOf.get(seconds) ?? "") + lastUnit(first));
+    if (seconds !== "") firstsOf.set(seconds, (firstsOf.get(seconds) ?? "") + escapedLastUnit(first));
   }
   return [...firstsOf].map(([seconds, firsts]) => `[${firsts}][${seconds}]`).join("|");
 }
 
-const lastUnit = (char: string) =>
+const escapedLastUnit = (char: string) =>
   String.raw`\u${char
     .charCodeAt(char.length - 1)
     .toString(16)

@@ -70,6 +70,16 @@ describe("word escapes on characters of two code units", () => {
   });
 });
 
+// 𝐱 and 𝟎 are letters or digits, 𝛁 is a sign, and all three start with the same code unit.
+describe("word escapes on mathematical letters and signs", () => {
+  it.each<[string, [string, string], string[]]>([
+    ["alone", [String.raw`\w+`, "𝐱𝛁𝟎"], ["𝐱", "𝟎"]],
+    ["beside other scripts of two code units", [String.raw`\w+`, `𝐱𝛁 ${ADLAM} 𐐨`], ["𝐱", ADLAM, "𐐨"]],
+  ])("tell them apart: %s", (_where, [pattern, text], found) => {
+    expect(matchesOf(pattern, text)).toEqual(found);
+  });
+});
+
 // The word characters sit on both sides of the units an emoji is made of, U+D800 to U+DFFF.
 describe("word escapes on an emoji between word characters of the text", () => {
   it.each<[string, [string, string], string[]]>([
@@ -81,7 +91,7 @@ describe("word escapes on an emoji between word characters of the text", () => {
 });
 
 describe("what the word escapes leave as it was", () => {
-  // Each expected value is what JavaScript's own regex finds.
+  // Except in the last row, each expected value is what JavaScript's own regex finds.
   it.each<[string, [string, string], string[]]>([
     ["ASCII words", [String.raw`\b\w+\b`, "the store_2, it's"], ["the", "store_2", "it", "s"]],
     ["ASCII non-words", [String.raw`\W+`, "a, b-c"], [", ", "-"]],
@@ -91,7 +101,11 @@ describe("what the word escapes leave as it was", () => {
     ["a backspace in a class", [String.raw`\w[\b]`, "a\bb"], ["a\b"]],
     ["an escaped backslash before w", [String.raw`\\w\b`, String.raw`\w w`], [String.raw`\w`]],
     ["both escapes in one class", [String.raw`^[\w\W]+$`, "a, b"], ["a, b"]],
-    ["both escapes in one negated class", [String.raw`[^\w\W]`, "a, b"], []],
+    ["a class without a word escape beside one", [String.raw`[ab]\w`, "a1 -b c2"], ["a1"]],
+    ["another escape beside a non-word one in a class", [String.raw`[\W\d]+`, "ab, 12 d"], [", 12 "]],
+    ["a hyphen after a non-word escape between letters", [String.raw`[a\W-z]+`, "ab-z"], ["a", "-z"]],
+    ["non-word characters between digits and letters", [String.raw`\w+`, "1:a@B[c"], ["1", "a", "B", "c"]],
+    ["both escapes in one negated class", [String.raw`a[^\w\W]`, "a, ab"], []],
     ["an inline flag", [String.raw`(?s)\w.\w`, "a\nb"], ["a\nb"]],
     ["a circled letter, a symbol with a case pair", [String.raw`[\w]+`, "яⓐѐ"], ["я", "ѐ"]],
   ])("matches as before: %s", (_form, [pattern, text], found) => {
