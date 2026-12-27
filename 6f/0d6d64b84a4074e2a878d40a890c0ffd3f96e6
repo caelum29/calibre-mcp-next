@@ -1,0 +1,21 @@
+docs/adr/0056-the-tool-call-line-carries-the-steps-of-its-call.md
+  s_4a62295d0a40f7::t_9b9ec6a22592ba 12,15,52-54,90,114-115
+docs/research/tracing-for-tool-calls.md
+  s_4a62295d0a40f7::t_22effcf70b5d3f 355
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6f0d6d64b84a4074e2a878d40a890c0ffd3f96e6",
+  "prompts": {},
+  "sessions": {
+    "s_4a62295d0a40f7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8aee73ed-5cca-41a7-be4b-6df2185e275c",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
