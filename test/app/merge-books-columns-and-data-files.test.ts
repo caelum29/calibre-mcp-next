@@ -504,3 +504,42 @@ describe("mergeBooks: a Preview that cannot read the Data files", () => {
     expect(await run(server, ONE, over)).toEqual(failure);
   });
 });
+
+const refusedFor = (id: number) =>
+  err({ code: "confirmation_invalid", reason: "books_changed", changed: [id], gone: [], libraryId: LIBRARY });
+
+// Adding a Data file does not move the Book's last_modified (#489), so the Confirmation binds the files too
+describe("mergeBooks: the Confirmation and the Data files the Preview showed", () => {
+  const confirmAfter = async (server: FakeContentServer, change: Files, bookId: number) => {
+    const { confirmation } = await previewOf(server);
+    for (const [name, text] of Object.entries(change)) {
+      await server.addDataFile({ libraryId: LIBRARY, bookId, name, bytes: bytes(text) });
+    }
+    return run(server, { ...ONE, confirmation: { token: confirmation, accepted: true } });
+  };
+  it.each<[string, Record<number, Files>, number]>([
+    ["the Source Book got its first one", {}, 1429],
+    ["the Source Book got another one", { 1429: { "errata.txt": "one" } }, 1429],
+    ["the Target Book got one while the Source Book has some", { 1429: { "errata.txt": "one" } }, 327],
+  ])("is refused, with nothing written, when %s", async (_, files, changed) => {
+    const server = filesShelf(files);
+    expect(await confirmAfter(server, { "notes.txt": "new" }, changed)).toEqual(refusedFor(changed));
+    expect(server.deletions).toEqual([]);
+  });
+
+  it("is refused when a file was replaced by one of another size", async () => {
+    const server = filesShelf({ 1429: { "errata.txt": "one" } });
+    expect(await confirmAfter(server, { "errata.txt": "longer" }, 1429)).toEqual(refusedFor(1429));
+  });
+
+  it("holds when only the Target Book has Data files and got another", async () => {
+    const server = filesShelf({ 327: { "errata.txt": "mine" } });
+    expect(await confirmAfter(server, { "notes.txt": "new" }, 327)).toMatchObject({ ok: true });
+  });
+});
+
+// Lower case writes a last sigma in another way than one inside a word, but the file system does not
+it("renames a Data file whose Greek name differs from a taken one only in case", async () => {
+  const server = filesShelf({ 327: { "οδοσ 1.txt": "mine" }, 1429: { "ΟΔΟΣ 1.txt": "one" } });
+  expect((await previewOf(server)).dataFiles).toMatchObject([{ action: "moves", as: "merge conflict/ΟΔΟΣ 1.txt" }]);
+});
