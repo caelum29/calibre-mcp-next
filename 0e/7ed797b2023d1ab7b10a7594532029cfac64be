@@ -1,0 +1,38 @@
+src/domain/book/book-ref.ts
+  s_0241c60c33fa18::t_f461f47c26006c 7-12
+test/fakes/test-library-fake.ts
+  s_0241c60c33fa18::t_fdf235680907ec 96-98
+src/app/library-resolver.ts
+  s_0241c60c33fa18::t_f461f47c26006c 18,36-40
+test/contracts/content-server-book-records.contract.ts
+  s_0241c60c33fa18::t_f461f47c26006c 166-183
+src/domain/book/book.ts
+  s_0241c60c33fa18::t_f461f47c26006c 81-82
+test/fakes/test-library-books.ts
+  s_0241c60c33fa18::t_fdf235680907ec 140
+test/fakes/record-targets/book-records.ts
+  s_0241c60c33fa18::t_f461f47c26006c 68-69
+src/app/ports/library-resolver.ts
+  s_0241c60c33fa18::t_c14a0be69ce30a 49
+  s_0241c60c33fa18::t_f461f47c26006c 5,44-48
+test/app/book-resolver-list.test.ts
+  s_0241c60c33fa18::t_c14a0be69ce30a 1-76
+test/fixtures/content-server/ajax-search-test-library-query-uuid-3A-22-3D7daa1264-a587-4de8-9f94-0939b63d9890-488fe5b9.json
+  s_0241c60c33fa18::t_5650c036edb41c 1-26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0e7ed797b2023d1ab7b10a7594532029cfac64be",
+  "prompts": {},
+  "sessions": {
+    "s_0241c60c33fa18": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3aa500d0-ab02-4ed4-8bbf-3e59ab149fe0",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
