@@ -51,7 +51,9 @@ describe("calibre_check_metadata: the checks ported from the Old server", () => 
     const text = result.content.map((c) => (c.type === "text" ? c.text : "")).join("\n");
     expect(text).toContain("- Book 301: Good Title 301 — missing_metadata (warn): Missing metadata: publisher, tags.");
     expect(text).toContain("- Book 302: pro-vim-2014 — raw_filename_title (warn):");
-    expect(text).toContain("Fix: Look the Book up by its title.");
+    expect(text).toContain(
+      "Fix: Run calibre_lookup_metadata with this book_id: it looks the Book up online and proposes its title.",
+    );
     expect(text).toContain('authors_suspect (warn): Suspect author value(s): "PRESSMAN;"');
     expect(text).toContain('author_sort "Real Author" differs from "Author, Real". Fix: Verify');
     expect(text).toContain('series_gaps (info): Series "Dune": missing index 2.');

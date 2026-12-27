@@ -80,11 +80,6 @@ export function looksLikeRawFilename(title: string, authors: string[] = []): boo
   return authors.length > 0 && endsWithAuthorName(t, authors);
 }
 
-/** True if the title is an importer placeholder (Cover, Untitled, "book (3)"): no search value at all. */
-export function isPlaceholderTitle(title: string): boolean {
-  return PLACEHOLDER.test(title.trim());
-}
-
 /** True if the title is usable as a title/author search key (real words, not a filename). */
 export function isUsableTitle(title: string, authors: string[] = []): boolean {
   const t = title.trim();
