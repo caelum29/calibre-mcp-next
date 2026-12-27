@@ -4,7 +4,7 @@
 // (src/domain/write/field-edit-rules.ts) check the values both tools take, before any read (#278).
 import { z } from "zod";
 import type { FieldEdits } from "../../domain/write/book-update.js";
-import { CoercedNumber, jsonArray, jsonRecord } from "./coerce.js";
+import { ClearableString, CoercedNumber, jsonArray, jsonRecord } from "./coerce.js";
 
 const nameList = () => jsonArray(z.string().min(1)).optional();
 
@@ -14,16 +14,16 @@ export const FIELD_PARAMS = {
   authors: nameList(),
   // an empty tag is dropped by the Field edit rules, as Calibre drops it (#278)
   tags: jsonArray(z.string()).optional(),
-  series: z.string().optional(),
+  series: ClearableString().optional(),
   series_index: CoercedNumber().optional(),
   rating: CoercedNumber().pipe(z.number().min(0).max(5)).optional(),
-  publisher: z.string().optional(),
-  pubdate: z.string().optional(),
+  publisher: ClearableString().optional(),
+  pubdate: ClearableString().optional(),
   languages: nameList(),
   identifiers: jsonRecord(z.string().min(1).nullable()).optional(),
   custom_fields: jsonRecord(z.union([z.string(), z.number(), z.boolean(), z.array(z.string()), z.null()])).optional(),
   // HTML, sanitised by the Field edit rules; "" or whitespace clears the Comments (ADR-0049)
-  comments: z.string().optional(),
+  comments: ClearableString().optional(),
 };
 
 /** What the Field parameters of a call hold, by wire name. */

@@ -45,6 +45,13 @@ export const CoercedIntOrString = () =>
 /** Number that may arrive as a numeric string (`"4.5"` → 4.5), converted as {@link CoercedInt} is. */
 export const CoercedNumber = (): z.ZodType<number> => z.preprocess(fromNumericString, z.number());
 
+/**
+ * String of a Field that `""` clears. Two double-quote characters are read as `""`: a model that
+ * means "empty" sometimes sends it JSON-encoded, and it would be stored as text (#898).
+ */
+export const ClearableString = (): z.ZodType<string> =>
+  z.preprocess((value) => (value === '""' ? "" : value), z.string());
+
 /** Array that may arrive as a JSON string (`'["a","b"]'` → `["a", "b"]`), within `size` when given. */
 export function jsonArray<T extends z.ZodType>(item: T, size?: { min: number; max: number }) {
   return fromJsonString(size ? z.array(item).min(size.min).max(size.max) : z.array(item));

@@ -16,6 +16,7 @@ import { KEPT_MARKUP_CLAUSE } from "../domain/write/comments-html.js";
 import { shortDiffShown } from "../domain/write/update-fence.js";
 import { describeFieldRefusal, isFieldRefusal } from "../domain/write/field-edit-rules.js";
 import { bookIdParam, namedBookIds } from "./kit/book-id.js";
+import { ClearableString } from "./kit/coerce.js";
 import { FIELD_PARAMS, fieldEditsOf, SHARED_FIELD_TEXT } from "./kit/field-params.js";
 import { fencedToolOk, type WrapBookText } from "./kit/fenced-result.js";
 import { failedLibraryId, toolError } from "./kit/result.js";
@@ -33,8 +34,7 @@ const updateBookInput = z.object({
   title: FIELD_PARAMS.title.describe("New title."),
   authors: FIELD_PARAMS.authors.describe("All authors, in order, one per entry (no &); replaces the list."),
   // here only, not in FIELD_PARAMS: one author sort for many Books is rarely right (#524)
-  author_sort: z
-    .string()
+  author_sort: ClearableString()
     .optional()
     .describe(
       'Author sort, replacing the stored one ("Doe, Jane & Roe, John"); "" clears it. New authors compute it again unless the call sets it too.',
