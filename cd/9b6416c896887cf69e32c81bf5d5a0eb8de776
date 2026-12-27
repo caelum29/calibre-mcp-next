@@ -1,0 +1,27 @@
+src/tools/widgets/generated.ts
+  s_4ae32242e7d927::t_94097722c1767c 7
+src/tools/widgets/views/card/card.js
+  s_4ae32242e7d927::t_94097722c1767c 111,381-385,403-411,436-443
+test/tools/widgets/stub-dom.ts
+  s_4ae32242e7d927::t_f427a725df3ffc 63,104,106
+src/tools/widgets/views/card/card.css
+  s_4ae32242e7d927::t_94097722c1767c 122-144
+src/tools/widgets/views/card/card.html
+  s_4ae32242e7d927::t_2125c78d5fe9b8 30,35,48-51
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "cd9b6416c896887cf69e32c81bf5d5a0eb8de776",
+  "prompts": {},
+  "sessions": {
+    "s_4ae32242e7d927": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "99deaab3-57cd-4f85-9bc5-646b599b2d49",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
