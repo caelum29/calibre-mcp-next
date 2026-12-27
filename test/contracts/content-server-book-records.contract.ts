@@ -363,6 +363,7 @@ export function describeBookRecordsContract(makeServer: (writes?: CalibreWrites)
         uuid: "7daa1264-a587-4de8-9f94-0939b63d9890",
         title: "The Adventures of Sherlock Holmes",
         authors: ["Arthur Conan Doyle"],
+        authorSort: "Doyle, Arthur Conan",
         formats: ["EPUB"],
         series: { name: "Sherlock Holmes", index: 1 },
         tags: ["Fiction", "Detective", "Short stories", "Classic"],

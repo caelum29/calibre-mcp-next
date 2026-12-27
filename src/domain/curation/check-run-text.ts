@@ -6,7 +6,7 @@ import type { UntrustedFence } from "../book-text/untrusted-fence.js";
 import { sentExpressionLine } from "../book/sent-expression.js";
 import type { MetadataCheckRun } from "./check-run.js";
 import { MAX_CHECKED_BOOKS } from "./check-run.js";
-import type { MetadataIssue } from "./metadata-check.js";
+import type { MetadataFix, MetadataIssue } from "./metadata-check.js";
 
 /**
  * What a run says when the Write gate is off (Q18): calibre_update_book is not listed, so the fixes
@@ -43,9 +43,11 @@ export function fenceCheckRun(run: MetadataCheckRun, fenceLong: FenceLongValue):
 }
 
 /** The run as the model reads it: what was checked, the counts, one page of issue lines, and how to go on; long values inside `fence`. */
-export function formatCheckRun(plain: MetadataCheckRun, fence?: UntrustedFence): string {
+export function formatCheckRun(run: MetadataCheckRun, fence?: UntrustedFence): string {
   const long = fence && fenceLongWithLegend((text) => fence.wrap(text));
-  const run = long ? fenceCheckRun(plain, long.fenceLong) : plain;
+  const fenceLong: FenceLongValue = long ? long.fenceLong : (value, shown = value) => shown;
+  // the issue lines first: the legend is said only when one of them fenced a value
+  const issueLines = run.issues.map((issue) => issueLine(issue, fenceLong));
   const shown = run.issues.length;
   return [
     `Checked ${run.booksRead} of ${plural(run.matched, "Book")} matched by ${selectionWords(run)} in Library ${run.libraryId}: ${plural(run.total, "issue")}.`,
@@ -56,7 +58,7 @@ export function formatCheckRun(plain: MetadataCheckRun, fence?: UntrustedFence):
     ...cappedLine(run),
     ...notFoundLine(run),
     ...(shown === 0 ? [] : [`Showing ${shown} of ${plural(run.total, "issue")} from offset ${run.offset}:`]),
-    ...run.issues.map(issueLine),
+    ...issueLines,
     ...(run.writesOff ? [WRITES_OFF_NOTE] : []),
     ...(run.nextCursor === null ? [] : [`Next: cursor ${run.nextCursor}`]),
   ].join("\n");
@@ -67,13 +69,21 @@ function sentLine({ query, sentQuery }: MetadataCheckRun): string[] {
   return query === null || sentQuery === null ? [] : [sentExpressionLine(query, sentQuery)];
 }
 
+/** The call that applies a ready fix; `changes` as the run holds them, a long author sort not yet fenced. */
+function applyWords(bookId: number, { tool, changes }: MetadataFix, fenceLong: FenceLongValue): string {
+  if (tool === null || changes === null) return "";
+  const value =
+    "identifiers" in changes
+      ? `identifiers ${JSON.stringify(changes.identifiers)}`
+      : // the fence goes around the quoted value, so its own line breaks are not escaped
+        `author_sort ${fenceLong(changes.authorSort, JSON.stringify(changes.authorSort))}`;
+  return ` Apply: ${tool} with book_id ${bookId}, ${value}.`;
+}
+
 /** One issue, its fix and, when the fix is ready, the call that applies it. */
-function issueLine({ bookId, title, check, severity, message, fix }: MetadataIssue): string {
-  // only the identifiers change has a tool; the message of the other one already names its value
-  const apply =
-    fix.tool === null || fix.changes === null || !("identifiers" in fix.changes)
-      ? ""
-      : ` Apply: ${fix.tool} with book_id ${bookId}, identifiers ${JSON.stringify(fix.changes.identifiers)}.`;
+function issueLine(issue: MetadataIssue, fenceLong: FenceLongValue): string {
+  const { bookId, title, check, severity, message, fix } = fenceIssue(issue, fenceLong);
+  const apply = applyWords(bookId, issue.fix, fenceLong);
   return `- Book ${bookId}: ${title} — ${check} (${severity}): ${message} Fix: ${fix.advice}${apply}`;
 }
 

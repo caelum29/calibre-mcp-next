@@ -32,6 +32,13 @@ const updateBookInput = z.object({
     ),
   title: FIELD_PARAMS.title.describe("New title."),
   authors: FIELD_PARAMS.authors.describe("All authors, in order, one per entry (no &); replaces the list."),
+  // here only, not in FIELD_PARAMS: one author sort for many Books is rarely right (#524)
+  author_sort: z
+    .string()
+    .optional()
+    .describe(
+      'Author sort, replacing the stored one ("Doe, Jane & Roe, John"); "" clears it. New authors compute it again unless the call sets it too.',
+    ),
   tags: FIELD_PARAMS.tags.describe(
     "All tags, no comma inside one; replaces the list, so include the ones to keep. [] clears them.",
   ),
@@ -154,7 +161,8 @@ export class UpdateBookTool {
   })
   async updateBook(input: UpdateBookInput): Promise<ToolResult> {
     const id = input.book_id;
-    const updated = await this.run({ id, library: input.library_id, fields: fieldEditsOf(input) });
+    const fields = { ...fieldEditsOf(input), authorSort: input.author_sort };
+    const updated = await this.run({ id, library: input.library_id, fields });
     if (!updated.ok) {
       const facts = { libraryId: failedLibraryId(updated.error), bookIds: [id] };
       return toolError(updated.error.code, describeUpdateError(updated.error), facts);

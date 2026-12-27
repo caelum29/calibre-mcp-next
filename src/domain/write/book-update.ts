@@ -120,6 +120,8 @@ export type BookUpdate = {
 export const BUILT_IN_FIELDS = [
   "title",
   "authors",
+  // after authors: Calibre writes the Fields in this order, and new authors compute the sort again (#524)
+  "author_sort",
   "tags",
   "series",
   "series_index",
@@ -135,6 +137,7 @@ export const BUILT_IN_FIELDS = [
 const EDIT_OF: Record<(typeof BUILT_IN_FIELDS)[number], Exclude<keyof FieldEdits, "customFields">> = {
   title: "title",
   authors: "authors",
+  author_sort: "authorSort",
   tags: "tags",
   series: "series",
   series_index: "seriesIndex",
@@ -208,10 +211,11 @@ export function changesFor(book: Book, edits: FieldEdits): Result<FieldChanges, 
 
 /** A Book's Fields by Field name, in the units of `/ajax/book`, as a write's changes name them. */
 export function storedFieldsOf(
-  book: SettableFields & Pick<Book, "title" | "authors" | "tags" | "identifiers" | "comments">,
+  book: SettableFields & Pick<Book, "title" | "authors" | "authorSort" | "tags" | "identifiers" | "comments">,
 ): StoredFields {
   return {
     title: book.title,
+    author_sort: book.authorSort ?? null,
     ...settableFieldsOf(book),
     series_index: book.series?.index ?? null,
     identifiers: book.identifiers,

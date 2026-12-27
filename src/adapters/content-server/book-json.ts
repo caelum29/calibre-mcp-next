@@ -186,6 +186,11 @@ export function summaryExtras(entry: JsonObject): SummaryExtras | undefined {
   };
 }
 
+/** Calibre's stored author sort; an empty one, which it gives as "", is left out. */
+function authorSortOf(json: Field): Pick<Book, "authorSort"> {
+  return typeof json === "string" && json !== "" ? { authorSort: json } : {};
+}
+
 export function parseBookJson(json: unknown, id: number, readDatatype: ReadDatatype): Book | undefined {
   if (!isRecord(json)) return undefined;
   const required = requiredFields(json);
@@ -193,7 +198,8 @@ export function parseBookJson(json: unknown, id: number, readDatatype: ReadDatat
   const identifiers = identifiersOf(json["identifiers"]);
   const custom = customFields(json["user_metadata"], readDatatype);
   if (!required || optional === false || !identifiers || !custom) return undefined;
-  return { id, ...required, ...optional, identifiers, customFields: custom };
+  const authorSort = authorSortOf(json["author_sort"]);
+  return { id, ...required, ...authorSort, ...optional, identifiers, customFields: custom };
 }
 
 /**

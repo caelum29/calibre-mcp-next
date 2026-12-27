@@ -34,8 +34,8 @@ export const AUTHOR_CHECKS: Record<"authors_suspect" | "author_sort_mismatch", B
       message: `author_sort "${stored}" differs from "${expected}".`,
       names: [stored, expected],
       fix: {
-        advice: "Verify first; set it in Calibre: calibre_update_book takes no author_sort.",
-        tool: null,
+        advice: "Verify first: an author sort set by hand may well be right.",
+        tool: "calibre_update_book",
         changes: { authorSort: expected },
       },
     });

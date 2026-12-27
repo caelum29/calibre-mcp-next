@@ -167,6 +167,12 @@ function pubdateToWrite(value: string): string | undefined {
   return pinned === v ? undefined : pinned;
 }
 
+/**
+ * An author sort as Calibre stores it: a run of whitespace is one space and the ends are trimmed
+ * (#634 probe), so nothing but spaces clears it.
+ */
+const authorSortToWrite = (value: string): string => value.replaceAll(/\s+/g, " ").trim();
+
 /** The pubdate to write once the rating and the pubdate pass, or the refusal of the first Calibre would not store as asked. */
 function checkedRatingAndPubdate({ rating, pubdate }: FieldEdits): Result<string | undefined, FieldRefusal> {
   if (rating !== undefined && !onHalfStep(rating)) {
@@ -219,6 +225,7 @@ export function normaliseFieldEdits(edits: FieldEdits): Result<NormalisedFieldEd
   if (!comments.ok) return comments;
   return ok({
     ...edits,
+    ...(edits.authorSort !== undefined && { authorSort: authorSortToWrite(edits.authorSort) }),
     ...(tags.value && { tags: tags.value }),
     ...(written.value !== undefined && { pubdate: written.value }),
     ...(languages.value && { languages: languages.value }),

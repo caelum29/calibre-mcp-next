@@ -13,16 +13,12 @@ import {
 import { err, ok, type Result } from "../../../src/domain/kernel/result.js";
 import { sortedIds, type HeldLibrary } from "../sort-books.js";
 import { LibraryPart } from "./library.js";
-import type { FakeBook } from "./state.js";
 
 /** One `search` call as the fake received it, for tests that check what reached the port. */
 export interface SearchCall extends PageRequest {
   libraryId: string;
   query: string;
 }
-
-/** A held Book as `/ajax/book` is read: without the author sort. */
-const bookOf = ({ authorSort: _authorSort, ...book }: FakeBook): Book => book;
 
 /** The Fields a bulk update sets, as `/ajax/books` gives them with a Book's summary (#246). */
 const settableOf = ({ series, publisher, published, rating, languages, customFields }: Book): SettableFields => ({
@@ -116,7 +112,7 @@ export class BookRecordsPart extends LibraryPart {
     if (failure) return Promise.resolve(err(failure));
     if (!this.serves(libraryId)) return Promise.resolve(this.notFound());
     const found = this.books.get(libraryId)?.find((book) => book.id === id);
-    return Promise.resolve(ok(found && bookOf(structuredClone(found))));
+    return Promise.resolve(ok(found && structuredClone(found)));
   }
 
   /** A Library's Books and the datatypes of its custom columns, from its options and its Books' Fields. */
