@@ -1,0 +1,34 @@
+src/app/lookup-metadata.ts
+  s_5b76b60839290e::t_9d993febe98002 8,24
+src/domain/book-text/long-value.ts
+  s_5b76b60839290e::t_9d993febe98002 14-16
+src/domain/curation/metadata-proposal.ts
+  s_5b76b60839290e::t_9d993febe98002 7
+src/domain/curation/lookup-key.ts
+  s_5b76b60839290e::t_9d993febe98002 6
+src/tools/lookup-metadata.tool.ts
+  s_5b76b60839290e::t_9d993febe98002 52-62
+src/domain/curation/lookup-report-text.ts
+  s_5b76b60839290e::t_9d993febe98002 47
+test/app/lookup-metadata.survivors.test.ts
+  s_5b76b60839290e::t_9d993febe98002 10,56-65
+  s_5b76b60839290e::t_6f2a5e335bf72a 66-67
+test/domain/curation/metadata-proposal.survivors.test.ts
+  s_5b76b60839290e::t_963d7036bd8920 6,130-139
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8abb56efd248a00c7c79151a676d67e9d1be1f6b",
+  "prompts": {},
+  "sessions": {
+    "s_5b76b60839290e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "74e7db2a-b7e8-4042-9eae-8c34e41994f3",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
