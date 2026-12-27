@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { createLibraryResolver } from "../../src/app/library-resolver.js";
 import { mergeBooks, type MergeBooksRequest } from "../../src/app/merge-books.js";
-import type { AddFormatCall, SetFieldsCall } from "../../src/app/ports/content-server.js";
+import type { AddDataFileCall, AddFormatCall, SetFieldsCall } from "../../src/app/ports/content-server.js";
 import type { Book } from "../../src/domain/book/book.js";
 import { withoutCoverQuery } from "../../src/domain/book/book-files.js";
 import type { ContentServerError } from "../../src/domain/content-server/content-server-error.js";
@@ -440,6 +440,9 @@ describe("mergeBooks: a read that fails", () => {
       annotations: () => server.annotations(testLibrary.id, {}),
       formatFile: () => server.formatFile(testLibrary.id, 1429, "EPUB"),
       bookSummaries: (libraryId: string, ids: readonly number[]) => server.bookSummaries(libraryId, ids),
+      libraryInfo: () => server.libraryInfo(),
+      dataFiles: (libraryId: string, bookId: number) => server.dataFiles(libraryId, bookId),
+      dataFile: () => server.dataFile(testLibrary.id, 1429, "errata.txt"),
     };
     expect(await mergeBooks({ ...portsOver(server), server: reads }, MERGE)).toEqual(failure);
   });
@@ -468,6 +471,10 @@ class SecondFormatFails {
   addFormat(call: AddFormatCall) {
     this.#formats += 1;
     return this.#formats === 2 ? Promise.resolve(err(this.error)) : this.inner.addFormat(call);
+  }
+
+  addDataFile(call: AddDataFileCall) {
+    return this.inner.addDataFile(call);
   }
 
   setFields(call: SetFieldsCall) {
