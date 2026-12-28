@@ -1,0 +1,19 @@
+test/agents-md.test.ts
+  s_2541383c79704e::t_b3ffdb210a1acd 168-169,177-182
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "28a625a1dac82fcabd4da3af60f393f1aa29020b",
+  "prompts": {},
+  "sessions": {
+    "s_2541383c79704e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9aa2c603-f5a8-4afe-93f1-2852a99bfa5e",
+        "model": "unknown"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
