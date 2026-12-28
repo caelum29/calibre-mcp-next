@@ -90,6 +90,8 @@ describe("guard-git hook: reading an env file in Bash (#723)", () => {
     ["with the pattern in double quotes", 'grep -o "^[A-Z_]*=" .env'],
     ["piped further", "grep -o '^[A-Z_]*=' .env | sort | head -n 20"],
     ["with stderr dropped", "grep -o '^[A-Z_]*=' .env 2>/dev/null"],
+    ["as an extended pattern", "grep -oE '^[A-Z_]+=' .env"],
+    ["as an extended pattern, options swapped", "grep -Eo '^[A-Z_]+=' .env"],
   ])("allows the names-only listing %s", (_label, command) => {
     expect(bash(command).status).toBe(0);
   });
@@ -101,6 +103,8 @@ describe("guard-git hook: reading an env file in Bash (#723)", () => {
     ["context lines", "grep -o -A1 '^[A-Z_]*=' .env"],
     ["a second pattern", "grep -o '^[A-Z_]*=' -e '.*' .env"],
     ["options joined", "grep -ov '^[A-Z_]*=' .env"],
+    ["another extended pattern", "grep -oE '^[A-Z_]+=.+' .env"],
+    ["an extended pattern and context lines", "grep -oE -A1 '^[A-Z_]+=' .env"],
   ])("refuses the listing with %s", (_label, command) => {
     const result = bash(command);
     expect([result.status, result.stderr]).toEqual(REFUSED);

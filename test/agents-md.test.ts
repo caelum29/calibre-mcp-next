@@ -132,7 +132,12 @@ describe("instruction files", () => {
 const LOCAL_LINES: ReadonlyMap<string, readonly string[]> = new Map([
   [
     "docs/agents/issue-tracker.md",
-    ["- **Characterization criterion**: an acceptance criterion such as", "- **Old code**: a porting ticket lists"],
+    [
+      "- **Characterization criterion**: an acceptance criterion such as",
+      "- **Old code**: a porting ticket lists",
+      "- **Grilling on a map's topic**, also one started outside",
+      "- **Search before you ask**: for each question that names",
+    ],
   ],
 ]);
 
@@ -160,6 +165,8 @@ describe("localLineProblems", () => {
     expect(localLineProblems(files)).toEqual([
       'docs/agents/issue-tracker.md lost its local line "- **Characterization criterion**: an acceptance criterion such as…": the file is a locally extended copy of a skill\'s template, so a skill refresh must carry the local lines over. Restore the line from git history',
       'docs/agents/issue-tracker.md lost its local line "- **Old code**: a porting ticket lists…": the file is a locally extended copy of a skill\'s template, so a skill refresh must carry the local lines over. Restore the line from git history',
+      "docs/agents/issue-tracker.md lost its local line \"- **Grilling on a map's topic**, also one started outside…\": the file is a locally extended copy of a skill's template, so a skill refresh must carry the local lines over. Restore the line from git history",
+      'docs/agents/issue-tracker.md lost its local line "- **Search before you ask**: for each question that names…": the file is a locally extended copy of a skill\'s template, so a skill refresh must carry the local lines over. Restore the line from git history',
     ]);
   });
 
@@ -167,7 +174,12 @@ describe("localLineProblems", () => {
     const files = new Map([
       [
         "docs/agents/issue-tracker.md",
-        "- **Characterization criterion**: an acceptance criterion such as x\n- **Old code**: a porting ticket lists y",
+        [
+          "- **Characterization criterion**: an acceptance criterion such as x",
+          "- **Old code**: a porting ticket lists y",
+          "- **Grilling on a map's topic**, also one started outside z",
+          "- **Search before you ask**: for each question that names z",
+        ].join("\n"),
       ],
     ]);
     expect(localLineProblems(files)).toEqual([
