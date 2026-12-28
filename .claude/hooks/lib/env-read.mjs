@@ -4,6 +4,8 @@
 import { ASSIGNMENT, literal, nameOf, RESERVED, RUNNERS, shellCommands } from "./shell-commands.mjs";
 
 const NAMES_PATTERN = "^[A-Z_]*=";
+// the spellings that print names and no value; agents often write the extended one (retro of 2026-12-27)
+const NAMES_LISTINGS = new Set([`-o ${NAMES_PATTERN}`, "-oE ^[A-Z_]+=", "-Eo ^[A-Z_]+="]);
 // the file system here ignores case, so `.ENV` opens `.env`
 const ENV_FILE = /^\.env(?:\..+)?$/i;
 const EXAMPLE = /^\.env\.example/i;
@@ -156,9 +158,9 @@ function knownCall(words) {
   return at !== -1 && isKnown(name) ? { name, args: words.slice(at + 1) } : undefined;
 }
 
-/** The one allowed read: exactly `grep -o '^[A-Z_]*=' <file>` prints names and no value. */
+/** The one allowed read: exactly `grep <option> <pattern> <file>` with a pair of NAMES_LISTINGS. */
 function listsNamesOnly({ name, args }) {
-  return name === "grep" && args.length === 3 && args[0] === "-o" && args[1] === NAMES_PATTERN;
+  return name === "grep" && args.length === 3 && NAMES_LISTINGS.has(`${args[0]} ${args[1]}`);
 }
 
 /** The command line a shell or `eval` call runs, else undefined. */

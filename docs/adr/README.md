@@ -8,7 +8,9 @@ A new ADR takes the next number, the frontmatter of its neighbours (`status`, `d
 here. `test/adr-index.test.ts` fails when a row is missing or its title or status differs from
 the file.
 
-**An ADR's decision does not change after it is accepted.** A later decision that replaces it is a
+**An ADR's decision does not change after it is accepted.** Until code builds on an ADR, a decision
+Artem makes later may be added to it, with its date and a link to its source, when it contradicts
+nothing the ADR says; ADR-0060 shows the form. A later decision that replaces it is a
 new ADR; the old one gets `status: superseded` and a `Superseded by [ADR-NNNN](…)` line under its
 title, and its row here says `superseded`. A later ADR that only narrows or refines one adds an
 `Amended by [ADR-NNNN](…)` line to it, and the status stays `accepted`. File paths, links and code

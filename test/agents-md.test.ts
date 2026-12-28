@@ -132,7 +132,12 @@ describe("instruction files", () => {
 const LOCAL_LINES: ReadonlyMap<string, readonly string[]> = new Map([
   [
     "docs/agents/issue-tracker.md",
-    ["- **Characterization criterion**: an acceptance criterion such as", "- **Old code**: a porting ticket lists"],
+    [
+      "- **Characterization criterion**: an acceptance criterion such as",
+      "- **Old code**: a porting ticket lists",
+      "- **Grilling on a map's topic**, also one started outside",
+      "- **Search before you ask**: for each question that names",
+    ],
   ],
 ]);
 

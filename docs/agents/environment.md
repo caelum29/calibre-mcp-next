@@ -16,7 +16,7 @@
 - **Claude Code hooks** (`.claude/settings.json`) format and lint each edited file, refuse git
   commands that bypass review or discard work (force-push, push to `main`, `--no-verify`,
   `reset --hard`, `clean -f`, a whole-tree `checkout`/`restore` of `.` or `:/`, `checkout -f`),
-  refuse running prettier (this repo formats with `pnpm exec oxfmt <files>`), refuse a recursive `cp` of `assets/test-library` that keeps its symlink, so a write to the copy would change the real library (use `cp -RL`; #834), refuse an agent's read of an env file (`.env` or `.env.<suffix>`, not `.env.example`: a Read or Grep call on one, or `cat`, `sed`, `grep`, `rg`, `head`, `tail`, `awk`, `less`, `more`, `source` or `.` taking one as input; `grep -o '^[A-Z_]*=' <env file>` lists the variable names; a script that opens the file and a file added to a prompt with `@` are not covered), refuse a Remote Control `send_message` report to Artem that is not written in Ukrainian (fewer than half
+  refuse running prettier (this repo formats with `pnpm exec oxfmt <files>`), refuse a recursive `cp` of `assets/test-library` that keeps its symlink, so a write to the copy would change the real library (use `cp -RL`; #834), refuse an agent's read of an env file (`.env` or `.env.<suffix>`, not `.env.example`: a Read or Grep call on one, or `cat`, `sed`, `grep`, `rg`, `head`, `tail`, `awk`, `less`, `more`, `source` or `.` taking one as input; `grep -o '^[A-Z_]*=' <env file>` or `grep -oE '^[A-Z_]+=' <env file>` lists the variable names; a script that opens the file and a file added to a prompt with `@` are not covered), refuse a Remote Control `send_message` report to Artem that is not written in Ukrainian (fewer than half
   of its plain words outside code are Cyrillic; status checklists and short acks pass), refuse a
   `gh pr create` or `gh pr edit` whose body (`--body-file`/`-F`, its `$VAR`s expanded from the same
   command or the hook's environment, or a heredoc or quoted `--body`, or a body file the same
@@ -42,7 +42,8 @@
   holds `enablePullRequestAutoMerge`, given in the command, a heredoc or a file it can read; GitHub
   would merge later with no hook looking: wait for CI in the background, then run `gh pr merge <N>`
   without `--auto`), and run `pnpm check` when a session stops with uncommitted code
-  changes.
+  changes. That check covers uncommitted changes only and does not run twice on the same files, so
+  throwaway code with red tests (a prototype on a branch that never merges) is committed there.
 - **A PR body written in the gh command** passes guard-git in one form (#346): `cat > <f> <<'EOF'` on a
   line of its own, outside any block or parentheses, with a quoted delimiter, as the one write to `<f>`;
   then at most `git` commands without a command or process substitution that do not name `<f>`, where

@@ -10,6 +10,8 @@ entry (`io.github.caelum29/calibre-mcp`) as the old 0.x server, so existing user
 into the public `caelum29/calibre-mcp` repository at 1.0, with the 0.x history kept in tags; this
 repository stays private until then.
 
+Note of 2026-12-28: this repository is already public, seen on 2026-12-25. The rest of the decision stands.
+
 Until 1.0 it runs beside the old server: server name and data directory `calibre-mcp-next`, so the two
 never share an Index or a text cache and both can be connected to Claude Desktop at once. Settings keep
 the old `CALIBRE_MCP_` names where the meaning is the same (`SERVER_URL`, `LIBRARY`, `ENABLE_WRITE`,
