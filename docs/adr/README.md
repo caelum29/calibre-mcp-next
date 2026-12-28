@@ -14,7 +14,8 @@ nothing the ADR says; ADR-0060 shows the form. A later decision that replaces it
 new ADR; the old one gets `status: superseded` and a `Superseded by [ADR-NNNN](…)` line under its
 title, and its row here says `superseded`. A later ADR that only narrows or refines one adds an
 `Amended by [ADR-NNNN](…)` line to it, and the status stays `accepted`. File paths, links and code
-names in an ADR are pointers, not the decision: fix them in place when the code moves.
+names in an ADR are pointers, not the decision: fix them in place when the code moves. A fact in an ADR
+that stopped being true gets a dated note under it, with its source.
 
 | ADR                                                                                       | Decision                                                                                                               | Status     |
 | ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ---------- |

@@ -4,7 +4,7 @@
 import { ASSIGNMENT, literal, nameOf, RESERVED, RUNNERS, shellCommands } from "./shell-commands.mjs";
 
 const NAMES_PATTERN = "^[A-Z_]*=";
-// the spellings that print names and no value; agents often write the extended one (retro of 2026-12-27)
+// the spellings that print names and no value; agents often write the extended one
 const NAMES_LISTINGS = new Set([`-o ${NAMES_PATTERN}`, "-oE ^[A-Z_]+=", "-Eo ^[A-Z_]+="]);
 // the file system here ignores case, so `.ENV` opens `.env`
 const ENV_FILE = /^\.env(?:\..+)?$/i;

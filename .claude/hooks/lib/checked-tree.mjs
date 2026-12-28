@@ -1,7 +1,7 @@
 // Remembers, for the Stop hook, the files its last `pnpm check` ran on and how it ended, so files that
 // have not changed since are not checked twice. Stored in the worktree's own git dir, never committed.
 import { spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const RESULT_FILE = "check-on-stop.json";
@@ -11,6 +11,13 @@ const INDEX_FILE = "check-on-stop.index";
 function gitOutput(root, args, env = process.env) {
   const run = spawnSync("git", args, { cwd: root, env, encoding: "utf8" });
   return run.status === 0 ? run.stdout.trim() : undefined;
+}
+
+/** Copies a git index with its time: git rereads a file edited in the second the index was written. */
+function copyIndex(from, to) {
+  copyFileSync(from, to);
+  const { atime, mtime } = statSync(from);
+  utimesSync(to, atime, mtime);
 }
 
 /**
@@ -24,7 +31,7 @@ export function currentTree(root) {
   const index = join(gitDir, INDEX_FILE);
   try {
     // starting from the session's index spares git from hashing every unchanged file again
-    if (existsSync(join(gitDir, "index"))) copyFileSync(join(gitDir, "index"), index);
+    if (existsSync(join(gitDir, "index"))) copyIndex(join(gitDir, "index"), index);
     const env = { ...process.env, GIT_INDEX_FILE: index };
     if (gitOutput(root, ["add", "-A"], env) === undefined) return undefined;
     const tree = gitOutput(root, ["write-tree"], env);

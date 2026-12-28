@@ -2,12 +2,13 @@
 // worktree got another session's RED files in that check and was told to fix them. While another
 // live session holds the worktree, the hook skips the check in both of them.
 import { spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, utimesSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { env, git, read, script, tempDir, write } from "./temp-repo.js";
 
 const HOOK = join(import.meta.dirname, "../../.claude/hooks/check-on-stop.mjs");
+const CHECKED_TREE = join(import.meta.dirname, "../../.claude/hooks/lib/checked-tree.mjs");
 const LOCK = ".git/claude-sessions.json";
 const ME = { id: "me", pid: process.pid, since: "2026-11-30T16:00:00.000Z" };
 const OTHER = { id: "other", pid: process.pid, since: "2026-11-30T16:35:00.000Z" };
@@ -27,12 +28,16 @@ function worktree(sessions?: unknown[]): string {
   return root;
 }
 
-function stop(root: string) {
-  const run = spawnSync("node", [HOOK], {
+function runHook(root: string) {
+  return spawnSync("node", [HOOK], {
     input: JSON.stringify({ cwd: root, session_id: "me", hook_event_name: "Stop", stop_hook_active: false }),
     env: { ...env, CLAUDE_PROJECT_DIR: root, PATH: `${join(root, "bin")}:${env.PATH ?? ""}` },
     encoding: "utf8",
   });
+}
+
+function stop(root: string) {
+  const run = runHook(root);
   return { status: run.status, stderr: run.stderr, ranCheck: existsSync(join(root, "ran-check")) };
 }
 
@@ -70,13 +75,16 @@ function countedWorktree(code: number) {
   return { root, runs };
 }
 
-// Retro of 2026-12-27: a prototype with intentionally red tests got four full checks (10.5 min), two
-// of them on files that had not changed since the check before.
+// A prototype keeps tests red on purpose, and a full check at each stop costs minutes.
 describe("check-on-stop hook: files it has already checked", () => {
-  it("does not check the same files again after a failure, and says so", () => {
+  it("does not check the same files again after a failure, and tells Artem so", () => {
     const { root, runs } = countedWorktree(1);
     expect(stop(root).status).toBe(2);
-    expect(stop(root)).toMatchObject({ status: 0, stderr: expect.stringContaining("already failed on these files") });
+    const second = runHook(root);
+    expect(second.status).toBe(0);
+    expect(JSON.parse(second.stdout)).toEqual({
+      systemMessage: expect.stringContaining("already failed on these files"),
+    });
     expect(runs()).toBe(1);
   });
 
@@ -114,5 +122,30 @@ describe("check-on-stop hook: files it has already checked", () => {
 
   it("tells the agent how to keep throwaway code out of the check", () => {
     expect(stop(countedWorktree(1).root).stderr).toContain("Throwaway code on a branch that never merges: commit it");
+  });
+});
+
+/** The tree the hook's own module sees in `root`, without the `git status` the hook runs before it. */
+function treeOf(root: string): string {
+  const code = `import { currentTree } from ${JSON.stringify(CHECKED_TREE)}; console.log(currentTree(process.argv[1]).tree);`;
+  return spawnSync("node", ["--input-type=module", "-e", code, root], { env, encoding: "utf8" }).stdout.trim();
+}
+
+describe("currentTree", () => {
+  // git trusts an index entry whose time and size match the file, unless the index is as old as the file
+  it("sees an edit of the same size made in the second the file was staged", () => {
+    const root = tempDir();
+    const second = new Date("2026-12-27T21:00:00Z");
+    git(root, "init", "-q");
+    git(root, "config", "core.trustctime", "false");
+    write(root, "x.md", "aaaa\n");
+    utimesSync(join(root, "x.md"), second, second);
+    git(root, "add", "x.md");
+    const staged = git(root, "write-tree").trim();
+    utimesSync(join(root, ".git/index"), second, second);
+    write(root, "x.md", "bbbb\n");
+    utimesSync(join(root, "x.md"), second, second);
+    expect(treeOf(root)).toMatch(/^[0-9a-f]{40}$/);
+    expect(treeOf(root)).not.toBe(staged);
   });
 });
