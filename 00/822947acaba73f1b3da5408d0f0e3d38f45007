@@ -1,0 +1,35 @@
+test/hooks/check-on-stop.test.ts
+  s_2541383c79704e::t_fe1959d7d24be8 5,80
+  s_2541383c79704e::t_985382ee45b9c9 31-32,37-40,78,83-87
+  s_2541383c79704e::t_9531c55ff9a781 145
+  s_2541383c79704e::t_e1b57934a7d6fa 11,127-144,146-149
+  s_2541383c79704e::t_5fa72b67ab3d93 150-151
+docs/agents/issue-tracker.md
+  s_2541383c79704e::t_985382ee45b9c9 53
+docs/adr/0006-next-becomes-calibre-mcp-1-0.md
+  s_2541383c79704e::t_985382ee45b9c9 13-14
+.claude/hooks/check-on-stop.mjs
+  s_2541383c79704e::t_985382ee45b9c9 1-3,21,33-38
+.claude/hooks/lib/env-read.mjs
+  s_2541383c79704e::t_985382ee45b9c9 7
+.claude/hooks/lib/checked-tree.mjs
+  s_2541383c79704e::t_985382ee45b9c9 4,16-22,34
+docs/adr/README.md
+  s_2541383c79704e::t_985382ee45b9c9 17-18
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "00822947acaba73f1b3da5408d0f0e3d38f45007",
+  "prompts": {},
+  "sessions": {
+    "s_2541383c79704e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9aa2c603-f5a8-4afe-93f1-2852a99bfa5e",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
