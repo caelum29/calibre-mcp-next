@@ -21,7 +21,7 @@ added later, on [the pull request that brought it](https://github.com/caelum29/c
 
 - [Grilling round 9: the shape of the Semantic slice's code](https://github.com/caelum29/calibre-mcp-next/issues/946), "Round 9".
 
-Another was decided with Artem on 2026-12-29. Every sentence that cites it was added later, on PRLINK:
+Another was decided with Artem on 2026-12-29. Every sentence that cites it was added later, on [the pull request that brought it](https://github.com/caelum29/calibre-mcp-next/pull/954):
 
 - [Do `variants[]` recover the cross-lingual misses?](https://github.com/caelum29/calibre-mcp-next/issues/850), "Variants measurement".
 

@@ -18,7 +18,7 @@ tickets of [the map of the port](https://github.com/caelum29/calibre-mcp-next/is
 - [Catalog prototype: names, descriptions and schemas of the new and changed tools](https://github.com/caelum29/calibre-mcp-next/issues/851), "Catalog prototype".
 
 One record was decided with Artem on 2026-12-29, after this ADR was written. Every sentence that cites it was
-added later, on the pull request that brought it (PRLINK):
+added later, on [the pull request that brought it](https://github.com/caelum29/calibre-mcp-next/pull/954):
 
 - [Do `variants[]` recover the cross-lingual misses?](https://github.com/caelum29/calibre-mcp-next/issues/850), "Variants measurement".
 
