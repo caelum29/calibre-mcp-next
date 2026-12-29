@@ -1,5 +1,5 @@
-// The keep rules of `pnpm worktree:clean` (#347), over plain data: scripts/worktree-clean.mjs reads git,
-// GitHub and the worktree locks. Only a worktree nobody works in, whose commits reached main, may go.
+// The keep rules of `pnpm worktree:clean` (#347), over plain data that worktree-read.mjs reads. Only a
+// worktree nobody works in, whose commits reached main, may go; `pnpm desktop` judges "reached" here too.
 
 const keep = (reason) => ({ verdict: "keep", reason });
 const remove = (reason) => ({ verdict: "remove", reason });
@@ -28,8 +28,11 @@ function branchVerdict({ commits, pulls }) {
   return keep(`has a commit that is not in merged PR ${numbered(pulls)}`);
 }
 
-// a squash merge leaves the PR's commits off main, so GitHub says what was merged
-function mergeVerdict(merge) {
+/**
+ * "remove" when the worktree's commits reached main, else "keep" with why. A squash merge leaves the
+ * PR's commits off main, so GitHub says what was merged.
+ */
+export function mergeVerdict(merge) {
   switch (merge.by) {
     case "main":
       return remove("on origin/main");

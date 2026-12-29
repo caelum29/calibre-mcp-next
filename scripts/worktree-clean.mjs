@@ -1,38 +1,17 @@
 // `pnpm worktree:clean [--dry-run]`: removes the Remote Control worktrees under .claude/worktrees/ that are
 // clean, merged and held by no live session, after one question, and says why it keeps each other one (#347).
 // Artem runs it in his own terminal: an agent or a pipe, with no terminal on stdin, gets a dry run.
-import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { createInterface } from "node:readline";
 import { parseArgs } from "node:util";
-import { gh } from "./lib/gh-json.mjs";
 import { cleanVerdict } from "./lib/worktree-clean.mjs";
-import { liveSessions } from "./lib/worktree-lock.mjs";
+import { inspect, listWorktrees, mergeEvidence, runGit } from "./lib/worktree-read.mjs";
 
 const USAGE = "usage: pnpm worktree:clean [--dry-run]";
 const SHORT_SHA = 7;
-/** GitHub's largest page: the most commits of a PR that are read. */
-const PAGE_SIZE = 100;
 
 /** A mistake in the command line or the folder it runs in: printed without a stack, exit code 2. */
 class UsageError extends Error {}
-
-function runGit(cwd, args) {
-  const run = spawnSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
-  return { ok: run.status === 0, out: (run.stdout ?? "").trim(), reason: failure(run) };
-}
-
-function failure({ error, stderr }) {
-  return error?.message ?? (stderr.trim().split("\n")[0] || "git gave no reason");
-}
-
-/** Git's output, or an error with git's reason. */
-function git(cwd, args) {
-  const { ok, out, reason } = runGit(cwd, args);
-  if (!ok) throw new Error(reason);
-  return out;
-}
 
 const commonDir = (cwd) => runGit(cwd, ["rev-parse", "--path-format=absolute", "--git-common-dir"]).out;
 
@@ -45,97 +24,10 @@ function mainCheckout() {
   return dirname(own);
 }
 
-/** The worktrees under .claude/worktrees/, as `git worktree list --porcelain` describes them. */
+/** The worktrees under .claude/worktrees/. */
 function listed(main) {
   const inside = `${join(main, ".claude/worktrees")}/`;
-  return git(main, ["worktree", "list", "--porcelain"])
-    .split("\n\n")
-    .map((block) => {
-      const fields = Object.fromEntries(block.split("\n").map((line) => line.split(/ (.*)/s, 2)));
-      return {
-        path: fields.worktree,
-        branch: fields.branch?.replace("refs/heads/", ""),
-        head: fields.HEAD,
-        locked: "locked" in fields,
-      };
-    })
-    .filter(({ path }) => path.startsWith(inside));
-}
-
-/** Whether a process with `pid` exists; one owned by another user still counts. */
-function isAlive(pid) {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch (error) {
-    return error.code === "EPERM";
-  }
-}
-
-/** The text of the worktree's lock file, or undefined when no session ever wrote one. */
-function lockText(path) {
-  try {
-    return readFileSync(join(git(path, ["rev-parse", "--absolute-git-dir"]), "claude-sessions.json"), "utf8");
-  } catch (error) {
-    if (error.code === "ENOENT") return undefined;
-    throw error;
-  }
-}
-
-/** What is in the worktree's folder: uncommitted files and live sessions, or why that cannot be read. */
-function inspect(path) {
-  try {
-    // a user's status.showUntrackedFiles=no must not hide files that the removal would delete
-    const dirty = git(path, ["status", "--porcelain", "--untracked-files=normal"]) !== "";
-    return { dirty, liveSessions: liveSessions(lockText(path), isAlive) };
-  } catch (error) {
-    return { dirty: false, liveSessions: [], unreadable: error.message };
-  }
-}
-
-/** A failed gh call: its reason ends the lookup for the worktree. */
-class GhError extends Error {}
-
-/** GitHub's answer for `path`; throws a GhError with gh's reason. */
-function api(main, path) {
-  const { value, failed } = gh(["api", `repos/{owner}/{repo}/${path}`], main);
-  if (failed !== undefined) throw new GhError(failed);
-  return value;
-}
-
-/** The merged PRs from `branch`, each with the commits GitHub holds for it. */
-function mergedPulls(main, branch) {
-  // REST, not `gh pr list`; it also finds a PR whose head branch was deleted after the merge
-  const found = api(main, `pulls?head={owner}:${encodeURIComponent(branch)}&state=all&per_page=${PAGE_SIZE}`);
-  return found
-    .filter((pull) => pull.merged_at !== null)
-    .map(({ number }) => {
-      const commits = api(main, `pulls/${number}/commits?per_page=${PAGE_SIZE}`).map(({ sha }) => sha);
-      // a full page may or may not be the last one: with one commit per page, page 101 is the 101st commit
-      const truncated =
-        commits.length === PAGE_SIZE &&
-        api(main, `pulls/${number}/commits?per_page=1&page=${PAGE_SIZE + 1}`).length > 0;
-      return { number, commits, truncated };
-    });
-}
-
-/** What git and GitHub say about whether the worktree's work was merged. */
-function mergeEvidence(main, { branch, head }) {
-  if (runGit(main, ["merge-base", "--is-ancestor", head, "origin/main"]).ok) return { by: "main" };
-  try {
-    if (branch === undefined) {
-      const pulls = api(main, `commits/${head}/pulls`);
-      return { by: "head", pull: pulls.find((pull) => pull.merged_at !== null && pull.head.sha === head)?.number };
-    }
-    const pulls = mergedPulls(main, branch);
-    if (pulls.length === 0) return { by: "branch", commits: [], pulls };
-    const listed = runGit(main, ["rev-list", `origin/main..${head}`]);
-    if (!listed.ok) return { by: "git-failed", reason: listed.reason };
-    return { by: "branch", commits: listed.out.split("\n"), pulls };
-  } catch (error) {
-    if (!(error instanceof GhError)) throw error;
-    return { by: "github-failed", reason: error.message };
-  }
+  return listWorktrees(main).filter(({ path }) => path.startsWith(inside));
 }
 
 /** Each worktree under .claude/worktrees/ with its verdict. */
