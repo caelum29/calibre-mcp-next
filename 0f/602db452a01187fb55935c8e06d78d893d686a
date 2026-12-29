@@ -1,0 +1,23 @@
+scripts/desktop.mjs
+  s_dcdeb5ce5c6ce6::t_bab9f57fcf0450 7,50-54,68-69
+scripts/lib/desktop-build.d.mts
+  s_dcdeb5ce5c6ce6::t_11200f1ee8aa63 55-57
+scripts/lib/desktop-build.mjs
+  s_dcdeb5ce5c6ce6::t_14c21e1ba4d5fd 23-25,53
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0f602db452a01187fb55935c8e06d78d893d686a",
+  "prompts": {},
+  "sessions": {
+    "s_dcdeb5ce5c6ce6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bce6b0b8-a3bf-484f-a606-52c58ba678f0",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
