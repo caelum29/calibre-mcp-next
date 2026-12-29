@@ -21,7 +21,7 @@ added later, on [the pull request that brought it](https://github.com/caelum29/c
 
 - [Grilling round 9: the shape of the Semantic slice's code](https://github.com/caelum29/calibre-mcp-next/issues/946), "Round 9".
 
-Another was decided with Artem on 2026-12-29 and added on PRLINK:
+Another was decided with Artem on 2026-12-29. Every sentence that cites it was added later, on PRLINK:
 
 - [Do `variants[]` recover the cross-lingual misses?](https://github.com/caelum29/calibre-mcp-next/issues/850), "Variants measurement".
 
@@ -71,8 +71,8 @@ which Old server is meant and what "exactly" covers.
      term-coverage bonus, a Book-level vector;
   4. long-book bias (`#633`);
   5. cross-lingual centring (`#609`), only if the agent eval shows that `variants[]` does not close the
-     journey of a Ukrainian or Russian question answered only in English Books. The measurement of the Query
-     variants does not move it: the agent eval alone decides (Variants measurement).
+     journey of a Ukrainian or Russian question answered only in English Books. The hit@5 of the judged
+     queries does not decide this (Variants measurement).
 - **The float16 vector cache may come at any time**, since it does not change ranking (Round 3, Q23).
 - **The judged pipeline (`judged-*`) is ported with the first ranking change**, not before (Round 3, Q23).
 

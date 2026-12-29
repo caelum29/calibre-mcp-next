@@ -45,10 +45,10 @@ agent two calls per Passage, and it could not tell where the Passage's section e
   they only widen the candidates of both halves. There is one rerank, over a pool of 30 (Round 2, Q10).
 - **`variants[]` stays, and the tool's description asks for an English variant on the first call** when the
   question is in another language (Variants measurement). The weak-result hint alone is not enough:
-  `low_confidence` marked only 1 of the 4 cross-lingual misses of the plain question. On the live library,
+  `low_confidence` marked only 1 of the 4 misses of the plain question among the 15 judged cross-lingual queries. On the live library,
   with one variant against none, hit@5 went from 8 to 10 of 11 Ukrainian and Russian queries, where the
-  variant was a translation, and from 74 to 81 of the other 90 judged queries, all in English, where it was
-  keywords. No query lost its hit in the top 5. One named miss stays (`xling-01`):
+  variant was a translation, and from 74 to 81 of the 90 judged queries that are not cross-lingual, where it
+  was English keywords. No query lost its hit in the top 5. One of the 4 misses stays (`xling-01`):
   the rerank of the Russian question scores the English Book near zero.
 - **`limit` is 10 by default and at most 15, with no Cursor** (Catalog prototype, Q4 as corrected on
   2026-12-27). A list below the rerank pool is not reranked, so there is no next page. Inside one Book a
@@ -98,7 +98,8 @@ agent two calls per Passage, and it could not tell where the Passage's section e
 
 - **A `keywords[]` parameter** (`#638`). Rejected: a Query variant made of keywords covers it (Round 2, Q10).
 - **No `variants[]`, and the agent writes `query` in English.** It found 11 of the 11 Ukrainian and Russian
-  queries, but it was not run on the other 90, where the variant added 7 (Variants measurement).
+  queries. Rejected: an English question would then have no Query variant, and keyword variants added hits
+  on the judged queries that are not cross-lingual (Variants measurement).
 - **Always loading the tool.** Measured on stub tools with Haiku in deferred mode: 37 and 38 right tools of
   41 when always loaded, 39 of 41 when not, a difference inside the noise. The mark would cost about 5,000
   characters in every session (Catalog prototype, Q2).
