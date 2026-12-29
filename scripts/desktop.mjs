@@ -4,7 +4,7 @@
 import { spawnSync } from "node:child_process";
 import { rmSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
-import { desktopRef, dirtyRefusal, skipReason } from "./lib/desktop-build.mjs";
+import { desktopRef, dirtyRefusal, skippedLine, skipReason } from "./lib/desktop-build.mjs";
 import { commitPulls, inspect, isOnMain, listWorktrees, mergeEvidence, runGit } from "./lib/worktree-read.mjs";
 
 /** A failed step: printed as one line without a stack. */
@@ -47,8 +47,11 @@ function mainCheckoutHead(main) {
   return { sha, evidence: isOnMain(main, sha) ? { by: "main" } : commitPulls(main, sha) };
 }
 
-/** Why `--after-merge` must not build in `main`, or undefined. */
-function skipLine(main) {
+/** Fetches, then says why `--after-merge` must not build in `main`, or undefined. */
+function afterMergeSkip(main) {
+  const fetched = runGit(main, ["fetch", "--quiet", "origin"]);
+  // a session's build never fails on what it cannot read: an old origin/main judges nothing
+  if (!fetched.ok) return skippedLine(`git fetch origin failed: ${fetched.reason}`);
   const here = runGit(process.cwd(), ["rev-parse", "--show-toplevel"]).out;
   // not the main checkout: the hand-check rule judges its HEAD, and a dirty one is refused before this
   const linked = listWorktrees(main).filter(({ path }) => path !== main);
@@ -62,8 +65,8 @@ function build(ref, afterMerge) {
   const status = run("git status", ["git", "status", "--porcelain", "--untracked-files=normal"], { cwd: main });
   const refusal = dirtyRefusal(status, main);
   if (refusal !== undefined) throw new StepError(refusal);
-  run("git fetch origin", ["git", "fetch", "--quiet", "origin"], { cwd: main });
-  const skip = afterMerge ? skipLine(main) : undefined;
+  if (!afterMerge) run("git fetch origin", ["git", "fetch", "--quiet", "origin"], { cwd: main });
+  const skip = afterMerge ? afterMergeSkip(main) : undefined;
   if (skip !== undefined) {
     process.stdout.write(`${skip}\n`);
     return;

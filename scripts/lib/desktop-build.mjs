@@ -6,7 +6,6 @@ import { mergeVerdict } from "./worktree-clean.mjs";
 const DEFAULT_REF = "origin/main";
 const USAGE = "usage: pnpm desktop [<ref>]";
 const AFTER_MERGE = "--after-merge";
-const SKIPPED = "pnpm desktop: skipped:";
 const SHORT_SHA = 7;
 
 const plural = (count, word) => `${count} ${word}${count === 1 ? "" : "s"}`;
@@ -20,6 +19,9 @@ export function desktopRef(argv) {
   if (argv.length > 1 || ref === "" || ref.startsWith("-")) return { usage: USAGE };
   return { ref };
 }
+
+/** The one line of an after-merge build that did not run. */
+export const skippedLine = (reason) => `pnpm desktop: skipped: ${reason}`;
 
 /** Why this worktree stops an after-merge build, or undefined. */
 function unfinished({ name, branch, current, unreadable, dirty, liveSessions, merge }) {
@@ -48,7 +50,7 @@ function underHandCheck({ unreadable, sha, evidence }) {
 /** The line that says why `--after-merge` must not build, or undefined. */
 export function skipReason(worktrees, main) {
   const reason = worktrees.map((worktree) => unfinished(worktree)).find(Boolean) ?? underHandCheck(main);
-  return reason === undefined ? undefined : `${SKIPPED} ${reason}`;
+  return reason === undefined ? undefined : skippedLine(reason);
 }
 
 /** The line that refuses a main checkout with uncommitted or untracked files, or undefined. */

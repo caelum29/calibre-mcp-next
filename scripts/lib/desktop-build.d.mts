@@ -52,5 +52,8 @@ export type MainCheckoutHead =
     }
   | { unreadable: string };
 
+/** The one line of an after-merge build that did not run. */
+export function skippedLine(reason: string): string;
+
 /** The line that says why `--after-merge` must not build, or undefined. */
 export function skipReason(worktrees: readonly OtherWorktree[], main: MainCheckoutHead): string | undefined;
