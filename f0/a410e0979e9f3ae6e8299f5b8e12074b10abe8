@@ -1,0 +1,19 @@
+test/scripts/desktop-cli.test.ts
+  s_dcdeb5ce5c6ce6::t_ef0567cfcfc52b 110-135
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f0a410e0979e9f3ae6e8299f5b8e12074b10abe8",
+  "prompts": {},
+  "sessions": {
+    "s_dcdeb5ce5c6ce6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bce6b0b8-a3bf-484f-a606-52c58ba678f0",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
