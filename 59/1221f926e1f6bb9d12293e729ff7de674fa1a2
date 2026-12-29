@@ -1,0 +1,19 @@
+scripts/lib/worktree-read.mjs
+  s_dcdeb5ce5c6ce6::t_a0df6925bb9055 2,74
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "591221f926e1f6bb9d12293e729ff7de674fa1a2",
+  "prompts": {},
+  "sessions": {
+    "s_dcdeb5ce5c6ce6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bce6b0b8-a3bf-484f-a606-52c58ba678f0",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
