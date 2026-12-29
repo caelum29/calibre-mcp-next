@@ -1,5 +1,5 @@
 // What git, GitHub and the session locks say about this repository's worktrees, read for
-// `pnpm worktree:clean` (#347) and `pnpm desktop --after-merge` (#879), so both judge the same facts.
+// `pnpm worktree:clean` (#347) and `pnpm desktop --after-merge` (#879): one reader for both.
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -71,7 +71,7 @@ export function inspect(path, { strictLock = false } = {}) {
     // make a session unfinished
     const dirty = git(path, ["status", "--porcelain", "--untracked-files=normal"]) !== "";
     const lock = lockText(path);
-    // the hooks rewrite a broken lock as empty, but until then it may hide a live session
+    // a broken lock may hide a live session: the next session start rewrites it without the others
     if (strictLock && lock !== undefined) JSON.parse(lock);
     return { dirty, liveSessions: liveSessions(lock, isAlive) };
   } catch (error) {
