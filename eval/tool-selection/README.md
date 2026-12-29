@@ -89,6 +89,10 @@ never scored and never counts against the budget.
   argument out (a plain search that should not sort, #184).
 - `any_of_arguments`: a list of such argument sets instead of `arguments`, for a request with more than one
   right way; the call must match one of them ([#895](https://github.com/caelum29/calibre-mcp-next/issues/895)).
+- A `calibre_check_metadata`, `calibre_find_duplicates` or `calibre_update_books` call that names both a
+  `query` that is not blank and a `book_ids` list that is not empty fulfils no step, whatever arguments the
+  step lists, as the tool refuses it (`selection_both`,
+  [#911](https://github.com/caelum29/calibre-mcp-next/issues/911)). A later correct call can still fulfil it.
 - The scorer reads numbers and arrays as the server's input coercion does (`src/tools/kit/coerce.ts`):
   `"8"` matches an expected `8`, and `"[4]"` or `["4"]` an expected `[4]`, also inside `$one_of`. Nothing
   else is loosened: an expected string needs a string. A failure line shows the value as the model sent it.
