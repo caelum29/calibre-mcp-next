@@ -16,6 +16,11 @@ export function desktopRef(argv) {
   return { ref };
 }
 
+/** The line that says why `--after-merge` must not build, or undefined. */
+export function skipReason() {
+  throw new Error("not implemented");
+}
+
 /** The line that refuses a main checkout with uncommitted or untracked files, or undefined. */
 export function dirtyRefusal(porcelain, main) {
   const paths = porcelain.split("\n").filter((line) => line !== "").length;
