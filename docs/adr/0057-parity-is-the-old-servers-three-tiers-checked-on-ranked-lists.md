@@ -21,6 +21,10 @@ added later, on [the pull request that brought it](https://github.com/caelum29/c
 
 - [Grilling round 9: the shape of the Semantic slice's code](https://github.com/caelum29/calibre-mcp-next/issues/946), "Round 9".
 
+Another was decided with Artem on 2026-12-29 and added on PRLINK:
+
+- [Do `variants[]` recover the cross-lingual misses?](https://github.com/caelum29/calibre-mcp-next/issues/850), "Variants measurement".
+
 A number in code font (`#654`) is an issue of the Old server, left unlinked on purpose.
 
 ADR-0005 says the Semantic slice is done when it ranks exactly as the Old server does. Since then the
@@ -67,7 +71,8 @@ which Old server is meant and what "exactly" covers.
      term-coverage bonus, a Book-level vector;
   4. long-book bias (`#633`);
   5. cross-lingual centring (`#609`), only if the agent eval shows that `variants[]` does not close the
-     journey of a Ukrainian or Russian question answered only in English Books.
+     journey of a Ukrainian or Russian question answered only in English Books. The measurement of the Query
+     variants does not move it: the agent eval alone decides (Variants measurement).
 - **The float16 vector cache may come at any time**, since it does not change ranking (Round 3, Q23).
 - **The judged pipeline (`judged-*`) is ported with the first ranking change**, not before (Round 3, Q23).
 
@@ -86,8 +91,6 @@ which Old server is meant and what "exactly" covers.
 
 ## Not decided
 
-- Which result moves cross-lingual centring up: the open ticket [Do `variants[]` recover the cross-lingual misses?](https://github.com/caelum29/calibre-mcp-next/issues/850)
-  and Round 3, Q23 name different ones.
 - When the stems are rebuilt for stress marks in Cyrillic words (`#741`). Round 3 says both that it changes
   stems against the Baseline and so comes after parity (Q19), and that it may come at any time because it does
   not change ranking (Q23).
