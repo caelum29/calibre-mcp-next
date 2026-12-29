@@ -133,4 +133,12 @@ describe("pnpm desktop --after-merge", () => {
     expect([result.status, result.head, result.built]).toEqual([0, repo.start, false]);
     expect(result.stdout).toContain("pnpm desktop: skipped: could not read .claude/worktrees/other (feat/other): ");
   });
+
+  it("skips when origin cannot be fetched, as origin/main may be old", () => {
+    const repo = repository();
+    git(repo.main, "remote", "set-url", "origin", join(repo.root, "gone.git"));
+    const result = afterMerge(repo);
+    expect([result.status, result.head, result.built]).toEqual([0, repo.start, false]);
+    expect(result.stdout).toContain("pnpm desktop: skipped: git fetch origin failed: ");
+  });
 });
