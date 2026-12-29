@@ -50,7 +50,7 @@ function mainCheckoutHead(main) {
 /** Fetches, then says why `--after-merge` must not build in `main`, or undefined. */
 function afterMergeSkip(main) {
   const fetched = runGit(main, ["fetch", "--quiet", "origin"]);
-  // a session's build never fails on what it cannot read: an old origin/main judges nothing
+  // without a fetch origin/main may be old, so nothing can be judged: a skip, not a failed build
   if (!fetched.ok) return skippedLine(`git fetch origin failed: ${fetched.reason}`);
   const here = runGit(process.cwd(), ["rev-parse", "--show-toplevel"]).out;
   // not the main checkout: the hand-check rule judges its HEAD, and a dirty one is refused before this
