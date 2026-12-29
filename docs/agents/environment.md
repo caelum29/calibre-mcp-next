@@ -112,7 +112,7 @@
   commit that is neither on `origin/main` nor in a merged PR (a build under a hand check: an open PR,
   or a branch with no PR); or it cannot tell, because `origin` cannot be fetched, GitHub does not
   answer or a worktree or its session lock cannot be read (a worktree whose folder was deleted by hand: `git worktree prune`).
-  A main checkout with uncommitted files and a failed step exit 1, as in `pnpm desktop`.
+  A main checkout with uncommitted files and any other failed step exit 1, as in `pnpm desktop`.
 - **One session per worktree.** The SessionStart hook lists each session in
   `$(git rev-parse --git-dir)/claude-sessions.json` with the pid of its Claude Code process, and
   warns a session that starts where another live one works: leave that worktree's branch and files
