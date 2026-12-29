@@ -493,3 +493,60 @@ describe("scoreCase: any of several argument sets (#895)", () => {
     ]);
   });
 });
+
+describe("scoreCase: a call that names both query and book_ids (#911)", () => {
+  const PATH = "eval/tool-selection/cases/curation.json";
+  const committed = parseCases([{ path: PATH, text: readFileSync(PATH, "utf8") }]);
+  const TOOLS = ["calibre_check_metadata", "calibre_find_duplicates", "calibre_update_books"];
+  const catalog = [...TOOLS, "calibre_search_in_book"].map((name) => read(name, ["query", "book_ids"]));
+  const REFUSED = "names both query and book_ids, which the tool refuses";
+  const scored = (tool: string, ...calls: { [name: string]: JsonValue }[]) =>
+    scoreCase(
+      aCase({ expect: { chain: [{ tool }], budget: 2 } }),
+      calls.map((args) => call(tool, args)),
+      catalog,
+    );
+
+  describe.each(TOOLS)("%s", (tool) => {
+    it.each<[string, JsonValue]>([
+      ["a list", [1, 2]],
+      ["a JSON string", "[1,2]"],
+    ])("fails a call with both, book_ids as %s", (_label, bookIds) => {
+      const score = scored(tool, { query: "tags:Detective", book_ids: bookIds });
+
+      expect([score.pass, score.layers.arguments, score.failures]).toEqual([false, false, [`${tool}: ${REFUSED}`]]);
+    });
+
+    it.each<[string, { [name: string]: JsonValue }]>([
+      ["a blank query with book_ids", { query: "  ", book_ids: [1, 2] }],
+      ["an empty book_ids with a query", { query: "tags:Detective", book_ids: [] }],
+    ])("passes %s", (_label, args) => {
+      expect(scored(tool, args).failures).toEqual([]);
+    });
+
+    it("passes a call with both followed by a correct one, within the budget", () => {
+      expect(scored(tool, { query: "tags:Detective", book_ids: [1] }, { book_ids: [1] }).failures).toEqual([]);
+    });
+  });
+
+  it("leaves a tool that takes both alone", () => {
+    expect(scored("calibre_search_in_book", { query: "Holmes", book_ids: [1] }).failures).toEqual([]);
+  });
+
+  it.each<[string, { [name: string]: JsonValue }]>([
+    ["en-curation-detective-isbns", { query: "tags:Detective", book_ids: [1, 2] }],
+    ["en-curation-detective-isbns", { query: "tags:Fantasy", book_ids: [3, 10] }],
+    ["uk-curation-three-books", { book_ids: [3, 8, 10], query: "tags:Fantasy" }],
+  ])("fails the committed case %s on %j", (id, args) => {
+    const evalCase = committed.find((c) => c.id === id);
+    const tool = evalCase?.expect.chain.at(-1)?.tool ?? "";
+    const calls = [...(evalCase?.expect.chain.slice(0, -1) ?? []).map((step) => step.tool), tool];
+    const score = scoreCase(
+      evalCase ?? aCase(),
+      calls.map((name) => call(name, name === tool ? args : { query: "tags:Detective" })),
+      [...catalog, read("calibre_find_books", ["query"])],
+    );
+
+    expect([score.layers.tool, score.layers.arguments, score.failures]).toEqual([true, false, [`${tool}: ${REFUSED}`]]);
+  });
+});
