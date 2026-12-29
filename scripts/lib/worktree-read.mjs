@@ -61,13 +61,19 @@ function lockText(path) {
   }
 }
 
-/** What is in the worktree's folder: uncommitted files and live sessions, or why that cannot be read. */
-export function inspect(path) {
+/**
+ * What is in the worktree's folder: uncommitted files and live sessions, or why that cannot be read.
+ * `strictLock` counts a lock file that is not JSON as unreadable, not as holding no session.
+ */
+export function inspect(path, { strictLock = false } = {}) {
   try {
     // a user's status.showUntrackedFiles=no must not hide files that a removal would delete and that
     // make a session unfinished
     const dirty = git(path, ["status", "--porcelain", "--untracked-files=normal"]) !== "";
-    return { dirty, liveSessions: liveSessions(lockText(path), isAlive) };
+    const lock = lockText(path);
+    // the hooks rewrite a broken lock as empty, but until then it may hide a live session
+    if (strictLock && lock !== undefined) JSON.parse(lock);
+    return { dirty, liveSessions: liveSessions(lock, isAlive) };
   } catch (error) {
     return { dirty: false, liveSessions: [], unreadable: error.message };
   }

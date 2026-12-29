@@ -107,8 +107,8 @@
   read it from your worktree with the Read tool, once the worktree is on a fresh `origin/main` (#833).
 - **A ticket session runs `pnpm desktop --after-merge`** after its own merge (`run-ticket` step 5,
   #879). It builds `origin/main`, or prints one `skipped:` line, exits 0 and leaves the main checkout
-  as it was when: another worktree has a live session and uncommitted or untracked files, or commits
-  not shown to be on `main` (judged as `pnpm worktree:clean` judges them); the main checkout holds a
+  as it was when: another worktree (not the main checkout) has a live session and uncommitted or
+  untracked files, or commits not shown to be on `main` (judged as `pnpm worktree:clean` judges them); the main checkout holds a
   commit that is neither on `origin/main` nor in a merged PR (a build under a hand check: an open PR,
   or a branch with no PR); or it cannot tell, because GitHub does not answer or a worktree or its
   session lock cannot be read (a worktree whose folder was deleted by hand: `git worktree prune`).

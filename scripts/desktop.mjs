@@ -31,10 +31,10 @@ function mainCheckout() {
 
 /** One worktree as the skip rules see it; `here` is the worktree the command runs in. */
 function otherWorktree(main, here, { path, branch, head }) {
-  const name = relative(main, path) || path;
+  const name = relative(main, path);
   const current = path === here;
   if (current) return { name, branch, current, dirty: false, liveSessions: [] };
-  const seen = inspect(path);
+  const seen = inspect(path, { strictLock: true });
   // GitHub is asked only about a worktree somebody works in
   const merge = seen.liveSessions.length > 0 ? mergeEvidence(main, { branch, head }) : undefined;
   return { name, branch, current, ...seen, merge };
@@ -50,7 +50,9 @@ function mainCheckoutHead(main) {
 /** Why `--after-merge` must not build in `main`, or undefined. */
 function skipLine(main) {
   const here = runGit(process.cwd(), ["rev-parse", "--show-toplevel"]).out;
-  const worktrees = listWorktrees(main).map((worktree) => otherWorktree(main, here, worktree));
+  // not the main checkout: the hand-check rule judges its HEAD, and a dirty one is refused before this
+  const linked = listWorktrees(main).filter(({ path }) => path !== main);
+  const worktrees = linked.map((worktree) => otherWorktree(main, here, worktree));
   return skipReason(worktrees, mainCheckoutHead(main));
 }
 
