@@ -1,0 +1,23 @@
+docs/agents/environment.md
+  s_dcdeb5ce5c6ce6::t_ba29489d2c17d8 110-111
+scripts/desktop.mjs
+  s_dcdeb5ce5c6ce6::t_b8528375f41f27 34,37,53-55
+scripts/lib/worktree-read.mjs
+  s_dcdeb5ce5c6ce6::t_e94eba8a7e6423 64-68,73-76
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a1e9dc9b46cdecb09e46651235a0532727e93c07",
+  "prompts": {},
+  "sessions": {
+    "s_dcdeb5ce5c6ce6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bce6b0b8-a3bf-484f-a606-52c58ba678f0",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
