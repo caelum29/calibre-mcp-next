@@ -107,4 +107,30 @@ describe("pnpm desktop --after-merge", () => {
     expect(result.stdout).toContain(`(origin/main) in ${repo.main}.`);
     expect(read(repo.root, "pnpm.log")).toBe("install --frozen-lockfile\nbuild\n");
   });
+
+  it("builds past a session in the main checkout, whose commit the hand-check rule alone judges", () => {
+    const repo = repository();
+    const first = git(repo.copy("other"), "rev-parse", "HEAD").trim();
+    git(repo.copy("other"), "commit", "-q", "--allow-empty", "-m", "fix: after the hand check");
+    const head = git(repo.copy("other"), "rev-parse", "HEAD").trim();
+    const pull = { number: 353, merged_at: "2026-12-29T09:00:00Z", head: { sha: head } };
+    git(repo.main, "switch", "-q", "--detach", first);
+    const session = { id: "main", pid: process.pid, since: "2026-12-29T08:00:00.000Z" };
+    write(repo.main, ".git/claude-sessions.json", JSON.stringify({ sessions: [session] }));
+    const result = afterMerge(repo, {
+      ...repo.squashMerged,
+      "repos/{owner}/{repo}/pulls/353/commits?per_page=100": [{ sha: first }, { sha: head }],
+      [`repos/{owner}/{repo}/commits/${first}/pulls`]: [pull],
+    });
+    expect([result.status, result.head]).toEqual([0, repo.merged]);
+  });
+
+  it("skips when a session lock is not JSON, as it may hide a live session", () => {
+    const repo = repository();
+    const gitDir = git(repo.copy("other"), "rev-parse", "--absolute-git-dir").trim();
+    write(gitDir, "claude-sessions.json", "{");
+    const result = afterMerge(repo);
+    expect([result.status, result.head, result.built]).toEqual([0, repo.start, false]);
+    expect(result.stdout).toContain("pnpm desktop: skipped: could not read .claude/worktrees/other (feat/other): ");
+  });
 });
