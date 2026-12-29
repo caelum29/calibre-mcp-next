@@ -64,7 +64,8 @@ function lockText(path) {
 /** What is in the worktree's folder: uncommitted files and live sessions, or why that cannot be read. */
 export function inspect(path) {
   try {
-    // a user's status.showUntrackedFiles=no must not hide files that are there
+    // a user's status.showUntrackedFiles=no must not hide files that a removal would delete and that
+    // make a session unfinished
     const dirty = git(path, ["status", "--porcelain", "--untracked-files=normal"]) !== "";
     return { dirty, liveSessions: liveSessions(lockText(path), isAlive) };
   } catch (error) {

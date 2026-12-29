@@ -1,5 +1,5 @@
 // The rules of `pnpm desktop` and the SessionStart warnings about the main checkout (#313), over plain
-// data: scripts/desktop.mjs and the hook read git. Claude Desktop runs the main checkout's build.
+// data that scripts/desktop.mjs and the hook read. Claude Desktop runs the main checkout's build.
 import { basename, dirname, resolve } from "node:path";
 import { mergeVerdict } from "./worktree-clean.mjs";
 
@@ -21,7 +21,7 @@ export function desktopRef(argv) {
   return { ref };
 }
 
-/** Why building would pull files from under the session in `worktree`, or undefined. */
+/** Why this worktree stops an after-merge build, or undefined. */
 function unfinished({ name, branch, current, unreadable, dirty, liveSessions, merge }) {
   if (current) return undefined;
   const worktree = `${name} (${branch ?? "detached"})`;

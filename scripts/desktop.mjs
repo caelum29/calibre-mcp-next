@@ -41,7 +41,7 @@ function otherWorktree(main, here, { path, branch, head }) {
 }
 
 /** The commit the main checkout holds, as the skip rules see it. */
-function mainHead(main) {
+function mainCheckoutHead(main) {
   const { ok, out: sha, reason } = runGit(main, ["rev-parse", "HEAD"]);
   if (!ok) return { unreadable: reason };
   return { sha, evidence: isOnMain(main, sha) ? { by: "main" } : commitPulls(main, sha) };
@@ -51,7 +51,7 @@ function mainHead(main) {
 function skipLine(main) {
   const here = runGit(process.cwd(), ["rev-parse", "--show-toplevel"]).out;
   const worktrees = listWorktrees(main).map((worktree) => otherWorktree(main, here, worktree));
-  return skipReason(worktrees, mainHead(main));
+  return skipReason(worktrees, mainCheckoutHead(main));
 }
 
 function build(ref, afterMerge) {
