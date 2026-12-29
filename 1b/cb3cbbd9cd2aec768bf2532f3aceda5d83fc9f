@@ -1,0 +1,25 @@
+test/scripts/desktop-after-merge.test.ts
+  s_dcdeb5ce5c6ce6::t_9d2328952d953f 1-114
+test/scripts/desktop-cli.test.ts
+  s_dcdeb5ce5c6ce6::t_018a9985c46709 1-110
+scripts/lib/desktop-build.mjs
+  s_dcdeb5ce5c6ce6::t_a3cd91d6cb353a 19-23
+scripts/lib/desktop-build.d.mts
+  s_dcdeb5ce5c6ce6::t_822de750a69cc5 2-3,6,25-56
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1bcb3cbbd9cd2aec768bf2532f3aceda5d83fc9f",
+  "prompts": {},
+  "sessions": {
+    "s_dcdeb5ce5c6ce6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bce6b0b8-a3bf-484f-a606-52c58ba678f0",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
