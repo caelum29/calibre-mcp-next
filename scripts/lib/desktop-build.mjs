@@ -24,7 +24,7 @@ export function desktopRef(argv) {
 export const skippedLine = (reason) => `pnpm desktop: skipped: ${reason}`;
 
 /** Why this worktree stops an after-merge build, or undefined. */
-function unfinished({ name, branch, current, unreadable, dirty, liveSessions, merge }) {
+function unfinishedReason({ name, branch, current, unreadable, dirty, liveSessions, merge }) {
   if (current) return undefined;
   const worktree = `${name} (${branch ?? "detached"})`;
   if (unreadable !== undefined) return `could not read ${worktree}: ${unreadable}`;
@@ -37,7 +37,7 @@ function unfinished({ name, branch, current, unreadable, dirty, liveSessions, me
 }
 
 /** Why the main checkout may hold a build somebody is checking by hand, or undefined. */
-function underHandCheck({ unreadable, sha, evidence }) {
+function handCheckReason({ unreadable, sha, evidence }) {
   if (unreadable !== undefined) return `could not read the main checkout: ${unreadable}`;
   if (evidence.by === "main") return undefined;
   const holds = `the main checkout holds ${sha.slice(0, SHORT_SHA)}, which is not on origin/main`;
@@ -49,7 +49,7 @@ function underHandCheck({ unreadable, sha, evidence }) {
 
 /** The line that says why `--after-merge` must not build, or undefined. */
 export function skipReason(worktrees, main) {
-  const reason = worktrees.map((worktree) => unfinished(worktree)).find(Boolean) ?? underHandCheck(main);
+  const reason = worktrees.map((worktree) => unfinishedReason(worktree)).find(Boolean) ?? handCheckReason(main);
   return reason === undefined ? undefined : skippedLine(reason);
 }
 

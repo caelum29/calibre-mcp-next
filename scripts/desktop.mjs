@@ -30,7 +30,7 @@ function mainCheckout() {
 }
 
 /** One worktree as the skip rules see it; `here` is the worktree the command runs in. */
-function otherWorktree(main, here, { path, branch, head }) {
+function worktreeFacts(main, here, { path, branch, head }) {
   const name = relative(main, path);
   const current = path === here;
   if (current) return { name, branch, current, dirty: false, liveSessions: [] };
@@ -54,9 +54,13 @@ function afterMergeSkip(main) {
   if (!fetched.ok) return skippedLine(`git fetch origin failed: ${fetched.reason}`);
   const here = runGit(process.cwd(), ["rev-parse", "--show-toplevel"]).out;
   // not the main checkout: the hand-check rule judges its HEAD, and a dirty one is refused before this
-  const linked = listWorktrees(main).filter(({ path }) => path !== main);
-  const worktrees = linked.map((worktree) => otherWorktree(main, here, worktree));
-  return skipReason(worktrees, mainCheckoutHead(main));
+  try {
+    const linked = listWorktrees(main).filter(({ path }) => path !== main);
+    const worktrees = linked.map((worktree) => worktreeFacts(main, here, worktree));
+    return skipReason(worktrees, mainCheckoutHead(main));
+  } catch (error) {
+    return skippedLine(`could not judge the worktrees: ${error.message}`);
+  }
 }
 
 function build(ref, afterMerge) {
