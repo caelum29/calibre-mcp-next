@@ -550,3 +550,12 @@ describe("scoreCase: a call that names both query and book_ids (#911)", () => {
     expect([score.layers.tool, score.layers.arguments, score.failures]).toEqual([true, false, [`${tool}: ${REFUSED}`]]);
   });
 });
+
+describe("scoreCase: a query that is no string beside book_ids (#911)", () => {
+  it.each<[JsonValue]>([[null], [5]])("does not read %j as a second selection", (query) => {
+    const chain = [{ tool: "calibre_check_metadata" }];
+    const calls = [call("calibre_check_metadata", { query, book_ids: [1] })];
+
+    expect(scoreCase(aCase({ expect: { chain } }), calls, [read("calibre_check_metadata")]).failures).toEqual([]);
+  });
+});
