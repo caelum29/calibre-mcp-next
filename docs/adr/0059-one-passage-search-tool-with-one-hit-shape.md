@@ -17,6 +17,11 @@ tickets of [the map of the port](https://github.com/caelum29/calibre-mcp-next/is
 - [Grilling round 2: what the agent sees](https://github.com/caelum29/calibre-mcp-next/issues/842), "Round 2";
 - [Catalog prototype: names, descriptions and schemas of the new and changed tools](https://github.com/caelum29/calibre-mcp-next/issues/851), "Catalog prototype".
 
+One record was decided with Artem on 2026-12-29, after this ADR was written. Every sentence that cites it was
+added later, on [the pull request that brought it](https://github.com/caelum29/calibre-mcp-next/pull/954):
+
+- [Do `variants[]` recover the cross-lingual misses?](https://github.com/caelum29/calibre-mcp-next/issues/850), "Variants measurement".
+
 A number in code font (`#654`) is an issue of the Old server, left unlinked on purpose.
 
 ADR-0008 splits a tool when a parameter changes the shape of its result. A missing date and chapter cost an
@@ -38,6 +43,13 @@ agent two calls per Passage, and it could not tell where the Passage's section e
   `calibre_find_books` (Round 2, Q9).
 - **`query` is the question, and it alone goes to the rerank. `variants[]`, at most 3, are Query variants**:
   they only widen the candidates of both halves. There is one rerank, over a pool of 30 (Round 2, Q10).
+- **`variants[]` stays, and the tool's description asks for an English variant on the first call** when the
+  question is in another language (Variants measurement). The weak-result hint alone is not enough:
+  `low_confidence` marked only 1 of the 4 misses of the plain question among the 15 judged cross-lingual queries. On the live library,
+  with one variant against none, hit@5 went from 8 to 10 of 11 Ukrainian and Russian queries, where the
+  variant was a translation, and from 74 to 81 of the 90 judged queries that are not cross-lingual, where it
+  was English keywords. No query lost its hit in the top 5. One of the 4 misses stays (`xling-01`):
+  the rerank of the Russian question scores the English Book near zero.
 - **`limit` is 10 by default and at most 15, with no Cursor** (Catalog prototype, Q4 as corrected on
   2026-12-27). A list below the rerank pool is not reranked, so there is no next page. Inside one Book a
   Passage is a whole Chunk, 1,838 characters at the median, so 15 are about 7,000 tokens and stay under
@@ -85,6 +97,9 @@ agent two calls per Passage, and it could not tell where the Passage's section e
 ## Considered options
 
 - **A `keywords[]` parameter** (`#638`). Rejected: a Query variant made of keywords covers it (Round 2, Q10).
+- **No `variants[]`, and the agent writes `query` in English.** It found 11 of the 11 Ukrainian and Russian
+  queries. Rejected: an English question would then have no Query variant, and keyword variants added hits
+  on the judged queries that are not cross-lingual (Variants measurement).
 - **Always loading the tool.** Measured on stub tools with Haiku in deferred mode: 37 and 38 right tools of
   41 when always loaded, 39 of 41 when not, a difference inside the noise. The mark would cost about 5,000
   characters in every session (Catalog prototype, Q2).
@@ -95,9 +110,9 @@ agent two calls per Passage, and it could not tell where the Passage's section e
 
 ## Not decided
 
-- **Whether `variants[]` stays.** The open ticket [Do `variants[]` recover the cross-lingual misses?](https://github.com/caelum29/calibre-mcp-next/issues/850)
-  ends with Artem's yes or no.
 - Which list names the Books that get a second rerank candidate when a call has `variants[]`.
+- Whether the description also asks for a keyword variant of an English question. The gain was measured
+  (Variants measurement), the decision asks only for the English variant of a question in another language.
 - The error codes of a missing or stale Index, a Book not indexed, and missing models.
 
 How a `within` becomes a set of Books is in
