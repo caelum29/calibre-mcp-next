@@ -99,12 +99,20 @@
 - **`pnpm desktop [<ref>]` is the only way to change the main checkout** (#313): it refuses uncommitted
   or untracked files there, fetches, switches it detached to the ref (default `origin/main`) and
   rebuilds `dist/`. For a hands-on check of a branch in Desktop, Artem runs
-  `pnpm desktop origin/<branch>` before the check and `pnpm desktop` after the merge. Hook files are
-  read from the main checkout too, so until the next `pnpm desktop` every session runs that ref's
-  hooks and loads that ref's skills. The SessionStart hook warns a session that works in the main
+  `pnpm desktop origin/<branch>` before the check and `pnpm desktop` after the merge; both always
+  build. Hook files are read from the main checkout too, so until the next build every session runs
+  that ref's hooks and loads that ref's skills. The SessionStart hook warns a session that works in the main
   checkout itself, and every session when the main checkout is behind the last fetched `origin/main`.
   When `.claude/skills` differs between the two, behind or not, it also names each differing skill:
   read it from your worktree with the Read tool, once the worktree is on a fresh `origin/main` (#833).
+- **A ticket session runs `pnpm desktop --after-merge`** after its own merge (`run-ticket` step 5,
+  #879). It builds `origin/main`, or prints one `skipped:` line, exits 0 and leaves the main checkout
+  as it was when: another worktree (not the main checkout) has a live session and uncommitted or
+  untracked files, or commits not shown to be on `main` (judged as `pnpm worktree:clean` judges them); the main checkout holds a
+  commit that is neither on `origin/main` nor in a merged PR (a build under a hand check: an open PR,
+  or a branch with no PR); or it cannot tell, because `origin` cannot be fetched, GitHub does not
+  answer or a worktree or its session lock cannot be read (a worktree whose folder was deleted by hand: `git worktree prune`).
+  A main checkout with uncommitted files and any other failed step exit 1, as in `pnpm desktop`.
 - **One session per worktree.** The SessionStart hook lists each session in
   `$(git rev-parse --git-dir)/claude-sessions.json` with the pid of its Claude Code process, and
   warns a session that starts where another live one works: leave that worktree's branch and files

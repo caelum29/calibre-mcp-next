@@ -43,5 +43,8 @@ export interface CleanVerdict {
   reason: string;
 }
 
+/** "remove" when the worktree's commits reached main, else "keep" with why. */
+export function mergeVerdict(merge: MergeEvidence): CleanVerdict;
+
 /** Whether `pnpm worktree:clean` may remove the worktree, with the first reason that applies. */
 export function cleanVerdict(copy: WorktreeCopy): CleanVerdict;
