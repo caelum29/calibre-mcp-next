@@ -1,0 +1,33 @@
+scripts/lib/desktop-build.mjs
+  s_dcdeb5ce5c6ce6::t_84e033e89d730e 1-2,4,8-10,18,24-47,49-51
+scripts/desktop.mjs
+  s_dcdeb5ce5c6ce6::t_84e033e89d730e 1-3,6-8,32-57,64-68,87
+.claude/skills/run-ticket/SKILL.md
+  s_dcdeb5ce5c6ce6::t_fd0b4916007a99 92,94
+scripts/worktree-clean.mjs
+  s_dcdeb5ce5c6ce6::t_84e033e89d730e 8,27,30
+scripts/lib/worktree-clean.mjs
+  s_dcdeb5ce5c6ce6::t_84e033e89d730e 1-2,31-35
+scripts/lib/worktree-read.mjs
+  s_dcdeb5ce5c6ce6::t_c652aa14553967 1-135
+scripts/lib/worktree-clean.d.mts
+  s_dcdeb5ce5c6ce6::t_84e033e89d730e 46-48
+docs/agents/environment.md
+  s_dcdeb5ce5c6ce6::t_fd0b4916007a99 102-104,108-114
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a8331cfd8b7dba39f15992798b4862f840b580e1",
+  "prompts": {},
+  "sessions": {
+    "s_dcdeb5ce5c6ce6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bce6b0b8-a3bf-484f-a606-52c58ba678f0",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
