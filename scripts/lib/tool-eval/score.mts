@@ -3,6 +3,7 @@
 // cannot hide hard ones. Pure: no model, no server.
 import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
+import { givenText } from "../../../src/domain/kernel/cursor.js";
 import { ClearableString, CoercedNumber, jsonArray } from "../../../src/tools/kit/coerce.js";
 import {
   argumentSetsOf,
@@ -154,18 +155,20 @@ function setMismatches(call: RecordedCall, set: ArgumentSet): string[] {
   });
 }
 
-/** Whether the server would refuse the call for naming its Books both ways: a blank or empty one names none. */
-function namesBoth({ tool, arguments: args }: RecordedCall): boolean {
+/**
+ * Whether the server would refuse the call for naming its Books both ways, a blank or empty one naming
+ * none. Such a call does nothing, so it fulfils no step, whatever arguments the step lists.
+ */
+function namesBothSelections({ tool, arguments: args }: RecordedCall): boolean {
   if (!ONE_SELECTION_TOOLS.has(tool)) return false;
   const query = args["query"];
   const bookIds = SERVER_ARRAY.safeParse(args["book_ids"]).data ?? [];
-  return typeof query === "string" && query.trim() !== "" && bookIds.length > 0;
+  return typeof query === "string" && givenText(query) !== undefined && bookIds.length > 0;
 }
 
 /** Why a call fits none of the expected call's argument sets; empty when it fits one. */
 function mismatches(call: RecordedCall, expected: ExpectedCall): string[] {
-  // a refused call does nothing, so it fulfils no step, whatever arguments the step lists
-  if (namesBoth(call)) return [`${call.tool}: names both query and book_ids, which the tool refuses`];
+  if (namesBothSelections(call)) return [`${call.tool}: names both query and book_ids, which the tool refuses`];
   const bySet = argumentSetsOf(expected).map((set) => setMismatches(call, set));
   if (bySet.some((found) => found.length === 0)) return [];
   if (bySet.length === 1) return (bySet[0] ?? []).map((mismatch) => `${call.tool}: ${mismatch}`);
