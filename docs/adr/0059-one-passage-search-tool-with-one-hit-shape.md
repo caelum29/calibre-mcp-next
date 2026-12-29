@@ -46,8 +46,9 @@ agent two calls per Passage, and it could not tell where the Passage's section e
 - **`variants[]` stays, and the tool's description asks for an English variant on the first call** when the
   question is in another language (Variants measurement). The weak-result hint alone is not enough:
   `low_confidence` marked only 1 of the 4 cross-lingual misses of the plain question. On the live library,
-  with one variant against none, hit@5 went from 8 to 10 of 11 Ukrainian and Russian queries and from 74 to
-  81 of the other 90 judged queries, and no query lost its hit in the top 5. One named miss stays (`xling-01`):
+  with one variant against none, hit@5 went from 8 to 10 of 11 Ukrainian and Russian queries, where the
+  variant was a translation, and from 74 to 81 of the other 90 judged queries, all in English, where it was
+  keywords. No query lost its hit in the top 5. One named miss stays (`xling-01`):
   the rerank of the Russian question scores the English Book near zero.
 - **`limit` is 10 by default and at most 15, with no Cursor** (Catalog prototype, Q4 as corrected on
   2026-12-27). A list below the rerank pool is not reranked, so there is no next page. Inside one Book a
@@ -109,6 +110,8 @@ agent two calls per Passage, and it could not tell where the Passage's section e
 ## Not decided
 
 - Which list names the Books that get a second rerank candidate when a call has `variants[]`.
+- Whether the description also asks for a keyword variant of an English question. The gain was measured
+  (Variants measurement), the decision asks only for the English variant of a question in another language.
 - The error codes of a missing or stale Index, a Book not indexed, and missing models.
 
 How a `within` becomes a set of Books is in
