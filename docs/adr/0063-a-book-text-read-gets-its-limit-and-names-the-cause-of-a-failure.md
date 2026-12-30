@@ -5,7 +5,7 @@ date: 2026-12-30
 
 # A Book text read takes its time limit from the caller, and one table names the cause of a failure
 
-Decided with Artem on 2026-12-30, on [the pull request of this ADR](https://github.com/caelum29/calibre-mcp-next/pull/PRNUMBER).
+Decided with Artem on 2026-12-30, on [the pull request of this ADR](https://github.com/caelum29/calibre-mcp-next/pull/956).
 
 Amends [ADR-0060](0060-the-index-is-built-fresh-with-vectors-and-only-the-cli-downloads-models.md) (Round 8, Q3
 and Q4): the shape of the time limit, and which failures the Index remembers. Amends
