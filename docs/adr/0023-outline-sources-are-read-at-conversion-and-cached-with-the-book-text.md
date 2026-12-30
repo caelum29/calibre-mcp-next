@@ -10,6 +10,9 @@ and [#127](https://github.com/caelum29/calibre-mcp-next/issues/127). It extends 
 [ADR-0019](0019-use-cases-compose-through-ports-and-modules-follow-slices.md) and the local
 extraction of [ADR-0004](0004-extract-book-text-locally.md).
 
+Amended by [ADR-0063](0063-a-book-text-read-gets-its-limit-and-names-the-cause-of-a-failure.md): an outline read cut short by the end of a refresh page fails the Book instead of
+being cached as "no Outline sources".
+
 ## What went wrong
 
 `calibre_get_book_outline` got the Book text through `BookTextSource`, then downloaded the same
