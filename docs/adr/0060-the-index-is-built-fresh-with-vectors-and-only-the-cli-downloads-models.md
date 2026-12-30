@@ -7,6 +7,11 @@ date: 2026-12-27
 
 Decided with Artem on 2026-12-27, on [the pull request of this ADR](https://github.com/caelum29/calibre-mcp-next/pull/942).
 
+Amended by [ADR-0063](0063-a-book-text-read-gets-its-limit-and-names-the-cause-of-a-failure.md): the three
+kinds of time limit a read of a Book text can have, and the code of a download that used it up (Round 8, Q3);
+which failures the Index remembers, by their cause and not by `retryable` (Round 8, Q4); a Book that timed out
+as the first of its refresh page is one for the CLI (Round 6, Q6).
+
 Amends [ADR-0011](0011-full-index-build-runs-from-the-cli.md): what a build and a refresh share, how one
 writer is kept, and who downloads the models. Amends
 [ADR-0019](0019-use-cases-compose-through-ports-and-modules-follow-slices.md): the limit of the Book text
