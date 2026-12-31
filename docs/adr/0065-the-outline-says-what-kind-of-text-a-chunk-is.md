@@ -5,7 +5,7 @@ date: 2026-12-31
 
 # The Outline says what kind of text a Chunk is, by its one Front matter rule
 
-Decided with Artem on 2026-12-31, on [the pull request of this ADR](PRLINK).
+Decided with Artem on 2026-12-31, on [the pull request of this ADR](https://github.com/caelum29/calibre-mcp-next/pull/980).
 
 Amends [ADR-0023](0023-outline-sources-are-read-at-conversion-and-cached-with-the-book-text.md): its rule "One
 Outline source per Outline" covers the Index too, and the rules behind an Outline get a version. Amends
