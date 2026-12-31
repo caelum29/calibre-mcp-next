@@ -1,0 +1,30 @@
+test/adapters/runtime/env-settings.test.ts
+  s_dcb26914f43f6f::t_43018319caa123 97-99
+test/catalog/tool-names.ts
+  s_dcb26914f43f6f::t_43018319caa123 10-14
+test/app-module.test.ts
+  s_dcb26914f43f6f::t_43018319caa123 18,147-149,154-160
+test/tools/server-instructions.tool.test.ts
+  s_dcb26914f43f6f::t_43018319caa123 7,52-56
+test/catalog/write-gate.test.ts
+  s_dcb26914f43f6f::t_43018319caa123 1-69
+test/tools/status.tool.test.ts
+  s_dcb26914f43f6f::t_43018319caa123 158-161,164-166,169-172
+  s_dcb26914f43f6f::t_4c0c0bf9dcd6d4 173
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "aa03f78ec4057ac2752d9974ab2c3edd41267757",
+  "prompts": {},
+  "sessions": {
+    "s_dcb26914f43f6f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "dc307d73-1c6c-43dd-aff8-1a6c6b4cd6ef",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
