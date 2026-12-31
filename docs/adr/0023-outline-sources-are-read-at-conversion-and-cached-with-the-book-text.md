@@ -13,6 +13,9 @@ extraction of [ADR-0004](0004-extract-book-text-locally.md).
 Amended by [ADR-0063](0063-a-book-text-read-gets-its-limit-and-names-the-cause-of-a-failure.md): an outline
 read cut short by the end of a refresh page fails the Book instead of being cached as "no Outline sources".
 
+Amended by [ADR-0065](0065-the-outline-says-what-kind-of-text-a-chunk-is.md): the one Front matter rule
+covers the Index too, and an Outline rules version says when an Outline would come out differently.
+
 ## What went wrong
 
 `calibre_get_book_outline` got the Book text through `BookTextSource`, then downloaded the same

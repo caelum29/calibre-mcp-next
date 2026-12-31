@@ -152,6 +152,12 @@ _Avoid_: structure, TOC (only one of them)
 The parts of a Book before its body (cover, title page, contents, preface) that searches rank below
 body text.
 
+**Matter kind**:
+What a part of a Book is: body text, [Front matter](#front-matter), or one of three kinds of back matter: the
+book's own index, a bibliography, or other pages such as copyright and advertisements. A legal page at the front
+that is not Front matter by the Outline counts as the last one. Searches rank body text first.
+_Avoid_: section type, chunk type
+
 **Passage**:
 A span of one Book text that any search returns, over the Library or inside one Book, with its character
 offset so the agent can read on from it. Calibre full-text search returns none: it has no location below the
@@ -226,6 +232,11 @@ _Avoid_: database, store (as a term)
 The unit the Index divides a Book text into, and embeds and ranks. An agent never sees one as such: what a
 search returns is a **Passage**.
 _Avoid_: passage (for the Index's unit), fragment
+
+**Outline rules version**:
+The version of the rules that make an [Outline](#outline) and the [Matter kinds](#matter-kind) from a Format's
+file and its Book text. The Index remembers it per Book, to tell when its sections and Matter kinds are out of date.
+_Avoid_: Text rules version (that is about the Book text), schema version
 
 **Index coverage**:
 How many of a Library's Books the Index holds up to date, that is as made by the rules for Book text that the

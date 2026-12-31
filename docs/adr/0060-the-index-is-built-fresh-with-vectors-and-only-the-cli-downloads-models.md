@@ -13,6 +13,8 @@ which failures the Index remembers, by their cause and not by `retryable` (Round
 as the first of its refresh page is one for the CLI (Round 6, Q6).
 Amended by [ADR-0064](0064-the-write-gate-is-the-only-setting-that-changes-the-tool-list.md): `calibre_status` always says
 where the Index stands, one line while it is not built (Round 7, Q4).
+Amended by [ADR-0065](0065-the-outline-says-what-kind-of-text-a-chunk-is.md): the Index also stores the Outline rules
+version per Book, and a changed one makes only sections and matter kinds again.
 
 Amends [ADR-0011](0011-full-index-build-runs-from-the-cli.md): what a build and a refresh share, how one
 writer is kept, and who downloads the models. Amends
