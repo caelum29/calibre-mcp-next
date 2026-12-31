@@ -123,7 +123,7 @@ Cyrillic words (`#741`) are fixed later by rebuilding stems only.
 ### A page of a refresh
 
 Added on 2026-12-31, decided with Artem on [the pull request of this
-section](https://github.com/caelum29/calibre-mcp-next/pull/PRNUM). It says what "a page of 40 s" and "until
+section](https://github.com/caelum29/calibre-mcp-next/pull/979). It says what "a page of 40 s" and "until
 nothing is left" above mean, and builds on the limits of
 [ADR-0063](0063-a-book-text-read-gets-its-limit-and-names-the-cause-of-a-failure.md).
 
