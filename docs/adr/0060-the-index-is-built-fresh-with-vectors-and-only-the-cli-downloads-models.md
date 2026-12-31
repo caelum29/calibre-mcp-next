@@ -120,6 +120,39 @@ Cyrillic words (`#741`) are fixed later by rebuilding stems only.
   converter cannot stop a build of hours. A human's read keeps today's 120 s. A spent budget is the existing
   `conversion_timeout`.
 
+### A page of a refresh
+
+Added on 2026-12-31, decided with Artem on [the pull request of this
+section](https://github.com/caelum29/calibre-mcp-next/pull/PRNUM). It says what "a page of 40 s" and "until
+nothing is left" above mean, and builds on the limits of
+[ADR-0063](0063-a-book-text-read-gets-its-limit-and-names-the-cause-of-a-failure.md).
+
+- **One small domain module says which item a run may still start**: the first always, none after its moment to
+  stop starting, none after a cancel. The call's cancel signal is a required part of its interface, because a
+  cancelled `calibre_add_books` went on uploading for want of it. Errors, the count of what is left, a Cursor,
+  progress and the time an item gets stay with the caller.
+- **The runs whose rest a later call goes on with use it**: the refresh, the Folder import and the `no_text`
+  check. The first commit of the refresh ticket takes the rule out of the other two, with no change in
+  behaviour, and their limits (40 s and 20 s) stay different on purpose: they allow for the longest usual item. The
+  snippets of `calibre_search_full_text` and the keys of `calibre_lookup_metadata` keep loops of their own:
+  nothing goes on with their rest, and they have other reasons to stop.
+- **The 40 s of a refresh are its end, not only the last moment to start a Book.** Reading a Book text is cut there
+  (ADR-0063), and embedding looks at the clock between its batches.
+- **A Book is started while any time is left**, with no smallest rest: the seconds would be idle otherwise.
+  - Its text did not arrive in time: nothing is recorded, and the next page starts with it.
+  - Its text is ready and the embedding does not fit what is left, by the estimate or by the clock: the text stays
+    in the cache as a cold entry, and the next page starts with the Book.
+  - It is marked as one for the CLI only when a whole page is not enough: for its text (ADR-0063), or for its
+    embedding.
+- **The CLI runs the same loop once, with no end**, over the Books that were missing or stale when it began. A
+  repeat until the list is empty would never end while one Book gives an unclear failure each time. Ctrl+C is a
+  cancel: committed Books stay, and running the command again goes on from there.
+- **Only the refresh reports progress in the first version**, one notification per Book with the count and the book
+  id (Round 6, Q12). It does not make a call last longer everywhere: Claude Desktop was reported to end a call
+  after about 60 s ([claude-code#63379](https://github.com/anthropics/claude-code/issues/63379)), and Cowork to ask
+  for no progress ([claude-code#58687](https://github.com/anthropics/claude-code/issues/58687)); both read on
+  2026-12-31, neither tried here.
+
 ### Index coverage
 
 - **Coverage compares the ids of the Books Calibre holds now with what the Index holds, and the Text rules
@@ -205,8 +238,14 @@ taxonomy").
   of every found Book converts it again; stored as a read, a build of 800 Books evicts everything that was
   read (Round 8, Q1).
 
+- **One module for every loop with a time limit** (2026-12-31). Rejected: snippets and lookup keys share only a
+  clock with the others.
+- **A smallest rest below which no Book is started** (2026-12-31). Rejected: one more number, to save a few
+  seconds of work that would be idle time.
+
 ## Not decided
 
+- Where a refresh takes its rate of embedding from for the first Book it ever estimates (2026-12-31).
 - The number of Books left above which a refresh tells the agent to stop, the heartbeat interval, when a
   claim counts as abandoned, and the free-space floor of `index build`.
 - The glossary term for the writer's claim.
