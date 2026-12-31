@@ -13,7 +13,6 @@ describe("loadSettings", () => {
       retryBaseDelayMs: 250,
       totalDeadlineMs: 25_000,
       addRoots: [join(homedir(), "Documents"), join(homedir(), "Downloads")],
-      toolsets: ["core", "reading", "reader", "browse", "annotations", "curation", "trash", "write"],
     });
   });
 
@@ -95,42 +94,8 @@ describe("loadSettings", () => {
     });
   });
 
-  // #178: CALIBRE_MCP_TOOLSETS, read once at startup like the other settings
-  describe("CALIBRE_MCP_TOOLSETS", () => {
-    const ALL = ["core", "reading", "reader", "browse", "annotations", "curation", "trash", "write"];
-
-    it.each([[""], ["  "], [" , ,"]])("turns every Toolset on for %j", (value) => {
-      expect(loadSettings({ CALIBRE_MCP_TOOLSETS: value }).toolsets).toEqual(ALL);
-    });
-
-    it("keeps core on when the list leaves it out", () => {
-      expect(loadSettings({ CALIBRE_MCP_TOOLSETS: "reading" }).toolsets).toEqual(["core", "reading"]);
-    });
-
-    it("takes core alone as core alone", () => {
-      expect(loadSettings({ CALIBRE_MCP_TOOLSETS: "core" }).toolsets).toEqual(["core"]);
-    });
-
-    it("trims each name, ignores case, drops empty entries and repeats, in Toolset order", () => {
-      expect(loadSettings({ CALIBRE_MCP_TOOLSETS: " Browse ,, READING,core,reading " }).toolsets).toEqual([
-        "core",
-        "reading",
-        "browse",
-      ]);
-    });
-
-    it("refuses an unknown name at startup, naming it and every valid name", () => {
-      expect(() => loadSettings({ CALIBRE_MCP_TOOLSETS: "core,raeding" })).toThrow(
-        new Error(
-          'CALIBRE_MCP_TOOLSETS names an unknown Toolset: "raeding". Valid names: core, reading, reader, browse, annotations, curation, trash, write.',
-        ),
-      );
-    });
-
-    it("names every unknown name in one refusal", () => {
-      expect(() => loadSettings({ CALIBRE_MCP_TOOLSETS: "raeding,Brwose" })).toThrow(
-        /unknown Toolsets: "raeding", "Brwose"\./,
-      );
-    });
+  // ADR-0064: a value left in an environment neither narrows the tool list nor stops startup
+  it("reads nothing from CALIBRE_MCP_TOOLSETS, an unknown name included", () => {
+    expect(loadSettings({ CALIBRE_MCP_TOOLSETS: "core,raeding" })).toEqual(loadSettings({}));
   });
 });

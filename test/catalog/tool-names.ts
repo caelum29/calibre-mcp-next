@@ -7,3 +7,8 @@ export function toolProblems(file: string, text: string, tools: ReadonlySet<stri
     .filter((name) => !tools.has(name))
     .map((name) => `${file}: ${name} is not a registered tool; use a name from tools/list or remove it`);
 }
+
+/** The messages for a result that names a write tool without the setting that lists it (ADR-0064). */
+export function writeNamesWithoutGate(tool: string, result: string, writeTools: ReadonlySet<string>): string[] {
+  throw new Error(`writeNamesWithoutGate not implemented: ${tool}, ${writeTools.size}, ${result}`);
+}

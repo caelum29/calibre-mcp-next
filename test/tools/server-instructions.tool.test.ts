@@ -4,6 +4,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { loadSettings } from "../../src/adapters/runtime/env-settings.js";
 import type { Toolset } from "../../src/domain/kernel/toolset.js";
 import { toolProblems } from "../catalog/tool-names.js";
 import { connectStdio, fakeSettings, type Connected } from "../helpers.js";
@@ -48,8 +49,11 @@ describe("server instructions", () => {
     expect(await instructionsWith(false)).toBe(`${WRITES_OFF} ${GUIDANCE}`);
   });
 
-  it("leave out the choice between searches when the reading Toolset is off", async () => {
-    expect(await instructionsWith(true, ["core"])).toBe([ABOUT, ...SKILL_RULES].join(" "));
+  it.each([true, false])("name the search to use whatever the environment narrows (writes %s)", async (writes) => {
+    const env = { CALIBRE_MCP_TOOLSETS: "core", ...(writes && { CALIBRE_MCP_ENABLE_WRITE: "1" }) };
+    const connected = await connectStdio({ pin: "2026-07-28" }, [], { settings: loadSettings(env) });
+    open.push(connected);
+    expect(connected.client.getInstructions()).toBe(writes ? GUIDANCE : `${WRITES_OFF} ${GUIDANCE}`);
   });
 
   it.each([true, false])("stay within the cap (writes %s)", async (writeEnabled) => {

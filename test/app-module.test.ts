@@ -14,9 +14,8 @@ import { METADATA_READER } from "../src/app/ports/converters.js";
 import { LOCAL_FILES, type LocalFiles } from "../src/app/ports/local-files.js";
 import { WriteModule } from "../src/write.module.js";
 import { loadSettings } from "../src/adapters/runtime/env-settings.js";
-import type { Toolset } from "../src/domain/kernel/toolset.js";
 import { curationToolProviders, toolProviders, writeToolProviders } from "../src/tools/pipeline/registry.js";
-import { appOnlyToolNamesOf, toolNamesOf, toolsetMembers } from "./catalog/tool-identity.js";
+import { toolNamesOf } from "./catalog/tool-identity.js";
 import { aLoadedRuntime, connectStdio, fakeSettings, type Connected, type Mode } from "./helpers.js";
 
 // Expected names come from the registry, so a new tool needs no edit here.
@@ -145,65 +144,19 @@ describe("Write gate (ADR-0009)", () => {
   });
 });
 
-/** The tool names listed with CALIBRE_MCP_TOOLSETS set to `raw` (unset when undefined). */
-async function listed(raw: string | undefined, writeEnabled = false): Promise<string[]> {
-  const env = raw === undefined ? {} : { CALIBRE_MCP_TOOLSETS: raw };
-  const settings = { ...fakeSettings, writeEnabled, toolsets: loadSettings(env).toolsets };
-  const connected = await connectStdio({ pin: "2026-07-28" }, [], { settings });
+/** tools/list on the settings a server loads from `env`. */
+async function listedFor(env: NodeJS.ProcessEnv): Promise<string[]> {
+  const connected = await connectStdio({ pin: "2026-07-28" }, [], { settings: loadSettings(env) });
   open.push(connected);
   return (await connected.client.listTools()).tools.map((t) => t.name);
 }
 
-/** The names of the Read tools in `toolsets`, app-only ones included, in registry order. */
-const readNames = (...toolsets: Toolset[]): string[] =>
-  toolProviders.filter((provider) => toolsets.includes(provider.toolset)).flatMap(toolNamesOf);
-
-// #178: CALIBRE_MCP_TOOLSETS picks which tool providers the Slice modules register, once per process.
-describe("Toolsets (#178)", () => {
-  const members = toolsetMembers(SHIPPED);
-  // the core Toolset's app-only tools: a Reader's bytes tool is listed with the reader Toolset only
-  const APP_ONLY = SHIPPED.filter((tool) => tool.toolset === "core").flatMap(appOnlyToolNamesOf);
-  const CORE = (members.core ?? []).filter((name) => !APP_ONLY.includes(name));
-  const WRITE = writeToolProviders.flatMap(toolNamesOf);
-  it("lists every Read, app-only, Curation and Write tool when unset", async () => {
-    const names = await listed(undefined, true);
-    expect([names.length, names.filter((n) => WRITE.includes(n)).length]).toEqual([
-      SHIPPED.flatMap(toolNamesOf).length,
-      WRITE.length,
-    ]);
-  });
-
-  it("lists only the core tools and the app-only ones for core", async () => {
-    expect((await listed("core")).toSorted()).toEqual([...CORE, ...APP_ONLY].toSorted());
-  });
-
-  it("lists the core and reading tools and the app-only ones for core,reading, in registry order", async () => {
-    expect(await listed("core,reading")).toEqual(readNames("core", "reading"));
-  });
-
-  it("still lists the core tools for reading alone", async () => {
-    expect(await listed("reading")).toEqual(expect.arrayContaining(CORE));
-  });
-
-  it("lists the core tools, the browse ones and the app-only ones for browse", async () => {
-    expect((await listed("browse")).toSorted()).toEqual([...CORE, ...(members.browse ?? []), ...APP_ONLY].toSorted());
-  });
-
-  it("lists the annotations tools for annotations", async () => {
-    expect(await listed("annotations")).toEqual(
-      expect.arrayContaining(["calibre_search_annotations", "calibre_search_notes"]),
-    );
-  });
-
-  it("lists no write tool with the Write gate on but write left out", async () => {
-    expect((await listed("core,reading", true)).filter((n) => WRITE.includes(n))).toEqual([]);
-  });
-
-  it("lists the write tools for write with the Write gate on", async () => {
-    expect((await listed("write", true)).filter((n) => WRITE.includes(n))).toEqual(WRITE);
-  });
-
-  it("lists no write tool for write with the Write gate off", async () => {
-    expect((await listed("write")).filter((n) => WRITE.includes(n))).toEqual([]);
+// ADR-0064: the Write gate is the one setting that changes tools/list
+describe.each([
+  { gate: "off", env: {}, names: UNGATED.flatMap(toolNamesOf) },
+  { gate: "on", env: { CALIBRE_MCP_ENABLE_WRITE: "1" }, names: SHIPPED.flatMap(toolNamesOf) },
+])("tools/list with the Write gate $gate", ({ env, names }) => {
+  it("is every tool the gate lists, in registry order, whatever CALIBRE_MCP_TOOLSETS says", async () => {
+    expect(await listedFor({ ...env, CALIBRE_MCP_TOOLSETS: "core,reading,curation" })).toEqual(names);
   });
 });
