@@ -92,7 +92,8 @@ Section label.
 - **A PDF whose Book text has no page break has unknown pages, and is treated as a scan is.** `pdftotext` ends
   every page with a page break, a PDF of one page too; `ebook-convert`, used when poppler is missing, writes
   none. `calibre_show_book` opens the page asked for with the page count unknown and refuses an offset with the
-  reason; the Reader has no Outline. Its text does not say that the Book text is missing, since it can be read.
+  reason; the Reader has no Outline. The result does not say that the
+  Book text is missing, since `calibre_read_book` can read it.
 - **The Place is that of the start**: of the match for a Passage, not of the excerpt around it, and of the first
   character that is not white space for a window of `calibre_read_book`. A window that follows a Cursor nearly
   always starts with the white space or page break after a sentence, and would name the section before.
