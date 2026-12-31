@@ -1,8 +1,6 @@
-// Every tool provider, in tools/list order. @nestjs/mcp lists tools in provider discovery order,
-// which follows these arrays, so tools/list is deterministic across connections (MCP 2026-07-28
-// expects it). A new tool class goes here, and nowhere else: a Read tool into toolProviders, a
-// Curation tool into curationToolProviders (ADR-0041), a Write tool into writeToolProviders, which
-// only the Write module lists (ADR-0009).
+// Every tool provider, in tools/list order: @nestjs/mcp lists tools in discovery order, which follows
+// these arrays, so every connection sees one list (MCP 2026-07-28). A new tool class goes here: Read
+// into toolProviders, Curation into curationToolProviders, Write into writeToolProviders (ADR-0009).
 import { BookCardTool } from "../book-card.tool.js";
 import { CheckMetadataTool } from "../check-metadata.tool.js";
 import { FindDuplicatesTool } from "../find-duplicates.tool.js";
