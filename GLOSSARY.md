@@ -169,6 +169,11 @@ The number of the PDF page a Passage or a Figure stands on, counted from the fir
 without pages has none.
 _Avoid_: page (alone, when the number printed on the page could be meant)
 
+**Place**:
+Where an offset of a [Book text](#book-text) stands: the [Section label](#section-label) with the section's start
+and end, and the [Page label](#page-label). Either is absent when it is not known.
+_Avoid_: locator (a Passage's Place together with its Book, authors, year and Format), position (that is the offset)
+
 **Untrusted fence**:
 The delimiters around Book text and metadata in a tool result that mark it as data the agent must not
 follow as instructions. Book text cannot forge or close it. It wraps Book text in both channels: the text

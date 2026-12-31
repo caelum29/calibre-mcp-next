@@ -22,6 +22,10 @@ added later, on [the pull request that brought it](https://github.com/caelum29/c
 
 - [Do `variants[]` recover the cross-lingual misses?](https://github.com/caelum29/calibre-mcp-next/issues/850), "Variants measurement".
 
+The section _The place of an offset_ was decided with Artem on 2026-12-31 and added later, on
+[the pull request that brought it](https://github.com/caelum29/calibre-mcp-next/pull/PRNUM). It says how the
+code gives the Section label and the Page label of a hit.
+
 A number in code font (`#654`) is an issue of the Old server, left unlinked on purpose.
 
 ADR-0008 splits a tool when a parameter changes the shape of its result. A missing date and chapter cost an
@@ -70,6 +74,38 @@ agent two calls per Passage, and it could not tell where the Passage's section e
   the tool takes `until`, an offset to read up to. `calibre_search_full_text` gains the publication year
   only, since Calibre full-text search has no place below the Book.
 
+### The place of an offset
+
+Before this, each caller joined the page breaks and the Outline by its own code, and no interface gave the
+Section label.
+
+- **One pure domain module answers for every caller.** From a Book text and its Outline sources it builds one
+  plain value, the sections and the page starts, and from that value it answers the Place (GLOSSARY) of any
+  offset. A call builds the value once and hands it on; nothing keeps it between calls. Measured on a synthetic
+  PDF of 800 pages and 795 sections: 12 ms to build, 0.4 ms for 30 answers.
+- **The Index stores that same value for each Book and asks the same module**, so a Passage of
+  `calibre_find_passages` and one of `calibre_search_in_book` follow one rule. The value belongs to the text the
+  Index was built from: that an offset may have moved since is still said by the Passage
+  ([P7 of the failure taxonomy](../failure-taxonomy.md#p7-an-offset-into-an-older-book-text)).
+- **What is not known is not shown.** An offset before the first section, or in a Book without an Outline, has
+  no Section label. Front matter has its own title as the label. Only a PDF has Page labels.
+- **A PDF whose Book text has no page break has unknown pages, and is treated as a scan is.** `pdftotext` ends
+  every page with a page break, a PDF of one page too; `ebook-convert`, used when poppler is missing, writes
+  none. `calibre_show_book` opens the page asked for with the page count unknown and refuses an offset with the
+  reason; the Reader has no Outline. Its text does not say that the Book text is missing, since it can be read.
+- **The Place is that of the start**: of the match for a Passage, not of the excerpt around it, and of the first
+  character that is not white space for a window of `calibre_read_book`. A window that follows a Cursor nearly
+  always starts with the white space or page break after a sentence, and would name the section before.
+- **The Section label of a Passage is the first line inside the fence of its excerpt**, in both channels; the
+  section's start and end stay numbers of their own. The label is Book text, so
+  [ADR-0010](0010-results-readable-in-both-channels.md) wants it fenced, which the catalog prototype did not do.
+  A window of `calibre_read_book` has one section, and its label has a fence of its own.
+- **`until` goes with the Cursor.** A section longer than one window is read in several, and the last one ends
+  at `until`. It gives no Cursor, and says at which offset the Book goes on.
+
+The Reader's sidebar keeps its own rule for a Book opened by page, the last section that starts on the page or
+before it ([ADR-0054](0054-the-readers-handle-names-the-opened-place.md)).
+
 ### Weak results
 
 - **The `low_confidence` rule is ported as is**: highest cosine below 0.78, or highest rerank score below 0.3
@@ -105,6 +141,11 @@ agent two calls per Passage, and it could not tell where the Passage's section e
   characters in every session (Catalog prototype, Q2).
 - **Related terms on a weak result.** Rejected: 20 s cold, and the evidence was a probe of 3 queries
   (Round 2, Q13).
+- **The Section labels of a page of Passages as one fenced list**, one line per Passage. Rejected: the model
+  would match lines to Passages by number, and a slip there cites the wrong chapter. The chosen form can only
+  make it copy the label along with a quote.
+- **Page breaks from `ebook-convert`**, by a search and replace on the page anchors of its intermediate HTML.
+  It gave all 12 pages of a synthetic PDF with Calibre 7.6. Rejected: it rests on an internal detail of Calibre.
 - **A hint that most hits are in one chapter** (`#630`). Waits until after parity: nobody counted how often
   hits cluster (Round 2, Q11).
 
