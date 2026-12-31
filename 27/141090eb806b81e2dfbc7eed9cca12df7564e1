@@ -1,0 +1,21 @@
+src/tools/pipeline/registry.ts
+  s_dcb26914f43f6f::t_0f67b8fc2b4da4 1-3
+test/catalog/tool-names.ts
+  s_dcb26914f43f6f::t_297f04c9478c8b 1-3,15-17,22,24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "27141090eb806b81e2dfbc7eed9cca12df7564e1",
+  "prompts": {},
+  "sessions": {
+    "s_dcb26914f43f6f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "dc307d73-1c6c-43dd-aff8-1a6c6b4cd6ef",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
