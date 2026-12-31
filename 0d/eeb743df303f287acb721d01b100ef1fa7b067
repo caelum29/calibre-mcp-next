@@ -1,0 +1,62 @@
+test/tools/merge-books.tool.test.ts
+  s_dcb26914f43f6f::t_91b700dca97c0d 1-2,95-96
+test/tools/reader-view.tool.test.ts
+  s_dcb26914f43f6f::t_91b700dca97c0d 2,6,15-16
+src/app.module.ts
+  s_dcb26914f43f6f::t_b39bdb169ad38e 3-4,45,66,68-69
+src/read.module.ts
+  s_dcb26914f43f6f::t_b39bdb169ad38e 2-3,18,30,32,109-110
+src/tools/pipeline/registry.ts
+  s_dcb26914f43f6f::t_b39bdb169ad38e 4-5,39,61,64,77
+test/load-runtime.test.ts
+  s_dcb26914f43f6f::t_91b700dca97c0d 62,64
+test/catalog/tool-names.ts
+  s_dcb26914f43f6f::t_314332b58c32ad 22-28
+  s_dcb26914f43f6f::t_91b700dca97c0d 1-5,9,14-17,20-21
+test/tools/server-instructions.tool.test.ts
+  s_dcb26914f43f6f::t_91b700dca97c0d 31-32,38-39
+test/catalog/tool-identity.ts
+  s_dcb26914f43f6f::t_91b700dca97c0d 1-2,6,11,23,26-27,33,40-41
+src/tools/AGENTS.md
+  s_dcb26914f43f6f::t_314332b58c32ad 45-48
+test/catalog/tool-identity.test.ts
+  s_dcb26914f43f6f::t_91b700dca97c0d 2,9,37-38,42,44,49
+test/tools/lookup-metadata.tool.test.ts
+  s_dcb26914f43f6f::t_91b700dca97c0d 2,72
+src/app/status.ts
+  s_dcb26914f43f6f::t_314332b58c32ad 13
+test/tools/check-metadata.tool.test.ts
+  s_dcb26914f43f6f::t_91b700dca97c0d 2,80
+test/tools/show-book.tool.test.ts
+  s_dcb26914f43f6f::t_91b700dca97c0d 270-271
+test/e2e/stdio.test.ts
+  s_dcb26914f43f6f::t_91b700dca97c0d 168,184-187
+test/tools/find-duplicates.tool.test.ts
+  s_dcb26914f43f6f::t_91b700dca97c0d 2,94
+src/domain/diagnosis/status.ts
+  s_dcb26914f43f6f::t_b39bdb169ad38e 93-94
+test/tools/find-isbn.tool.test.ts
+  s_dcb26914f43f6f::t_91b700dca97c0d 2,64
+src/tools/status.tool.ts
+  s_dcb26914f43f6f::t_b39bdb169ad38e 20,148
+src/curation.module.ts
+  s_dcb26914f43f6f::t_b39bdb169ad38e 3-4,12,14,16,49-50
+.claude/skills/nestjs-mcp/SKILL.md
+  s_dcb26914f43f6f::t_bac928ad2cfd1d 17,101,113,136-137
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0deeb743df303f287acb721d01b100ef1fa7b067",
+  "prompts": {},
+  "sessions": {
+    "s_dcb26914f43f6f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "dc307d73-1c6c-43dd-aff8-1a6c6b4cd6ef",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
