@@ -5,7 +5,6 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { loadSettings } from "../../src/adapters/runtime/env-settings.js";
-import type { Toolset } from "../../src/domain/kernel/toolset.js";
 import { toolProblems } from "../catalog/tool-names.js";
 import { connectStdio, fakeSettings, type Connected } from "../helpers.js";
 
@@ -29,15 +28,15 @@ afterEach(async () => {
   await Promise.all(open.splice(0).map((c) => c.close()));
 });
 
-async function connect(writeEnabled: boolean, toolsets?: readonly Toolset[]) {
-  const settings = { ...fakeSettings, writeEnabled, ...(toolsets && { toolsets }) };
+async function connect(writeEnabled: boolean) {
+  const settings = { ...fakeSettings, writeEnabled };
   const connected = await connectStdio({ pin: "2026-07-28" }, [], { settings });
   open.push(connected);
   return connected;
 }
 
-async function instructionsWith(writeEnabled: boolean, toolsets?: readonly Toolset[]): Promise<string> {
-  return (await connect(writeEnabled, toolsets)).client.getInstructions() ?? "";
+async function instructionsWith(writeEnabled: boolean): Promise<string> {
+  return (await connect(writeEnabled)).client.getInstructions() ?? "";
 }
 
 describe("server instructions", () => {

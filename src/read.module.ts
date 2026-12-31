@@ -1,7 +1,6 @@
 // The Read slice (ADR-0019): its tools and their use-cases, over the ports of the global
-// CalibreCoreModule. Never imports the Write module. CALIBRE_MCP_TOOLSETS picks which of its tools it
-// registers (#178), once for the process.
-import { Module, type DynamicModule, type Provider } from "@nestjs/common";
+// CalibreCoreModule. Never imports the Write module.
+import { Module, type Provider } from "@nestjs/common";
 import { BOOK_CARD, createBookCard } from "./app/book-card.js";
 import { createGetBookOutline, GET_BOOK_OUTLINE } from "./app/book-outline.js";
 import { COVER_BOARD, createCoverBoard } from "./app/cover-board.js";
@@ -16,7 +15,7 @@ import { CONVERTER_LOOKUP } from "./app/ports/converters.js";
 import { LIBRARY_RESOLVER } from "./app/ports/library-resolver.js";
 import { SERVER_LOG } from "./app/ports/log.js";
 import { REGEX_SCANNER, STEMMER } from "./app/ports/matching.js";
-import { BOOK_VIEWER, CLOCK, RUNTIME_INFO, SETTINGS, SIGNER, type Settings } from "./app/ports/runtime.js";
+import { BOOK_VIEWER, CLOCK, RUNTIME_INFO, SETTINGS, SIGNER } from "./app/ports/runtime.js";
 import { createReadBook, READ_BOOK } from "./app/read-book.js";
 import { createSearchFullText, SEARCH_FULL_TEXT } from "./app/search-full-text.js";
 import { createSearchAnnotations, SEARCH_ANNOTATIONS } from "./app/search-annotations.js";
@@ -28,9 +27,9 @@ import { createReaderBytes, READER_BYTES } from "./app/reader-bytes.js";
 import { createReaderData, READER_DATA } from "./app/reader-data.js";
 import { createShowBook, SHOW_BOOK } from "./app/show-book.js";
 import { provideOverPorts } from "./provide-over-ports.js";
-import { readToolProviders } from "./tools/pipeline/registry.js";
+import { toolProviders } from "./tools/pipeline/registry.js";
 
-/** Each Read use-case bound over its ports (ADR-0021), whichever tools are listed. */
+/** Each Read use-case bound over its ports (ADR-0021). */
 const useCases: Provider[] = [
   provideOverPorts(GET_STATUS, createGetStatus, {
     server: CONTENT_SERVER,
@@ -107,10 +106,5 @@ const useCases: Provider[] = [
  * The Read Slice: each Read use-case bound over its ports (ADR-0021), and the tools that inject
  * them. It imports no CalibreCoreModule: AppModule registers that once, global, with the settings.
  */
-@Module({})
-export class ReadModule {
-  /** The Read Slice with the tools of the Toolsets these settings turn on (#178). */
-  static forRoot(settings: Pick<Settings, "toolsets">): DynamicModule {
-    return { module: ReadModule, providers: [...useCases, ...readToolProviders(settings.toolsets)] };
-  }
-}
+@Module({ providers: [...useCases, ...toolProviders] })
+export class ReadModule {}

@@ -14,7 +14,6 @@ import { limitParam } from "./kit/coerce.js";
 import { fencedToolOk, type WrapBookText } from "./kit/fenced-result.js";
 import { failedLibraryId, toolError } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
-import type { Toolset } from "../domain/kernel/toolset.js";
 
 const getBookOutlineInput = z.object({
   book_id: bookIdParam(),
@@ -81,9 +80,6 @@ function wireOf(view: ShownBookOutline, wrap: WrapBookText): z.infer<typeof getB
 /** `calibre_get_book_outline`: the Outline of one Book, its titles inside the Untrusted fence. */
 @Injectable()
 export class GetBookOutlineTool {
-  /** Listed only when CALIBRE_MCP_TOOLSETS turns this Toolset on (#178). */
-  static readonly toolset: Toolset = "reading";
-
   // Explicit @Inject: the build does not emit decorator metadata (see AGENTS.md).
   constructor(
     @Inject(GET_BOOK_OUTLINE) private readonly run: GetBookOutline,

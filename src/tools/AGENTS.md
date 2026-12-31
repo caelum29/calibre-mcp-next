@@ -42,10 +42,10 @@ The Widget views are browser HTML/CSS/JS in `widgets/views/` (the board and the 
 1. List its class in `toolProviders` (`pipeline/registry.ts`), a Curation tool in
    `curationToolProviders`, which only the Curation module lists, or a Write tool in
    `writeToolProviders`, which only the Write module lists. `tools/list` order is that order,
-   identical on every connection. The class declares its Toolset beside its `@Tool`
-   (`static readonly toolset: Toolset = "reading";`), and the README's Toolsets table lists it;
-   a tool with a `cursor` parameter adds its name to `CURSOR_KINDS`. `test/catalog/tool-identity.test.ts`
-   fails a tool that misses either (#178).
+   identical on every connection. A tool with a `cursor` parameter adds its name to `CURSOR_KINDS`;
+   `test/catalog/tool-identity.test.ts` fails one that does not (#178). With the Write gate off, a
+   result that names a write tool names `CALIBRE_MCP_ENABLE_WRITE` too
+   (`test/catalog/write-gate.test.ts`, ADR-0064).
 2. Add its calls as `test/catalog/scenarios/<tool>.ts` (named like its tool file without the suffix, a
    `Scenario[]`; a Write tool's with `writeEnabled` settings) and one import and one spread line, kept
    sorted by file name, to the index `test/catalog/scenarios.ts`. A shelf only this tool's scenarios use

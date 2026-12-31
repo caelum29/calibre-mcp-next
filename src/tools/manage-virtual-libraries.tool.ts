@@ -14,7 +14,6 @@ import { fenceLongValues, LONG_VALUE_CHARS, type FenceLongValue } from "../domai
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
 import type { JsonObject } from "../domain/kernel/json.js";
 import type { Result } from "../domain/kernel/result.js";
-import type { Toolset } from "../domain/kernel/toolset.js";
 import { describeConfirmationRefused } from "../domain/write/confirmation-text.js";
 import type { VirtualLibraryReport } from "../domain/write/virtual-library-report.js";
 import {
@@ -132,9 +131,6 @@ function outcomeWire(
 /** `calibre_manage_virtual_libraries`: a Library's Virtual libraries, listed, saved, renamed or removed. */
 @Injectable()
 export class ManageVirtualLibrariesTool {
-  /** Listed only when CALIBRE_MCP_TOOLSETS turns this Toolset on (#178). */
-  static readonly toolset: Toolset = "write";
-
   // Explicit @Inject: the build does not emit decorator metadata (see AGENTS.md).
   constructor(
     @Inject(MANAGE_VIRTUAL_LIBRARIES) private readonly run: ManageVirtualLibraries,

@@ -59,9 +59,9 @@ describe("loadRuntime", () => {
   // main.ts installs its uncaughtException handler here, so a bad value is a Server log record (ADR-0020)
   it("hands the log over before it refuses a value", () => {
     const handed: unknown[] = [];
-    const env = { CALIBRE_MCP_DATA_DIR: root, CALIBRE_MCP_TOOLSETS: "core,raeding" };
+    const env = { CALIBRE_MCP_DATA_DIR: root, CALIBRE_MCP_SERVER_URL: "ftp://calibre" };
     expect(() => loadRuntime(env, (log) => handed.push(log))).toThrow(
-      /"raeding"\. Valid names: core, reading, reader, browse/,
+      /CALIBRE_MCP_SERVER_URL must be an http:\/\/ or https:\/\/ URL, got "ftp:\/\/calibre"/,
     );
     expect(handed).toHaveLength(1);
   });

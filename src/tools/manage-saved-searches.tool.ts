@@ -14,7 +14,6 @@ import { fenceLongValues, LONG_VALUE_CHARS, type FenceLongValue } from "../domai
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
 import type { JsonObject } from "../domain/kernel/json.js";
 import type { Result } from "../domain/kernel/result.js";
-import type { Toolset } from "../domain/kernel/toolset.js";
 import { describeConfirmationRefused } from "../domain/write/confirmation-text.js";
 import type { SavedSearchReport } from "../domain/write/saved-search-report.js";
 import {
@@ -133,9 +132,6 @@ function outcomeWire(
 /** `calibre_manage_saved_searches`: a Library's Saved searches, listed, saved or removed. */
 @Injectable()
 export class ManageSavedSearchesTool {
-  /** Listed only when CALIBRE_MCP_TOOLSETS turns this Toolset on (#178). */
-  static readonly toolset: Toolset = "write";
-
   // Explicit @Inject: the build does not emit decorator metadata (see AGENTS.md).
   constructor(
     @Inject(MANAGE_SAVED_SEARCHES) private readonly run: ManageSavedSearches,

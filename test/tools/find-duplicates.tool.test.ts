@@ -1,5 +1,5 @@
 // Tool seam: calibre_find_duplicates through the MCP client (#490), over the recorded Test library
-// and its Duplicate pairs (docs/test-library.md): its wire names, annotations, Toolset `curation`,
+// and its Duplicate pairs (docs/test-library.md): its wire names, annotations,
 // the verdicts the doc gives the pairs, text and structuredContent parity, and the Write-gate-off line.
 import { afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
@@ -91,10 +91,9 @@ describe("calibre_find_duplicates in tools/list", () => {
     ]);
   });
 
-  it("is listed under Toolset curation, whatever the Write gate says, and hidden without it", async () => {
+  it("is listed whatever the Write gate says", async () => {
     expect(await listedNames({ writeEnabled: false })).toContain("calibre_find_duplicates");
     expect(await listedNames({ writeEnabled: true })).toContain("calibre_find_duplicates");
-    expect(await listedNames({ toolsets: ["core", "reading"] })).not.toContain("calibre_find_duplicates");
   });
 });
 

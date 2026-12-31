@@ -21,7 +21,6 @@ import { limitParam } from "./kit/coerce.js";
 import { fencedToolOk, type WrapBookText } from "./kit/fenced-result.js";
 import { failedLibraryId, toolError } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
-import type { Toolset } from "../domain/kernel/toolset.js";
 
 const searchInBookInput = z.object({
   book_id: bookIdParam(),
@@ -108,9 +107,6 @@ function describeError(error: SearchInBookError): string {
 /** `calibre_search_in_book`: the Passages of one Book that match a phrase, nearby words or a regex. */
 @Injectable()
 export class SearchInBookTool {
-  /** Listed only when CALIBRE_MCP_TOOLSETS turns this Toolset on (#178). */
-  static readonly toolset: Toolset = "reading";
-
   // Explicit @Inject: the build does not emit decorator metadata (see AGENTS.md).
   constructor(
     @Inject(SEARCH_IN_BOOK) private readonly run: SearchInBook,

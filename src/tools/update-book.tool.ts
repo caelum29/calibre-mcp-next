@@ -21,7 +21,6 @@ import { FIELD_PARAMS, fieldEditsOf, SHARED_FIELD_TEXT } from "./kit/field-param
 import { fencedToolOk, type WrapBookText } from "./kit/fenced-result.js";
 import { failedLibraryId, toolError } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
-import type { Toolset } from "../domain/kernel/toolset.js";
 
 const updateBookInput = z.object({
   book_id: bookIdParam("The Book's book_id, as calibre_find_books or calibre_get_book gives it (42)."),
@@ -133,9 +132,6 @@ function wireOf(update: BookUpdate, wrap: WrapBookText): UpdateWire {
 /** `calibre_update_book`: set Fields of one Book, reporting only the Fields that changed. */
 @Injectable()
 export class UpdateBookTool {
-  /** Listed only when CALIBRE_MCP_TOOLSETS turns this Toolset on (#178). */
-  static readonly toolset: Toolset = "write";
-
   // Explicit @Inject: the build does not emit decorator metadata (see AGENTS.md).
   constructor(
     @Inject(UPDATE_BOOK) private readonly run: UpdateBook,

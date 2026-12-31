@@ -11,7 +11,6 @@ import { ISBN_CANDIDATE_LIMIT, ISBN_SCAN_PAGES } from "../domain/book/file-probe
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
 import type { IsbnFinding } from "../domain/curation/isbn-finding.js";
 import { formatIsbnFinding, writesOffNoteOf } from "../domain/curation/isbn-finding-text.js";
-import type { Toolset } from "../domain/kernel/toolset.js";
 import { bookIdParam, namedBookIds } from "./kit/book-id.js";
 import { fencedToolOk, type WrapBookText } from "./kit/fenced-result.js";
 import { failedLibraryId, toolError } from "./kit/result.js";
@@ -66,9 +65,6 @@ function wireOf(finding: IsbnFinding, wrap: WrapBookText) {
 /** `calibre_find_isbn`: the ISBN printed in one Book's text, proposed as a Metadata change. */
 @Injectable()
 export class FindIsbnTool {
-  /** Listed only when CALIBRE_MCP_TOOLSETS turns this Toolset on (#178). */
-  static readonly toolset: Toolset = "curation";
-
   // Explicit @Inject: the build does not emit decorator metadata (see AGENTS.md).
   constructor(
     @Inject(FIND_ISBN) private readonly run: FindIsbn,

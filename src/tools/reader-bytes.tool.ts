@@ -6,7 +6,6 @@ import { Tool } from "@nestjs/mcp";
 import { z } from "zod";
 import { READER_BYTES, type ReaderBytes, type ReaderBytesError } from "../app/reader-bytes.js";
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
-import type { Toolset } from "../domain/kernel/toolset.js";
 import {
   describeInvalidReaderHandle,
   describeRangePastEnd,
@@ -49,9 +48,6 @@ function describeError(error: ReaderBytesError): string {
 /** `calibre_reader_bytes`: one chunk of the PDF a Reader shows, for the Reader only. */
 @Injectable()
 export class ReaderBytesTool {
-  /** Listed only when CALIBRE_MCP_TOOLSETS turns this Toolset on (#178). */
-  static readonly toolset: Toolset = "reader";
-
   // Explicit @Inject: the build does not emit decorator metadata (see AGENTS.md).
   constructor(@Inject(READER_BYTES) private readonly run: ReaderBytes) {}
 

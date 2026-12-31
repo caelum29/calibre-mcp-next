@@ -165,7 +165,7 @@ describe("stdio process", () => {
 
   // ADR-0020: a value the settings refuse stops startup with one Server log record
   it("reports a refused environment value as a Server log record and exits 1", E2E_OPTIONS, async () => {
-    const env = { ...ENV, CALIBRE_MCP_TOOLSETS: "core,raeding" };
+    const env = { ...ENV, CALIBRE_MCP_SERVER_URL: "ftp://calibre" };
     const child = spawn(SERVER.command, SERVER.args, { cwd: ROOT, env, stdio: ["pipe", "ignore", "pipe"] });
     let stderr = "";
     child.stderr.setEncoding("utf8");
@@ -181,7 +181,10 @@ describe("stdio process", () => {
     expect(LINE.parse(JSON.parse(lines[0]!.slice(PREFIX.length)))).toMatchObject({
       lvl: "error",
       msg: "uncaught exception, exiting",
-      meta: { context: "Main", stack: expect.stringContaining('unknown Toolset: "raeding"') },
+      meta: {
+        context: "Main",
+        stack: expect.stringContaining("CALIBRE_MCP_SERVER_URL must be an http:// or https:// URL"),
+      },
     });
   });
 });

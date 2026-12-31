@@ -24,7 +24,6 @@ import { limitParam } from "./kit/coerce.js";
 import { fencedToolOk, type WrapBookText } from "./kit/fenced-result.js";
 import { failedLibraryId, toolError } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
-import type { Toolset } from "../domain/kernel/toolset.js";
 
 /** Highlight or bookmark, as one schema per use: a shared zod schema would share its description. */
 const annotationType = () => z.enum(ANNOTATION_TYPES);
@@ -135,9 +134,6 @@ function bookIdsOf(input: SearchAnnotationsInput, found?: FoundAnnotations): num
 /** `calibre_search_annotations`: the human's highlights and bookmarks, fenced. */
 @Injectable()
 export class SearchAnnotationsTool {
-  /** Listed only when CALIBRE_MCP_TOOLSETS turns this Toolset on (#178). */
-  static readonly toolset: Toolset = "annotations";
-
   // Explicit @Inject: the build does not emit decorator metadata (see AGENTS.md).
   constructor(
     @Inject(SEARCH_ANNOTATIONS) private readonly run: SearchAnnotations,

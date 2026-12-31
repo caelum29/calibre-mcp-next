@@ -8,7 +8,6 @@ import { MERGE_BOOKS, type MergeBooks, type MergeBooksError } from "../app/merge
 import { NONCE_SOURCE, type NonceSource } from "../app/ports/runtime.js";
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
 import type { Result } from "../domain/kernel/result.js";
-import type { Toolset } from "../domain/kernel/toolset.js";
 import { MAX_SOURCE_BOOKS, type MergeReport } from "../domain/write/book-merge.js";
 import {
   describeMergeBookNotFound,
@@ -68,9 +67,6 @@ const mergedIds = ({ targetId, sourceIds }: MergeReport): number[] => [targetId,
 /** `calibre_merge_books`: merge Source Books into a Target Book once the human confirmed the Preview. */
 @Injectable()
 export class MergeBooksTool {
-  /** Listed only when CALIBRE_MCP_TOOLSETS turns this Toolset on (#178). */
-  static readonly toolset: Toolset = "write";
-
   // Explicit @Inject: the build does not emit decorator metadata (see AGENTS.md).
   constructor(
     @Inject(MERGE_BOOKS) private readonly run: MergeBooks,

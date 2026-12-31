@@ -23,7 +23,6 @@ import {
 } from "../domain/curation/check-run-text.js";
 import { NAMED_CHECKS, type FixChanges, type MetadataIssue } from "../domain/curation/metadata-check.js";
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
-import type { Toolset } from "../domain/kernel/toolset.js";
 import { jsonArray, limitParam } from "./kit/coerce.js";
 import { bookIdsParam, resolvedBookRef, namedBookIds } from "./kit/book-id.js";
 import { fencedToolOk } from "./kit/fenced-result.js";
@@ -179,9 +178,6 @@ function describeError(error: CheckMetadataError): string {
 /** `calibre_check_metadata`: the Metadata issues of a Library, or part of it, each with its fix. */
 @Injectable()
 export class CheckMetadataTool {
-  /** Listed only when CALIBRE_MCP_TOOLSETS turns this Toolset on (#178). */
-  static readonly toolset: Toolset = "curation";
-
   // Explicit @Inject: the build does not emit decorator metadata (see AGENTS.md).
   constructor(
     @Inject(CHECK_METADATA) private readonly run: CheckMetadata,

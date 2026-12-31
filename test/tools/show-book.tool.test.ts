@@ -267,17 +267,11 @@ describe("calibre_reader_bytes", () => {
   });
 });
 
-describe("the reader Toolset", () => {
-  it("lists both Reader tools by default", async () => {
+describe("the Reader tools in tools/list", () => {
+  it("are both there by default", async () => {
     const client = await connect();
     const names = (await client.listTools()).tools.map((t) => t.name);
     expect(names).toEqual(expect.arrayContaining(["calibre_show_book", "calibre_reader_bytes"]));
-  });
-
-  it("hides both Reader tools when CALIBRE_MCP_TOOLSETS leaves it out", async () => {
-    const client = await connect(undefined, { ...fakeSettings, toolsets: ["core", "reading"] });
-    const names = (await client.listTools()).tools.map((t) => t.name);
-    expect(names.filter((name) => name === "calibre_show_book" || name === "calibre_reader_bytes")).toEqual([]);
   });
 });
 
