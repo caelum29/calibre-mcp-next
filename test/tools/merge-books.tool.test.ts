@@ -1,5 +1,5 @@
-// Tool seam (#493): calibre_merge_books through the in-memory MCP client. Its wire names, annotations and
-// Toolset; the Preview of a real pair over the recorded Test library; and, over FakeContentServer, a merge
+// Tool seam (#493): calibre_merge_books through the in-memory MCP client. Its wire names and
+// annotations; the Preview of a real pair over the recorded Test library; and, over FakeContentServer, a merge
 // confirmed in the client's form or in-band, declined, stopped part way or refused, in both channels (ADR-0010).
 import type { ElicitRequest, ElicitResult } from "@modelcontextprotocol/client";
 import { afterEach, describe, expect, it } from "vitest";
@@ -92,10 +92,8 @@ describe("calibre_merge_books in tools/list", () => {
     expect(tool?.description).toContain("calibre_rename_category_item");
   });
 
-  it.each([
-    ["the Write gate off", { ...fakeSettings, writeEnabled: false }],
-    ["the write Toolset off", { ...fakeSettings, writeEnabled: true, toolsets: ["core", "curation"] as const }],
-  ])("is absent with %s", async (_, settings) => {
+  it("is absent with the Write gate off", async () => {
+    const settings = { ...fakeSettings, writeEnabled: false };
     const { tools } = await (await connectWith({ server: shelf(), settings })).listTools();
     expect(tools.map((t) => t.name)).not.toContain("calibre_merge_books");
   });

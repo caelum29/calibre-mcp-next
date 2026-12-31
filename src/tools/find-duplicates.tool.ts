@@ -26,7 +26,6 @@ import {
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
 import { fenceLongValues, LONG_VALUE_CLAUSE } from "../domain/book-text/long-value.js";
 import type { JsonObject } from "../domain/kernel/json.js";
-import type { Toolset } from "../domain/kernel/toolset.js";
 import { CHOSEN_BOOK_FIELDS, chosenBookWire } from "./kit/chosen-book-wire.js";
 import { limitParam } from "./kit/coerce.js";
 import { bookIdsParam, resolvedBookRef, namedBookIds } from "./kit/book-id.js";
@@ -156,9 +155,6 @@ function describeError(error: FindDuplicatesError): string {
 /** `calibre_find_duplicates`: the Duplicate groups of a Library, or of some of its Books. */
 @Injectable()
 export class FindDuplicatesTool {
-  /** Listed only when CALIBRE_MCP_TOOLSETS turns this Toolset on (#178). */
-  static readonly toolset: Toolset = "curation";
-
   // Explicit @Inject: the build does not emit decorator metadata (see AGENTS.md).
   constructor(
     @Inject(FIND_DUPLICATES) private readonly run: FindDuplicates,

@@ -11,7 +11,6 @@ import { describeLookupError, formatLookupReport, lookupWritesOffNote } from "..
 import type { FoundMetadata, LookupReport } from "../domain/curation/lookup-report.js";
 import { METADATA_LOOKUP_SINCE } from "../domain/curation/metadata-lookup.js";
 import type { ProposedChanges } from "../domain/curation/metadata-proposal.js";
-import type { Toolset } from "../domain/kernel/toolset.js";
 import { bookIdParam, namedBookIds } from "./kit/book-id.js";
 import { fencedToolOk, type WrapBookText } from "./kit/fenced-result.js";
 import { failedLibraryId, toolError } from "./kit/result.js";
@@ -90,9 +89,6 @@ function wireOf(report: LookupReport, wrap: WrapBookText) {
 /** `calibre_lookup_metadata`: what online sources know of one Book, proposed as a Metadata change. */
 @Injectable()
 export class LookupMetadataTool {
-  /** Listed only when CALIBRE_MCP_TOOLSETS turns this Toolset on (#178). */
-  static readonly toolset: Toolset = "curation";
-
   // Explicit @Inject: the build does not emit decorator metadata (see AGENTS.md).
   constructor(
     @Inject(LOOKUP_METADATA) private readonly run: LookupMetadata,

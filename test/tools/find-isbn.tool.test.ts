@@ -1,5 +1,5 @@
 // Tool seam: calibre_find_isbn through the MCP client (#460, ADR-0041): wire names, annotations,
-// Toolset `curation`, the snippets inside the Untrusted fence, and text and structuredContent parity.
+// the snippets inside the Untrusted fence, and text and structuredContent parity.
 import { afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 import { TEXT_EXTRACTOR } from "../../src/app/ports/converters.js";
@@ -61,7 +61,7 @@ const findShape = z.object({
 });
 
 describe("calibre_find_isbn in tools/list", () => {
-  it("is listed read-only and closed-world under Toolset curation, taking book_id and library_id", async () => {
+  it("is listed read-only and closed-world, taking book_id and library_id", async () => {
     const client = await connect("");
     const tool = (await client.listTools()).tools.find((t) => t.name === "calibre_find_isbn");
     expect(tool?.annotations).toMatchObject({
@@ -71,10 +71,6 @@ describe("calibre_find_isbn in tools/list", () => {
       openWorldHint: false,
     });
     expect(Object.keys(tool?.inputSchema.properties ?? {}).toSorted()).toEqual(["book_id", "library_id"]);
-    const names = async (toolsets: Settings["toolsets"]) =>
-      (await (await connect("", { toolsets })).listTools()).tools.map((t) => t.name);
-    expect(await names(["core", "curation"])).toContain("calibre_find_isbn");
-    expect(await names(["core", "reading"])).not.toContain("calibre_find_isbn");
   });
 });
 

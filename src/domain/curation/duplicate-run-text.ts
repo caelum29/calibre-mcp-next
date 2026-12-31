@@ -13,7 +13,7 @@ import { MAX_COMPARED_BOOKS } from "./duplicate-run.js";
  * whose merge keeps the first Book selected.
  */
 export const DUPLICATES_WRITES_OFF_NOTE =
-  'Writes are off, so this server merges no Books: merge a group with calibre_merge_books once writes are on, or in Calibre with "Merge book records", deleting the other records, its Target Book selected first.';
+  'Writes are off, so this server merges no Books: merge a group with calibre_merge_books once the user sets CALIBRE_MCP_ENABLE_WRITE=1 and restarts this server, or in Calibre with "Merge book records", deleting the other records, its Target Book selected first.';
 
 /** How a group is merged; with writes off the tool is not listed, and the note above says what to do. */
 const MERGE_A_GROUP =

@@ -1,10 +1,6 @@
-// Every tool provider, in tools/list order. @nestjs/mcp lists tools in provider discovery order,
-// which follows these arrays, so tools/list is deterministic across connections (MCP 2026-07-28
-// expects it). A new tool class goes here, and nowhere else: a Read tool into toolProviders, a
-// Write tool into writeToolProviders, which only the Write module lists (ADR-0009). Each class
-// declares its own Toolset (#178), and CALIBRE_MCP_TOOLSETS picks the classes the Read and Curation
-// modules list. A Curation tool goes into curationToolProviders (ADR-0041).
-import type { Toolset } from "../../domain/kernel/toolset.js";
+// Every tool provider, in tools/list order: @nestjs/mcp lists tools in discovery order, which follows
+// these arrays, so every connection sees one list (MCP 2026-07-28). A new tool class goes here: Read
+// into toolProviders, Curation into curationToolProviders, Write into writeToolProviders (ADR-0009).
 import { BookCardTool } from "../book-card.tool.js";
 import { CheckMetadataTool } from "../check-metadata.tool.js";
 import { FindDuplicatesTool } from "../find-duplicates.tool.js";
@@ -38,9 +34,7 @@ import { RemoveCategoryItemTool } from "../remove-category-item.tool.js";
 import { RenameCategoryItemTool } from "../rename-category-item.tool.js";
 import { UpdateBooksTool } from "../update-books.tool.js";
 
-/** A tool provider class with the Toolset it declares beside its @Tool. */
-type ToolProvider = (abstract new (...args: never[]) => object) & { readonly toolset: Toolset };
-
+/** The Read tools, listed first and whatever the Write gate says. */
 export const toolProviders = [
   StatusTool,
   ListLibrariesTool,
@@ -62,15 +56,10 @@ export const toolProviders = [
   ReaderTool,
   WidgetViews,
   ReaderView,
-] as const satisfies readonly ToolProvider[];
+] as const;
 
 /** The Curation tools (ADR-0041), listed after the Read tools whatever the Write gate says: they only propose. */
-export const curationToolProviders = [
-  CheckMetadataTool,
-  FindIsbnTool,
-  LookupMetadataTool,
-  FindDuplicatesTool,
-] as const satisfies readonly ToolProvider[];
+export const curationToolProviders = [CheckMetadataTool, FindIsbnTool, LookupMetadataTool, FindDuplicatesTool] as const;
 
 /** The Write tools, listed after the Read and Curation tools and only with the Write gate on. */
 export const writeToolProviders = [
@@ -83,12 +72,4 @@ export const writeToolProviders = [
   ManageVirtualLibrariesTool,
   UpdateBooksTool,
   UpdateBookTool,
-] as const satisfies readonly ToolProvider[];
-
-/** The Read tool providers of the Toolsets that are on, in tools/list order. */
-export const readToolProviders = (toolsets: readonly Toolset[]): (typeof toolProviders)[number][] =>
-  toolProviders.filter((provider) => toolsets.includes(provider.toolset));
-
-/** The Curation tool providers of the Toolsets that are on, in tools/list order. */
-export const listedCurationTools = (toolsets: readonly Toolset[]): (typeof curationToolProviders)[number][] =>
-  curationToolProviders.filter((provider) => toolsets.includes(provider.toolset));
+] as const;

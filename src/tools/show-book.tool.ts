@@ -12,7 +12,6 @@ import { isExtractionError } from "../domain/book-text/extraction-error.js";
 import { fenceLongValues, LONG_VALUE_CLAUSE } from "../domain/book-text/long-value.js";
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
 import { QUOTE_CHARS } from "../domain/widget/reader-quote.js";
-import type { Toolset } from "../domain/kernel/toolset.js";
 import {
   describeInvalidPlace,
   describeNoPdf,
@@ -123,9 +122,6 @@ function describeError(error: ShowBookError): string {
 /** `calibre_show_book`: opens one Book's PDF in the Reader at a place, its text complete without it. */
 @Injectable()
 export class ShowBookTool {
-  /** Listed only when CALIBRE_MCP_TOOLSETS turns this Toolset on (#178). */
-  static readonly toolset: Toolset = "reader";
-
   // Explicit @Inject: the build does not emit decorator metadata (see AGENTS.md).
   constructor(
     @Inject(SHOW_BOOK) private readonly run: ShowBook,

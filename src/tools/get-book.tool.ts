@@ -21,7 +21,6 @@ import { fencedToolOk, type WrapBookText } from "./kit/fenced-result.js";
 import { failedLibraryId, toolError } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
 import { BOOK_CARD_URI, drawnWith, imageOf, offeredHandle } from "./kit/widgets.js";
-import type { Toolset } from "../domain/kernel/toolset.js";
 
 const getBookInput = z.object({
   book_id: bookIdParam(),
@@ -136,9 +135,6 @@ function wireOf(details: BookDetailsWithFiles, widgetHandle: string | null, wrap
 /** `calibre_get_book`: every Field and Format of one Book, by id or uuid. */
 @Injectable()
 export class GetBookTool {
-  /** Listed only when CALIBRE_MCP_TOOLSETS turns this Toolset on (#178). */
-  static readonly toolset: Toolset = "core";
-
   // Explicit @Inject: the build does not emit decorator metadata (see AGENTS.md).
   constructor(
     @Inject(GET_BOOK) private readonly run: GetBook,

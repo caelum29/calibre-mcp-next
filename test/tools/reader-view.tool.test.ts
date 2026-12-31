@@ -1,10 +1,9 @@
 // Tool seam (#714, ADR-0051): calibre_show_book names the Reader's view, the server serves that view as one
-// HTML resource with the pinned pdf.js inlined, and both come and go with the reader Toolset.
+// HTML resource with the pinned pdf.js inlined.
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
-import type { Settings } from "../../src/app/ports/runtime.js";
-import { connectStdio, fakeSettings, type Connected } from "../helpers.js";
+import { connectStdio, type Connected } from "../helpers.js";
 
 const READER = "ui://calibre/reader.html";
 
@@ -13,8 +12,8 @@ afterEach(async () => {
   await Promise.all(open.splice(0).map((c) => c.close()));
 });
 
-async function connect(settings: Settings = fakeSettings): Promise<Connected["client"]> {
-  const connected = await connectStdio({ pin: "2026-07-28" }, [], { settings });
+async function connect(): Promise<Connected["client"]> {
+  const connected = await connectStdio({ pin: "2026-07-28" });
   open.push(connected);
   return connected.client;
 }
@@ -49,11 +48,6 @@ describe("the Reader's view", () => {
       "ui://calibre/book-card.html",
       READER,
     ]);
-  });
-
-  it("is not listed when CALIBRE_MCP_TOOLSETS leaves the reader Toolset out", async () => {
-    const client = await connect({ ...fakeSettings, toolsets: ["core", "reading"] });
-    expect(await widgetUris(client)).toEqual(["ui://calibre/cover-board.html", "ui://calibre/book-card.html"]);
   });
 
   it("inlines the pdf.js version package.json pins, with its worker and its license notice", async () => {

@@ -72,7 +72,7 @@ describe("formatDuplicateRun", () => {
     const lines = formatDuplicateRun(run({ writesOff: true })).split("\n");
     expect(lines[1]).toBe("Showing 1 of 1 group.");
     expect(lines.at(-1)).toBe(
-      'Writes are off, so this server merges no Books: merge a group with calibre_merge_books once writes are on, or in Calibre with "Merge book records", deleting the other records, its Target Book selected first.',
+      'Writes are off, so this server merges no Books: merge a group with calibre_merge_books once the user sets CALIBRE_MCP_ENABLE_WRITE=1 and restarts this server, or in Calibre with "Merge book records", deleting the other records, its Target Book selected first.',
     );
   });
 

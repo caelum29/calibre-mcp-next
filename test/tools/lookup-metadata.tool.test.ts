@@ -1,5 +1,5 @@
 // Tool seam: calibre_lookup_metadata through the MCP client (#461, ADR-0041), over the lookups #457 recorded
-// on Calibre 9.20 and over FakeContentServer: wire names, annotations, Toolset `curation`, text and
+// on Calibre 9.20 and over FakeContentServer: wire names, annotations, text and
 // structuredContent parity, and the words of a failed lookup.
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
@@ -69,7 +69,7 @@ const listed = async (settings: Partial<Settings>) =>
   (await (await connect(new FakeContentServer(), settings)).listTools()).tools;
 
 describe("calibre_lookup_metadata in tools/list", () => {
-  it("is listed read-only and open-world under Toolset curation, taking book_id and library_id", async () => {
+  it("is listed read-only and open-world, taking book_id and library_id", async () => {
     const tool = (await listed({ writeEnabled: false })).find((t) => t.name === "calibre_lookup_metadata");
     expect(tool?.annotations).toEqual({
       readOnlyHint: true,
@@ -78,8 +78,6 @@ describe("calibre_lookup_metadata in tools/list", () => {
       openWorldHint: true,
     });
     expect(Object.keys(tool?.inputSchema.properties ?? {}).toSorted()).toEqual(["book_id", "library_id"]);
-    const names = (await listed({ toolsets: ["core", "reading"] })).map((t) => t.name);
-    expect(names).not.toContain("calibre_lookup_metadata");
   });
 });
 

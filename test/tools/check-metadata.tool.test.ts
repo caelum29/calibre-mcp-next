@@ -1,5 +1,5 @@
 // Tool seam: calibre_check_metadata through the MCP client (#456), over the recorded Test library:
-// its wire names, annotations, Toolset `curation`, text and structuredContent parity, and the line
+// its wire names, annotations, text and structuredContent parity, and the line
 // that says writes are off. Test library Book 8 holds an `isbn` identifier; so do Books 12 and 14.
 import { afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
@@ -77,18 +77,9 @@ describe("calibre_check_metadata in tools/list", () => {
     ]);
   });
 
-  it("is listed under Toolset curation, whatever the Write gate says, and hidden without it", async () => {
+  it("is listed whatever the Write gate says", async () => {
     expect(await listedNames({ writeEnabled: false })).toContain("calibre_check_metadata");
     expect(await listedNames({ writeEnabled: true })).toContain("calibre_check_metadata");
-    expect(await listedNames({ toolsets: ["core", "reading"] })).not.toContain("calibre_check_metadata");
-  });
-
-  it("leaves calibre_status no longer marking curation as a Toolset with no tools", async () => {
-    const connected = await connectStdio({ pin: "2026-07-28" }, [], { server: new FakeContentServer() });
-    open.push(connected);
-    const status = await connected.client.callTool({ name: "calibre_status", arguments: {} });
-    expect(textOf(status)).toMatch(/Toolsets on: [^.]*\bcuration\b/);
-    expect(textOf(status)).not.toContain("The curation Toolset has no tools yet.");
   });
 });
 

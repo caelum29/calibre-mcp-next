@@ -8,7 +8,6 @@ import { NONCE_SOURCE, type NonceSource } from "../app/ports/runtime.js";
 import { READER_DATA, type ReaderDataError, type ReadReaderData } from "../app/reader-data.js";
 import { fenceLongValues } from "../domain/book-text/long-value.js";
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
-import type { Toolset } from "../domain/kernel/toolset.js";
 import { formatReaderData, type ReaderData } from "../domain/widget/reader-data.js";
 import { describeInvalidReaderHandle, describeReaderFileChanged, readerFileUri } from "../domain/widget/reader-text.js";
 import { fencedToolOk, type WrapBookText } from "./kit/fenced-result.js";
@@ -80,9 +79,6 @@ function describeError(error: ReaderDataError): string {
 /** `calibre_reader`: the header, Outline and opened place of the Book a Reader shows, for the Reader only. */
 @Injectable()
 export class ReaderTool {
-  /** Listed only when CALIBRE_MCP_TOOLSETS turns this Toolset on (#178). */
-  static readonly toolset: Toolset = "reader";
-
   // Explicit @Inject: the build does not emit decorator metadata (see AGENTS.md).
   constructor(
     @Inject(READER_DATA) private readonly run: ReadReaderData,

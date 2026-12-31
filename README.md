@@ -69,20 +69,6 @@ that load skills over MCP. Not showing up in Claude Code? It skips MCP-served sk
 Settings are environment variables, listed with their defaults in [.env.example](.env.example).
 Write tools are listed only when `CALIBRE_MCP_ENABLE_WRITE` is on.
 
-`CALIBRE_MCP_TOOLSETS` narrows `tools/list` for a client that loads every tool up front: a
-comma-separated list of Toolsets (`CALIBRE_MCP_TOOLSETS=core,reading`). Unset or empty lists every
-Toolset; `core` is always on; an unknown name stops the server at startup. `calibre_status` names the
-Toolsets that are on, and marks one with no tools yet.
-
-- `core`: `calibre_status`, `calibre_list_libraries`, `calibre_find_books`, `calibre_get_book`, `calibre_read_book`, and the app-only `calibre_cover_board`, `calibre_book_card`, `calibre_open_book`.
-- `reading`: `calibre_search_full_text`, `calibre_search_in_book`, `calibre_get_book_outline`.
-- `reader`: `calibre_show_book`, and the app-only `calibre_reader_bytes` and `calibre_reader`.
-- `browse`: `calibre_list_category_items`.
-- `annotations`: `calibre_search_annotations`, `calibre_search_notes`.
-- `curation`: `calibre_check_metadata`, `calibre_find_isbn`, `calibre_lookup_metadata`, `calibre_find_duplicates`.
-- `trash`: none yet.
-- `write`: `calibre_add_books`, `calibre_remove_books`, `calibre_merge_books`, `calibre_rename_category_item`, `calibre_remove_category_item`, `calibre_manage_saved_searches`, `calibre_manage_virtual_libraries`, `calibre_update_books`, `calibre_update_book`; only with `CALIBRE_MCP_ENABLE_WRITE` on too.
-
 Until it ships as `calibre-mcp` 1.0 (`docs/adr/0006-next-becomes-calibre-mcp-1-0.md`), it runs
 beside the old server under its own name, `calibre-mcp-next`, with its own data directory, so both
 can be connected at once and compared.
