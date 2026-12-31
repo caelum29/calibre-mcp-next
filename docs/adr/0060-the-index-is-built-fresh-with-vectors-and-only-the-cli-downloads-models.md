@@ -11,6 +11,8 @@ Amended by [ADR-0063](0063-a-book-text-read-gets-its-limit-and-names-the-cause-o
 kinds of time limit a read of a Book text can have, and the code of a download that used it up (Round 8, Q3);
 which failures the Index remembers, by their cause and not by `retryable` (Round 8, Q4); a Book that timed out
 as the first of its refresh page is one for the CLI (Round 6, Q6).
+Amended by [ADR-0064](0064-the-write-gate-is-the-only-setting-that-changes-the-tool-list.md): `calibre_status` always says
+where the Index stands, one line while it is not built (Round 7, Q4).
 
 Amends [ADR-0011](0011-full-index-build-runs-from-the-cli.md): what a build and a refresh share, how one
 writer is kept, and who downloads the models. Amends

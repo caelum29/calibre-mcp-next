@@ -5,6 +5,9 @@ date: 2026-12-27
 
 # Figures are pointers with self-contained handles, and markers live only in the Index's view of the text
 
+Amended by [ADR-0064](0064-the-write-gate-is-the-only-setting-that-changes-the-tool-list.md): there are no Toolsets, so
+its tools are always listed.
+
 Decided with Artem on 2026-12-27, on [the pull request of this ADR](https://github.com/caelum29/calibre-mcp-next/pull/942).
 
 Written from the closed tickets of [the map of the port](https://github.com/caelum29/calibre-mcp-next/issues/840):
