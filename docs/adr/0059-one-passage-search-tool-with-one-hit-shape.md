@@ -23,7 +23,7 @@ added later, on [the pull request that brought it](https://github.com/caelum29/c
 - [Do `variants[]` recover the cross-lingual misses?](https://github.com/caelum29/calibre-mcp-next/issues/850), "Variants measurement".
 
 The section _The place of an offset_ was decided with Artem on 2026-12-31 and added later, on
-[the pull request that brought it](https://github.com/caelum29/calibre-mcp-next/pull/PRNUM). It says how the
+[the pull request that brought it](https://github.com/caelum29/calibre-mcp-next/pull/963). It says how the
 code gives the Section label and the Page label of a hit.
 
 A number in code font (`#654`) is an issue of the Old server, left unlinked on purpose.
