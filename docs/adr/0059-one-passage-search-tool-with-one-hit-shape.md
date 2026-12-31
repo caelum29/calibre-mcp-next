@@ -5,6 +5,9 @@ date: 2026-12-27
 
 # One tool searches by meaning, and its hit is always a Passage with a locator
 
+Amended by [ADR-0064](0064-the-write-gate-is-the-only-setting-that-changes-the-tool-list.md): there are no Toolsets, so
+its tools are always listed.
+
 Decided with Artem on 2026-12-27, on [the pull request of this ADR](https://github.com/caelum29/calibre-mcp-next/pull/942).
 
 Refines [ADR-0008](0008-narrow-tools-for-host-tool-search.md) and

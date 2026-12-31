@@ -393,13 +393,12 @@ its own keys. Never shared with the Old server before 1.0
 _Avoid_: cache dir, index dir (each is only part of it)
 
 **Toolset**:
+Being removed ([ADR-0064](docs/adr/0064-the-write-gate-is-the-only-setting-that-changes-the-tool-list.md)): the term goes with the code. Until then:
 A named group of tools that `CALIBRE_MCP_TOOLSETS` narrows `tools/list` to, for clients that load
 every tool up front ([ADR-0008](docs/adr/0008-narrow-tools-for-host-tool-search.md)). Each tool
 declares its own; `core` is never switched off, and the `write` Toolset lists nothing without the
 Write gate (#178). A Toolset no tool declares yet (`trash`) is still on, and `calibre_status` marks it
-as having no tools yet. Two more are planned: `semantic` for the search by meaning and its Index
-([ADR-0059](docs/adr/0059-one-passage-search-tool-with-one-hit-shape.md)), and `figures` for listing and
-showing Figures ([ADR-0061](docs/adr/0061-figures-are-pointers-and-markers-live-only-in-the-indexs-view.md)).
+as having no tools yet.
 
 **Widget**:
 An MCP Apps view a client draws beside a tool result. Its data comes through app-only tools that

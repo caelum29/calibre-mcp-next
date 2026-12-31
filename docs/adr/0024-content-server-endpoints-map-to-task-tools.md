@@ -11,6 +11,7 @@ Amended by [ADR-0044](0044-saved-searches-and-virtual-libraries-replace-bundles.
 and `virtual_libraries` become one write tool each, and Bundles are not ported.
 Amended by [ADR-0059](0059-one-passage-search-tool-with-one-hit-shape.md): search by meaning is a
 tool of its own, not a `ranking` parameter; this replaces _Semantic search adds no tools_.
+Amended by [ADR-0064](0064-the-write-gate-is-the-only-setting-that-changes-the-tool-list.md): Toolsets are removed.
 
 Decided with Artem in the grilling of [#153](https://github.com/caelum29/calibre-mcp-next/issues/153).
 [ADR-0008](0008-narrow-tools-for-host-tool-search.md) removed the tool-count cap but did not say which
