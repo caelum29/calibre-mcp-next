@@ -1,0 +1,65 @@
+test/eval/figures/our-extraction.ts
+  s_8ca106b1feab10::t_831063e5e612e9 1-16,20,22-46,52,65
+  s_8ca106b1feab10::t_47ca62990971f4 17,19
+  s_8ca106b1feab10::t_49f996e4f36fef 18,47-51,53-64,66-67
+  s_8ca106b1feab10::t_800068b53ffb24 21
+test/domain/figures/figure-rules-version.test.ts
+  s_8ca106b1feab10::t_5bd6e96233c60c 12-13,47
+test/eval/figures/score.test.ts
+  s_8ca106b1feab10::t_47ca62990971f4 7,104-114,119-125
+  s_8ca106b1feab10::t_57ad0e650f6317 126-127
+test/eval/figures/tier.test.ts
+  s_8ca106b1feab10::t_47ca62990971f4 8,96-130
+  s_8ca106b1feab10::t_5c1f679832515e 131-132
+test/eval/figures/golden-set.test.ts
+  s_8ca106b1feab10::t_800068b53ffb24 45
+test/eval/figures/connected.ts
+  s_8ca106b1feab10::t_fe84bc5951aa3d 1
+  s_8ca106b1feab10::t_800068b53ffb24 7,10
+test/eval/figures/score.ts
+  s_8ca106b1feab10::t_47ca62990971f4 11-12
+  s_8ca106b1feab10::t_fe84bc5951aa3d 18-20,79,85-88,94,98,101
+  s_8ca106b1feab10::t_a39f25f2d41a65 14-17,31,55,66
+  s_8ca106b1feab10::t_bcac04c595a526 13
+test/eval/figures/extraction.ts
+  s_8ca106b1feab10::t_a57025762799e8 43-44,48,63
+  s_8ca106b1feab10::t_47ca62990971f4 8
+  s_8ca106b1feab10::t_49f996e4f36fef 14,25-29,33,35-36,46-47,49,54
+test/eval/figures/tier.ts
+  s_8ca106b1feab10::t_47ca62990971f4 8-16
+  s_8ca106b1feab10::t_fe84bc5951aa3d 42-43,48-49,52-57,65,75,79-85,97,111,123-128,135,149,156,160-161
+test/eval/figures/open-tier.json
+  s_8ca106b1feab10::t_a57025762799e8 128
+GLOSSARY.md
+  s_8ca106b1feab10::t_0e272ac99937a9 223-226
+test/eval/figures/raster-box.ts
+  s_8ca106b1feab10::t_a57025762799e8 6-7,15-18,20-21,29,39,44,51,58,64,90-91
+  s_8ca106b1feab10::t_49f996e4f36fef 1-5,8-14,22-28,30-38,40-43,45-50,52-57,59-63,65-89,92-97
+  s_8ca106b1feab10::t_d0fb6f7f5cad23 19
+test/eval/figures/generated-cases.test.ts
+  s_8ca106b1feab10::t_66700a35ad788f 10,36-39,43
+  s_8ca106b1feab10::t_47ca62990971f4 12
+  s_8ca106b1feab10::t_a39f25f2d41a65 1-9,11,13-35,40-42,44-45
+test/eval/figures/generated-cases.ts
+  s_8ca106b1feab10::t_a39f25f2d41a65 1-16,18-32,35-124,143-146,149-183,186-198,201-301
+  s_8ca106b1feab10::t_d0fb6f7f5cad23 17,33,185
+  s_8ca106b1feab10::t_66700a35ad788f 34,125-142,184,199-200
+test/eval/figures/README.md
+  s_8ca106b1feab10::t_652c27e412f2dc 32-33,36,46-48,51-61,77-79
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b6a9dbc06fce43ffca434ed0d4dec469e194a919",
+  "prompts": {},
+  "sessions": {
+    "s_8ca106b1feab10": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5f2a604a-4861-4473-8490-73e4c4dd695f",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
