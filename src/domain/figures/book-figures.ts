@@ -10,8 +10,8 @@ import { placeFigures } from "./markers.js";
 
 /**
  * The Figure rules version. Raise it when a file comes out with other Figures, Captions or offsets: the Caption
- * scan, the layout recovery, the pairing with rasters, or the placement in the Book text. A cached inventory of
- * another version is read again, and the Index repairs its Figures.
+ * scan, the layout recovery, the pairing with rasters, or the placement in the Book text; and when a Figure marker
+ * has another wording or place. A cached inventory of another version is read again, and the Index repairs its Figures.
  */
 export const FIGURE_RULES_VERSION = 1;
 

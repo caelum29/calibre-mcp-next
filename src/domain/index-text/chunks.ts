@@ -1,8 +1,9 @@
 // The Chunks (GLOSSARY) of one Book text, and the text that is embedded for each. Borders as the Old server's
 // src/semantic/book-encoder.ts cuts them; the way back to the clean Book text is not ported.
-import type { MatterKind, PlacedChunk } from "../outline/matter-kind.js";
+import { matterKinds, type MatterKind, type PlacedChunk } from "../outline/matter-kind.js";
 import type { BookPlaces } from "../outline/place.js";
-import type { TextWithFigures } from "./marked-text.js";
+import { chunkForEmbeddingAsync } from "./chunk-cuts.js";
+import { markFigures, type TextWithFigures } from "./marked-text.js";
 
 /** One Chunk: its text holds the Figure markers, `charStart` and `charEnd` are its span in the clean Book text. */
 export interface Chunk extends PlacedChunk {
@@ -31,12 +32,38 @@ export interface ChunkOptions {
   places: BookPlaces;
 }
 
-/** The text that is embedded for a Chunk or a Caption: title and authors first. */
-export const embeddedText = (_book: NamedBook, _text: string): string => {
-  throw new Error("not implemented");
-};
+/** The window of the embedder, multilingual-e5-small. */
+const MAX_TOKENS = 512;
 
-/** The Chunks of one Book text, in its order. */
-export function bookChunks(_book: BookToCut, _options: ChunkOptions): Promise<Chunk[]> {
-  throw new Error("not implemented");
+/** What the embedder puts before every text of the Index, as the card of e5 demands. */
+const PASSAGE_PREFIX = "passage: ";
+
+/** What a Chunk may hold at least: a very long title must not leave it next to nothing. */
+const MIN_TOKEN_BUDGET = 64;
+
+/** The line before every embedded Chunk. */
+const contextLine = ({ title, authors }: NamedBook): string => `[${title} › ${authors.join(", ")}]\n`;
+
+/**
+ * The text that is embedded for a Chunk or a Caption: title and authors first, as a Chunk alone often does not say
+ * what it is about.
+ */
+export const embeddedText = (book: NamedBook, text: string): string => contextLine(book) + text;
+
+/** The Chunks of one Book text, in its order. It pauses for the event loop, as counting tokens is slow. */
+export async function bookChunks(book: BookToCut, { countTokens, places }: ChunkOptions): Promise<Chunk[]> {
+  const marked = markFigures(book);
+  const cuts = await chunkForEmbeddingAsync(marked.text, {
+    budget: Math.max(MIN_TOKEN_BUDGET, MAX_TOKENS - countTokens(PASSAGE_PREFIX + contextLine(book))),
+    lengthFn: countTokens,
+    ...(book.language === undefined ? null : { locale: book.language }),
+  });
+  const placed = cuts.map(({ body, charStart, charEnd }) => ({
+    text: body,
+    charStart: marked.toClean(charStart),
+    charEnd: marked.toClean(charEnd),
+    marked: { start: charStart, end: charEnd },
+  }));
+  const kinds = matterKinds(places, { totalChars: book.text.length, chunks: placed });
+  return placed.map((chunk, i) => ({ ...chunk, matterKind: kinds[i] ?? "body" }));
 }
