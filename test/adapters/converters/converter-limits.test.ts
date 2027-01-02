@@ -94,6 +94,15 @@ describe.skipIf(process.platform === "win32")("an Outline read in a page", () =>
     expect(await reader.read(pdf, "", { pageLeftMs: 300 })).toEqual(timedOut("pdf", 0.3));
   });
 
+  it("reads the outline when it ends within what is left of the page", async () => {
+    const xml = '<pdf2xml><outline><item page="1">One</item></outline></pdf2xml>';
+    const pdftohtml = script("quick-pdftohtml", `for last; do :; done\nprintf '%s' '${xml}' > "$last.xml"`);
+    const reader = createLocalOutlineSourceReader({ pdftohtml });
+    expect(await reader.read(pdf, "", { pageLeftMs: 15_000 })).toEqual(
+      ok({ pdfOutline: [{ title: "One", page: 1, level: 1 }] }),
+    );
+  });
+
   it("gives no outline source when it used up its own limit first", async () => {
     const slow = slowConverter(join(root, "outline-own"), "pdftohtml");
     const reader = createLocalOutlineSourceReader({ pdftohtml: slow.bin, timeoutMs: 300 });
