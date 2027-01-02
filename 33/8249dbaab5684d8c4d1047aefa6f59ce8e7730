@@ -1,0 +1,81 @@
+test/adapters/content-server/content-server.contract.test.ts
+  s_6a8395ba210cef::t_37925b59136ccf 5,12-14,16-22
+test/fakes/write-recordings.test.ts
+  s_6a8395ba210cef::t_37925b59136ccf 37-38,43,46,52,148-152
+  s_6a8395ba210cef::t_399bd55c5dc3ec 153-155
+test/tools/search-full-text.tool.test.ts
+  s_6a8395ba210cef::t_7c33fd108db184 11,46,48,213-221
+  s_6a8395ba210cef::t_f8fbf819caf79c 222-223
+test/fixtures/content-server/calibre-9-22--ajax-search-test-library-query-id-3A18-21-num-100-9f36515e.json
+  s_6a8395ba210cef::t_4c63d60bafa415 1-10
+test/fixtures/content-server/calibre-9-22--post-cdb-cmd-saved-searches-0-library-id-test-library-6ff84d8b.json
+  s_6a8395ba210cef::t_942750b407189e 1-24
+test/contracts/content-server-book-records.contract.ts
+  s_6a8395ba210cef::t_37925b59136ccf 5,20,122-129
+  s_6a8395ba210cef::t_ec6565e9201e1a 130-135
+test/fakes/record-targets/refused-expressions.ts
+  s_6a8395ba210cef::t_942750b407189e 13-15,25-28
+  s_6a8395ba210cef::t_4c63d60bafa415 1-12,16-24,29
+test/fixtures/content-server/calibre-9-22--ajax-search-test-library-query-vl-3A-22-3DLeisure-20reading-22-num-20-e29d9610.json
+  s_6a8395ba210cef::t_4c63d60bafa415 1-10
+test/adapters/content-server/unknown-named-search.test.ts
+  s_6a8395ba210cef::t_37925b59136ccf 1-2,5,78-166,169
+  s_6a8395ba210cef::t_f8d8249cd78989 167-168,170
+test/domain/library/named-searches.test.ts
+  s_6a8395ba210cef::t_7c33fd108db184 149,157
+  s_6a8395ba210cef::t_37925b59136ccf 145-148,150-156,158-160
+test/fixtures/content-server/calibre-9-22--post-cdb-cmd-saved-searches-0-library-id-test-library-63848d42.json
+  s_6a8395ba210cef::t_942750b407189e 1-23
+test/fixtures/content-server/calibre-9-22--ajax-search-test-library-query-vl-3A-22leisure-20reading-22-num-20-21b00408.json
+  s_6a8395ba210cef::t_4c63d60bafa415 1-10
+test/fixtures/content-server/calibre-9-22--ajax-search-test-library-query-search-3A-22-3DNoSuchName-22-num-20-057d7a91.json
+  s_6a8395ba210cef::t_4c63d60bafa415 1-10
+test/fixtures/content-server/calibre-9-22--ajax-search-test-library-query-vl-3A-22NoSuchName-22-num-20-c094b1d3.json
+  s_6a8395ba210cef::t_4c63d60bafa415 1-10
+test/fixtures/content-server/calibre-9-22--fts-search-library-id-test-library-query-darcy-restriction-tags-3Adetective-13d7cfd1.json
+  s_6a8395ba210cef::t_4c63d60bafa415 1-11
+src/domain/full-text/full-text-matches.ts
+  s_6a8395ba210cef::t_37925b59136ccf 19-20
+test/contracts/content-server.contract.ts
+  s_6a8395ba210cef::t_37925b59136ccf 22-23,25
+test/fakes/test-library-fake.ts
+  s_6a8395ba210cef::t_37925b59136ccf 56-57,66-67
+test/fixtures/content-server/calibre-9-22--ajax-search-test-library-query-tags-3Adetective-num-20-52643814.json
+  s_6a8395ba210cef::t_4c63d60bafa415 1-10
+test/fixtures/content-server/calibre-9-22--fts-search-library-id-test-library-query-darcy-restriction-search-3A-22-3DNoSuch-b67cef06.json
+  s_6a8395ba210cef::t_4c63d60bafa415 1-11
+test/fixtures/content-server/calibre-9-22--ajax-search-test-library-query-tags-3Adetective-num-0-d3c34752.json
+  s_6a8395ba210cef::t_4c63d60bafa415 1-10
+test/fakes/fake-content-server/full-text.ts
+  s_6a8395ba210cef::t_37925b59136ccf 20-21,41,49
+  s_6a8395ba210cef::t_5d4b557c931b63 71-72,97-107
+test/fakes/record-targets.ts
+  s_6a8395ba210cef::t_4c63d60bafa415 24,106,132-133,150
+test/fixtures/content-server/calibre-9-22--ajax-search-test-library-query-search-3A-22-3DProbe-20nested-22-num-20-bab5879e.json
+  s_6a8395ba210cef::t_942750b407189e 1-10
+src/domain/full-text/full-text-hits.ts
+  s_6a8395ba210cef::t_37925b59136ccf 194-198
+test/contracts/content-server-full-text.contract.ts
+  s_6a8395ba210cef::t_37925b59136ccf 5,8,60-86
+  s_6a8395ba210cef::t_d7b67462e56812 87
+test/fakes/record-targets/shared.ts
+  s_6a8395ba210cef::t_4c63d60bafa415 22-23,31-32
+test/fixtures/content-server/calibre-9-22--ajax-search-test-library-query-search-3A-22-3DNoSuchName-22-num-0-5ee3bd21.json
+  s_6a8395ba210cef::t_4c63d60bafa415 1-10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "338249dbaab5684d8c4d1047aefa6f59ce8e7730",
+  "prompts": {},
+  "sessions": {
+    "s_6a8395ba210cef": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7b2e0d1c-cdad-45ab-a343-4b93dc7e7ee1",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
