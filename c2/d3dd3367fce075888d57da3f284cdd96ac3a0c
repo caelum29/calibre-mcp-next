@@ -1,0 +1,39 @@
+src/app/library-resolver.ts
+  s_26f4c814672c8e::t_54b1e8cdd7b041 35
+src/app/list-libraries.ts
+  s_26f4c814672c8e::t_54b1e8cdd7b041 7,26-28,44,52-53
+README.md
+  s_26f4c814672c8e::t_54b1e8cdd7b041 81-83
+.env.example
+  s_26f4c814672c8e::t_54b1e8cdd7b041 8-11
+src/domain/library/library-choice.ts
+  s_26f4c814672c8e::t_54b1e8cdd7b041 2-5,11-13,40-49,73-74,79,87-88,96-102,110
+GLOSSARY.md
+  s_26f4c814672c8e::t_54b1e8cdd7b041 22-24
+docs/adr/0006-next-becomes-calibre-mcp-1-0.md
+  s_26f4c814672c8e::t_54b1e8cdd7b041 25-29
+src/app/status.ts
+  s_26f4c814672c8e::t_54b1e8cdd7b041 3-4,9,77-92,97,136,147
+src/adapters/runtime/env-settings.ts
+  s_26f4c814672c8e::t_54b1e8cdd7b041 68-69
+docs/adr/0026-writes-name-their-library-when-more-than-one-is-served.md
+  s_26f4c814672c8e::t_54b1e8cdd7b041 36-40
+docs/adr/0067-a-next-step-names-the-whole-command-and-the-models-have-a-folder.md
+  s_26f4c814672c8e::t_54b1e8cdd7b041 56-60
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c2d3dd3367fce075888d57da3f284cdd96ac3a0c",
+  "prompts": {},
+  "sessions": {
+    "s_26f4c814672c8e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "94282955-bf29-4394-a9e9-fdb0bff65600",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
