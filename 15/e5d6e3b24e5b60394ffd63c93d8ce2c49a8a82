@@ -1,0 +1,37 @@
+src/domain/figures/window-figures.ts
+  s_d9487207b98ea9::t_37c038a1ff1557 13-18
+src/app/figure-inventory.ts
+  s_d9487207b98ea9::t_37c038a1ff1557 10,31,45,59
+  s_d9487207b98ea9::t_b6a9506a0fd98d 7
+src/app/read-book.ts
+  s_d9487207b98ea9::t_37c038a1ff1557 6,100
+src/tools/read-book.tool.ts
+  s_d9487207b98ea9::t_37c038a1ff1557 112-114
+src/app/ports/figure-inventory.ts
+  s_d9487207b98ea9::t_1d10dfa87c1e65 17-22,29
+test/fakes/fake-figure-inventory-source.ts
+  s_d9487207b98ea9::t_1d10dfa87c1e65 4-9,25-26,44-45
+  s_d9487207b98ea9::t_8cd1d694b9407d 46-48
+src/domain/figures/figure-list.ts
+  s_d9487207b98ea9::t_37c038a1ff1557 48
+test/app/figure-inventory.test.ts
+  s_d9487207b98ea9::t_bcdd45802f64a8 184-190
+test/app/read-book-figures.test.ts
+  s_d9487207b98ea9::t_1d10dfa87c1e65 86-91
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "15e5d6e3b24e5b60394ffd63c93d8ce2c49a8a82",
+  "prompts": {},
+  "sessions": {
+    "s_d9487207b98ea9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "83608171-d3da-4e1f-a2b4-630d255f38f7",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
