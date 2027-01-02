@@ -169,6 +169,10 @@ const SERVER_FAULT: Record<ErrorCode, boolean> = {
   no_text_layer: false,
   file_encrypted: false,
   file_corrupted: false,
+  // the models, the network to their host and the disk are this machine's, not the call's
+  download_failed: true,
+  models_unusable: true,
+  disk_full: true,
 };
 
 /** A Server fault result is `error`, a result the model fixes by changing its call `warn`, a success `info`. */

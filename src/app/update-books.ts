@@ -93,6 +93,8 @@ export interface UpdateBooksRequest {
   fields?: FieldEdits | undefined;
   /** The Confirmation token of the Preview and whether the human accepted it; absent = make a Preview. */
   confirmation?: ConfirmationAnswer | undefined;
+  /** The tool call's signal: after a cancel no further Book is written (#978). */
+  signal?: AbortSignal | undefined;
 }
 
 /** Every way the call can fail as a whole; after the Library is resolved, a failure names it (#138). */
@@ -128,7 +130,7 @@ export async function updateBooks(
         steps: {
           preview: (scope) => preview(ports, scope, named),
           declined: (libraryId, binding) => declinedOf(libraryId, binding, named),
-          confirm: ({ libraryId }, binding) => apply({ ports, libraryId }, binding, named),
+          confirm: ({ libraryId }, binding) => apply({ ports, libraryId, signal: request.signal }, binding, named),
         },
       });
     },
@@ -139,6 +141,7 @@ export async function updateBooks(
 interface Scope {
   ports: UpdateBooksPorts;
   libraryId: string;
+  signal?: AbortSignal | undefined;
 }
 
 /** The Preview of the change, with its signed Confirmation unless no Book changes. */
@@ -255,7 +258,8 @@ async function apply(
 
 /**
  * One set-fields write per changed Book, in id order (the Preview's, which its Confirmation keeps). A failed or Unconfirmed write stops the
- * loop, so a systemic refusal fails once; the Books written before it stay applied (old #213).
+ * loop, so a systemic refusal fails once; the Books written before it stay applied (old #213). A
+ * cancelled call writes no further Book; the write already sent is still settled (#978).
  */
 async function writeEach(scope: Scope, planned: readonly PlannedBook[]): Promise<BookOutcome[]> {
   const outcomes: BookOutcome[] = [];
@@ -263,8 +267,9 @@ async function writeEach(scope: Scope, planned: readonly PlannedBook[]): Promise
   for (const plan of planned) {
     const base = bulkBook(scope, plan.book);
     if (!plan.changes) outcomes.push({ ...base, outcome: "unchanged" });
-    else if (stopped) outcomes.push({ ...changedBookOf(base, plan), outcome: "not_attempted" });
-    else {
+    else if (stopped || scope.signal?.aborted) {
+      outcomes.push({ ...changedBookOf(base, plan), outcome: "not_attempted" });
+    } else {
       // Sequential on purpose: each outcome decides whether the next Book is written.
       const ratingColumns = ratingColumnsOf(plan.book.customFields);
       const outcome = await writeOne(scope, changedBookOf(base, plan), { changes: plan.writes, ratingColumns });

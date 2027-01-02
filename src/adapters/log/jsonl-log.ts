@@ -50,7 +50,7 @@ export interface JsonlLogDeps {
   /** Raw CALIBRE_MCP_LOG_LEVEL; anything unknown reads as info. */
   logLevel: string | undefined;
   /** Directory of the daily log file; stderr only without it. */
-  logDir?: string;
+  logDir?: string | undefined;
 }
 
 /** The `msg` of each ServerLog method that writes a line; the README lists them (ADR-0020). */
@@ -167,11 +167,12 @@ export function createJsonlLog(deps: JsonlLogDeps): JsonlLog & ServerLog {
 
 /**
  * The process's own logger: stderr and the daily file under the Data directory's `logs/`, the wall
- * clock, and the level from the environment.
+ * clock, and the level from the environment. Without `file`, stderr only and no `logs/` is made
+ * (#991).
  */
-export function processLog(env: NodeJS.ProcessEnv): JsonlLog & ServerLog {
+export function processLog(env: NodeJS.ProcessEnv, { file = true } = {}): JsonlLog & ServerLog {
   return createJsonlLog({
-    logDir: path.join(createDataDir(env).root(), "logs"),
+    logDir: file ? path.join(createDataDir(env).root(), "logs") : undefined,
     write: (line) => void process.stderr.write(line),
     now: () => new Date(),
     pid: process.pid,

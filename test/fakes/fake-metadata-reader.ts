@@ -6,6 +6,8 @@ import type { EmbeddedMetadata } from "../../src/domain/book/file-probe.js";
 export class FakeMetadataReader implements MetadataReader {
   /** Every file read, in order. */
   readonly calls: FormatFile[] = [];
+  /** The signal of every `read` call, in the same order. */
+  readonly signals: (AbortSignal | undefined)[] = [];
   readonly #byText: Map<string, EmbeddedMetadata>;
 
   /** `byText`: the metadata of a file whose bytes are this UTF-8 text. */
@@ -13,8 +15,9 @@ export class FakeMetadataReader implements MetadataReader {
     this.#byText = new Map(Object.entries(byText));
   }
 
-  read(file: FormatFile): Promise<EmbeddedMetadata> {
+  read(file: FormatFile, signal?: AbortSignal): Promise<EmbeddedMetadata> {
     this.calls.push(file);
+    this.signals.push(signal);
     return Promise.resolve({ ...this.#byText.get(new TextDecoder().decode(file.bytes)) });
   }
 }

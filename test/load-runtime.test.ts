@@ -30,6 +30,33 @@ describe("loadRuntime", () => {
     expect(log.snapshot().logFile).toContain(join(root, "logs"));
   });
 
+  it("puts the models where CALIBRE_MCP_MODELS_DIR says, else in the Data directory", () => {
+    expect(load().modelsDir).toBe(join(root, "models"));
+    expect(load({ CALIBRE_MCP_MODELS_DIR: join(root, "elsewhere") }).modelsDir).toBe(join(root, "elsewhere"));
+  });
+
+  it("gives a command as the built entry of this checkout (ADR-0067)", () => {
+    const entry = join(import.meta.dirname, "..", "dist", "main.js");
+    expect(load().command("models download")).toBe(`node "${entry}" models download`);
+  });
+
+  it("keeps the log file for every other run with a models folder of its own", () => {
+    const { log } = load({ CALIBRE_MCP_MODELS_DIR: join(root, "elsewhere") });
+    expect(log.snapshot().logFile).toContain(join(root, "logs"));
+  });
+
+  it("opens no log file for models download with a models folder of its own", () => {
+    const env = { CALIBRE_MCP_DATA_DIR: root, CALIBRE_MCP_MODELS_DIR: join(root, "elsewhere") };
+    const { log } = loadRuntime(env, undefined, { downloadsModels: true });
+    expect([log.snapshot().logFile, readdirSync(root)]).toEqual([null, []]);
+  });
+
+  it("keeps the log file for models download into the Data directory", () => {
+    const env = { CALIBRE_MCP_DATA_DIR: root, CALIBRE_MCP_MODELS_DIR: " " };
+    const { log } = loadRuntime(env, undefined, { downloadsModels: true });
+    expect(log.snapshot().logFile).toContain(join(root, "logs"));
+  });
+
   it("filters the Server log by CALIBRE_MCP_LOG_LEVEL", () => {
     const written = vi.spyOn(process.stderr, "write").mockImplementation(() => true);
     const { log } = load({ CALIBRE_MCP_LOG_LEVEL: "error" });

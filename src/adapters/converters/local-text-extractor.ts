@@ -15,6 +15,7 @@ import {
 } from "../../domain/book-text/extraction-error.js";
 import { boundedPageRanges, pdfPageCount, type PageBound, type PageRange } from "../../domain/book-text/page-bound.js";
 import { err, ok, type Result } from "../../domain/kernel/result.js";
+import { createConverterVersions } from "./converter-version.js";
 import { findBinary } from "./find-binary.js";
 import { anySignal, runConverter, type RunLimits } from "./run-converter.js";
 
@@ -176,13 +177,39 @@ export function createLocalTextExtractor(options: LocalTextExtractorOptions): Te
     return { remainingMs: () => Math.max(0, deadline - now()), seconds: bound.timeoutMs / 1000 };
   }
 
+  const versionOf = createConverterVersions({ timeoutMs, signal: options.signal });
+
+  /**
+   * Adds the binary's version to a text that becomes a Book text: never to a bounded part, and never
+   * after a failed run. The call waits for it only within what the conversion left of its limit.
+   */
+  async function versioned(
+    { converter, bin }: Pick<Job, "converter" | "bin">,
+    signal: AbortSignal | undefined,
+    run: () => Promise<Extracted>,
+  ): Promise<Extracted> {
+    const deadline = now() + timeoutMs;
+    const extracted = await run();
+    if (!extracted.ok) return extracted;
+    const converterVersion = await versionOf(converter, bin, { ms: deadline - now(), signal });
+    return converterVersion === undefined ? extracted : ok({ ...extracted.value, converterVersion });
+  }
+
   function convert(files: Files, bound: ExtractBound | undefined): Promise<Extracted> {
     const { format } = files;
     if (format === "pdf" && converters.pdftotext) {
       const poppler = { pdftotext: converters.pdftotext, pdfinfo: converters.pdfinfo };
-      return bound === undefined ? pdftotext(poppler.pdftotext, files) : boundedPdf(poppler, files, bound.pages);
+      if (bound !== undefined) return boundedPdf(poppler, files, bound.pages);
+      const job = { converter: "pdftotext", bin: poppler.pdftotext } as const;
+      return versioned(job, files.signal, () => pdftotext(job.bin, files));
     }
-    if (converters.ebookConvert) return ebookConvert(converters.ebookConvert, files);
+    const calibre = converters.ebookConvert;
+    if (calibre) {
+      const whole = () => ebookConvert(calibre, files);
+      return bound === undefined
+        ? versioned({ converter: "ebook-convert", bin: calibre }, files.signal, whole)
+        : whole();
+    }
     const converter = format === "pdf" ? "pdftotext" : "ebook-convert";
     return Promise.resolve(err({ code: "converter_missing", retryable: false, format, converter }));
   }

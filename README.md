@@ -62,6 +62,17 @@ The entry points at the main checkout's `dist/main.js`, never at a worktree's. `
 ref and rebuilds it there, so it is the one command that changes what Desktop runs; restart Desktop
 afterwards. It refuses a main checkout with uncommitted or untracked files.
 
+Semantic search (not built yet) needs two models, about 723 MB, which only this command downloads:
+
+```sh
+node /path/to/calibre-mcp-next/dist/main.js models download
+```
+
+They go to `CALIBRE_MCP_MODELS_DIR`, by default `models` in the data directory. A terminal does not
+have the settings of your MCP client: set there the `CALIBRE_MCP_SERVER_URL`,
+`CALIBRE_MCP_DATA_DIR` and `CALIBRE_MCP_MODELS_DIR` your client config sets. The command prints the
+three it works with before it starts, and writes nothing to stdout.
+
 The server also serves the skill `calibre` ([skills/calibre/](skills/calibre/SKILL.md)) to clients
 that load skills over MCP. Not showing up in Claude Code? It skips MCP-served skills when
 `DO_NOT_TRACK` is set: start it with `env -u DO_NOT_TRACK claude`.

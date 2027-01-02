@@ -2,6 +2,7 @@
 // earlier one? Only a file of the same size can be, so no other file is read again or hashed. Every
 // page walks the whole folder, so the earlier file is found whichever page took it: no hash travels in
 // the Cursor, and hashes are kept for one page only. No I/O of its own: the use-case passes the read in.
+import { sha256Hex } from "../kernel/sha256.js";
 import type { FolderFile } from "./add-folder.js";
 
 /** The bytes of the file at a path, or undefined when it can no longer be read: it then matches nothing. */
@@ -9,11 +10,6 @@ export type FolderRead = (path: string) => Promise<Uint8Array<ArrayBuffer> | und
 
 /** The relative path of the first earlier file holding `bytes`, the content of `file`; undefined when none does. */
 export type SameFileCheck = (file: FolderFile, bytes: Uint8Array<ArrayBuffer>) => Promise<string | undefined>;
-
-async function sha256Hex(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", bytes);
-  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
-}
 
 /** The same_file check over one page of `folder`, the walk's whole listing in path order. */
 export function sameFileCheck(folder: readonly FolderFile[], read: FolderRead): SameFileCheck {
