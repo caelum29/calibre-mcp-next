@@ -31,7 +31,7 @@ const CAUSE: Record<Exclude<BookTextError["code"], TwoCauses>, FailureCause> = {
   file_encrypted: "book",
   file_corrupted: "book",
   no_extractable_format: "book",
-  // the Book left the Library
+  // the Book left the Library, so an Index drops its rows and remembers no failure
   book_not_found: "book",
   converter_missing: "converter",
   conversion_timeout: "limit",
@@ -52,6 +52,7 @@ export function causeOfFailure(error: BookTextError): FailureCause {
     case "timeout":
       return error.stillReceiving ? "limit" : "unclear";
     case "extraction_failed":
+      // of this code the flag is the fact itself: it is set only when the converter was killed or did not start
       return error.retryable ? "unclear" : "book_or_converter";
     default:
       return CAUSE[error.code];
