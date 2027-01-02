@@ -12,7 +12,7 @@ const TIMEOUT_MS = 15 * 60 * 1000;
 const FRONTMATTER = /^---\n([\s\S]*?)\n---\n/;
 
 /** The agent file's body without its frontmatter, the model it names and its git blob; the rubric by default. */
-export function rubricOf(file = RUBRIC) {
+export function agentOf(file = RUBRIC) {
   const text = readFileSync(file, "utf8");
   const [frontmatter, fields] = FRONTMATTER.exec(text) ?? ["", ""];
   return {

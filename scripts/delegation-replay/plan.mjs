@@ -10,8 +10,7 @@ import { planReplay } from "../lib/delegation-replay/plan.mjs";
 import { INPUTS, PLAN, RULES } from "./paths.mjs";
 
 const WINDOW = { from: "2026-12-18T19:00:00Z", to: "2027-01-02T09:30:00Z" };
-// read from the merged bodies at triage and checked again in #1012: whether a decision such as "raise it to 1200"
-// took another option than the PR's is a judgement, so no rule finds these
+// listed by hand: whether a decision such as "raise it to 1200" took another option than the PR's is a judgement
 const OTHERWISE = {
   747: ["D1"],
   766: ["D2", "D3", "D7"],
@@ -79,10 +78,15 @@ function ticketAt(issue, at) {
   ].join("\n\n");
 }
 
-/** ADR-0068's stop-list and its rules on RED lines: older checkouts do not hold them. */
+// sums up decisions Artem took on the replayed PRs, so the reviewer does not read it here
+const HINDSIGHT = /\s*Artem has raised this limit each time[^.]*\./;
+
+/** ADR-0068's stop-list, its free limit and its rules on RED lines: older checkouts do not hold them. */
 function stopList() {
   const text = readFileSync(RULES, "utf8");
-  return text.slice(text.indexOf("**The stop-list.**"), text.indexOf("**A PR that waits**")).trim();
+  const rules = text.slice(text.indexOf("**The stop-list.**"), text.indexOf("**A PR that waits**")).trim();
+  if (!HINDSIGHT.test(rules)) throw new Error(`${RULES} changed: check that its stop-list tells no past decision`);
+  return rules.replace(HINDSIGHT, "");
 }
 
 /** The reviewer's user message on one PR, in the form `.claude/agents/delegation-reviewer.md` names. */

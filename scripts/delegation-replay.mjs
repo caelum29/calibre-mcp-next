@@ -4,7 +4,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { rubricOf } from "./deviation-backtest/claude.mjs";
+import { agentOf } from "./deviation-backtest/claude.mjs";
 import { answersDir, PLAN, REVIEWER } from "./delegation-replay/paths.mjs";
 import { renderReplay } from "./lib/delegation-replay/review.mjs";
 
@@ -40,7 +40,7 @@ const { positionals, values } = parseArgs({
   },
 });
 const [command] = positionals;
-if (command === undefined) report(values.reviewer ?? rubricOf(REVIEWER).blob);
+if (command === undefined) report(values.reviewer ?? agentOf(REVIEWER).blob);
 else if (command === "plan") await (await import("./delegation-replay/plan.mjs")).writePlan();
 else if (command === "run") {
   const { runPlan } = await import("./delegation-replay/run.mjs");

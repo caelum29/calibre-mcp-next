@@ -30,7 +30,8 @@ Items are the top-level bullets of `## Deviations` (`D1`, `D2`, … in body orde
 ## Steps
 
 1. Read the ticket, then the whole diff file, page by page.
-2. Read the stop-list and the paragraph on RED lines: `docs/adr/0068-*.md`, _Decision_, or `<stop_list>`.
+2. Read the stop-list, the one limit that is free and the paragraph on RED lines: `docs/adr/0068-*.md`, _Decision_, or
+   `<stop_list>`.
 3. Per item, open what it rests on: each ADR it names or touches (`docs/adr/README.md` has one line per ADR), the
    `GLOSSARY.md` terms, and the code on both sides of the change. Done when you have seen each claim of the item in a
    file, or know that it is not there.

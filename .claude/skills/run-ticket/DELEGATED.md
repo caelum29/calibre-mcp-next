@@ -64,8 +64,8 @@ delegation.
 A line by delegation counts as Artem's does in step 5's conditions. Before the merge, check two more things:
 
 - **The reviewer read this code.** When a file other than Markdown changed after the `Delegation review:` commit, ask
-  a new reviewer and write its lines over the old ones; a line of Artem's stays. The `update-branch` merge commit does
-  not count.
+  a new reviewer about the whole body, as in step 4. Its lines replace the ones by delegation, and an item it now stops
+  loses its line and goes to Artem; a line of Artem's stays. The `update-branch` merge commit does not count.
 - **No brake.** `gh issue list --state all --label delegation-stopped --json number` prints `[]`, and the newest
   finished CI run on `main` succeeded: `gh run list --workflow ci.yml --branch main --status completed --limit 1
   --json conclusion,headSha`. Otherwise, or when a lookup fails, leave the PR open, tell Artem which of the two it is

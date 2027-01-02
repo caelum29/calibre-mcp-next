@@ -6,10 +6,9 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { ask, rubricOf } from "../deviation-backtest/claude.mjs";
+import { ask, agentOf } from "../deviation-backtest/claude.mjs";
 import { ROOT } from "../deviation-backtest/paths.mjs";
 import { parseDecisions } from "../lib/deviation-backtest/body.mjs";
-import { filterDiff } from "../lib/deviation-backtest/input.mjs";
 import { parseReview } from "../lib/delegation-replay/review.mjs";
 import { answersDir, INPUTS, PLAN, REVIEWER } from "./paths.mjs";
 
@@ -17,6 +16,8 @@ import { answersDir, INPUTS, PLAN, REVIEWER } from "./paths.mjs";
 const MAX_ATTEMPTS = 3;
 const EFFORT = "high";
 const TOOLS = "Read,Grep,Glob";
+// the same paths as in run-ticket's DELEGATED.md, so the reviewer reads what it would in a real ticket
+const DIFFED = [".", ":!pnpm-lock.yaml", ":!test/fixtures/content-server"];
 const PR_BODY = /<pr_body>\n([\s\S]*?)\n<\/pr_body>/;
 
 const git = (...args) => execFileSync("git", args, { cwd: ROOT, encoding: "utf8", maxBuffer: 512 * 1024 * 1024 });
@@ -29,7 +30,7 @@ function exportOf(commit) {
   const plain = ["--no-color", "--no-ext-diff", "--no-textconv", "--src-prefix=a/", "--dst-prefix=b/"];
   mkdirSync(join(dir, "reports", "delegation"), { recursive: true });
   // three dots: against the merge base, so a later main adds nothing
-  const diff = filterDiff(git("diff", ...plain, `origin/main...${commit}`));
+  const diff = git("diff", ...plain, `origin/main...${commit}`, "--", ...DIFFED);
   writeFileSync(join(dir, "reports", "delegation", "pr.diff"), diff);
   return dir;
 }
@@ -71,7 +72,7 @@ const answered = (file) => existsSync(file) && JSON.parse(readFileSync(file, "ut
 
 /** Asks the reviewer about every planned PR with no answer yet, `concurrency` at a time; `only` names one PR. */
 export async function runPlan({ concurrency, only }) {
-  const { body, model, blob } = rubricOf(REVIEWER);
+  const { body, model, blob } = agentOf(REVIEWER);
   const systemPrompt = join(mkdtempSync(join(tmpdir(), "delegation-reviewer-")), "reviewer.md");
   writeFileSync(systemPrompt, body);
   const env = plainEnvironment();
