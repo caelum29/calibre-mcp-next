@@ -1,0 +1,21 @@
+src/domain/book/named-selection.ts
+  s_23de7288882680::t_ce218d3fb6294c 1-3
+test/app/find-duplicates.test.ts
+  s_23de7288882680::t_e8445be483176c 270-275
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "58e38db163516ec42fd246176d9ad071dc47bd4f",
+  "prompts": {},
+  "sessions": {
+    "s_23de7288882680": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b4fc4d15-cd66-4316-8719-7e962870eea3",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
