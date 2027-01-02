@@ -53,7 +53,8 @@ const SIZED_FILES = (libraryId: string): Record<string, Uint8Array> => ({
 
 /**
  * The Test library as the fake knows it: one Library of 18 Books, FTS on, Calibre 9.20.0; with
- * `book-10-edited`, Book 10's PDF after a metadata edit (#712).
+ * `book-10-edited`, Book 10's PDF after a metadata edit (#712); with `calibre-9-22`, Calibre's reason
+ * for refusing an expression (#1020).
  */
 export function testLibraryFake(state: CalibreState = "allowed"): FakeContentServer {
   const library = aLibrary({ id: "test-library", name: "test-library" });
@@ -62,6 +63,8 @@ export function testLibraryFake(state: CalibreState = "allowed"): FakeContentSer
     uploads: { "write-probe.epub": { title: "Write Probe", authors: ["Probe Author"] } },
     info: { libraries: [library], defaultLibraryId: library.id, calibreVersion: aCalibreVersion("9.20.0") },
     ftsLibraryIds: [library.id],
+    // the recorded reason of 9.22 for `(tags:detective` (#1020)
+    ...(state === "calibre-9-22" && { parseReason: "Invalid search expression: missing )" }),
     bookCounts: { [library.id]: 18 },
     customColumns: { [library.id]: [...TEST_LIBRARY_CUSTOM_COLUMNS] },
     // #497

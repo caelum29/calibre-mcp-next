@@ -56,7 +56,7 @@ export function templateSearchRefused(url: string, query: string): ContentServer
 }
 
 /**
- * An expression Calibre answered with a bare 5xx while the Library itself answers: Calibre gives no
+ * An expression Calibre (up to 9.21) answered with a bare 5xx while the Library itself answers: Calibre gives no
  * reason, so `unknownName` is the one the server found itself (#498), when it found one.
  */
 export function unparsedSearch(

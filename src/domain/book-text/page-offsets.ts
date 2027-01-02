@@ -1,4 +1,5 @@
-// Page ↔ character-offset mapping over PDF Book text: pdftotext separates pages with `\f`.
+// Where pages and their first lines start in PDF Book text, from the `\f` pdftotext ends each page with;
+// which page an offset stands on is outline/place.ts.
 
 /** Start offset of each 1-based page (index p-1), from the text's `\f` page breaks. */
 export function scanPageStarts(text: string): number[] {
@@ -8,27 +9,6 @@ export function scanPageStarts(text: string): number[] {
   }
   return starts;
 }
-
-/** Where one page's text lies in a PDF's Book text: `[start, end)`, the page break after it left out. */
-export interface PageSpan {
-  start: number;
-  end: number;
-}
-
-/**
- * The span of each page of a PDF's Book text, page 1 first. pdftotext ends every page with `\f`,
- * the last one too, so a text that ends in a page break has no page after it.
- */
-export function pdfPageSpans(text: string): PageSpan[] {
-  const starts = scanPageStarts(text);
-  const count = starts.length > 1 && starts.at(-1) === text.length ? starts.length - 1 : starts.length;
-  // a page ends where the next one's page break sits; the last, at the end of the text
-  return starts.slice(0, count).map((start, i) => ({ start, end: (starts[i + 1] ?? text.length + 1) - 1 }));
-}
-
-/** The 1-based page holding the character at `offset`; a page break belongs to the page it ends. */
-export const pdfPageAt = (spans: readonly PageSpan[], offset: number): number =>
-  spans.findLastIndex((span) => span.start <= offset) + 1;
 
 // pdftotext writes the page break `\f` at the start of the next page's first line
 const LEADING_PAGE_BREAKS = /[^\S\n]*\f/y;

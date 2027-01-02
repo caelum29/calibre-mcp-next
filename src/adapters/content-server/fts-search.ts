@@ -20,7 +20,7 @@ const targetOf = (path: string, libraryId: string, query: string): string =>
  */
 export function fullTextOver(
   transport: Transport,
-  { search, jsonOf, unreadable, invalidQuery }: AdapterReads,
+  { countAlone, jsonOf, unreadable, invalidQuery }: AdapterReads,
 ): Pick<ContentServer, "ftsSearch" | "ftsSnippets"> {
   const url = transport.url;
 
@@ -35,18 +35,20 @@ export function fullTextOver(
 
   /**
    * Calibre answers 500, with no body, to a restriction it cannot parse, so the expression is counted
-   * alone: it is to blame only when that search refuses it too.
+   * alone: it is to blame only when that search refuses it too, from 9.22 on with a reason (#1020).
    */
   async function restrictedFailure(
     libraryId: string,
     within: string,
     status: number,
   ): Promise<Result<never, ContentServerError | InvalidWithin>> {
-    const counted = await search(libraryId, within, { offset: 0, limit: 0 });
+    const counted = await countAlone(libraryId, within);
     if (counted.ok) return err(serverError(url, status));
-    if (counted.error.code !== "invalid_query") return counted;
-    const { unknownName } = counted.error;
-    return err({ code: "invalid_input", reason: "unparsable_within", within, ...(unknownName && { unknownName }) });
+    const { error, calibreReason } = counted.error;
+    if (error.code !== "invalid_query") return err(error);
+    const invalid: InvalidWithin = { code: "invalid_input", reason: "unparsable_within", within };
+    if (error.unknownName) return err({ ...invalid, unknownName: error.unknownName });
+    return err({ ...invalid, ...(calibreReason !== undefined && { calibreReason }) });
   }
 
   return {

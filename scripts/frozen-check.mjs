@@ -1,5 +1,6 @@
 // `pnpm frozen:check`: fails when a later commit on the branch changed or removed a line a RED commit
-// added to a test, unless the PR body has a Frozen-test exception naming the file (ADR-0014, #100).
+// added to a test, unless the PR body has a Frozen-test exception naming the file (ADR-0014, #100). It also
+// fails a changed Baseline file of the eval without a "## Baseline re-freeze" section (ADR-0057).
 // Reads only git, so it runs locally before a PR as it runs in the PR job; only a body with an approval by
 // delegation makes it ask `gh` for the labels of the issues that body closes (ADR-0068).
 import { readFileSync } from "node:fs";
@@ -10,7 +11,8 @@ import { closedIssues } from "./lib/old-code-lookup.mjs";
 const USAGE = "usage: pnpm frozen:check [--base <ref>] [--pr-body <file>]";
 const HELP = `${USAGE}
   --base      compare the branch with this ref (default: origin/main)
-  --pr-body   a file holding the PR body, read for its "## Frozen-test exception" section`;
+  --pr-body   a file holding the PR body, read for its "## Frozen-test exception" and
+              "## Baseline re-freeze" sections`;
 
 /** A mistake in the command line or its inputs: printed without a stack, exit code 2. */
 class UsageError extends Error {}

@@ -553,3 +553,29 @@ describe("calibre_show_book highlight edges (#718 survivors)", () => {
     expect(textOf(result)).toContain("Call calibre_show_book again with a shorter quote");
   });
 });
+
+/** Book 42 with its PDF text as ebook-convert writes it. */
+const unpaged = () => connect(new FakeBookTextSource({ "My_Books/42": { pdf: PDF_TEXT.replaceAll("\f", "") } }));
+
+describe("calibre_show_book on a PDF whose text has no page breaks (#971)", () => {
+  it("opens the page asked for, saying that only where a page starts in the text is unknown", async () => {
+    const result = await show(await unpaged(), { book_id: 42, page: 5 });
+    expect(result.isError).toBeFalsy();
+    expect(textOf(result)).toContain(
+      "PDF page 5, page count unknown: the PDF's Book text has no page breaks, so where a page starts in it is not " +
+        "known. calibre_read_book with format=PDF reads the text.",
+    );
+    expect(textOf(result)).not.toContain("could not be had");
+    expect(result.structuredContent).toMatchObject({ page: 5, page_count: null, page_start: null, page_end: null });
+    expect(parityGaps(result.structuredContent, textOf(result))).toEqual([]);
+  });
+
+  it("refuses an offset, saying why and asking for page", async () => {
+    const result = await show(await unpaged(), { book_id: 42, offset: 49, format: "PDF" });
+    expect([result.isError, textOf(result)]).toEqual([
+      true,
+      "[invalid_position] This PDF's text has no page breaks, so the page of an offset is not known. " +
+        "Call calibre_show_book with page instead of offset.",
+    ]);
+  });
+});

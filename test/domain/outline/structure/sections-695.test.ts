@@ -7,12 +7,8 @@ import { describe, expect, it } from "vitest";
 import { matterKinds, type MatterKind } from "../../../../src/domain/outline/structure/matter-kind.js";
 import type { EpubToc } from "../../../../src/domain/outline/epub-toc.js";
 import type { OutlineEntry } from "../../../../src/domain/outline/pdf-outline.js";
-import {
-  bookSections,
-  sectionPathAt,
-  withMatterKinds,
-  type SectionSpan,
-} from "../../../../src/domain/outline/structure/sections.js";
+import { bookSections, withMatterKinds, type SectionSpan } from "../../../../src/domain/outline/structure/sections.js";
+import { sectionPathAt } from "../../../../src/domain/outline/place.js";
 
 const prose = (topic: string, n: number) => `The ${topic} section explains one idea in plain words. `.repeat(n);
 

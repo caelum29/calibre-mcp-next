@@ -3,11 +3,10 @@
 // the place opened (ADR-0054). A file that changed since calibre_show_book is refused, as its chunks are.
 import type { BookNotFound } from "../domain/book/book-details.js";
 import type { FormatFile } from "../domain/book/format-range.js";
-import { pdfPageSpans } from "../domain/book-text/page-offsets.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
-import { buildOutline } from "../domain/outline/book-outline.js";
-import { sectionHolding, sectionPages, type ReaderData } from "../domain/widget/reader-data.js";
+import { bookPlaces } from "../domain/outline/place.js";
+import { readerOutline, type ReaderData } from "../domain/widget/reader-data.js";
 import {
   readerFileOf,
   readReaderHandle,
@@ -17,7 +16,7 @@ import {
 import { readerQuote } from "../domain/widget/reader-quote.js";
 import type { ReaderFileChanged } from "../domain/widget/reader-text.js";
 import type { InvalidHandle } from "../domain/widget/widget-handle.js";
-import type { BookText, BookTextError, BookTextSource } from "./ports/book-text.js";
+import type { BookTextSource } from "./ports/book-text.js";
 import type { ContentServer } from "./ports/content-server.js";
 import type { Signer } from "./ports/runtime.js";
 
@@ -65,15 +64,16 @@ async function dataOf(
   const { title, authors } = book.value;
   // a scan has no text to convert it for
   const text = handle.scan ? null : await ports.texts.bookText({ libraryId, bookId, format, signal });
+  const places = text?.ok ? bookPlaces(text.value) : null;
   const cover = await ports.server.coverThumbnail(libraryId, bookId);
   return ok({
     libraryId,
     book: { id: bookId, title, authors },
     format,
-    ...outlineOf(text, handle.offset),
+    ...readerOutline(places, handle.offset),
     page: handle.page,
     offset: handle.offset ?? null,
-    ...readerQuote(handle, text?.ok ? text.value.text : null),
+    ...readerQuote(handle, text?.ok && places?.pageStarts ? text.value.text : null),
     totalSize: served.value,
     cover: (cover.ok && cover.value) || null,
   });
@@ -90,22 +90,6 @@ async function sizeAtVersion(
   // a file with no first byte is not the one a Handle was issued for
   if (!range.ok) return range.error.code === "invalid_position" ? changed : err(range.error);
   return range.value.version === version ? ok(range.value.totalSize) : changed;
-}
-
-type FromText = Pick<ReaderData, "pageCount" | "pageStarts" | "sections" | "section" | "sectionIndex">;
-
-/** Without its Book text a Book still has its header: no page count, no Outline and no section. */
-function outlineOf(book: Result<BookText, BookTextError> | null, offset: number | undefined): FromText {
-  if (!book?.ok) return { pageCount: null, pageStarts: [], sections: [], section: null, sectionIndex: null };
-  const { text, outlineSources } = book.value;
-  const pageStarts = pdfPageSpans(text).map((span) => span.start);
-  const outline = buildOutline(text, outlineSources);
-  return {
-    pageCount: pageStarts.length,
-    pageStarts,
-    sections: sectionPages(text, outline),
-    ...sectionHolding(outline, offset),
-  };
 }
 
 /** readerData bound to its ports: what the tool injects (ADR-0021). */

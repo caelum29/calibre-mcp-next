@@ -45,12 +45,21 @@ Library-wide rename or removal apart from an edit of one Book in the tool-select
 `/ajax/book` gives a `cover` URL for every Book, Book 9 included, so a missing cover cannot be
 read from it.
 
-Calibre 9.19 never answers 400 to a malformed search expression; it sends 400 only to refuse a
-template expression (`template:…`), with its refusal as the body. `/ajax/search` treats an unmatched
+**An expression Calibre refuses** gets another answer from `/ajax/search` by version (#1020):
+
+| Calibre        | An expression it cannot parse, or an unknown `search:` or `vl:` name | Recordings       |
+| -------------- | -------------------------------------------------------------------- | ---------------- |
+| 9.21 and older | 500 with an empty body                                               | untagged         |
+| 9.22 and newer | 400 `Invalid search expression: <reason>` as plain text              | `calibre-9-22--` |
+
+9.21 and older send 400 only to refuse a template expression (`template:…`), with the refusal as the body.
+`/fts/search` with such an expression as its `restriction` is a 500 with an empty body on 9.22 too. The
+adapter reads the Library's names after either answer, when the expression has a `search:` or `vl:` term;
+a 400 needs no probe. `/ajax/search` treats an unmatched
 quote (`tags:"detective`) as a literal and answers 200 with no matches: the adapter returns that as 0
 Books, and `calibre_find_books` adds a hint that the expression has an unclosed quote. An unbalanced
-paren (`(tags:detective`) raises an unhandled `ParseException`: 500 with an empty body. The adapter
-does not retry that 500: it probes the same Library with the empty expression (`?num=0`, also
+paren (`(tags:detective`) raises a `ParseException`, which 9.21 and older leave unhandled: 500 with an
+empty body. The adapter does not retry that 500: it probes the same Library with the empty expression (`?num=0`, also
 recorded) and, when that answers, returns `invalid_query`; when the probe fails too, `server_error`.
 The template target is listed in `test/fakes/record-targets/book-records.ts` but not yet recorded: it sits on
 `PENDING_RECORDINGS` with #54, and its adapter test uses a hand-made 400 body. A test there fails on a
@@ -205,10 +214,10 @@ What the recordings and the probe of 9.21.0 show (_probed_ marks a claim no reco
 
 - **In an expression**, `search:` ignores the case of the name and needs neither `=` nor quotes around a one-word name;
   `vl:` matches the name's case, takes no `=`, and needs quotes around a name with a space (_probed_). A name the Library lacks
-  is a 500 with an empty body (recorded for `search:"=…"` and `vl:"…"`; the other forms _probed_). The word before the
+  is a 500 with an empty body up to 9.21 and a 400 with a reason from 9.22 on (the 500 recorded for `search:"=…"` and `vl:"…"`; the other forms _probed_). The word before the
   colon is read in any case, a quoted name may follow it after a space or in super-quotes (`search:"""=Name"""`), and an
   `=` between the colon and the quote is dropped, for `vl:` too (`vl:="Name"`); a second `=` or a space inside the
-  quotes is part of the name. An empty `vl:""` finds no Book, an empty `search:""` is the 500 (_probed_ for
+  quotes is part of the name. An empty `vl:""` finds no Book, an empty `search:""` is the 500 on 9.21 (_probed_ for
   [#498](https://github.com/caelum29/calibre-mcp-next/issues/498)). The `vl=` URL
   parameter of `/ajax/search` is another thing: an unknown name there is ignored and every Book comes back (_probed_).
 - **Calibre bug** (_probed_): a Library opened with no Saved search, then given its first one over the Content Server, answers
@@ -246,7 +255,7 @@ yet `/ajax/category` answers both.
 the item's Books for tags (`tags:"=Editor's \"pick\""` finds Book 9), authors, series, publisher,
 `#shelf`, languages (by name, `languages:"=Russian"`, or code) and formats (`formats:"=PDF"`).
 **Rating** is the exception: its items are named in stars (`★★★★`), and `rating:"=★★★★"` is a 500
-with an empty body; `rating:"=4"`, the number of stars, finds Book 11. A client sends `'` in a query
+with an empty body on 9.20; `rating:"=4"`, the number of stars, finds Book 11. A client sends `'` in a query
 as `%27`. The exact search of every Category item of the Test library is recorded too (#182, Calibre
 9.20.0): each finds as many Books as the item's `count`.
 
@@ -260,7 +269,8 @@ A Field Calibre cannot sort by is a 404 `text/plain` naming the whole list:
 
 **Search by id** (#570, recorded on 9.20.0). `id:>=18` and `id:>17` find Books 18 to 21 (4 Books,
 by title 19, 20, 21, 18), `id:>=18 and id:<=20` finds 18 to 20, `id:3 or id:4` finds two. There is no
-range form: `id:18..21` is a 500 with an empty body (recorded with `num=0` and `num=100`).
+range form: `id:18..21` is a 500 with an empty body (recorded with `num=0` and `num=100`), on 9.22 a 400
+`Invalid search expression: Non-numeric value in query: 18..21`.
 
 **Annotations** (`annotations` module, version 1, Calibre 9.18+): `POST /cdb/cmd/annotations/1?library_id=`
 with a JSON array of arguments.
@@ -527,6 +537,8 @@ with that guard stubbed for this throwaway library only. Never point them at a p
    of its own (Book 4 where the Committed one is Book 3). A request that must be recorded on two
    servers, the Write access probe of #223, sets `taggedByServer` on both targets: its recordings are
    named `<server>--…`, and the replay server answers with the one its `writeServer` option names.
+   The `calibre-9-22` server stands for a version instead of flags: its recordings hold what Calibre 9.22
+   answers to requests whose untagged recordings come from an older one (#1020). Record it on 9.22.
 7. The Calibre binaries live in `/Applications/calibre.app/Contents/MacOS/`, which is not on `PATH`
    (a shell alias is not seen by `spawn`): give the wrapper and `RECORD_CALIBRE_SERVER` full paths.
    A full run rewrites every read recording too (mtimes, and Format paths when the read server
