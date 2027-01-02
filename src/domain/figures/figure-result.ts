@@ -9,7 +9,7 @@ import type { NamedFigures, ShownFigure, ShownFigures, SkippedFigure, SkipReason
 // a name that matches nothing is the call's own argument, which may be anything
 const NAME_CHARS = 60;
 
-/** A Caption as both channels show it: whole, since calibre_list_figures cuts it and no other tool gives the rest. */
+/** A Caption as both channels show it: whole, since calibre_list_figures cuts it. */
 export const shownCaption = (caption: string): string => oneLine(caption);
 
 /** The names that match nothing, as both channels show them. */

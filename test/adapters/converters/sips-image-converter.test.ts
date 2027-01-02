@@ -79,8 +79,11 @@ describe.skipIf(process.platform === "win32")("the image converter, when sips fa
     expect(await converter.convert(request)).toEqual(failure(detail));
   });
 
-  it("is out of time when sips is", async () => {
-    const converter = createSipsImageConverter({ sips: standIn("slow", "exec sleep 20"), timeoutMs: 1000 });
+  it.each([
+    ["reads the size", "exec sleep 20"],
+    ["converts", `[ "$1" = -g ] || exec sleep 20; ${SIZE}`],
+  ])("is out of time when sips is as it %s", async (name, body) => {
+    const converter = createSipsImageConverter({ sips: standIn(`slow ${name}`, body), timeoutMs: 1000 });
     expect(await converter.convert(request)).toEqual({
       ok: false,
       error: { code: "conversion_timeout", retryable: true, format: "pdf", seconds: 1 },

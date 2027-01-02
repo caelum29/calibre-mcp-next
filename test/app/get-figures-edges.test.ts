@@ -58,6 +58,27 @@ describe("getFigures, the names of its images", () => {
   });
 });
 
+const word = (text: string, x0: number, y0: number) => ({ x0, y0, x1: x0 + 30, y1: y0 + 10, text });
+
+describe("getFigures, the part of a page it cuts", () => {
+  it("does not start at a mention of a Figure of another page", async () => {
+    const mention = [word("Figure", 60, 200), word("2", 100, 200), word("shows", 140, 200)];
+    const caption = [word("Figure", 60, 500), word("1", 100, 500), word("Masts", 140, 500)];
+    const pdfs = new FakePdfImageReader({ words: { 1: [...mention, ...caption] } });
+    await setup([DRAWING, { ...DRAWING, index: 1, page: 2, label: "2" }], { pdfs }).get(byLabel("1"));
+    expect(pdfs.drawn.map(({ view }) => view)).toMatchObject([{ kind: "crop", top: 0, bottom: 513 }]);
+  });
+});
+
+describe("getFigures, an image that does not fit", () => {
+  it("is not made again at a side it is within already", async () => {
+    const converter = new FakeImageConverter(() => 2_000_000);
+    await setup([plate(0)], { converter }).get(byLabel("1"));
+    // the raster is 300 pixels
+    expect(converter.sides).toEqual([1024]);
+  });
+});
+
 describe("getFigures, what it is asked with", () => {
   it.each(["PDF", " "])("takes the Format %j as the PDF", async (format) => {
     expect((await setup().get(byPage(1), { format })).ok).toBe(true);
