@@ -1,9 +1,29 @@
-// The stop words of the Language packs, pinned word for word: the Old server's
-// test/semantic/language-registry-654.test.ts. Its cases over the retrieval corpus's words wait for
-// that corpus (#983).
+// The packs against the stemming and the stop words from before them, the Old server's
+// test/semantic/language-registry-654.test.ts. Its case over the retrieval corpus's words waits for
+// that corpus (#983): the edge cases are compared here.
+import snowball from "snowball-stemmers";
 import { describe, expect, it } from "vitest";
+import { createSnowballStemmer } from "../../../src/adapters/matching/snowball-stemmer.js";
 import { en, ru, STOPWORDS, uk } from "../../../src/domain/language/packs.js";
+import { stemToken as stemTokenWith } from "../../../src/domain/language/stem-text.js";
 
+const stemmer = createSnowballStemmer();
+const stemToken = (token: string): string => stemTokenWith(token, stemmer);
+
+// ---- Frozen copy of src/semantic/stem.ts stemToken before #654 (commit ac72aedd). Never edit. ----
+const frozenRu = snowball.newStemmer("russian");
+const frozenEn = snowball.newStemmer("english");
+function frozenIsCode(tok: string): boolean {
+  if (/[\d_]/.test(tok)) return true;
+  return /\p{Ll}\p{Lu}/u.test(tok);
+}
+function frozenStemToken(tok: string): string {
+  const lower = tok.toLowerCase();
+  if (frozenIsCode(tok)) return lower;
+  if (/\p{Script=Cyrillic}/u.test(tok)) return frozenRu.stem(lower.replaceAll("ё", "е"));
+  if (/\p{Script=Latin}/u.test(tok)) return frozenEn.stem(lower);
+  return lower;
+}
 // ---- Frozen copy of src/semantic/snippet.ts STOPWORDS before #654 (commit ac72aedd). ----
 const FROZEN_STOPWORDS = new Set(
   (
@@ -42,5 +62,33 @@ describe("the packs' stop words", () => {
       uk: UK_STOPWORDS,
       all: [...new Set([...FROZEN_STOPWORDS, ...UK_STOPWORDS])].sort(),
     });
+  });
+});
+
+describe("language-pack registry is byte-identical to the pre-#654 stemmer", () => {
+  // Edge cases the fixture may not hold: ё, mixed script, camelCase, digits, other scripts.
+  const extras = [
+    "ёлки",
+    "Ёжик",
+    "ещё",
+    "Cофт",
+    "sofтware",
+    "ConsumerRebalanceListener",
+    "utf8",
+    "__init__",
+    "Ωmega",
+    "日本",
+    "42",
+    "ⅰⅱ",
+    "ﬁle",
+    "Straße",
+  ];
+
+  it("stems every edge case exactly as before", () => {
+    const diffs = extras.flatMap((w) => {
+      const [before, after] = [frozenStemToken(w), stemToken(w)];
+      return before === after ? [] : [{ w, before, after }];
+    });
+    expect(diffs).toEqual([]);
   });
 });

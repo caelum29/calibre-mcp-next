@@ -80,7 +80,8 @@ export function queryPacks(
   for (const [script] of SCRIPT_TESTS) {
     const candidates = candidatePacks(script, libraryLangs, packs);
     const seen = [...(evidence.get(script) ?? [])];
-    // The whole-query switch only to a pack the library's books were stemmed with (calibre-mcp #716).
+    // The whole query switches only to a pack the Library's Books were stemmed with: the stems of
+    // any other pack match nothing in their Index (calibre-mcp #716).
     const [first] = seen;
     const only = seen.length === 1 && first && candidates.includes(first) ? first : undefined;
     route.set(script, only ? [only] : candidates);

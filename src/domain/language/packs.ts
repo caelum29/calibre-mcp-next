@@ -61,5 +61,5 @@ export const uk: LanguagePack = {
 /** Every compiled-in pack; Cyrillic text of another language keeps the Russian stemming. */
 export const PACKS: readonly LanguagePack[] = [en, ru, uk];
 
-/** The stop words of every pack: what a Passage's excerpt does not look for. */
+/** The stop words of every pack together: topicless words, whatever the language of a query. */
 export const STOPWORDS: ReadonlySet<string> = new Set(PACKS.flatMap((p) => [...p.stopwords]));

@@ -13,7 +13,7 @@ export interface LanguageStemmer {
   stemIn(lowerWord: string, language: LanguageId): string;
 }
 
-/** One language's stop words and detection hints for the keyword half. */
+/** The data of one Language pack: its stop words and detection hints for the keyword half. */
 export interface LanguagePack {
   readonly id: LanguageId;
   /** Bumped whenever the language's stems change; part of the stem version. */

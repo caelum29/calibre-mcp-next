@@ -31,7 +31,7 @@ export default defineConfig({
       // Snowball 3.2.0's generated JavaScript, vendored and never edited, so an update stays a copy (#985).
       files: ["src/adapters/matching/snowball/**/*.ts"],
       rules: {
-        // accepted for the generated stemmer in grilling round 9, Q9 (#946)
+        // one generated file of deep functions: splitting it would end the copy-only update (#946, Q9)
         "max-lines": "off",
         complexity: "off",
         // the generator's own style

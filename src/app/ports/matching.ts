@@ -1,7 +1,7 @@
 // Ports of the matching adapters (src/adapters/matching/): a time-limited regex scanner and a
 // stemmer, the text matching that needs something outside the pure domain.
 import type { Result } from "../../domain/kernel/result.js";
-import type { LanguageId } from "../../domain/language/language-pack.js";
+import type { LanguageStemmer } from "../../domain/language/language-pack.js";
 import type { PassageMatches } from "../../domain/passages/passages.js";
 import type { PatternTimeout, SafeRegex } from "../../domain/passages/safe-regex.js";
 
@@ -26,11 +26,9 @@ export interface RegexScanner {
 export const REGEX_SCANNER = Symbol("RegexScanner");
 
 /** Reduces a word to its stem, so inflections of one word compare equal. */
-export interface Stemmer {
+export interface Stemmer extends LanguageStemmer {
   /** The stem of one lowercased word; a word it has no rules for comes back unchanged. */
   stem(lowerWord: string): string;
-  /** The stem of one lowercased word by the rules of one Language pack. */
-  stemIn(lowerWord: string, language: LanguageId): string;
 }
 
 /** DI token for {@link Stemmer}. */
