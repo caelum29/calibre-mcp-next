@@ -217,7 +217,7 @@ What the recordings and the probe of 9.21.0 show (_probed_ marks a claim no reco
   is a 500 with an empty body up to 9.21 and a 400 with a reason from 9.22 on (the 500 recorded for `search:"=…"` and `vl:"…"`; the other forms _probed_). The word before the
   colon is read in any case, a quoted name may follow it after a space or in super-quotes (`search:"""=Name"""`), and an
   `=` between the colon and the quote is dropped, for `vl:` too (`vl:="Name"`); a second `=` or a space inside the
-  quotes is part of the name. An empty `vl:""` finds no Book, an empty `search:""` is the 500 (_probed_ for
+  quotes is part of the name. An empty `vl:""` finds no Book, an empty `search:""` is the 500 on 9.21 (_probed_ for
   [#498](https://github.com/caelum29/calibre-mcp-next/issues/498)). The `vl=` URL
   parameter of `/ajax/search` is another thing: an unknown name there is ignored and every Book comes back (_probed_).
 - **Calibre bug** (_probed_): a Library opened with no Saved search, then given its first one over the Content Server, answers
@@ -255,7 +255,7 @@ yet `/ajax/category` answers both.
 the item's Books for tags (`tags:"=Editor's \"pick\""` finds Book 9), authors, series, publisher,
 `#shelf`, languages (by name, `languages:"=Russian"`, or code) and formats (`formats:"=PDF"`).
 **Rating** is the exception: its items are named in stars (`★★★★`), and `rating:"=★★★★"` is a 500
-with an empty body; `rating:"=4"`, the number of stars, finds Book 11. A client sends `'` in a query
+with an empty body on 9.20; `rating:"=4"`, the number of stars, finds Book 11. A client sends `'` in a query
 as `%27`. The exact search of every Category item of the Test library is recorded too (#182, Calibre
 9.20.0): each finds as many Books as the item's `count`.
 
