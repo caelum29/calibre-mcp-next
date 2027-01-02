@@ -1,0 +1,30 @@
+stryker.config.json
+  s_7b4a33b61d4d0a::t_5cb8e01f6a2f96 6-7
+AGENTS.md
+  s_7b4a33b61d4d0a::t_5cb8e01f6a2f96 125-127
+test/AGENTS.md
+  s_7b4a33b61d4d0a::t_5cb8e01f6a2f96 6-7
+test/eval/retrieval/README.md
+  s_7b4a33b61d4d0a::t_5cb8e01f6a2f96 14-20
+vitest.mutation.config.ts
+  s_7b4a33b61d4d0a::t_5cb8e01f6a2f96 1-5,7-8
+  s_7b4a33b61d4d0a::t_e77f1741d3ae96 6
+tsconfig.json
+  s_7b4a33b61d4d0a::t_5cb8e01f6a2f96 20-27
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e46621d4cd24c0244016b889615e330fc1ac84e6",
+  "prompts": {},
+  "sessions": {
+    "s_7b4a33b61d4d0a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8149891f-8dfc-40d3-a65c-ebe8d0783595",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
