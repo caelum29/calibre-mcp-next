@@ -1,0 +1,71 @@
+test/app/book-text-identity.test.ts
+  s_ab728dd5ada250::t_bd58f2667d0236 1-105
+  s_ab728dd5ada250::t_a4add009aee11f 106-111
+src/adapters/storage/file-text-cache.ts
+  s_ab728dd5ada250::t_bd58f2667d0236 102
+src/app/book-text.ts
+  s_ab728dd5ada250::t_bd58f2667d0236 34-42,81-89
+test/contracts/text-cache.contract.ts
+  s_ab728dd5ada250::t_bd58f2667d0236 7,9,28,68-82
+  s_ab728dd5ada250::t_ad4b2df24f273d 83
+test/fixtures/book-text/golden/raw.txt
+  s_ab728dd5ada250::t_c9825322b2febb 1-25
+test/fixtures/book-text/synthetic.ts
+  s_ab728dd5ada250::t_c6ef80bf9bf0b0 14,18-19
+  s_ab728dd5ada250::t_d6f07571312fde 1-13,15-17,20-28
+test/fixtures/book-text/golden/ebook-convert-plain.txt
+  s_ab728dd5ada250::t_c9825322b2febb 1-31
+test/fixtures/book-text/golden/ebook-convert.txt
+  s_ab728dd5ada250::t_f80a8d307d5ca7 1-42
+test/app/book-text-cancel.test.ts
+  s_ab728dd5ada250::t_bd58f2667d0236 12,76-79
+test/app/book-text-outline-sources.test.ts
+  s_ab728dd5ada250::t_bd58f2667d0236 13,53-58,72-75,99-102
+src/app/ports/converters.ts
+  s_ab728dd5ada250::t_bd58f2667d0236 22-23
+src/app/ports/storage.ts
+  s_ab728dd5ada250::t_bd58f2667d0236 38-40
+test/app/book-text.test.ts
+  s_ab728dd5ada250::t_bd58f2667d0236 14,100-105
+test/adapters/storage/file-text-cache.test.ts
+  s_ab728dd5ada250::t_bd58f2667d0236 10,41
+test/contracts/text-cache-limits.contract.ts
+  s_ab728dd5ada250::t_bd58f2667d0236 6,21
+test/adapters/converters/local-text-extractor-identity.test.ts
+  s_ab728dd5ada250::t_bd58f2667d0236 1-144
+src/domain/book-text/text-identity.ts
+  s_ab728dd5ada250::t_bd58f2667d0236 1-7
+src/app/ports/book-text.ts
+  s_ab728dd5ada250::t_bd58f2667d0236 4,27-35
+test/adapters/storage/file-text-cache-version.test.ts
+  s_ab728dd5ada250::t_bd58f2667d0236 11,25-26,40-41
+test/fixtures/book-text/golden/pdftotext.txt
+  s_ab728dd5ada250::t_f80a8d307d5ca7 1-45
+test/domain/book-text/text-identity.test.ts
+  s_ab728dd5ada250::t_bd58f2667d0236 1-78
+  s_ab728dd5ada250::t_3d74dd79028d43 79-80
+test/fakes/fake-book-text-source.ts
+  s_ab728dd5ada250::t_bd58f2667d0236 4,6,51-61
+test/fakes/text-identity.ts
+  s_ab728dd5ada250::t_bd58f2667d0236 1-19
+test/adapters/storage/file-text-cache-format.test.ts
+  s_ab728dd5ada250::t_bd58f2667d0236 10,17,23,40-43,53
+test/adapters/storage/file-text-cache-housekeeping.test.ts
+  s_ab728dd5ada250::t_bd58f2667d0236 11,48,57
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d1b68bb8695584eaf92e0f8b1e81ec6996015348",
+  "prompts": {},
+  "sessions": {
+    "s_ab728dd5ada250": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "abce3dcf-64db-498c-b102-8ba0adc1271c",
+        "model": "unknown"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
