@@ -55,20 +55,17 @@ export function toolError(code: ErrorCode, message: string, facts: OutcomeFacts 
 }
 
 /**
- * A failure whose code and message `structuredContent` carries too (#960), for the one case a ticket
- * asked it of: every other failure is the text alone.
+ * A {@link toolError} whose code and message `structuredContent` carries too, for a client that reads the
+ * failure by its code there (ADR-0010). Only for a file gone from the disk: every other failure is text alone.
  */
 export function toolErrorInBothChannels(
   { code, retryable }: { code: ErrorCode; retryable: boolean },
   message: string,
   facts: OutcomeFacts,
 ): ToolResult {
-  const result: ToolResult = {
-    content: [{ type: "text", text: `[${code}] ${message}` }],
-    structuredContent: { error: { code, message, retryable } },
-    isError: true,
-  };
-  return withOutcome(result, facts, code);
+  const result = toolError(code, message, facts);
+  result.structuredContent = { error: { code, message, retryable } };
+  return result;
 }
 
 /** A question for the human (ADR-0034), with the call's facts for the Server log. */

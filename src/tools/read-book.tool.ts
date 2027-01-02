@@ -135,7 +135,7 @@ export class ReadBookTool {
     if (!window.ok) {
       const facts = { libraryId: failedLibraryId(window.error), bookIds: namedBookIds(id) };
       const message = describeError(window.error);
-      // a file gone from the disk is read by code too: the ticket of #960 asked for both channels
+      // only the human can repair a file gone from the disk, so the code is in structuredContent too
       return window.error.code === "format_file_missing"
         ? toolErrorInBothChannels(window.error, message, facts)
         : toolError(window.error.code, message, facts);

@@ -1,5 +1,6 @@
-// How the adapter reads Calibre's answer to a byte-range GET of a Format (#712, ADR-0051): as recorded
-// on Calibre 9.20, a 206 with `Content-Range: bytes <first>-<last>/<size>` and an `ETag`, or a 416 with
+// How the adapter reads Calibre's answers to a GET of a Format: its refusal of a whole file or of a range, and
+// its answer to a byte range (#712, ADR-0051): as recorded on Calibre 9.20, a 206 with
+// `Content-Range: bytes <first>-<last>/<size>` and an `ETag`, or a 416 with
 // `Content-Range: bytes */<size>` for a range that starts at or past the end.
 import type { ContentServerError } from "../../domain/content-server/content-server-error.js";
 import type { ByteRange, FormatFile, FormatRange, RangePastEnd } from "../../domain/book/format-range.js";

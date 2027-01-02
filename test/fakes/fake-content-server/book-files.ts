@@ -244,7 +244,7 @@ export class BookFilesPart extends BookRecordsPart {
     if (!this.serves(libraryId) || !book) return this.notFound();
     const key = formatFileKey(libraryId, bookId, format);
     if (!book.formats.includes(format.toUpperCase()) || this.#missingFiles.has(key)) {
-      return err({ code: "format_file_missing", retryable: false, url: "http://localhost:8080", bookId, format });
+      return err({ code: "format_file_missing", retryable: false, url: this.url, bookId, format });
     }
     return ok(this.#files.get(key) ?? new TextEncoder().encode(`${format.toUpperCase()} of book ${bookId}`));
   }
