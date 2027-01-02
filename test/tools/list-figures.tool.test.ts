@@ -273,7 +273,7 @@ describe("calibre_list_figures refusals", () => {
       fail: { code: "no_text_layer", retryable: false, format: "pdf", reason: "a scan" },
     });
     expect((await list({ book_id: 1 })).text).toBe(
-      "[no_text_layer] The PDF has no text layer: likely a scanned/image PDF (Calibre has no OCR). Figures are found by their Captions in the text, so none can be listed.",
+      "[no_text_layer] The PDF has no text layer: likely a scanned/image PDF (Calibre has no OCR). Figures are found by their Captions in the text, so none can be listed. To see a page as it is printed, pass book_id and its number in pages to calibre_get_figures.",
     );
   });
 
