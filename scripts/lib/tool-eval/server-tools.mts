@@ -62,23 +62,23 @@ export function connectServer(repoRoot: string, serverUrl: string): Promise<Serv
   return connectServerWith(repoRoot, serverUrl, { CALIBRE_MCP_ENABLE_WRITE: "1" });
 }
 
-/** The environment a script starts this repo's server with; `extra` wins over what is set here. */
+/** The environment a script starts this repo's server with; `extra` wins over the Data directory and the defaults, not over `serverUrl`. */
 export function serverEnvironment(serverUrl: string, extra: Readonly<Record<string, string>>): Record<string, string> {
   // only what the server needs: no API key or other secret reaches it
   return { ...getDefaultEnvironment(), CALIBRE_MCP_DATA_DIR: DATA_DIR, ...extra, CALIBRE_MCP_SERVER_URL: serverUrl };
 }
 
-/** An MCP client of this repo's server, started from `repoRoot` against `serverUrl` with `gate` as the extra environment (see `serverEnvironment`). */
+/** An MCP client of this repo's server, started from `repoRoot` against `serverUrl` with `extra` as the extra environment (see `serverEnvironment`). */
 export async function connectClient(
   repoRoot: string,
   serverUrl: string,
-  gate: Readonly<Record<string, string>>,
+  extra: Readonly<Record<string, string>>,
 ): Promise<Client> {
   const transport = new StdioClientTransport({
     command: process.execPath,
     args: ["--import", "tsx", "src/main.ts"],
     cwd: repoRoot,
-    env: serverEnvironment(serverUrl, gate),
+    env: serverEnvironment(serverUrl, extra),
     stderr: "ignore",
   });
   const client = new Client({ name: "calibre-mcp-tool-eval", version: "0" });
@@ -86,13 +86,13 @@ export async function connectClient(
   return client;
 }
 
-/** As `connectServer`, with `gate` as the extra environment (`pnpm test-library:call`, and the eval's server with the gate off). */
+/** As `connectServer`, with `extra` as the extra environment (`pnpm test-library:call`, and the eval's server with the gate off). */
 export async function connectServerWith(
   repoRoot: string,
   serverUrl: string,
-  gate: Readonly<Record<string, string>>,
+  extra: Readonly<Record<string, string>>,
 ): Promise<ServerTools> {
-  const client = await connectClient(repoRoot, serverUrl, gate);
+  const client = await connectClient(repoRoot, serverUrl, extra);
   const { tools } = await client.listTools();
   const alwaysLoaded = new Set(
     tools.flatMap((tool) => (tool._meta?.["anthropic/alwaysLoad"] === true ? [tool.name] : [])),
