@@ -2,7 +2,10 @@
 // of `models download` swaps this module for small files.
 import type { ModelFile } from "./model-file.js";
 
-const E5 = { repository: "Xenova/multilingual-e5-small", commit: "761b726dd34fb83930e26aab4e9ac3899aa1fa78" };
+/** The id of the model that makes the vectors; the Index compares it with its own. */
+export const EMBEDDER_MODEL = "Xenova/multilingual-e5-small";
+
+const E5 = { repository: EMBEDDER_MODEL, commit: "761b726dd34fb83930e26aab4e9ac3899aa1fa78" };
 
 const BGE = {
   repository: "onnx-community/bge-reranker-v2-m3-ONNX",

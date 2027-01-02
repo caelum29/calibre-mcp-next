@@ -1,4 +1,4 @@
-// Why a search model gives no answer, as values (ADR-0016). One next step mends the first two: `models download`.
+// Why a search model gives no answer, as values (ADR-0016). `models download` mends a file that is missing or wrong.
 
 export type ModelError =
   /** Files of a model are not in the models folder; `paths` names each in full. */

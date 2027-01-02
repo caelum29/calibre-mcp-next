@@ -2,11 +2,11 @@
 import type { Embedder } from "../../app/ports/embedder.js";
 import { PASSAGE_PREFIX } from "../../domain/index-text/chunks.js";
 import { ok } from "../../domain/kernel/result.js";
-import { EMBEDDER_FILES } from "../../domain/models/model-pins.js";
+import { EMBEDDER_FILES, EMBEDDER_MODEL } from "../../domain/models/model-pins.js";
 import { l2normalize } from "../../domain/ranking/vector.js";
 import { lazyModel, type ModelLibrary, type ModelSource, type TextPipeline } from "./lazy-model.js";
 
-const DESCRIPTION = { model: "Xenova/multilingual-e5-small", dimension: 384 };
+const DESCRIPTION = { model: EMBEDDER_MODEL, dimension: 384 };
 
 /** What the card of e5 demands before a question; without it the question is embedded as a passage. */
 const QUERY_PREFIX = "query: ";
