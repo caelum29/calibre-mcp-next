@@ -14,6 +14,7 @@ import {
   type ExtractionError,
 } from "../../domain/book-text/extraction-error.js";
 import { boundedPageRanges, pdfPageCount, type PageBound, type PageRange } from "../../domain/book-text/page-bound.js";
+import { txtEncoding } from "../../domain/book-text/txt-encoding.js";
 import { err, ok, type Result } from "../../domain/kernel/result.js";
 import { createConverterVersions } from "./converter-version.js";
 import { findBinary } from "./find-binary.js";
@@ -221,13 +222,18 @@ export function createLocalTextExtractor(options: LocalTextExtractorOptions): Te
         return err({ code: "no_extractable_format", retryable: false, formats: [file.format] });
       }
       const format = file.format.toLowerCase();
-      // plain text needs no converter
-      if (format === "txt") return ok({ text: new TextDecoder().decode(file.bytes), converter: "raw" });
+      // UTF-8 and UTF-16 plain text need no converter; ebook-convert detects any other encoding
+      if (format === "txt") {
+        const encoding = txtEncoding(file.bytes);
+        if (encoding !== "needs-converter") {
+          return ok({ text: new TextDecoder(encoding).decode(file.bytes), converter: "raw" });
+        }
+      }
       const budget = budgetOf(bound);
       const dir = await mkdtemp(join(tmpdir(), "calibre-mcp-next-"));
       try {
         // the extension tells ebook-convert the input format
-        const input = join(dir, `book.${format}`);
+        const input = join(dir, format === "txt" ? "source.txt" : `book.${format}`); // book.txt is the output
         await writeFile(input, file.bytes, { mode: 0o600 });
         const signal = anySignal(options.signal, callSignal);
         return await convert({ format, input, output: join(dir, "book.txt"), signal, budget }, bound);

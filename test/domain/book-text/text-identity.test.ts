@@ -31,6 +31,16 @@ const FINGERPRINTS = new Map<number, Record<ConverterLabel, string>>([
       raw: "b7ba0d18531609fd1e24e6831ea17d85955a0426487c90c12922291b4f1cbd8b",
     },
   ],
+  // 2 changed how a TXT is decoded (#869), not what the normalisation makes of a decoded text
+  [
+    2,
+    {
+      pdftotext: "29dfbacc12673ad14f8cd8f0289fef8f66ba5dbbf84d1ae5f39f3d79c1768fb1",
+      "ebook-convert": "448afdff567797e2d19f5ac969164096ebc5099ab5b4e83430a2bcf2dae1146a",
+      "ebook-convert:plain": "d456d1a2b4dffd24a2878777436e2fb725f00121b39643a7b51d2b59de8c8836",
+      raw: "b7ba0d18531609fd1e24e6831ea17d85955a0426487c90c12922291b4f1cbd8b",
+    },
+  ],
 ]);
 
 describe("textFingerprint", () => {
