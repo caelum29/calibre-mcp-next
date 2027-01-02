@@ -1,0 +1,19 @@
+src/domain/book-text/failure-cause.ts
+  s_a64847d9f1b12a::t_0ec64d5baf767a 34,55
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c303e0a0b50c17124a6e5b8dfbfd560ae062fefd",
+  "prompts": {},
+  "sessions": {
+    "s_a64847d9f1b12a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3b7e1a0f-5709-4b38-8b0c-27444c4b0a39",
+        "model": "unknown"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
