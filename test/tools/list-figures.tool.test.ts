@@ -60,12 +60,14 @@ async function connect({ fail, realNonces = false, writeEnabled = false }: Optio
   const texts = new FakeBookTextSource({
     "My_Books/1": { epub: "An EPUB.", pdf: { text: TEXT, outlineSources: { pdfOutline } } },
     "My_Books/2": { epub: "No PDF." },
+    "My_Books/4": { pdf: "A plate." },
     "My_Books/3": { pdf: { text: TEXT, outlineSources: { pdfOutline: longTitle } } },
   });
   if (fail) texts.failWith(fail);
   const inventories = new FakeFigureInventorySource(texts, {
     "My_Books/1": { figures: FIGURES, uncaptioned: 7 },
     "My_Books/3": { figures: CROWDED },
+    "My_Books/4": { figures: [{ index: 0, page: 1, label: "7", caption: "" }] },
   });
   const connected = await connectStdio({ pin: "2026-07-28" }, [], {
     server,
@@ -203,6 +205,14 @@ describe("calibre_list_figures", () => {
       "Images without a Caption in the whole PDF, never listed: 7.",
     ]);
     expect((await list({ book_id: 3, start: 0 })).text).toContain("so in no range: 0.\n");
+  });
+
+  it("opens no fence for a Figure with neither a section nor Caption text", async () => {
+    const { list } = await connect();
+    const { text, structuredContent } = await list({ book_id: 4 });
+    expect(text).toContain("- Figure 7, PDF page 1, no place in the Book text, printed without Caption text, handle ");
+    expect(text).not.toMatch(/\[untrusted [0-9a-f]+\]/);
+    expect(structuredContent).toMatchObject({ figures: [{ caption: "", section: null, offset: null }] });
   });
 
   it("gives an offset that calibre_read_book reads the Caption from", async () => {
