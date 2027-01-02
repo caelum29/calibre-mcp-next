@@ -1,16 +1,13 @@
 // What the adapters that run poppler on a downloaded PDF share: its temporary copy, and one run of a program, whose
 // failure is an ExtractionError.
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import {
   classifyConverterFailure,
-  conversionAborted,
   type DrawProgram,
   type ExtractionError,
 } from "../../domain/book-text/extraction-error.js";
 import { err, ok, type Result } from "../../domain/kernel/result.js";
 import { runConverter } from "./run-converter.js";
+import { stoppedRun, withTempCopy, type TempCopy } from "./temp-copy.js";
 
 const FORMAT = "pdf";
 const TEMP_PREFIX = "calibre-mcp-next-figures-";
@@ -29,30 +26,11 @@ export const missingProgram = (converter: DrawProgram): ExtractionError => ({
 export const pdfFailed = (detail: string): Read<never> =>
   err({ code: "extraction_failed", retryable: false, format: FORMAT, detail });
 
-// a full disk or an unwritable temporary folder must not cost a read of the Book
 const NO_COPY = pdfFailed("its temporary copy could not be written");
 
-/** The copy of a PDF that poppler reads, in a folder of its own for what it writes. */
-export interface PdfCopy {
-  dir: string;
-  input: string;
-}
-
 /** Hands `read` a temporary copy of the PDF and removes its folder after. */
-export async function withPdfCopy<T>(bytes: Uint8Array, read: (copy: PdfCopy) => Promise<Read<T>>): Promise<Read<T>> {
-  const dir = await mkdtemp(join(tmpdir(), TEMP_PREFIX)).catch(() => undefined);
-  if (dir === undefined) return NO_COPY;
-  try {
-    const input = join(dir, "book.pdf");
-    const written = await writeFile(input, bytes, { mode: 0o600 }).then(
-      () => true,
-      () => false,
-    );
-    return written ? await read({ dir, input }) : NO_COPY;
-  } finally {
-    await rm(dir, { recursive: true, force: true });
-  }
-}
+export const withPdfCopy = <T>(bytes: Uint8Array, read: (copy: TempCopy) => Promise<Read<T>>): Promise<Read<T>> =>
+  withTempCopy({ bytes, prefix: TEMP_PREFIX, name: "book.pdf" }, NO_COPY, read);
 
 /** One program to run on the copy. */
 export interface PopplerJob {
@@ -83,10 +61,7 @@ export async function runPoppler(
   const captureStdout = maxStdoutChars !== undefined;
   const outcome = await runConverter(bin, args, { timeoutMs, signal, captureStdout, maxStdoutChars });
   if (outcome.kind === "missing") return err(missingProgram(converter));
-  if (outcome.kind === "aborted") return err(conversionAborted(FORMAT));
-  if (outcome.kind === "timeout") {
-    return err({ code: "conversion_timeout", retryable: true, format: FORMAT, seconds: limitMs / 1000 });
-  }
+  if (outcome.kind !== "exited") return err(stoppedRun(outcome.kind, FORMAT, limitMs));
   if (answer !== undefined && outcome.exitCode === answer) return ok(undefined);
   if (outcome.exitCode !== 0) return err(classifyConverterFailure({ ...outcome, converter, format: FORMAT }));
   return ok(outcome.stdout ?? "");

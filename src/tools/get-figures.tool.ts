@@ -15,6 +15,7 @@ import {
   NO_IMAGE_CONVERSION_TEXT,
   TWO_LIBRARIES_TEXT,
 } from "../domain/figures/figure-errors.js";
+import { DETAIL_SIDES, MAX_FIGURES } from "../domain/figures/figure-image.js";
 import { sectionTitles } from "../domain/figures/figure-list.js";
 import {
   describeSkip,
@@ -25,7 +26,12 @@ import {
   shownCaption,
 } from "../domain/figures/figure-result.js";
 import { namedFigures } from "../domain/figures/name-figures.js";
-import type { NamedFigures, ShownFigure, ShownFigures } from "../domain/figures/shown-figures.js";
+import {
+  SKIPPED_SHOWN,
+  type NamedFigures,
+  type ShownFigure,
+  type ShownFigures,
+} from "../domain/figures/shown-figures.js";
 import { bookIdParam, namedBookIds } from "./kit/book-id.js";
 import { CoercedInt, jsonArray } from "./kit/coerce.js";
 import { fencedToolOk, type WrapBookText } from "./kit/fenced-result.js";
@@ -35,15 +41,19 @@ import type { AfterBlock, ToolResult } from "./kit/types.js";
 const getFiguresInput = z.object({
   handles: jsonArray(z.string())
     .optional()
-    .describe("Up to 3 figure handles, as calibre_list_figures gives them. They name their Books: pass no book_id."),
+    .describe(
+      `Up to ${MAX_FIGURES} figure handles, as calibre_list_figures gives them. They name their Books: pass no book_id.`,
+    ),
   book_id: bookIdParam("The Book of the labels or pages, as calibre_find_books gives it (42).").optional(),
   labels: jsonArray(z.string())
     .optional()
-    .describe('Up to 3 figure numbers as the Book prints them: "3-2", "Fig. 3.2" and "Рис. 3.2" all name figure 3-2.'),
+    .describe(
+      `Up to ${MAX_FIGURES} figure numbers as the Book prints them: "3-2", "Fig. 3.2" and "Рис. 3.2" all name figure 3-2.`,
+    ),
   pages: jsonArray(CoercedInt())
     .optional()
     .describe(
-      "Up to 3 page numbers of the PDF, from 1, to see whole pages: a table, a scan, a figure with no caption.",
+      `Up to ${MAX_FIGURES} page numbers of the PDF, from 1, to see whole pages: a table, a scan, a figure with no caption.`,
     ),
   library_id: z
     .string()
@@ -56,7 +66,7 @@ const getFiguresInput = z.object({
     .enum(["standard", "high"])
     .default("standard")
     .describe(
-      "Longest side of an image: standard 1024 pixels, high 1568 for small print. high costs over twice the tokens.",
+      `Longest side of an image: standard ${DETAIL_SIDES.standard} pixels, high ${DETAIL_SIDES.high} for small print. high costs over twice the tokens.`,
     ),
 });
 
@@ -79,7 +89,7 @@ const getFiguresOutput = z.object({
   not_found: z.array(z.string()).describe("Labels or pages that match nothing."),
   skipped: z
     .array(z.object({ name: z.string(), handle: z.string().nullable(), reason: z.string() }))
-    .describe("Found but not shown, the first 10."),
+    .describe(`Found but not shown, the first ${SKIPPED_SHOWN}.`),
   skipped_count: z.number(),
   next_step: z.string(),
 });
@@ -144,8 +154,9 @@ export class GetFiguresTool {
     name: "calibre_get_figures",
     title: "Show figures of a Calibre book",
     description:
-      "Show figures (diagrams, charts, illustrations) from a book in my Calibre library as images, up to 3 a " +
-      "call. Use it when the user wants to see or have explained a figure they name (Figure 3-2 of a Book), a " +
+      "Show figures (diagrams, charts, illustrations) from a book in my Calibre library as images, " +
+      `up to ${MAX_FIGURES} a call. ` +
+      "Use it when the user wants to see or have explained a figure they name (Figure 3-2 of a Book), a " +
       "figure another result gave a handle for, or what is on a PDF page that you have to see as it is printed. " +
       "Name them one way: handles; book_id with labels, the numbers printed in the Book, with no need to list " +
       "first; or book_id with pages. Tell images apart by name, never by order, and look at them before you " +

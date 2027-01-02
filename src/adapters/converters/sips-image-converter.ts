@@ -1,14 +1,14 @@
 // ImageConverter adapter (ADR-0058): macOS's own sips makes an image smaller and writes it as PNG and as JPEG, and the
 // smaller file wins: a drawing stays a PNG, a photograph becomes a JPEG. No image library is installed for it, which
 // is why other systems have no images.
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { ConvertRequest, ImageConverter } from "../../app/ports/converters.js";
-import { conversionAborted, type ExtractionError } from "../../domain/book-text/extraction-error.js";
+import type { ExtractionError } from "../../domain/book-text/extraction-error.js";
 import type { ImageConversionUnavailable, WireImage } from "../../domain/figures/figure-image.js";
 import { err, ok, type Result } from "../../domain/kernel/result.js";
 import { anySignal, runConverter, type RunLimits } from "./run-converter.js";
+import { stoppedRun, withTempCopy, type TempCopy } from "./temp-copy.js";
 
 /** Where sips is, and how long a run of it may take. */
 export interface SipsImageConverterOptions {
@@ -30,6 +30,7 @@ const JPEG_QUALITY = "80";
 const failed = (detail: string): Converted<never> =>
   err({ code: "extraction_failed", retryable: false, format: FORMAT, detail });
 const UNREADABLE = failed("the image could not be converted");
+const NO_COPY = failed("its temporary copy could not be written");
 
 type RunSips = (args: string[]) => Promise<Converted<string>>;
 
@@ -44,7 +45,7 @@ async function sizeOf(run: RunSips, file: string): Promise<Converted<{ width: nu
 }
 
 /** `input` within `maxSide`, as the smaller of its two files in `dir`. */
-async function smaller(run: RunSips, { dir, input }: { dir: string; input: string }, maxSide: number) {
+async function smaller(run: RunSips, { dir, input }: TempCopy, maxSide: number) {
   const size = await sizeOf(run, input);
   if (!size.ok) return size;
   // -Z makes a smaller image larger too
@@ -56,7 +57,8 @@ async function smaller(run: RunSips, { dir, input }: { dir: string; input: strin
   ]);
   const broken = runs.find((done) => !done.ok);
   if (broken && !broken.ok) return broken;
-  const [pngBytes, jpegBytes] = await Promise.all([readFile(png), readFile(jpeg)]);
+  const [pngBytes, jpegBytes] = await Promise.all([png, jpeg].map((file) => readFile(file).catch(() => undefined)));
+  if (!pngBytes || !jpegBytes) return UNREADABLE;
   const usesPng = pngBytes.length <= jpegBytes.length;
   const made = await sizeOf(run, usesPng ? png : jpeg);
   if (!made.ok) return made;
@@ -76,24 +78,12 @@ export function createSipsImageConverter({ sips, timeoutMs = 60_000, ...options 
     const run: RunSips = async (args) => {
       const outcome = await runConverter(sips, args, { timeoutMs, signal, captureStdout: true });
       if (outcome.kind === "missing") return err(UNAVAILABLE);
-      if (outcome.kind === "aborted") return err(conversionAborted(FORMAT));
-      if (outcome.kind === "timeout") {
-        return err({ code: "conversion_timeout", retryable: true, format: FORMAT, seconds: timeoutMs / 1000 });
-      }
+      if (outcome.kind !== "exited") return err(stoppedRun(outcome.kind, FORMAT, timeoutMs));
       return outcome.exitCode === 0 ? ok(outcome.stdout ?? "") : UNREADABLE;
     };
-    const dir = await mkdtemp(join(tmpdir(), "calibre-mcp-next-image-")).catch(() => undefined);
-    if (dir === undefined) return failed("its temporary copy could not be written");
-    try {
-      // sips goes by the content, not by this name
-      const input = join(dir, "in");
-      await writeFile(input, bytes, { mode: 0o600 });
-      return await smaller(run, { dir, input }, maxSide);
-    } catch {
-      return failed("its temporary copy could not be written");
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    // sips goes by the content, not by the name
+    const copied = { bytes, prefix: "calibre-mcp-next-image-", name: "in" };
+    return withTempCopy<Converted<WireImage>>(copied, NO_COPY, (copy) => smaller(run, copy, maxSide));
   }
 
   return { missing: () => (sips === undefined ? UNAVAILABLE : undefined), convert } satisfies ImageConverter;

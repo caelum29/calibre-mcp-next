@@ -16,13 +16,13 @@ import {
   POPPLER_UTF8,
   runPoppler,
   withPdfCopy,
-  type PdfCopy,
   type PopplerJob,
   type Read,
   type RunBounds,
 } from "./local-pdf.js";
 import type { ConverterPaths } from "./local-text-extractor.js";
 import { anySignal, type RunLimits } from "./run-converter.js";
+import type { TempCopy } from "./temp-copy.js";
 
 /** Where the two poppler programs are, and how long a run of one may take. */
 export interface LocalFigureSourceReaderOptions {
@@ -38,7 +38,7 @@ export interface LocalFigureSourceReaderOptions {
 const DEFAULT_LIST_CHARS = 8 * 1024 * 1024;
 
 /** One read: its temporary folder and what stops it. */
-interface OneRead extends PdfCopy, RunBounds {
+interface OneRead extends TempCopy, RunBounds {
   /** When the whole read must end, on the clock of `performance.now()`; undefined without such a limit. */
   end: number | undefined;
 }

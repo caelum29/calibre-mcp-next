@@ -141,7 +141,7 @@ async function planOfHandles(
     const wanted: WantedImage[] = [];
     for (const handle of book.handles) {
       const figure = figureOfHandle(handle, source, inventory.figures);
-      if (!figure) return err({ code: "invalid_handle", reason: "changed", handle, libraryId });
+      if (!figure) return inLibrary(libraryId, err({ code: "invalid_handle", reason: "changed", handle }));
       wanted.push(wantedFigure(source, figure, places));
     }
     plan.parts.push({ source, wanted, inBook: inventory.figures });
@@ -238,7 +238,8 @@ async function shownOf(
     if (!drawn.ok) return drawn;
   }
   const { figures, skipped, failure } = tray;
-  if (figures.length === 0 && failure) return err(failure);
+  // the error alone would not say which names match nothing
+  if (figures.length === 0 && failure && tray.notFound.length === 0) return err(failure);
   for (const wanted of rest) addSkipped(tray, wanted, { code: "over_limit" });
   return ok({ libraryId, figures, skipped, skippedCount: tray.skippedCount, notFound: tray.notFound });
 }
@@ -323,9 +324,13 @@ async function fit(
   image: { bytes: Uint8Array; signal: AbortSignal | undefined },
   { detail, bytesLeft }: { detail: FigureDetail; bytesLeft: number },
 ): Promise<Result<WireImage | undefined, ExtractionError | ImageConversionUnavailable>> {
+  let size = Number.POSITIVE_INFINITY;
   for (const maxSide of [DETAIL_SIDES[detail], ...SMALLER_SIDES]) {
+    // an image within this side already would come out the same
+    if (size <= maxSide) continue;
     const converted = await converter.convert({ ...image, maxSide });
     if (!converted.ok || converted.value.bytes.length <= bytesLeft) return converted;
+    size = Math.max(converted.value.width, converted.value.height);
   }
   return ok(undefined);
 }

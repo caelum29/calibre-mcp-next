@@ -72,7 +72,7 @@ describe.skipIf(process.platform === "win32")("the image converter, when sips fa
   it.each([
     ["gives no size", "exit 0", "the image could not be converted"],
     ["cannot write a file", `[ "$1" = -g ] || exit 1; ${SIZE}`, "the image could not be converted"],
-    ["writes nothing", SIZE, "its temporary copy could not be written"],
+    ["writes nothing", SIZE, "the image could not be converted"],
   ])("fails when sips %s", async (name, body, detail) => {
     const converter = createSipsImageConverter({ sips: standIn(name.replaceAll(" ", "-"), body) });
     expect(await converter.convert(request)).toEqual(failure(detail));

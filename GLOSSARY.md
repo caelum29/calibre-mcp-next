@@ -210,8 +210,8 @@ length: only when it is longer than 200 characters, each value on its own. Decid
 ### Figures
 
 **Figure** _(from calibre-mcp)_:
-An embedded image the Book text refers to, identified by an adjacent Caption. The only image unit the
-server exposes to agents.
+An embedded image the Book text refers to, identified by an adjacent Caption. Apart from Figures the server shows an
+agent whole pages of a PDF and covers, which have no Figure label.
 _Avoid_: image (when the captioned unit is meant), illustration
 
 **Caption** _(from calibre-mcp)_:

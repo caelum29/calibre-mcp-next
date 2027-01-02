@@ -9,11 +9,8 @@ import type { NamedFigures, ShownFigure, ShownFigures, SkippedFigure, SkipReason
 // a name that matches nothing is the call's own argument, which may be anything
 const NAME_CHARS = 60;
 
-// a Caption is a line or two, and a wrong one can run on for a page
-const CAPTION_CHARS = 1000;
-
-/** A Caption as both channels show it. */
-export const shownCaption = (caption: string): string => cut(oneLine(caption), CAPTION_CHARS);
+/** A Caption as both channels show it: whole, since calibre_list_figures cuts it and no other tool gives the rest. */
+export const shownCaption = (caption: string): string => oneLine(caption);
 
 /** The names that match nothing, as both channels show them. */
 export const notFoundNames = ({ notFound }: ShownFigures): string[] =>
@@ -46,7 +43,7 @@ export function nextStep(shown: ShownFigures, by: NamedFigures["by"]): string {
   const look =
     shown.figures.length === 0
       ? "No image is in this result, so describe none."
-      : "The images are attached to this result, each under its name. Look at them before you answer, and say only what they show.";
+      : "The images are attached to this result, each under its name. Look at them before you answer, and say only what they show; if you cannot see one, say so.";
   // a handle that matches nothing fails the call
   const hint = shown.notFound.length === 0 || by === "handles" ? [] : [HOW_TO_NAME[by]];
   return [...hint, look].join(" ");

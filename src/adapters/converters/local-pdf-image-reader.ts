@@ -13,12 +13,12 @@ import {
   POPPLER_UTF8,
   runPoppler,
   withPdfCopy,
-  type PdfCopy,
   type Read,
   type RunBounds,
 } from "./local-pdf.js";
 import type { ConverterPaths } from "./local-text-extractor.js";
 import { anySignal, type RunLimits } from "./run-converter.js";
+import type { TempCopy } from "./temp-copy.js";
 
 /** Where the three poppler programs are, and how long a run of one may take. */
 export interface LocalPdfImageReaderOptions {
@@ -62,7 +62,7 @@ async function written(file: string, missing: string): Promise<Read<Uint8Array>>
 }
 
 /** The PDF of `copy`, read by `bins` within `bounds`. */
-function openedPdf({ pdftotext, pdfimages, pdftoppm }: Programs, copy: PdfCopy, bounds: RunBounds): OpenedPdf {
+function openedPdf({ pdftotext, pdfimages, pdftoppm }: Programs, copy: TempCopy, bounds: RunBounds): OpenedPdf {
   const { dir, input } = copy;
 
   async function words(page: number) {
