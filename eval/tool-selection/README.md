@@ -351,8 +351,8 @@ Book 13 has 181 Figures on 8 pages. Haiku 5.5, 2027-01-02, the 5 cases alone:
 
 In deferred mode the model went to `calibre_read_book` for a Book's figures until that description named the tool. Of
 the existing cases only the text, read, reader and book files were run (deferred, 24 of 29 passed), not all 176. Two
-failures were new, and each ran again on both servers: `ru-in-book-word` passed 2 of 2 reruns with the sentence, and
-`ru-show-book` failed 2 of 2 with it and 3 of 3 without it, so neither is a regression of the sentence.
+failures were new. `ru-in-book-word` passed 2 of 2 reruns. `ru-show-book` failed every rerun, and 3 of 3 on `main`
+without the tool too, where the model calls `calibre_get_book`. So neither is a regression.
 
 ## Gate in deferred mode
 
