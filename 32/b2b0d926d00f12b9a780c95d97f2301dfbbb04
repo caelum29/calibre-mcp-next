@@ -1,0 +1,21 @@
+src/domain/figures/figure-list.ts
+  s_6f8c8afa61df37::t_8d81173ca78328 147
+src/tools/list-figures.tool.ts
+  s_6f8c8afa61df37::t_8d81173ca78328 59,122-127
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "32b2b0d926d00f12b9a780c95d97f2301dfbbb04",
+  "prompts": {},
+  "sessions": {
+    "s_6f8c8afa61df37": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d2e099cc-8dea-405d-9374-cfe0b858d1cf",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
