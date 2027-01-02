@@ -8,26 +8,26 @@ import type { SectionRange } from "./sections.js";
 
 const LABEL_WORDS = "chapter|part|section|appendix|глава|часть|раздел|розділ|частина|додаток";
 
-// the tens a number above twenty starts with when spelled out. An apostrophe in them is a space once
-// normalised, save the letter one (U+02BC)
+// the tens a number above twenty starts with when spelled out
 const TENS =
   "twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|" +
   "двадцать|тридцать|сорок|пятьдесят|шестьдесят|семьдесят|восемьдесят|девяносто|" +
-  "двадцять|тридцять|п[ '’ʼ]?ятдесят|шістдесят|сімдесят|вісімдесят|дев[ '’ʼ]?яносто";
-
-// Ukrainian writes "п'ятий" and "дев'ятий" with an apostrophe, which is a space once normalised (#1078)
-const APOSTROPHE_HEAD = "(?:(?:п|дев)[ '’](?=я))?";
+  "двадцять|тридцять|пʼ?ятдесят|шістдесят|сімдесят|вісімдесят|девʼ?яносто";
 
 // the number a title or a heading may lead with, which the other one may leave out. A roman one alone, and one
 // spelled out or a letter after a word such as "chapter", need their dot, colon or bracket: "Vi basics" and
 // "Chapter summary" have no number
 const NUMBER_LABEL = new RegExp(
-  String.raw`^\s*(?:(?:${LABEL_WORDS})\s+(?:(?:\d+(?:\.\d+)*|[ivxl]+)[.:)]?|(?:(?:${TENS})[\s-]+)?${APOSTROPHE_HEAD}\p{L}+[.:)])|\d+(?:\.\d+)*[.:)]?|[ivxl]+[.:)])\s+(?=\S)`,
+  String.raw`^\s*(?:(?:${LABEL_WORDS})\s+(?:(?:\d+(?:\.\d+)*|[ivxl]+)[.:)]?|(?:(?:${TENS})[\s-]+)?\p{L}+[.:)])|\d+(?:\.\d+)*[.:)]?|[ivxl]+[.:)])\s+(?=\S)`,
   "iu",
 );
 
+// "п'ятий" and "дев'ятий" are one word (#1078): normalising makes a space of ' and ’, but keeps the letter
+// apostrophe. Only these two are rewritten, so "Додаток П. Яблука" stays a letter and a title
+const joined = (title: string): string => title.replaceAll(/(?<=п|дев)['’](?=я)/giu, "ʼ");
+
 /** A title's words without its number. */
-const unnumbered = (title: string): string => normalizeTitle(title.replace(NUMBER_LABEL, ""));
+const unnumbered = (title: string): string => normalizeTitle(joined(title).replace(NUMBER_LABEL, ""));
 
 /** Whether a heading says the entry's title, whatever number either of them leads with. */
 const saysTitle = (heading: Heading, title: string): boolean => unnumbered(heading.title) === unnumbered(title);
@@ -36,11 +36,11 @@ const saysTitle = (heading: Heading, title: string): boolean => unnumbered(headi
 // a word such as "chapter" or "appendix" any one word counts, as it may be spelled out ("One") or a letter,
 // and so does a second one after the tens ("Twenty-One")
 const NUMBER_ONLY = new RegExp(
-  String.raw`^(?:(?:${LABEL_WORDS}) (?:(?:${TENS}) )?${APOSTROPHE_HEAD}\S+(?: \d+)*|\d+(?: \d+)*|[ivxl]+)$`,
+  String.raw`^(?:(?:${LABEL_WORDS}) (?:(?:${TENS}) )?\S+(?: \d+)*|\d+(?: \d+)*|[ivxl]+)$`,
   "u",
 );
 
-const onlyCounts = (heading: Heading): boolean => NUMBER_ONLY.test(normalizeTitle(heading.title));
+const onlyCounts = (heading: Heading): boolean => NUMBER_ONLY.test(normalizeTitle(joined(heading.title)));
 
 /** The index of the first of `items`, sorted by where they start, that starts at or after `offset`. */
 function firstFrom(items: readonly { start: number }[], offset: number): number {

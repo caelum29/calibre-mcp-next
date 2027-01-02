@@ -230,6 +230,11 @@ describe("the end of an EPUB section (#987)", () => {
     expect(ends(book)["Routing in depth"]).toBe(book.text.indexOf("## Beta"));
   });
 
+  it("takes the level of a heading that has a letter and a title, also when the title starts with я", () => {
+    const book = epub([{ entry: "Сад", body: part("## Додаток П. Яблука") + part("## Summary") }, NEXT]);
+    expect(ends(book).Сад).toBe(book.text.indexOf("## Summary"));
+  });
+
   it("does not cut an entry under it at a heading lower than that entry's own", () => {
     const book = epub([
       { entry: "Alpha", body: part("## Alpha") },
