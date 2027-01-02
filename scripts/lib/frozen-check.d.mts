@@ -34,3 +34,6 @@ export interface FrozenCheckResult {
  * or in the staged index when `against` is `"index"`.
  */
 export function frozenCheck(input: FrozenCheckInput): FrozenCheckResult;
+
+/** Whether `body` holds an approval by delegation, so the labels of the issues it closes are needed. */
+export function holdsDelegatedApproval(body: string): boolean;

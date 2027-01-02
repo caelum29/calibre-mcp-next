@@ -20,6 +20,16 @@ export const meansDelegatedDecision = (text) => DECISION_MARK.test(text);
 /** Whether `text`, with its code masked, holds a complete decision by delegation. */
 export const isDelegatedDecision = (text) => DECISION.test(text);
 
+// kinds 1 to 3 and a reason on the same line; a number that goes on (`2-3`, `2.5`) is no kind
+const APPROVAL = /\bApproved by delegation \d{4}-\d{2}-\d{2}:[ \t*]*kind [1-3](?![\w-]|[./,+–—]\d)[^\n]*[\p{L}\p{N}]/u;
+const KIND_4 = /\bApproved by delegation[ \t*:\d-]*kind[ \t]*4\b/i;
+
+/** Whether a Frozen-test item's `text`, with its code masked, holds an approval by delegation. */
+export const isDelegatedApproval = (text) => APPROVAL.test(text);
+
+/** Whether `text`, with its code masked, approves kind 4 by delegation, which only Artem may. */
+export const isDelegatedKind4 = (text) => KIND_4.test(text);
+
 /** Whether an issue, as `gh` gives it, has the label `delegated`. */
 export const isDelegated = ({ labels }) => labels.some(({ name }) => name === DELEGATED);
 

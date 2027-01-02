@@ -15,6 +15,12 @@ export function meansDelegatedDecision(text: string): boolean;
 /** Whether `text`, with its code masked, holds a complete decision by delegation. */
 export function isDelegatedDecision(text: string): boolean;
 
+/** Whether a Frozen-test item's `text`, with its code masked, holds an approval by delegation. */
+export function isDelegatedApproval(text: string): boolean;
+
+/** Whether `text`, with its code masked, approves kind 4 by delegation, which only Artem may. */
+export function isDelegatedKind4(text: string): boolean;
+
 /** Whether an issue, as `gh` gives it, has the label `delegated`. */
 export function isDelegated(issue: ClosedIssues["issues"][number]): boolean;
 

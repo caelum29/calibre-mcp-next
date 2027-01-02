@@ -1,13 +1,17 @@
 // Frozen RED tests (ADR-0014, #100): a RED commit, `test(<scope>): failing test for #<n>`, writes the
 // test as the spec before the code. Each line it adds to a test file must still be in that file at
 // HEAD, unless the PR body's Frozen-test exception section names the file, says why and holds Artem's
-// approval of it with their kind of change (#345, #600). The pre-commit hook checks the staged index the
+// approval of it with their kind of change (#345, #600), or in a `delegated` ticket one by delegation
+// (ADR-0068). The pre-commit hook checks the staged index the
 // same way, before the edit lands (#247).
 import { spawnSync } from "node:child_process";
+import { delegationRefusal, isDelegatedApproval, isDelegatedKind4 } from "./delegation.mjs";
 import {
   APPROVAL_FORM,
   approved,
+  approvedByArtem,
   FROZEN_EXCEPTION,
+  itemsNaming,
   KIND_ADVICE,
   named,
   pendingExceptions,
@@ -36,7 +40,7 @@ const TARGETS = {
     diff: (sha) => [sha, "HEAD"],
     show: (path) => `HEAD:${path}`,
     where: "at HEAD",
-    verdict: (missing, total, { body }) => verdict(missing, total, body),
+    verdict: (missing, total, options) => verdict(missing, total, options),
     line: (entry) => missingLine(entry),
   },
   index: {
@@ -161,38 +165,76 @@ function countLines(text) {
   return counts;
 }
 
+const exceptionItems = (prose) => sectionListItems(prose, FROZEN_EXCEPTION);
+
+/** Whether `body` holds an approval by delegation, so the labels of the issues it closes are needed. */
+export const holdsDelegatedApproval = (body) =>
+  exceptionItems(proseOf(body)).some(({ unquoted }) => isDelegatedApproval(unquoted));
+
+// `it.skip` and `it["skip"]`, as text: the CI job has no parser. A false match costs Artem one question
+const TURNED_OFF = /\.\s*(?:skip|only|todo)\b|\[\s*["'`](?:skip|only|todo)["'`]\s*\]/;
+
+/** The first line the branch adds to the test file `path` that turns a test off, if any. */
+function turnedOff(path, { git, base }) {
+  const prefixes = ["--no-ext-diff", "--src-prefix=a/", "--dst-prefix=b/"];
+  const diff = git("diff", "-U0", "-M", "--no-color", ...prefixes, `${base}...HEAD`);
+  return addedLines(diff).find(({ file, text }) => file === path && TURNED_OFF.test(text))?.text;
+}
+
+/** Why the approvals by delegation in `naming`, the items that name `path`, do not count, if they do not. */
+function delegatedRefusal(path, naming, options) {
+  const some = (test) => naming.some(({ unquoted }) => test(unquoted));
+  if (some(isDelegatedKind4)) return "only Artem approves kind 4, a changed meaning of the acceptance criterion";
+  if (options.closed === undefined || !some(isDelegatedApproval) || some(approvedByArtem)) return undefined;
+  const refusal = delegationRefusal(options.closed);
+  if (refusal !== undefined) return refusal;
+  const line = turnedOff(path, options);
+  return line && `only Artem approves a test turned off, and the branch adds \`${line}\``;
+}
+
 /** What the exception section lacks for the changed `files`, or undefined when it names and approves each. */
-function exceptionProblem(prose, files) {
+function exceptionProblem(prose, files, options) {
   const lines = sectionLines(prose, FROZEN_EXCEPTION);
   const section = lines.join("\n");
   const unnamed = files.filter((path) => !named(section, path, files));
   if (unnamed.length > 0) return `does not name ${unnamed.join(", ")}: name each changed file and why`;
-  const items = sectionListItems(prose, FROZEN_EXCEPTION);
+  const items = exceptionItems(prose);
   // a pending line anywhere in the body holds its file, also outside the section the approvals are read in
   const pending = pendingExceptions(prose).join("\n");
-  const unapproved = files.filter((path) => !approved(items, path, files) || named(pending, path, files));
+  const delegated = options.closed !== undefined && delegationRefusal(options.closed) === undefined;
+  const refusals = new Map(
+    files.map((path) => [path, delegatedRefusal(path, itemsNaming(items, path, files), options)]),
+  );
+  const unapproved = files.filter(
+    (path) =>
+      refusals.get(path) !== undefined || !approved(items, { path, files }, delegated) || named(pending, path, files),
+  );
   if (unapproved.length === 0) return undefined;
-  return `has no approval with a kind for ${unapproved.join(", ")}: ask Artem and write ${APPROVAL_FORM} into the list item that names each file. ${KIND_ADVICE}`;
+  const reasons = unapproved
+    .filter((path) => refusals.get(path) !== undefined)
+    .map((path) => ` The approval by delegation of ${path} does not count: ${refusals.get(path)}.`);
+  return `has no approval with a kind for ${unapproved.join(", ")}: ask Artem and write ${APPROVAL_FORM} into the list item that names each file. ${KIND_ADVICE}${reasons.join("")}`;
 }
 
 // a section that names each changed file makes the reviewer see which tests moved, and read why
-function verdict(missing, total, body) {
+function verdict(missing, total, options) {
   const counted = `${missing.length} of ${total} RED test lines changed or removed`;
-  const prose = proseOf(body ?? "");
+  const prose = proseOf(options.body ?? "");
   if (sectionLines(prose, FROZEN_EXCEPTION).length === 0) return { code: 1, summary: `${counted}. ${FIX}` };
-  const problem = exceptionProblem(prose, [...new Set(missing.map(({ path }) => path))]);
+  const problem = exceptionProblem(prose, [...new Set(missing.map(({ path }) => path))], options);
   if (problem !== undefined) return { code: 1, summary: `the PR body's ${HEADING} section ${problem}` };
   return { code: 0, summary: `${counted}, excepted by the PR body's ${HEADING} section` };
 }
 
 /**
  * Checks that each line a RED commit since `base` added to a test file is still in that file at HEAD,
- * or in the staged index when `against` is `"index"`.
+ * or in the staged index when `against` is `"index"`. `closed` are the issues `body` closes, as closedIssues
+ * gives them: without them no approval by delegation counts.
  */
-export function frozenCheck({ cwd, base, body, against = "HEAD", excepted = [] }) {
+export function frozenCheck({ cwd, base, body, against = "HEAD", excepted = [], closed }) {
   try {
     const target = against === "index" ? TARGETS.index : TARGETS.HEAD;
-    return check(gitIn(cwd), base, { target, body, excepted });
+    return check(gitIn(cwd), base, { target, body, excepted, closed });
   } catch (error) {
     if (!isGitFailure(error)) throw error;
     return { code: 2, report: `frozen-check: ${error.message}` };
@@ -234,7 +276,8 @@ function withImportHint(entry) {
   return entry.text.startsWith("import ") ? `${missingLine(entry)}\n${IMPORT_HINT}` : missingLine(entry);
 }
 
-// `options` holds the target, and the PR body (HEAD) or the excepted files (index) its verdict reads
+// `options` holds the target, and the PR body with the issues it closes (HEAD) or the excepted files (index)
+// its verdict reads
 function check(git, base, options) {
   const shas = redCommits(git, base);
   if (shas.length === 0) {
@@ -248,7 +291,7 @@ function check(git, base, options) {
     const commits = `${shas.length} RED commit${shas.length === 1 ? "" : "s"}`;
     return { code: 0, report: `frozen-check: all ${frozen.length} RED test lines from ${commits} are ${target.where}` };
   }
-  const { code, summary } = target.verdict(missing, frozen.length, options);
+  const { code, summary } = target.verdict(missing, frozen.length, { ...options, git, base });
   const lines = missing.map((entry) => target.line(entry));
   return { code, report: [...lines, `frozen-check: ${summary}`].join("\n") };
 }
