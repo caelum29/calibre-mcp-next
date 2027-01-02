@@ -1,0 +1,90 @@
+src/domain/book-text/converter-label.ts
+  s_8cdcf3cbe1d1e1::t_7ffcd3f655f2c9 7
+test/app/txt-isbn-scan.test.ts
+  s_8cdcf3cbe1d1e1::t_7ffcd3f655f2c9 1-58
+test/domain/book-text/epub-review-560.test.ts
+  s_8cdcf3cbe1d1e1::t_7ffcd3f655f2c9 40-42
+test/domain/diagnosis/shared-error.test.ts
+  s_8cdcf3cbe1d1e1::t_7ffcd3f655f2c9 67-82
+src/domain/book-text/format-stamp.ts
+  s_8cdcf3cbe1d1e1::t_7ffcd3f655f2c9 32-33,35-36
+src/app/search-in-book.ts
+  s_8cdcf3cbe1d1e1::t_7ffcd3f655f2c9 123-124,127
+test/fixtures/legacy-txt.ts
+  s_8cdcf3cbe1d1e1::t_7ffcd3f655f2c9 1-25
+test/domain/book-text/epub-code.test.ts
+  s_8cdcf3cbe1d1e1::t_7ffcd3f655f2c9 86-88
+  s_8cdcf3cbe1d1e1::t_85b69ea6b10194 89-90
+test/app/reader-data.test.ts
+  s_8cdcf3cbe1d1e1::t_7ffcd3f655f2c9 5,13,15-16,119-144
+  s_8cdcf3cbe1d1e1::t_7da526fb976193 145-146
+test/app/book-text.test.ts
+  s_8cdcf3cbe1d1e1::t_7ffcd3f655f2c9 172-182
+src/domain/book-text/txt-encoding.ts
+  s_8cdcf3cbe1d1e1::t_7ffcd3f655f2c9 1-42
+src/domain/kernel/error-codes.ts
+  s_8cdcf3cbe1d1e1::t_7ffcd3f655f2c9 33
+src/app/read-book.ts
+  s_8cdcf3cbe1d1e1::t_7ffcd3f655f2c9 77-78,80
+src/app/ports/book-text.ts
+  s_8cdcf3cbe1d1e1::t_7ffcd3f655f2c9 4,12,16,34
+src/domain/book-text/text-identity.ts
+  s_8cdcf3cbe1d1e1::t_7ffcd3f655f2c9 28
+test/fakes/fake-book-text-source.ts
+  s_8cdcf3cbe1d1e1::t_7ffcd3f655f2c9 45-51
+src/domain/book-text/extract-format.ts
+  s_8cdcf3cbe1d1e1::t_7ffcd3f655f2c9 1,3,30-55,57-70
+src/domain/diagnosis/converters.ts
+  s_8cdcf3cbe1d1e1::t_7ffcd3f655f2c9 18
+test/domain/book-text/epub-tilde.test.ts
+  s_8cdcf3cbe1d1e1::t_7ffcd3f655f2c9 1-31
+test/fixtures/book-text/synthetic.ts
+  s_8cdcf3cbe1d1e1::t_7ffcd3f655f2c9 2-3,13-14
+docs/adr/0068-a-delegated-ticket-merges-on-a-session-and-a-reviewer.md
+  s_8cdcf3cbe1d1e1::t_7ffcd3f655f2c9 36
+src/domain/diagnosis/shared-error.ts
+  s_8cdcf3cbe1d1e1::t_7ffcd3f655f2c9 5,11,20-21
+src/domain/book-text/normalise/markdown-code.ts
+  s_8cdcf3cbe1d1e1::t_7ffcd3f655f2c9 1-3,8-12,121-122,125,128
+.claude/skills/run-ticket/DELEGATED.md
+  s_8cdcf3cbe1d1e1::t_7ffcd3f655f2c9 97-101
+src/app/book-outline.ts
+  s_8cdcf3cbe1d1e1::t_7ffcd3f655f2c9 29
+test/domain/book-text/text-identity.test.ts
+  s_8cdcf3cbe1d1e1::t_7ffcd3f655f2c9 34-53
+src/adapters/converters/local-text-extractor.ts
+  s_8cdcf3cbe1d1e1::t_7ffcd3f655f2c9 3-5,18,226-232,237
+src/app/book-text.ts
+  s_8cdcf3cbe1d1e1::t_7ffcd3f655f2c9 9,47-48
+test/app/read-book.test.ts
+  s_8cdcf3cbe1d1e1::t_ad69d6d9ade931 158-178
+test/tools/book-text-format.tool.test.ts
+  s_8cdcf3cbe1d1e1::t_7ffcd3f655f2c9 1-42
+test/domain/book-text/extract-format.test.ts
+  s_8cdcf3cbe1d1e1::t_7ffcd3f655f2c9 1,3,12-16,56-65
+  s_8cdcf3cbe1d1e1::t_80299ae17c604a 66
+test/domain/book-text/txt-encoding.test.ts
+  s_8cdcf3cbe1d1e1::t_7ffcd3f655f2c9 1-38
+test/adapters/converters/local-text-extractor-txt.test.ts
+  s_8cdcf3cbe1d1e1::t_7ffcd3f655f2c9 1-52
+test/app/search-in-book.test.ts
+  s_8cdcf3cbe1d1e1::t_7ffcd3f655f2c9 192-232
+test/app/book-text-txt.test.ts
+  s_8cdcf3cbe1d1e1::t_7ffcd3f655f2c9 1-52
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "cd9d526604d9aee494957a1d56b010a49a8e62b7",
+  "prompts": {},
+  "sessions": {
+    "s_8cdcf3cbe1d1e1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1301bd98-7d08-46c5-a02f-e0b9529cb84f",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
