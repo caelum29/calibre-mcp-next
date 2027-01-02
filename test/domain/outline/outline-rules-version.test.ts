@@ -14,6 +14,7 @@ import {
   FRONT_MATTER_TITLE,
   INDEX_TITLE,
 } from "../../../src/domain/outline/structure/front-matter-titles.js";
+import { WORDS_IN_LINES } from "./outline-rules-words.js";
 import { SAMPLE_BOOKS, type SampleBook } from "./outline-rules-samples.js";
 
 const CHUNK_CHARS = 400;
@@ -49,6 +50,7 @@ const RESULTS = new Map<number, Record<string, string>>([
       "Front matter in a text": "c1437d6034ff22a5",
       "Matter kinds": "7f3c1c99d2f6bf9f",
       "the words in titles": "d1bbbf6a49240be2",
+      "the words in lines and bookmarks": "55fda81ce8e24fcb",
     },
   ],
 ]);
@@ -64,5 +66,11 @@ describe("OUTLINE_RULES_VERSION", () => {
   it("goes up when the rules make something else of: the words in titles", () => {
     const words = [FRONT_MATTER_TITLE, INDEX_TITLE, BIBLIOGRAPHY_TITLE, EXPLICIT_CHAPTER, PART_TITLE].map(String);
     expect(digest(words), CHANGED).toBe(RESULTS.get(OUTLINE_RULES_VERSION)?.["the words in titles"]);
+  });
+
+  it("goes up when the rules make something else of: the words in lines and bookmarks", () => {
+    expect(digest(WORDS_IN_LINES.map(String)), CHANGED).toBe(
+      RESULTS.get(OUTLINE_RULES_VERSION)?.["the words in lines and bookmarks"],
+    );
   });
 });

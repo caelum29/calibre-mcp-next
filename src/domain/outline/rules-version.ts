@@ -1,5 +1,5 @@
-// The Outline rules version (GLOSSARY, ADR-0065): the Index remembers it per Book and makes the sections and
-// Matter kinds of a Book again when it differs.
+// The Outline rules version (GLOSSARY, ADR-0065): what the Index is to remember per Book, so that it makes the
+// sections and Matter kinds of a Book again when the rules have changed.
 
 /**
  * Goes up with every change after which the same Format file and Book text give another Outline or another

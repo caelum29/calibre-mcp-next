@@ -13,7 +13,7 @@ export const BODY_KIND = "body";
 /** Where a chunk sits in the book: before the body, in it, or one of three back-matter kinds. */
 export type MatterKind = typeof BODY_KIND | (typeof NON_BODY_KINDS)[number];
 
-/** Every kind, in a fixed order with body first: the Old server stored a kind as its index here. */
+/** Every kind, body first. */
 export const MATTER_KINDS: readonly MatterKind[] = [BODY_KIND, ...NON_BODY_KINDS];
 
 /** Where one chunk sits, for `classifyChunk`. */
@@ -41,9 +41,9 @@ const BIBLIO_CITATION_SHARE = 0.3;
 // a trailing page number or range after a space, comma or dot leader; roman only after a leader.
 const PAGE_END = /(?:[\s,.]\d{1,4}(?:\s*[-–]\s*\d{1,4})?|\.{2,}\s*[ivxlc]{1,7})\s*$/u;
 const LETTER = /\p{L}/u;
-const CHAPTER_KEYWORD = /^\s*(?:chapter|part|section|appendix|глава|часть|раздел|розділ|частина|додаток)\b/iu;
-const CITATION = /\((?:1[5-9]|20)\d{2}[a-z]?\)|\bpp\.|\bdoi:|\barxiv:/iu;
-const LEGAL = /all rights reserved|\bISBN\b|printed in|library of congress|все права защищены/iu;
+export const CHAPTER_KEYWORD = /^\s*(?:chapter|part|section|appendix|глава|часть|раздел|розділ|частина|додаток)\b/iu;
+export const CITATION = /\((?:1[5-9]|20)\d{2}[a-z]?\)|\bpp\.|\bdoi:|\barxiv:/iu;
+export const LEGAL = /all rights reserved|\bISBN\b|printed in|library of congress|все права защищены/iu;
 // Contents block (#605, Artem's decision): 4 consecutive entry lines, or a contents heading line
 // followed by 3 title-like lines. Title-like lines are short and end without sentence punctuation,
 // which wrapped prose lines (~75 chars) and sentences do not satisfy.
