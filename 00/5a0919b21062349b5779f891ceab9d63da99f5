@@ -1,0 +1,25 @@
+src/domain/book-text/text-identity.ts
+  s_9f6bf07e78f851::t_5b6333098e4ee8 28
+src/domain/book-text/normalise/markdown-code.ts
+  s_9f6bf07e78f851::t_5b6333098e4ee8 8-12,121-122,125,128
+test/fixtures/book-text/synthetic.ts
+  s_9f6bf07e78f851::t_5b6333098e4ee8 13-14
+test/domain/book-text/text-identity.test.ts
+  s_9f6bf07e78f851::t_730c8a2530f245 44-53
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "005a0919b21062349b5779f891ceab9d63da99f5",
+  "prompts": {},
+  "sessions": {
+    "s_9f6bf07e78f851": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c40a026a-3e0e-427c-a644-293e95d90884",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
