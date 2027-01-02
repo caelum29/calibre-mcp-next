@@ -4,6 +4,7 @@ import type { BookNotFound } from "../../domain/book/book-details.js";
 import type { AskedFormatNotFound } from "../../domain/book-text/extract-format.js";
 import type { ExtractionError } from "../../domain/book-text/extraction-error.js";
 import type { MadeFrom } from "../../domain/book-text/format-stamp.js";
+import type { BookTextRead } from "../../domain/book-text/read-limits.js";
 import type { TextIdentity } from "../../domain/book-text/text-identity.js";
 import type { ContentServerError } from "../../domain/content-server/content-server-error.js";
 import type { Result } from "../../domain/kernel/result.js";
@@ -15,6 +16,8 @@ export interface BookTextRequest {
   bookId: number;
   /** The Format to read, refused when the Book lacks it; omitted or blank = the usual preference order decides. */
   format?: string | undefined;
+  /** The kind of read, which sets its time limit (ADR-0063); omitted = a tool call's. */
+  read?: BookTextRead | undefined;
   /** The tool call's signal: a cancelled call stops its own download or conversion and caches nothing (#151, #959). */
   signal?: AbortSignal | undefined;
 }
