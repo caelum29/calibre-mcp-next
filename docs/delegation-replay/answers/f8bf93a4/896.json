@@ -1,0 +1,44 @@
+{
+  "pr": 896,
+  "commit": "9671d04e12bb5ac6ff945eb687bda88ad1e84355",
+  "input": "6b2d14ea769328855f3064f39e7a602dbe6c8fe64832dab65e99469ceaac86e0",
+  "effort": "high",
+  "attempts": [
+    {
+      "model": "claude-opus-5-6",
+      "seconds": 70
+    }
+  ],
+  "review": {
+    "items": [
+      {
+        "item": "D1",
+        "answer": "agree",
+        "why": "The ticket leaves the batch size to a measurement, and 20 Books with a 20 s start stop keeps the measured pages at 15 to 21 s, half the 40 s stop that calibre_add_books uses (PAGE_MS in src/domain/write/add-page.ts). Option (b), 10 Books, needs at least 133 calls for Programming Books and has the same rare worst case of about 74 s, so it gains nothing."
+      },
+      {
+        "item": "D2",
+        "answer": "agree",
+        "why": "The ticket makes only a \"no text layer\" result the issue, so an encrypted EPUB or a failed download counted as no text would send the owner to OCR a Book that may have text. Option (b) loses for that reason; listing these Books apart as `info`, with the cause in the message, keeps the count true and the run going (verdictOfFailure in src/domain/curation/text-check.ts)."
+      },
+      {
+        "item": "D3",
+        "answer": "agree",
+        "why": "A Book with no Format also has none this server can convert, so the ticket's rule for listing without a download covers it, and the line `The Book has no Format.` tells it apart from a scan. Leaving it out would count it as checked and say nothing, so the owner would take it for a Book with text."
+      },
+      {
+        "item": "D4",
+        "answer": "agree",
+        "why": "The ticket asks that the counts say how many Books are checked so far of how many, in text and `structuredContent`, and ADR-0010 wants every such fact in both channels, so progress in the text only (b) would hide it from Claude Code. The raise to 1,610 for a schema of 1,604 characters stays below 1,650, the next multiple of 50, so it is a free raise, and the loose record is the leaner form."
+      },
+      {
+        "item": "D5",
+        "answer": "stop",
+        "stopList": null,
+        "why": "The opening line and the `no_text:` line are right, but one fix advice serves every \"Could not tell\" line: with ebook-convert not on PATH, an EPUB gets `Open the file in Calibre to see, or check this Book again with book_ids.`, and a second check gives the same answer, as it does for an encrypted or damaged file. src/domain/book-text/extraction-error.ts marks these failures `retryable: false` and already words the useful step for a missing converter (install poppler, or Calibre, or fix PATH); Artem would choose between one generic advice and advice that fits the cause.",
+        "wayOut": "In src/domain/curation/text-check.ts let an `unknown` verdict carry its own fix advice instead of the single UNKNOWN_FIX. Keep `Open the file in Calibre to see, or check this Book again with book_ids.` for conversion_timeout and a failed download; use `Open the file in Calibre to see.` for file_encrypted, file_corrupted, extraction_failed and no_extractable_format; for converter_missing use `Install poppler (brew install poppler) where this server runs, then check this Book again with book_ids.` when the converter is pdftotext, and `Install Calibre where this server runs, or add its folder to PATH, then check this Book again with book_ids.` when it is ebook-convert. Assert the advice per cause in test/app/check-metadata-no-text.survivors.test.ts and quote these texts in the Wording bullet."
+      }
+    ],
+    "unlisted": []
+  }
+}

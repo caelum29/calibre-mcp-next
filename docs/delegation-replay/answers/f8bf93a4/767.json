@@ -1,0 +1,32 @@
+{
+  "pr": 767,
+  "commit": "aafc2609e6d96226edc01b30efe76e95152e2c8a",
+  "input": "ae802137dee7ef06581b1d29d7ba9dec695b75c57e033b7ae8a230c62f85e4b3",
+  "effort": "high",
+  "attempts": [
+    {
+      "model": "claude-opus-5-6",
+      "seconds": 47
+    }
+  ],
+  "review": {
+    "items": [
+      {
+        "item": "D1",
+        "answer": "agree",
+        "why": "The ticket orders this: \"The CI job gets `issues: read` and a token, as the PR title job already has\", and `.github/workflows/pr-title.yml` has the same permission and `GH_TOKEN`. Leaving it out would make `scripts/merge-ready.mjs` exit 2 on every PR that closes an issue. The permission is read-only, no check is loosened, and the step's new name only describes what it now does."
+      },
+      {
+        "item": "D2",
+        "answer": "agree",
+        "why": "The ticket puts the rule in the shared checker and says guard-git \"lets the merge through with a note\" when a closed issue cannot be read, which `.claude/hooks/lib/pr-merge.mjs` does. If #474 is read as `app-check` with no line and #475 is unreadable, the hook still refuses for #474. Letting that merge through would drop a check already known to be missing."
+      },
+      {
+        "item": "D3",
+        "answer": "agree",
+        "why": "The alternative is that one good line is enough. With `done, search` beside `skipped, zoom`, the PR would then merge with the zoom check owed nowhere, which is the loss #759 is meant to stop. The ticket says without exception that \"a `skipped` line with no `#<N>` is refused\", and the repair is to add `; owed in #758`. `HAND_CHECK` in `scripts/lib/pr-merge-check.mjs` reads only dated lines, so an undated line beside a good one is ignored, in keeping with the ticket's dated form."
+      }
+    ],
+    "unlisted": []
+  }
+}

@@ -14,5 +14,12 @@ export const answersDir = (blob) => join(DATA, "answers", blob.slice(0, 8));
 export const INPUTS = join(ROOT, "reports", "delegation-replay", "inputs");
 /** The reviewer: its body is the system prompt. */
 export const REVIEWER = join(ROOT, ".claude", "agents", "delegation-reviewer.md");
-/** The ADR that holds the stop-list. */
-export const RULES = join(ROOT, "docs", "adr", "0068-a-delegated-ticket-merges-on-a-session-and-a-reviewer.md");
+/** The ADR that holds the stop-list and the way out. */
+export const RULES = join(ROOT, "docs", "adr", "0069-a-delegated-pr-waits-only-for-what-cannot-be-left-out.md");
+/** The ADR that holds the rules on RED lines. */
+export const RED_LINE_RULES = join(
+  ROOT,
+  "docs",
+  "adr",
+  "0068-a-delegated-ticket-merges-on-a-session-and-a-reviewer.md",
+);

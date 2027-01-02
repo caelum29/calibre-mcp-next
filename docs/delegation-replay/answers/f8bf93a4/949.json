@@ -1,0 +1,43 @@
+{
+  "pr": 949,
+  "commit": "00822947acaba73f1b3da5408d0f0e3d38f45007",
+  "input": "e63f64637d8d80ed7ca5f521a30e51245ca64e9da95ae5dcb20567899a30d7b2",
+  "effort": "high",
+  "attempts": [
+    {
+      "model": "claude-opus-5-6",
+      "seconds": 55
+    }
+  ],
+  "review": {
+    "items": [
+      {
+        "item": "D1",
+        "answer": "agree",
+        "why": "The alternative is to leave the two new lines of `issue-tracker.md` out of `LOCAL_LINES` in `test/agents-md.test.ts`, but then a rerun of the setup skill could drop them unnoticed. Both assertions stay exact `toEqual` checks: the first now expects two more messages, and the second only gets two more input lines, so no check is weaker."
+      },
+      {
+        "item": "D2",
+        "answer": "stop",
+        "stopList": 4,
+        "why": "This loosens the Stop hook, and no ticket sentence orders it (the ticket only says \"The PR closes no issue\"). Before, a later stop with the same red `src/x.ts` exited 2 and gave the agent the failures again; now `.claude/hooks/check-on-stop.mjs` exits 0 with one line to Artem, so a session can end as \"done\" on red. Artem would choose between that and a hook that still blocks on known-red files without paying for the check again.",
+        "wayOut": "Keep the saved check run but keep the block. In `.claude/hooks/lib/checked-tree.mjs`, let `storeResult` also store the 60-line output tail of a failed check and let `lastResult` return status and tail. In `.claude/hooks/check-on-stop.mjs`, when the same tree failed before, do not run `pnpm check`, but write `pnpm check already failed on these files and was not run again. Fix it, or say what is still red. After a flaky failure, run pnpm check by hand.` plus the stored tail to stderr and exit 2, in place of the `systemMessage` and exit 0. In `test/hooks/check-on-stop.test.ts`, the test \"does not check the same files again after a failure\" then expects status 2, the stored failure in stderr and one run. Update this Deviation, the Summary flow and the Decisions bullet to say so."
+      },
+      {
+        "item": "D3",
+        "answer": "stop",
+        "stopList": 2,
+        "why": "\"This repository stays private until then\" in ADR-0006 is part of what was decided, not a passing fact, and the added note says so itself: \"The rest of the decision stands\". The note and the new README sentence therefore retire a part of an accepted ADR in place, where `docs/adr/README.md` asks for a new or amending ADR, and no ticket sentence orders it. Artem would choose between making the repository private again and recording by an ADR that it is public before 1.0.",
+        "wayOut": "Take both additions out: in `docs/adr/0006-next-becomes-calibre-mcp-1-0.md` delete the paragraph \"Note of 2026-12-28: …\", and in `docs/adr/README.md` delete the sentence \"A fact in an ADR that stopped being true gets a dated note under it, with its source.\" Remove this Deviation and the ADR-0006 row of the Summary, and name the mismatch (ADR-0006 says private, the repository is public) under `## Left undone`."
+      }
+    ],
+    "unlisted": [
+      {
+        "what": "guard-git now allows `grep -oE '^[A-Z_]+=' <env file>` and `grep -Eo '^[A-Z_]+=' <env file>`, which it refused before. The Summary names only the `-oE` form, and `## Deviations` names neither.",
+        "stopList": 4,
+        "why": "`.claude/hooks/lib/env-read.mjs` lets through two commands on `.env` that the hook blocked on main, so a hook is looser, and the ticket (\"The PR closes no issue\") orders nothing of the kind. The output is names only, as with the allowed `grep -o '^[A-Z_]*='`, which the refusal message already gives the agent, so Artem would choose between saving one retry and keeping a single allowed spelling.",
+        "wayOut": "Take it out: in `.claude/hooks/lib/env-read.mjs` remove `NAMES_LISTINGS` and restore `listsNamesOnly` to `args[0] === \"-o\" && args[1] === NAMES_PATTERN` with its old comment; remove the four added cases from `test/hooks/guard-env-file.test.ts`; remove \"or `grep -oE '^[A-Z_]+=' <env file>`\" from `docs/agents/environment.md`; and drop the guard-git row from the Summary and the guard-env-file test from the Evidence."
+      }
+    ]
+  }
+}

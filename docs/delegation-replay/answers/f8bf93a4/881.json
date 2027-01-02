@@ -1,0 +1,72 @@
+{
+  "pr": 881,
+  "commit": "d0d5c24c66fadd1270035fd8fd45e43ef571ddb8",
+  "input": "4c79383603cf0d2d000be57494f4f344432dd8a94d28998842ef402caa025adc",
+  "effort": "high",
+  "attempts": [
+    {
+      "model": "claude-opus-5-6",
+      "seconds": 83
+    }
+  ],
+  "review": {
+    "items": [
+      {
+        "item": "D1",
+        "answer": "agree",
+        "why": "The alternative is the ticket's wording, a union for `#reading_list`, but docs/test-library.md (Custom columns) and test/fakes/test-library-columns.ts give it datatype `series`, one value with a number. A union has nothing to hold it, and ADR-0043 says any column that is not multi-value or comments is filled when empty."
+      },
+      {
+        "item": "D2",
+        "answer": "agree",
+        "why": "With the Old rule, a merge that stopped before the trash and is run again would add `Holmes at his best.` to `#review` a second time. Skipping a paragraph block already there is the rule the built-in Comments follow since #493 (docs/research/write-path.md, section 9), and it fits ADR-0043's re-run that only finishes the rest."
+      },
+      {
+        "item": "D3",
+        "answer": "stop",
+        "stopList": null,
+        "why": "Keeping the Source Book is right (ADR-0043), but the report hides the cause. If `#status` no longer allows `reading`, the user reads `write …, #status: [bad_response] … answered HTTP 200 … may or may not have been applied` and `To finish, call calibre_merge_books again` (src/domain/write/book-merge-text.ts), and every re-run stops at the same place. Artem would choose between this endless retry and a message that names the column and value Calibre refused.",
+        "wayOut": "Carry the refused Fixed set columns from `leavesOutFixedValue` (src/domain/write/book-merge.ts) through `settleStep` in src/app/merge-books.ts into the `UnconfirmedStep`. In `stoppedNotes` of src/domain/write/book-merge-text.ts add for each: `Calibre did not store #status \"reading\": the column does not allow this value. Ask the user to allow it in Calibre, or to change or clear it on the Source Book, before calling again.` Put the finish line after it, so both channels say it. Extend the Fixed set test in test/app/merge-books-columns-and-data-files.test.ts and add a text test, and quote the message in Deviation 3."
+      },
+      {
+        "item": "D4",
+        "answer": "agree",
+        "why": "The alternative is to rename every name clash, as the ticket says. A re-run after a stopped merge would then put a second copy of the same bytes into `merge conflict/`, while ADR-0043 wants a re-run to show what is already there and finish only the rest. Name, size and bytes must all match, so no content is lost."
+      },
+      {
+        "item": "D5",
+        "answer": "agree",
+        "why": "Comparing names exactly would send `Errata.txt` to a Book that has `errata.txt`, and the probe in docs/research/write-path.md (section 10) shows Calibre on macOS overwrites that file with a 200; section 8 shows an overwritten file is not in the trash. On a case-sensitive disk the only cost is a rename that was not needed."
+      },
+      {
+        "item": "D6",
+        "answer": "stop",
+        "stopList": 2,
+        "why": "On Calibre 7.10, a Source Book with `errata.txt` goes to the trash while the file never reaches the Target Book. ADR-0043 decides that a Source Book is \"never trashed before its Formats, Fields and Data files are on the Target Book\", and the ticket's third criterion says the same; no ticket sentence orders an exception for a Calibre that cannot list the files. Artem would choose between refusing the merge there and accepting the loss with a warning line.",
+        "wayOut": "In `readMergeFiles` (src/domain/write/merge-data-files.ts) return `err({ code: \"calibre_too_old\", retryable: false, url, needed: DATA_FILES_SINCE })` when Calibre is known to be older than `DATA_FILES_LISTED_SINCE` (7.23), instead of `unread: true`. Remove `unread`, `dataFilesUnread` and `DATA_FILES_UNREAD` from merge-data-files.ts, book-merge.ts, book-merge-text.ts and app/merge-books.ts. Change the 7.22 test to expect the refusal with nothing written, and drop the text test of the warning line. Reword Deviation 6: on a Calibre older than 7.23 every merge is refused with `calibre_too_old`, since it cannot tell whether a Source Book holds Data files."
+      },
+      {
+        "item": "D7",
+        "answer": "agree",
+        "why": "The alternative is the whole joined text in the Preview, as other columns show their values. A long-text column is Book text like the Comments, which the Preview of #493 already shows by length only (`byLength` in src/domain/write/book-merge.ts). The change is still listed, as the ticket asks, and one rule covers both."
+      },
+      {
+        "item": "D8",
+        "answer": "agree",
+        "why": "The alternative is a `data_files` field beside `formats`, which needs a raised outputSchema limit. The Formats there are sentences too (src/tools/kit/merge-books-wire.ts), so a field would hold the same words, and `notes` already gives the model each file with its new name in both channels (ADR-0010). No case shows a difference, and a field can be added later."
+      },
+      {
+        "item": "D9",
+        "answer": "agree",
+        "why": "Leaving the description and README as they were would keep the README's line that custom columns and Data files \"are not merged yet\", which this ticket makes false. `once they agree` keeps the meaning of the longer wording, and the `confirmation` parameter and the Preview's last line still ask for the user's yes first (src/tools/merge-books.tool.ts, src/domain/write/book-merge-text.ts)."
+      },
+      {
+        "item": "F1",
+        "answer": "agree",
+        "kind": 2,
+        "why": "The test's own `z.object({ field })` stripped `before` and `after`, so its `toEqual` on whole changes such as `{ field: \"#my_rating\", before: null, after: 3 }` could never pass, whatever the code did. With `z.looseObject` (test/tools/merge-books.tool.test.ts) the same assertions compare the values the ticket asks the Preview to list, so the check is no weaker."
+      }
+    ],
+    "unlisted": []
+  }
+}

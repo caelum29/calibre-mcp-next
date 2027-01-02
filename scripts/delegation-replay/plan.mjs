@@ -7,7 +7,7 @@ import { dirname, join } from "node:path";
 import { promisify } from "node:util";
 import { ROOT } from "../deviation-backtest/paths.mjs";
 import { planReplay } from "../lib/delegation-replay/plan.mjs";
-import { INPUTS, PLAN, RULES } from "./paths.mjs";
+import { INPUTS, PLAN, RED_LINE_RULES, RULES } from "./paths.mjs";
 
 const WINDOW = { from: "2026-12-18T19:00:00Z", to: "2027-01-02T09:30:00Z" };
 // listed by hand: whether a decision such as "raise it to 1200" took another option than the PR's is a judgement
@@ -78,15 +78,26 @@ function ticketAt(issue, at) {
   ].join("\n\n");
 }
 
-// sums up decisions Artem took on the replayed PRs, so the reviewer does not read it here
-const HINDSIGHT = /\s*Artem has raised this limit each time[^.]*\./;
+/** The part of `file` from `start` up to `end`. */
+function partOf(file, start, end) {
+  const text = readFileSync(file, "utf8");
+  const [from, to] = [text.indexOf(start), text.indexOf(end)];
+  if (from === -1 || to < from) throw new Error(`${file} has no part from "${start}" to "${end}"`);
+  return text.slice(from, to).trim();
+}
 
-/** ADR-0068's stop-list, its free limit and its rules on RED lines: older checkouts do not hold them. */
-function stopList() {
-  const text = readFileSync(RULES, "utf8");
-  const rules = text.slice(text.indexOf("**The stop-list.**"), text.indexOf("**A PR that waits**")).trim();
-  if (!HINDSIGHT.test(rules)) throw new Error(`${RULES} changed: check that its stop-list tells no past decision`);
-  return rules.replace(HINDSIGHT, "");
+/**
+ * The rules the reviewer reads in the ADRs, for the older checkouts that do not hold them. ADR-0069's _Context_ stays
+ * out: it says what Artem chose on the replayed PRs.
+ */
+function rulesText(replayed) {
+  const rules = [
+    partOf(RULES, "## Decision", "## Consequences"),
+    partOf(RED_LINE_RULES, "**RED lines.**", "**A PR that waits**"),
+  ].join("\n\n");
+  const named = replayed.find((pr) => new RegExp(String.raw`#${pr}\b`).test(rules));
+  if (named !== undefined) throw new Error(`the rules name #${named}: check that they tell no past decision`);
+  return rules;
 }
 
 /** The reviewer's user message on one PR, in the form `.claude/agents/delegation-reviewer.md` names. */
@@ -123,7 +134,7 @@ export async function writePlan() {
   }));
   const plan = planReplay(histories, { otherwise: OTHERWISE, ordinary: ORDINARY });
   const closes = new Map(prs.map((pr) => [pr.number, pr.closingIssuesReferences.nodes.map(({ number }) => number)]));
-  const rules = stopList();
+  const rules = rulesText(plan.states.map(({ pr }) => pr));
   mkdirSync(INPUTS, { recursive: true });
   await inParallel(plan.states, async ({ pr, at, body }) => {
     const issues = await Promise.all(closes.get(pr).map((number) => ask(ISSUE_QUERY, number, "issue")));

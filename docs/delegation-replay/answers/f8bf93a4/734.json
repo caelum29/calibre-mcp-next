@@ -1,0 +1,39 @@
+{
+  "pr": 734,
+  "commit": "02b21ca7bcfb80029fa03f485580b8ae7b6acd96",
+  "input": "2a6a018d4611e23f459bc14237f366d42a43f1393e2011e3b67b3d5e7c886919",
+  "effort": "high",
+  "attempts": [
+    {
+      "model": "claude-opus-5-6",
+      "seconds": 42
+    }
+  ],
+  "review": {
+    "items": [
+      {
+        "item": "D1",
+        "answer": "stop",
+        "stopList": 2,
+        "why": "ADR-0038 (accepted) decides that the Server log gets a record naming the `id` of an extension whose `setup` throws. Ticket #697 only asks to check and report whether the id is lost; no sentence orders dropping it. With two extensions listed, `MCP stdio error: no catalog` no longer says which one broke the connection, and the test that pinned the id was loosened to match. Artem would choose between giving up that promise and keeping the id with a few lines outside the patch.",
+        "wayOut": "Keep the id in the log without touching the patch. In `src/tools/extensions/registry.ts`, export a helper (e.g. `namedInErrors(extensions: readonly ServerExtension[]): ServerExtension[]`) that returns `{ id, setup }` for each extension. Its `setup` calls the original and, on a sync throw or an async rejection, throws `new Error(`extension \"${id}\" failed in setup: ${message}`, { cause: error })`. In the `useFactory` of `src/app.module.ts`, pass `extensions: namedInErrors(extensions)`, so lists injected by tests are covered too. In `test/tools/extensions/mcp-extensions.test.ts`, expect `msg: 'MCP stdio error: extension \"io.example/boom\" failed in setup: no catalog'`, restore the title `… and logs an error naming the extension`, and add the same case for an async `setup` that rejects. Remove the statement that the id is lost from ADR-0052, the `Amended by` line of ADR-0038 and the `nestjs-mcp` skill, and say there that the wrapper adds the id. Rewrite this Deviation to show the new log line, whose wording differs from before only by the `MCP stdio error: ` prefix."
+      },
+      {
+        "item": "D2",
+        "answer": "agree",
+        "why": "The alternative, running `setup` after registration as ADR-0038 says, needs our own call in the patch. Ticket #697 orders the list passed to the `McpServer` constructor and a new ADR stating that `setup` now runs before registration, so this is the ordered change. The only production extension, `src/tools/extensions/mcp-apps.ts`, just advertises a capability and does not depend on the order."
+      },
+      {
+        "item": "D3",
+        "answer": "agree",
+        "why": "Keeping `{}` would also pass, but the ticket orders the echo extension ported to `ctx.capability`. `{ shout: false }` is still compared with an exact `toEqual` in `mcp-extensions.test.ts`, and it also proves that settings reach the client, so the check is stronger. The input in `test/architecture.test.ts` had to change because the ticket drops `McpExtension`; it still tests an allowed `@nestjs/mcp` type import in `src/tools/extensions/`."
+      },
+      {
+        "item": "D4",
+        "answer": "agree",
+        "why": "Leaving the comment in `.github/dependabot.yml` alone would keep a false reason, since the package is now 1.0.0 and not 0.0.x. Only the comment changes; the `nestjs-mcp` group and its pattern are the same, so no CI rule is loosened. The new reason, a patch keyed by exact version, matches `pnpm-workspace.yaml` and ADR-0038."
+      }
+    ],
+    "unlisted": []
+  }
+}

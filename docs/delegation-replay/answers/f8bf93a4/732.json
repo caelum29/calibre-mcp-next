@@ -1,0 +1,22 @@
+{
+  "pr": 732,
+  "commit": "e707025621653e37ac868117241af6c9ef3a37cf",
+  "input": "c5189839168e62a6d7bf603936392e6258c4182c08887b3dbd699ae605c2cfb3",
+  "effort": "high",
+  "attempts": [
+    {
+      "model": "claude-opus-5-6",
+      "seconds": 26
+    }
+  ],
+  "review": {
+    "items": [
+      {
+        "item": "D1",
+        "answer": "agree",
+        "why": "The alternative is to drop \"on `main`\", so that changing a line of the branch's own RED test also becomes a Deviation. It loses because ADR-0014 and run-ticket step 2 already make that change wait for Artem's approval before the commit, and `scripts/lib/frozen-check.mjs` fails a changed RED line without that approval, so he would be asked twice about one line. Assertions already on `main` stay on the always-list in all four places, as step 4 of the ticket's brief requires."
+      }
+    ],
+    "unlisted": []
+  }
+}

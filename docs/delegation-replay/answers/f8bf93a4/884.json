@@ -1,0 +1,94 @@
+{
+  "pr": 884,
+  "commit": "fe930ea79699becc5355897be1d7dda3cc6b24ec",
+  "input": "e54c17858b087864dbef07827e941babea275c7fbd34a9319e634275d3b16c52",
+  "effort": "high",
+  "attempts": [
+    {
+      "model": "claude-opus-5-6",
+      "seconds": 113
+    }
+  ],
+  "review": {
+    "items": [
+      {
+        "item": "D1",
+        "answer": "agree",
+        "why": "The alternative is to read the source names out of Calibre's `log`. `docs/research/metadata-download.md` says no result names its source and that only this free-text log does, so parsing it would rest on an unpromised format. The ids (`google iL34DwAAQBAJ, amazon 0262510871`) show where the result came from, in both channels."
+      },
+      {
+        "item": "D2",
+        "answer": "agree",
+        "why": "With no limit, five ISBNs and the title could run for minutes, past the 60 s many clients allow. A much lower limit would stop the candidate trial the ticket asks for, since one lookup takes 16 to 58 s. `LOOKUP_START_MS` in `src/domain/curation/lookup-report.ts` leaves room for about two lookups, and the warning names the keys not tried."
+      },
+      {
+        "item": "D3",
+        "answer": "agree",
+        "why": "An error would need a new code for something that is not a failure: `docs/research/metadata-download.md` records an empty result list as `ok: true`. `calibre_find_isbn` already answers a Book without an ISBN with an outcome, and real lookup failures still come back as errors, as the ticket asks."
+      },
+      {
+        "item": "D4",
+        "answer": "agree",
+        "why": "Proposing the name alone would lose a number the source gave: \"Guards! Guards!\" would be proposed as Discworld without its 8. `series_index` is a parameter of `calibre_update_book` (`src/tools/kit/field-params.ts`), so `changes` keeps the shape the ticket asks for."
+      },
+      {
+        "item": "D5",
+        "answer": "agree",
+        "why": "The Old rule would propose a publisher the owner told Calibre never to take from downloaded metadata. ADR-0041 sends the lookup through the owner's own Calibre setup, and `ignore_fields` is part of that answer, so respecting it fits better."
+      },
+      {
+        "item": "D6",
+        "answer": "agree",
+        "why": "The Old rules would replace \"Unknown\" with \"Unknown Author\", a placeholder recorded for the second SICP result in `docs/research/metadata-download.md`, and could propose an ISBN with a wrong checksum. The ticket itself asks for the first real author and for title agreement, and no good Field is touched by the stricter checks."
+      },
+      {
+        "item": "D7",
+        "answer": "agree",
+        "why": "ADR-0010 fences a value over 200 characters in both channels, so proposing it would put fence markers into `changes`, and `calibre_update_book` would write them into the Library. Leaving the value out with a warning is safer, and a long title is still shown fenced under `found`."
+      },
+      {
+        "item": "D8",
+        "answer": "stop",
+        "stopList": 7,
+        "why": "No ticket sentence orders the new sentence in `calibre_get_book` (also stop-list 5), and with it older eval cases get worse: `uk-notes-series` passes 2 of 10 runs and `en-update-book-author` 6 of 10, both 8 of 8 on `main`, while the gate in `eval/tool-selection/README.md` allows no regression. Without the sentence the model picks the lookup in 0 of 5 cases, so the gate is missed either way; Artem chooses between a lookup the model finds and the two older cases.",
+        "wayOut": null
+      },
+      {
+        "item": "D9",
+        "answer": "agree",
+        "why": "The shared text \"refused the write\" would tell the user that a read-only tool tried to write. The new words in `describeLookupError` keep Calibre's own reason and the same fix, and only the new tool uses them."
+      },
+      {
+        "item": "D10",
+        "answer": "stop",
+        "stopList": 5,
+        "why": "The `ambiguous` line is output of the existing tool `calibre_find_isbn`, and the ticket orders a text change only for the `raw_filename_title` fix of `calibre_check_metadata`. Artem would choose between naming the tool there now and leaving the line as it was; the change to the served skill is no tool change and can stay, since ADR-0013 puts this recipe in the skill.",
+        "wayOut": "In `src/domain/curation/isbn-finding-text.ts`, restore the end of the `ambiguous` line to \"or look the Book up online with the metadata lookup.\" Keep the change in `skills/calibre/references/fix-a-record.md`, and reword the bullet under `## Deviations` so it names only the skill."
+      },
+      {
+        "item": "D11",
+        "answer": "agree",
+        "why": "The test needs a tool name that is not registered, and this ticket registers `calibre_lookup_metadata`, so leaving the line would make the test fail. `calibre_no_such_tool` in `test/tools/extensions/skill-drift.test.ts` checks the same rule just as strictly."
+      },
+      {
+        "item": "D12",
+        "answer": "agree",
+        "why": "A warning in the tool's description would be read on every use, though the download happens when a source first needs the browser or an update. The README clause and the section in `docs/research/metadata-download.md` tell the person who sets the server up, and match what was seen on 2026-12-27."
+      }
+    ],
+    "unlisted": [
+      {
+        "what": "The new tool misses the eval gate for its own cases: 3 of 5 pass where 4 of 5 are needed. The body says so only in the Test plan, not under Deviations.",
+        "stopList": 7,
+        "why": "`eval/tool-selection/README.md` asks for at least 80% of a new tool's own cases, and two of the five fail because the model repeats a lookup that timed out. The shared timeout text in `src/domain/content-server/content-server-error.ts` tells it to do that (\"Calibre may be busy; try again in a moment\"); Artem would choose between merging below the gate and repairing that text first.",
+        "wayOut": "In `describeLookupError` (`src/domain/curation/lookup-report-text.ts`), add a case for `timeout`: \"The Content Server at <url> did not answer in time. A metadata lookup can take close to a minute. Do not call again now: tell the user the lookup did not finish and can be tried later.\" Add a test for it in `test/domain/curation/lookup-report-text.test.ts`, run the 5 lookup cases again on Haiku in deferred mode, and put the new result in the eval README and the PR body; the gate is met at 4 of 5."
+      },
+      {
+        "what": "When the ISBNs in the text find only other Books, the title is not tried: the first mismatching result is proposed with a warning.",
+        "stopList": null,
+        "why": "The ticket says the candidates are tried \"until a result's title agrees with the Book's real title; else the title\", which can be read as going on to the title. For \"Dune\" with an ad-page ISBN, `tryKeys` in `src/app/lookup-metadata.ts` proposes the publisher of \"Cooking for Geeks\" with a mismatch warning, where a title lookup could find the right Book, and no bullet tells Artem about this choice.",
+        "wayOut": "Add to `## Deviations`: \"**The title is not tried when an ISBN found another Book.** The ticket can be read as going on to the title when no ISBN's result agrees. Now: for 'Dune' whose text prints only the ISBN of 'Cooking for Geeks', that result is proposed with a title mismatch warning. (b): look up by title too, one more lookup of 16 to 50 s, and prefer its result when the title agrees.\""
+      }
+    ]
+  }
+}

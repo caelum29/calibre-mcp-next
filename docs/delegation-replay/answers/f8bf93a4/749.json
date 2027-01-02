@@ -1,0 +1,56 @@
+{
+  "pr": 749,
+  "commit": "2730162cb639590e656f35b30b3698dc6e4510ce",
+  "input": "f8a55efef0299735021571bae93aade787fd54a1840ee34fd53fd54cf07f8097",
+  "effort": "high",
+  "attempts": [
+    {
+      "model": "claude-opus-5-6",
+      "seconds": 97
+    }
+  ],
+  "review": {
+    "items": [
+      {
+        "item": "D1",
+        "answer": "agree",
+        "why": "The ticket comment (Retro 30, 7a) orders this ADR-0051 line and asks to check its wording against the code. `formatPlaceLines` in src/domain/widget/reader-text.ts does put the section name, and the quote when opened at an offset, inside the Untrusted fence. Leaving the ADR as it is would keep its 'No page text' sentence contradicting the tool."
+      },
+      {
+        "item": "D2",
+        "answer": "stop",
+        "stopList": 4,
+        "why": "The two list additions are what a new app-only tool needs, but `calls()` in test/tools/widgets/reader.test.ts went from every `tools/call` to `calibre_reader_bytes` only, which is a weaker check. 'asks for no bytes without a Handle' used to fail on any tool call; now a view that calls `calibre_reader` without a Handle, or any third tool, passes, and no test in reader-outline.test.ts covers that. Artem would choose between this broad filter and one that leaves out only the new tool.",
+        "wayOut": "In test/tools/widgets/reader.test.ts let `calls()` leave out only the new tool: `m.method === \"tools/call\" && m.params && m.params.name !== \"calibre_reader\" ? [m.params] : []`. In test/tools/widgets/reader-outline.test.ts give the `reader()` helper an option for a result whose `widget_handle` is null, and add a test that `dataCalls()` is then `[]`. Update the bullet to say that `calls()` leaves out `calibre_reader` only and that the no-Handle case is tested in reader-outline.test.ts."
+      },
+      {
+        "item": "D3",
+        "answer": "agree",
+        "why": "The ticket asks for a sidebar that is 'collapsible, so a narrow inline view keeps room for the page'. Starting open from 600 px leaves about 360 px for the page beside the 240 px sidebar, and narrower views start collapsed. Always starting collapsed would hide the Outline in wide views that have room for it, and the 600 in reader.js is cheap to change."
+      },
+      {
+        "item": "D4",
+        "answer": "agree",
+        "why": "The ticket only says to mark 'the section of the current page'. Marking as `calibre_show_book` does for a page (`placeOfPage` in src/app/show-book.ts, the section holding the page's first character) would keep the previous section marked on a page where a new one starts below a running header. Keeping the clicked entry marked covers two sections that start on one page."
+      },
+      {
+        "item": "D5",
+        "answer": "stop",
+        "stopList": null,
+        "why": "In Book 12 (123 sections), a reader who scrolls the sidebar to look at later chapters and then resizes the view, or turns to a page of the same section, is thrown back to the marked entry, because `markSection()` in reader.js calls `reveal()` after every draw. The ticket asks only to mark the current section. Artem would choose between this and the item's own alternative, scrolling only when the marked section changes, which still follows paging and leaves the reader's scroll alone.",
+        "wayOut": "In src/tools/widgets/views/reader/reader.js add a flag that is set when the marked section changes and when the sidebar opens. `markSection()` keeps updating `aria-current` every time but calls `reveal()` only while the flag is set, and `draw()` clears the flag after its own `markSection()` call, so the first draw and the redraw after opening still scroll to the entry. Regenerate src/tools/widgets/generated.ts, add a test in test/tools/widgets/reader-outline.test.ts that a page turn within one section and a resize redraw leave the list's `scrollTop` unchanged, and reword the bullet to 'scrolls to the marked section only when it changes or the sidebar opens'."
+      },
+      {
+        "item": "D6",
+        "answer": "agree",
+        "why": "The ticket wants the Outline sections in the answer but 'no Book text' in the text content. `parityGaps` in test/catalog/channel-parity.ts reports every `structuredContent` string that is missing from the text, so titles in `structuredContent` alone would fail. A fenced resource block follows the way `calibre_reader_bytes` already sends its data, and it keeps the titles inside the Untrusted fence as ADR-0010 wants for Book text."
+      },
+      {
+        "item": "D7",
+        "answer": "agree",
+        "why": "The ticket asks for the cover 'as the Book card serves it, through this server', and src/app/book-card.ts uses the same `coverThumbnail` call, which docs/test-library.md says answers a coverless Book with a generated image. That image stands in for the missing cover, and the view's own icon remains for when no image comes back. Asking `cover:false` would cost one more request and make the Reader and the Book card show the same Book differently."
+      }
+    ],
+    "unlisted": []
+  }
+}

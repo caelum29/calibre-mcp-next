@@ -1,0 +1,32 @@
+{
+  "pr": 808,
+  "commit": "0b33107a407a672dba40efc81b3a4876dee36bb2",
+  "input": "f3de38958d1fb6c3bc718fe058c57e4333cd3ad8b15db66690217517b7746968",
+  "effort": "high",
+  "attempts": [
+    {
+      "model": "claude-opus-5-6",
+      "seconds": 44
+    }
+  ],
+  "review": {
+    "items": [
+      {
+        "item": "D1",
+        "answer": "agree",
+        "why": "The ticket expects \"a Category list that now holds Saved searches\" to get the new expectation, and the re-recorded `ajax-categories-test-library-2df08a88.json` lists `Saved searches` under `/ajax/category/736561726368` (`search` in hex). Keeping the old list would fail on the new recording, and the check is still an exact `toEqual` of the whole list."
+      },
+      {
+        "item": "D2",
+        "answer": "agree",
+        "why": "Calibre gives the Saved search `Detective stories` a Book count of 0 (recorded in `ajax-category-736561726368-…dcfe3685.json`), and `browsedItemQuery(\"search\", …)` is `null` by design, held by `test/domain/library/category-item.test.ts`. The old `?? \"\"` would therefore compare 0 with an unfiltered search of the whole Library. Skipping only `key === \"search\"` would be narrower but gains nothing here: `expect(checked).toHaveLength(52)` still fails if an item checked until now loses its query, so the check is no weaker for those items."
+      },
+      {
+        "item": "D3",
+        "answer": "agree",
+        "why": "The ticket orders recordings of both write commands and says each new target goes into the record targets. The exact route set in `test/fakes/write-recordings.test.ts` must then name `cmd/saved_searches` and `cmd/virtual_libraries`. Leaving them out would fail the test, and matching routes loosely would weaken it; the set is still compared exactly."
+      }
+    ],
+    "unlisted": []
+  }
+}

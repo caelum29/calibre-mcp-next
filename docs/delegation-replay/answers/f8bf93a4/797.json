@@ -1,0 +1,27 @@
+{
+  "pr": 797,
+  "commit": "3ef976d2703c55ffc675fec8f11e877d87043f34",
+  "input": "39ddd86db9cbd73794e5dec99b92f20e2ca5bd7d5ae274d7af2ab522945fbb7f",
+  "effort": "high",
+  "attempts": [
+    {
+      "model": "claude-opus-5-6",
+      "seconds": 56
+    }
+  ],
+  "review": {
+    "items": [
+      {
+        "item": "D1",
+        "answer": "agree",
+        "why": "The alternative is to give the joined line the same rule as a single line (`matchesTitle` in `src/domain/outline/pdf-outline.ts`), which also accepts text that goes on past the title. Then `2.` above `Producers send records.` would take section `2 Producers` away from its real heading lower on the page, while the stricter rule only leaves a glued title such as `Kafka usage1` at the page start, where it is today. Every acceptance criterion of #790 still holds."
+      },
+      {
+        "item": "D2",
+        "answer": "agree",
+        "why": "The alternative is to leave the special case out. An unfound `2.3.1` would then get the page start, which is now earlier than the found `2.3`, and `inOrder` in `src/domain/outline/structure/sections.ts` would drop it from the Outline, although it is listed today. The cost is that the text from the `2.3` heading on is named `2.3.1`, but on main that wrong name already starts at the page top. An unfound section at the same level as the split heading is still dropped, as before."
+      }
+    ],
+    "unlisted": []
+  }
+}

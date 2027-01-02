@@ -1,0 +1,39 @@
+{
+  "pr": 812,
+  "commit": "4191dc0be7a4b833da0eadb6526b38885254ce56",
+  "input": "2bc0995491611dfc5aba940633a3e1626e4fbc9ed99a34c3a6ad65f16aa92bdd",
+  "effort": "high",
+  "attempts": [
+    {
+      "model": "claude-opus-5-6",
+      "seconds": 66
+    }
+  ],
+  "review": {
+    "items": [
+      {
+        "item": "D1",
+        "answer": "stop",
+        "stopList": null,
+        "why": "The PR has no sentence in calibre_find_books' description (src/tools/find-books.tool.ts is not in the diff), so the ticket's second acceptance criterion and ADR-0044 (\"calibre_find_books' description says so in one sentence\") are unmet: a model that reads only this tool never learns search:\"=Name\" or vl:\"Name\". The ticket's cap of 1,100 was set when the description had 1,000 chars. #677 has since brought it to 1,058, so the ticket's own wording gives 1,131, and the raise to 1,150 is the next multiple of 50, which ADR-0069 leaves free for a text that is needed.",
+        "wayOut": "In src/tools/find-books.tool.ts add one sentence to the description, after the one on the query language, and change no existing text: `search:\"=Name\" scopes to a Saved search, vl:\"Name\" to a Virtual library.` In test/catalog/catalog-lint.ts raise DESCRIPTION_EXCEPTIONS.calibre_find_books.max from 1100 to 1150 and append to its reason that #498 adds the sentence naming Saved searches and Virtual libraries (1131). Update any tools/list snapshot this changes; tools/list becomes 79,960, within 80,000. Rewrite this Deviation to say that the sentence is in and the limit is 1,150 instead of the ticket's 1,100 because #677 used 58 chars, closed by the delegation line, and remove the matching entry from Left undone."
+      },
+      {
+        "item": "D2",
+        "answer": "agree",
+        "why": "The alternative is to show every name bare, but a name of over 200 chars is free text that could carry instructions. ADR-0010 (#478) already fences short values from outside the Library only past 200 chars, by the same decision in both channels, and src/domain/library/library-listing.ts and src/tools/list-libraries.tool.ts do that, with the whole name kept in structuredContent."
+      },
+      {
+        "item": "D3",
+        "answer": "agree",
+        "why": "The alternative is the top-level names with a note, as calibre_list_category_items gives. With \"Rust\" and \"Work.Python\" saved, that partial list would let the unknown-name check call the existing \"Work.Python\" unknown whenever Calibre refuses the expression for another reason, and marking it partial needs one more output field. `unknown` is honest, falls back to today's error, and calibre_list_category_items still lists the top level."
+      },
+      {
+        "item": "D4",
+        "answer": "agree",
+        "why": "The alternative is the term and the names only, but after vl:\"agent lab\" or vl:\"=Agent Lab\" the list alone does not say that case and = are what is wrong. ADR-0044 (Consequences) says the unknown-name error teaches the two expression forms, and the wording matches the forms probed in docs/test-library.md."
+      }
+    ],
+    "unlisted": []
+  }
+}
