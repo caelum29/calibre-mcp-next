@@ -1,0 +1,19 @@
+test/adapters/converters/converter-limits.test.ts
+  s_4e4e66151fff8b::t_ca829bf583c072 93
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4c66e943ea24b7dc5ff05c2a24278c070e5b0027",
+  "prompts": {},
+  "sessions": {
+    "s_4e4e66151fff8b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d6c73c19-b0f0-4561-bff2-af25ed9b3883",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
