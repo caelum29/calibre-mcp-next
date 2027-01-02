@@ -37,6 +37,20 @@ export function toCleaned(map: OffsetMap, rawPos: number): number {
   return project(map.edits, rawPos, "in");
 }
 
+/**
+ * {@link toCleaned} for positions asked in ascending order: one walk over the edits instead of a
+ * search per position, for a caller with tens of thousands of them.
+ */
+export function toCleanedInOrder(edits: readonly TextEdit[]): (rawPos: number) => number {
+  let next = 0; // the first edit that starts after the last position asked
+  return (rawPos) => {
+    while ((edits[next]?.inStart ?? Number.POSITIVE_INFINITY) <= rawPos) next += 1;
+    const e = edits[next - 1];
+    if (e === undefined) return rawPos;
+    return rawPos < e.inEnd ? Math.min(e.outStart + rawPos - e.inStart, e.outEnd) : e.outEnd + rawPos - e.inEnd;
+  };
+}
+
 /** Map `pos` from one side of the edits (`from`) to the other. */
 function project(edits: readonly TextEdit[], pos: number, from: "in" | "out"): number {
   const start = (e: TextEdit) => (from === "out" ? e.outStart : e.inStart);
