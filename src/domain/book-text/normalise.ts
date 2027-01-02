@@ -6,7 +6,7 @@
 import type { ConverterLabel } from "./converter-label.js";
 import { EPUB_ARTEFACT_RULES } from "./normalise/epub-artefacts.js";
 import { composeEdits, IDENTITY_MAP, type OffsetMap, type TextEdit } from "./offset-map.js";
-import { replaceMatches, type RuleSet, type TextRule } from "./normalise/rules.js";
+import { moveCode, NO_CODE, replaceMatches, type RuleSet, type TextRule } from "./normalise/rules.js";
 
 /** Cleaned text plus the map from its positions back to the raw text. */
 export interface NormalisedText {
@@ -18,11 +18,13 @@ export interface NormalisedText {
 export function normaliseText(raw: string, sets: readonly RuleSet[]): NormalisedText {
   let text = raw;
   let edits: TextEdit[] = [];
+  let code = sets.find((set) => set.findCode !== undefined)?.findCode?.(raw) ?? NO_CODE;
   for (const set of sets) {
     for (const rule of set.rules) {
-      const r = rule.apply(text);
+      const r = rule.apply(text, code);
       if (r.edits.length === 0) continue;
       text = r.text;
+      code = moveCode(code, r.edits);
       edits = edits.length === 0 ? r.edits : composeEdits(edits, r.edits);
     }
   }

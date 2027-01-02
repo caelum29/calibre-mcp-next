@@ -1,12 +1,32 @@
-// Rule plumbing of the normalisation stage: the rule and rule-set shapes and the regex helpers rule
-// sets build on.
+// Rule plumbing of the normalisation stage: the rule and rule-set shapes, the code ranges rules
+// leave alone, and the helpers rule sets build on.
 
-import { mergeTouching, type TextEdit } from "../offset-map.js";
+import { mergeTouching, toCleaned, type TextEdit } from "../offset-map.js";
 
-/** One pass of a rule set: input text → output text plus its edits (input → output). */
+/** `[start, end)` of a text. */
+export interface Range {
+  readonly start: number;
+  readonly end: number;
+}
+
+/** A code span with its delimiters, each `ticks` backticks long. */
+export interface CodeSpan extends Range {
+  readonly ticks: number;
+}
+
+/** The code of a text, each list in document order with no overlaps; `all` holds the other lists too. */
+export interface CodeRanges {
+  readonly fences: readonly Range[];
+  readonly spans: readonly CodeSpan[];
+  readonly all: readonly Range[];
+}
+
+export const NO_CODE: CodeRanges = { fences: [], spans: [], all: [] };
+
+/** One pass of a rule set: input text, with where its code is → output text plus its edits (input → output). */
 export interface TextRule {
   readonly name: string;
-  apply(text: string): RuleResult;
+  apply(text: string, code: CodeRanges): RuleResult;
 }
 
 export interface RuleResult {
@@ -18,6 +38,32 @@ export interface RuleResult {
 export interface RuleSet {
   readonly name: string;
   readonly rules: readonly TextRule[];
+  /** Finds the code in the converter's raw output, for a set whose rules leave code alone. */
+  readonly findCode?: (raw: string) => CodeRanges;
+}
+
+/** The code ranges after a pass: where its edits moved them. */
+export function moveCode(code: CodeRanges, edits: readonly TextEdit[]): CodeRanges {
+  const moved = <R extends Range>(range: R): R => ({
+    ...range,
+    start: toCleaned({ edits }, range.start),
+    end: toCleaned({ edits }, range.end),
+  });
+  return { fences: code.fences.map(moved), spans: code.spans.map(moved), all: code.all.map(moved) };
+}
+
+/** True when `[start, end)` touches one of `ranges` (in document order, no overlaps). */
+export function overlaps(ranges: readonly Range[], start: number, end: number): boolean {
+  // binary search for the first range that ends after `start`: a scan of them all per match is quadratic
+  let lo = 0;
+  let hi = ranges.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if ((ranges[mid]?.end ?? 0) > start) hi = mid;
+    else lo = mid + 1;
+  }
+  const range = ranges[lo];
+  return range !== undefined && range.start < end;
 }
 
 /**
@@ -56,20 +102,24 @@ export function replaceMatches(
   return { text: out.join(""), edits: mergeTouching(edits) };
 }
 
+/** A range and the text that takes its place. */
+export interface Replacement extends Range {
+  readonly by: string;
+}
+
 /**
- * Delete the given `[start, end)` spans of `text` (sorted, non-overlapping). Each deletion is its
- * own edit, so positions between two deleted markers map back exactly.
+ * Replace the given ranges of `text` (sorted, no overlaps). Each is its own edit, so positions
+ * between two deleted markers map back exactly.
  */
-export function deleteSpans(text: string, spans: readonly (readonly [number, number])[]): RuleResult {
+export function replaceRanges(text: string, replacements: readonly Replacement[]): RuleResult {
   const edits: TextEdit[] = [];
   const parts: string[] = [];
   let last = 0;
-  let removed = 0;
-  for (const [start, end] of spans) {
-    if (end <= start) continue;
-    parts.push(text.slice(last, start));
-    edits.push({ inStart: start, inEnd: end, outStart: start - removed, outEnd: start - removed });
-    removed += end - start;
+  let shift = 0;
+  for (const { start, end, by } of replacements) {
+    parts.push(text.slice(last, start), by);
+    edits.push({ inStart: start, inEnd: end, outStart: start + shift, outEnd: start + shift + by.length });
+    shift += by.length - (end - start);
     last = end;
   }
   if (edits.length === 0) return { text, edits };
