@@ -10,9 +10,9 @@ const ALWAYS_RUN: readonly RegExp[] = [
   /^eval\/tool-selection\//,
   /^scripts\/lib\/tool-eval\//,
   /^scripts\/tool-eval\.mts$/,
-  // the base runs on this checkout's node_modules, so a patch of a dependency (the patched
-  // @nestjs/mcp builds tools/list) would show the same on both sides; a dependency bump runs the
-  // eval by hand, not on every package.json or lockfile change (#184)
+  // the base runs on this checkout's node_modules, so a patch of a dependency (one of @nestjs/mcp
+  // would change tools/list) would show the same on both sides; a dependency bump runs the eval by
+  // hand, not on every package.json or lockfile change (#184)
   /^patches\//,
 ];
 

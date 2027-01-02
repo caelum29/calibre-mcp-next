@@ -452,6 +452,10 @@ Calibre GUI runs: the `singleinstance` wrapper is `scripts/lib/test-library/serv
   `test-library`. `limit:=5` is a number, `limit=5` the string. The Write gate stays off unless
   `CALIBRE_MCP_ENABLE_WRITE=1` is in the environment.
 
+The server that `test-library:call`, `reader:draw` (below) and `pnpm tool:eval` start keeps its Data
+directory in `reports/data-dir/` of this checkout, so its Server log is `reports/data-dir/logs/` and the
+user's log gets no line from them. `test-library:serve` starts no server of this repo.
+
 Recording still uses the real Test library (steps 2 and 5 of "Rebuild"): a copy changes mtimes and
 Format paths in the recordings.
 

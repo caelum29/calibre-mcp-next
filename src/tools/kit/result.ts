@@ -10,6 +10,8 @@ import type { ImageBlock, InputRequiredResult, ResourceBlock, ToolResult } from 
 export interface OutcomeFacts {
   libraryId?: string | undefined;
   bookIds?: readonly number[] | undefined;
+  /** The failed read that left a successful search without publication years (#976). */
+  yearsFailure?: ErrorCode | undefined;
 }
 
 // Keyed by the result object, so the facts travel with it to ToolCallInterceptor and are never serialised.
@@ -71,6 +73,7 @@ function withOutcome<R extends ToolResult | InputRequiredResult>(
   if (errorCode !== undefined) outcome.errorCode = errorCode;
   if (facts.libraryId !== undefined) outcome.libraryId = facts.libraryId;
   if (facts.bookIds !== undefined) outcome.bookIds = facts.bookIds;
+  if (facts.yearsFailure !== undefined) outcome.yearsFailure = facts.yearsFailure;
   outcomes.set(result, outcome);
   return result;
 }

@@ -116,7 +116,7 @@ The names of Saved searches and Virtual libraries may appear in an error text.
 
 Events (the ServerLog port): ${events.map((e) => `"${e}"`).join(", ")}. Other msg values are Nest's own lines.
 - "tool call" closes every tool call: meta = {durationMs, isError, errorCode?, error? (the text the model got),
-  textChars, structuredChars?, libraryId?, bookIds?, rpcId?, traceId?, parentSpanId?, stack? (a throw), args}.
+  textChars, structuredChars?, libraryId?, bookIds?, yearsFailure?, rpcId?, traceId?, parentSpanId?, stack? (a throw), args}.
   Level: error for a Server fault, warn for a failure the model fixes by changing its call, info for a success.
 - "cs retry" (warn, before each backoff, also when the retry then succeeds) and "cs gave up" (error, when the
   attempts or the deadline run out): meta = {attempt, httpStatus? (absent for a timeout or connection error),
