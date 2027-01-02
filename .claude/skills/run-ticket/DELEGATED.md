@@ -75,8 +75,10 @@ Go through every `stop` and every `unlisted` finding of one answer, then make th
   stands; one you hold to be wrong goes to Artem.
 - **A stop-list hit:** take the addition out when every acceptance criterion holds without it, or repair what caused the
   hit, by the reviewer's way out or one of your own. What the ticket cannot do without goes to Artem.
-- **A choice the ticket leaves to Artem** goes to him, whatever its number. An exemption from a check that the ticket
-  asks for does not, though the ticket names him: you and the reviewer decide it (ADR-0069, _What is no hit_).
+- **A choice the ticket leaves to Artem** goes to him, whatever its number. An exemption from lint,
+  format, coverage or the architecture test that the ticket asks for does not, though the ticket names him: list it as a
+  Deviation, and you and the reviewer decide it (ADR-0069, _What is no hit_). A RED line, `.skip`, `.only` and `.todo`
+  are never such an exemption.
 
 An item that goes to Artem stays as it is while you rework the others, and stays his when a later reviewer agrees with
 it. For each change, write a line in `reports/delegation/rework.md` (gitignored): the round, `option taken`, `repaired`,
