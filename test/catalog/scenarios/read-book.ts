@@ -1,7 +1,9 @@
 // Catalog scenarios of calibre_read_book; the order is the one the catalog property takes (its first is used).
 import { BOOK_TEXT_SOURCE } from "../../../src/app/ports/book-text.js";
+import { FIGURE_INVENTORY_SOURCE } from "../../../src/app/ports/figure-inventory.js";
 import { encodeReadCursor } from "../../../src/domain/reading/read-cursor.js";
 import { FakeBookTextSource } from "../../fakes/fake-book-text-source.js";
+import { FakeFigureInventorySource } from "../../fakes/fake-figure-inventory-source.js";
 import { myBooks, twoLibraries, unreachable, bookTexts, lockedText, MY, BOOK_42 } from "../shelves.js";
 import type { Scenario } from "./scenario.js";
 
@@ -20,6 +22,22 @@ const readCursor = encodeReadCursor({
   textLength: 30_000,
   offset: 8000,
 });
+
+/** A PDF whose first window has more Figures than it names, one of them a label alone. */
+const withFigures = () => {
+  const texts = new FakeBookTextSource({ "My_Books/42": { pdf: "Figure 1. A boat.\n".repeat(40) } });
+  const figures = Array.from({ length: 12 }, (_, i) => ({
+    index: i,
+    page: 1,
+    label: `1.${i}`,
+    caption: i === 1 ? "" : "A boat.",
+    offset: i * 18,
+  }));
+  return [
+    { token: BOOK_TEXT_SOURCE, value: texts },
+    { token: FIGURE_INVENTORY_SOURCE, value: new FakeFigureInventorySource(texts, { "My_Books/42": { figures } }) },
+  ];
+};
 
 export const readBookScenarios: Scenario[] = [
   {
@@ -85,5 +103,13 @@ export const readBookScenarios: Scenario[] = [
     server: twoLibraries,
     ports: bookTexts,
     logged: { bookIds: [42] },
+  },
+  {
+    title: "window with Figures",
+    tool: "calibre_read_book",
+    args: { book_id: 42 },
+    server: twoLibraries,
+    ports: withFigures,
+    logged: BOOK_42,
   },
 ];

@@ -1,7 +1,9 @@
-// Use-case: one window of a Book text (ADR-0004, ADR-0010) and the Place it starts at, up to the end or
-// to `until` (ADR-0059). A Cursor continues the window before it and is refused, never restarted at 0,
-// when it is foreign, hand-made or older than the text. Domain + ports only.
+// Use-case: one window of a Book text (ADR-0004, ADR-0010), the Place it starts at and the Figures placed in it
+// (ADR-0061), up to the end or to `until` (ADR-0059). A Cursor continues the window before it and is refused, never
+// restarted at 0, when it is foreign, hand-made or older than the text. Domain + ports only.
 import { numericBookRef } from "../domain/book/book-ref.js";
+import { carriesFigures } from "../domain/figures/book-figures.js";
+import { windowFigures } from "../domain/figures/window-figures.js";
 import { chunkText } from "../domain/reading/content-chunk.js";
 import {
   WINDOW_CHARS_LIMIT,
@@ -77,7 +79,29 @@ export async function readBook(
   if (position && book.value.text.length !== position.textLength) {
     return TEXT_CHANGED;
   }
-  return inLibrary(libraryId, windowOf({ libraryId, bookId, request, position }, book.value));
+  const window = inLibrary(libraryId, windowOf({ libraryId, bookId, request, position }, book.value));
+  if (!window.ok) return window;
+  const read = { textFingerprint: book.value.textFingerprint, signal: request.signal };
+  return ok(await withFigures(ports.inventories, window.value, read));
+}
+
+/**
+ * The window with the Figures placed in it. Reading never fails for them: without an inventory that can be read, and
+ * that is of the same text, the window names none.
+ */
+async function withFigures(
+  inventories: FigureInventorySource,
+  window: BookWindow,
+  { textFingerprint, signal }: { textFingerprint: string; signal: AbortSignal | undefined },
+): Promise<BookWindow> {
+  const { libraryId, bookId, format } = window;
+  // such a Format has no inventory: nothing to ask for
+  if (!carriesFigures(format)) return window;
+  const found = await inventories.figures({ libraryId, bookId, format, signal });
+  // a file replaced between the two reads: the offsets point into another text
+  if (!found.ok || !found.value.inventory || found.value.textFingerprint !== textFingerprint) return window;
+  const figures = windowFigures(window, found.value.inventory.figures, window);
+  return figures ? { ...window, figures } : window;
 }
 
 /** readBook bound to its ports: what the tool injects (ADR-0021). */
