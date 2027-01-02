@@ -1,5 +1,6 @@
-// The one way a call names the Books it works on (GLOSSARY: Selection, #918): by book_ids or by a
-// Search expression, never both. Pure.
+// The one way a call that only reads names its Books (GLOSSARY: Selection, #918): by book_ids or by a
+// Search expression, never both. A bulk Write call has its own rule in write/bulk-update.ts, since it
+// also refuses a call that names no Book. Pure.
 import { givenText } from "../kernel/cursor.js";
 import { err, ok, type Result } from "../kernel/result.js";
 
