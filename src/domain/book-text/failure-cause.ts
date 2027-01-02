@@ -14,7 +14,46 @@ export type BookTextError = ContentServerError | BookNotFound | ExtractionError 
  */
 export type FailureCause = "content_server" | "book" | "converter" | "book_or_converter" | "limit" | "call" | "unclear";
 
+/** The codes with two causes: a fact the error carries tells which. */
+type TwoCauses = "timeout" | "extraction_failed";
+
+// Exhaustive, so a new code does not compile until it has its cause.
+const CAUSE: Record<Exclude<BookTextError["code"], TwoCauses>, FailureCause> = {
+  unreachable: "content_server",
+  login_required: "content_server",
+  login_refused: "content_server",
+  calibre_too_old: "content_server",
+  // one Book's broken record and a broken server or proxy answer alike
+  server_error: "unclear",
+  bad_response: "unclear",
+  format_file_missing: "book",
+  no_text_layer: "book",
+  file_encrypted: "book",
+  file_corrupted: "book",
+  no_extractable_format: "book",
+  // the Book left the Library
+  book_not_found: "book",
+  converter_missing: "converter",
+  conversion_timeout: "limit",
+  conversion_aborted: "call",
+  // the call named a Format the Book does not have
+  format_not_found: "call",
+  // given only by a search or a write, so a read of a Book text never meets them
+  write_unconfirmed: "unclear",
+  write_access_denied: "unclear",
+  upload_too_large: "unclear",
+  invalid_query: "unclear",
+  fts_disabled: "unclear",
+};
+
 /** What this failure is about. */
-export function causeOfFailure(_error: BookTextError): FailureCause {
-  throw new Error("not implemented");
+export function causeOfFailure(error: BookTextError): FailureCause {
+  switch (error.code) {
+    case "timeout":
+      return error.stillReceiving ? "limit" : "unclear";
+    case "extraction_failed":
+      return error.retryable ? "unclear" : "book_or_converter";
+    default:
+      return CAUSE[error.code];
+  }
 }

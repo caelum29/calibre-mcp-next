@@ -5,6 +5,7 @@ import { ISBN_SCAN_BOUND } from "../book/file-probe.js";
 import type { BookSummaryRecord } from "../book/book.js";
 import { chooseExtractFormat, noTextReason } from "../book-text/extract-format.js";
 import { isExtractionError, type ConversionAborted, type ExtractionError } from "../book-text/extraction-error.js";
+import { causeOfFailure } from "../book-text/failure-cause.js";
 import { readFormatText, type FormatTextReads } from "../book-text/format-text.js";
 import type { ContentServerError } from "../content-server/content-server-error.js";
 import { err, ok, type Result } from "../kernel/result.js";
@@ -104,12 +105,12 @@ async function verdictOn(book: TextBook, reads: TextReads): Promise<Result<Verdi
   if (isExtractionError(error)) {
     return error.code === "conversion_aborted" ? err(error) : ok(verdictOfFailure(format, error));
   }
-  return endsTheRun(error) ? err(error) : ok(unknown(`Calibre did not give its ${format.toUpperCase()} file`));
+  // Every other Book would meet a failure of the Content Server too. An unclear one may be this Book's alone: stopping
+  // at it, such as at the timeout of one huge file, would stop each new try of the run at the same Book.
+  return causeOfFailure(error) === "content_server"
+    ? err(error)
+    : ok(unknown(`Calibre did not give its ${format.toUpperCase()} file`));
 }
-
-/** A failure every other Book would meet too. A timeout is not one: one huge file would stop the run for good. */
-const endsTheRun = ({ code }: ContentServerError): boolean =>
-  code === "unreachable" || code === "login_required" || code === "login_refused";
 
 function noTextMessage(format: string): string {
   const reason = noTextReason(format);
