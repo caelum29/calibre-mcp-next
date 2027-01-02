@@ -56,6 +56,17 @@ async function reviewPr({ pr, commit }, reviewer) {
   return record;
 }
 
+/**
+ * The environment without the variables that steer `claude`: a key would bill the API instead of the subscription,
+ * and the ones a Claude session sets for its child processes would make the run depend on who started it.
+ */
+const plainEnvironment = () =>
+  Object.fromEntries(
+    Object.entries(process.env).filter(
+      ([name]) => name === "CLAUDE_CODE_OAUTH_TOKEN" || !/^(?:ANTHROPIC|CLAUDE)/.test(name),
+    ),
+  );
+
 const answered = (file) => existsSync(file) && JSON.parse(readFileSync(file, "utf8")).review !== undefined;
 
 /** Asks the reviewer about every planned PR with no answer yet, `concurrency` at a time; `only` names one PR. */
@@ -63,8 +74,7 @@ export async function runPlan({ concurrency, only }) {
   const { body, model, blob } = rubricOf(REVIEWER);
   const systemPrompt = join(mkdtempSync(join(tmpdir(), "delegation-reviewer-")), "reviewer.md");
   writeFileSync(systemPrompt, body);
-  // the subscription pays: with a key in the environment `claude -p` would bill the API
-  const { ANTHROPIC_API_KEY: _key, ANTHROPIC_AUTH_TOKEN: _token, ...env } = process.env;
+  const env = plainEnvironment();
   const dir = answersDir(blob);
   mkdirSync(dir, { recursive: true });
   const { states } = JSON.parse(readFileSync(PLAN, "utf8"));

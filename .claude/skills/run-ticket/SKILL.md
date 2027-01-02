@@ -17,6 +17,7 @@ After any question to Artem, end the turn and do nothing else until his reply ar
    - `git fetch`, then `git switch -c <type>/<n>-<slug> origin/main` (`feat/577-name-filter`; `<type>` is the Conventional Commits type the PR title will carry), then `pnpm worktree:setup`.
    - Fetch the ticket with `gh issue view <n>` and state its title. When the reference is ambiguous, ask.
    - **Claim it** before you read further. Look for another session's work first: `gh issue view <n> --json assignees` and `gh pr list --json number,title,body --jq '.[] | select(.body | test("(Closes|Refs) #<n>\\b")) | {number, title}'`. An assignee, or an open PR that does this ticket, means it is taken: tell Artem which and end the turn, unless this thread set it or the brief says the ticket is claimed for you. Otherwise run `gh issue edit <n> --add-assignee @me`; every session reads the assignee as "in progress" (#27 was done twice on 2026-12-27, because the first session had not claimed it). When you stop without a PR, take the claim back with `--remove-assignee @me`.
+   - **Label `delegated`** (`gh issue view <n> --json labels`): read [`DELEGATED.md`](DELEGATED.md) before step 2. It replaces the parts of steps 2, 4 and 5 that wait for Artem. Without the label it does not apply.
 
    Done when the ticket is assigned and `git status` is clean on the new branch at a fresh `origin/main`.
 2. **Implement test first.** Read the ticket's `Seams under test`, `GLOSSARY.md` and the ADRs for the area.
