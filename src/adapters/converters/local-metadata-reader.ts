@@ -31,7 +31,11 @@ function epubMetadata(bytes: Uint8Array): EmbeddedMetadata {
 }
 
 /** pdfinfo's report of a PDF, from a temporary copy; `{}` when it fails. */
-async function pdfMetadata(pdfinfo: string, file: FormatFile): Promise<EmbeddedMetadata> {
+async function pdfMetadata(
+  pdfinfo: string,
+  file: FormatFile,
+  signal: AbortSignal | undefined,
+): Promise<EmbeddedMetadata> {
   const dir = await mkdtemp(join(tmpdir(), "calibre-mcp-next-"));
   try {
     const input = join(dir, "book.pdf");
@@ -40,6 +44,7 @@ async function pdfMetadata(pdfinfo: string, file: FormatFile): Promise<EmbeddedM
     const run = await runConverter(pdfinfo, ["-enc", "UTF-8", input], {
       timeoutMs: PDFINFO_TIMEOUT_MS,
       captureStdout: true,
+      signal,
     });
     return run.kind === "exited" && run.exitCode === 0 ? parsePdfInfo(run.stdout ?? "") : {};
   } finally {
@@ -50,10 +55,10 @@ async function pdfMetadata(pdfinfo: string, file: FormatFile): Promise<EmbeddedM
 /** The MetadataReader over local files and pdfinfo. */
 export function createLocalMetadataReader(options: LocalMetadataReaderOptions): MetadataReader {
   return {
-    async read(file) {
+    async read(file, signal) {
       try {
         if (file.format === "epub") return epubMetadata(file.bytes);
-        if (file.format === "pdf" && options.pdfinfo) return await pdfMetadata(options.pdfinfo, file);
+        if (file.format === "pdf" && options.pdfinfo) return await pdfMetadata(options.pdfinfo, file, signal);
       } catch {
         // best effort: a file that cannot be read has no embedded metadata
       }

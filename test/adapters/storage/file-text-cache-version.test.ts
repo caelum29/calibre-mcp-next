@@ -8,6 +8,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { z } from "zod";
 import { createFileTextCache } from "../../../src/adapters/storage/file-text-cache.js";
 import type { CachedText, TextCacheKey } from "../../../src/app/ports/storage.js";
+import { SOME_IDENTITY } from "../../fakes/text-identity.js";
 
 const dirs: string[] = [];
 afterAll(() => {
@@ -21,7 +22,8 @@ function tempRoot(): string {
 }
 
 // Bump the version with the field set: a reader of the old shape must never take the new one.
-const FIELDS_BY_VERSION = new Map([[2, ["converter", "format", "offsetMap", "outlineSources", "text", "v"]]]);
+const FIELDS_V4 = ["converter", "converterVersion", "format", "offsetMap", "outlineSources", "text"];
+const FIELDS_BY_VERSION = new Map([[4, [...FIELDS_V4, "textFingerprint", "textRulesVersion", "v"]]]);
 
 const key = (bookId: number): TextCacheKey => ({
   libraryId: "Shelf",
@@ -35,6 +37,8 @@ const entry: CachedText = {
   offsetMap: { edits: [] },
   converter: "pdftotext",
   outlineSources: { pdfOutline: [{ title: "Page two", page: 2, level: 1 }] },
+  converterVersion: "26.11.0",
+  ...SOME_IDENTITY,
 };
 // what version 1 stored: no Outline sources
 const versionOne = { v: 1, format: "pdf", converter: "pdftotext", text: "Page one.", offsetMap: "m1:" };

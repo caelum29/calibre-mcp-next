@@ -94,6 +94,8 @@ export interface AddBooksRequest {
   allowDuplicate?: boolean | undefined;
   /** The Confirmation token of a folder's Preview and whether the human accepted it; absent = none given. */
   confirmation?: FolderAnswer | undefined;
+  /** The tool call's signal: after a cancel no further file is started or uploaded (#978). */
+  signal?: AbortSignal | undefined;
 }
 
 /** Add each file of `request`, and report one outcome per file. */
@@ -116,7 +118,8 @@ async function startCall(
 ): Promise<Result<AddCall, UnboundResolutionError>> {
   const library = await ports.libraries.resolve({ requested: request.library, purpose: "write" });
   if (!library.ok) return library;
-  return ok(newCall(ports, { libraryId: library.value, allowDuplicate: request.allowDuplicate ?? false, flagNoText }));
+  const { allowDuplicate = false, signal } = request;
+  return ok(newCall(ports, { libraryId: library.value, allowDuplicate, flagNoText, signal }));
 }
 
 const newCall = (ports: AddBooksPorts, call: Omit<AddCall, "ports" | "added">): AddCall => ({
@@ -134,7 +137,11 @@ async function addPaths(
   if (!call.ok) return call;
   const files: FileOutcome[] = [];
   // One file after another: a later file is checked against the Books the earlier ones added (#341).
-  for (const path of paths) files.push(await addOne(call.value, path));
+  for (const path of paths) {
+    const outcome = await addOne(call.value, path);
+    if (!outcome) break;
+    files.push(outcome);
+  }
   return ok({ libraryId: call.value.libraryId, files });
 }
 
@@ -165,7 +172,8 @@ async function addFolder(
   const { allowDuplicate, tagsFromFolders } = options;
   const otherLibrary = before && refuseOtherRun(before, { libraryId });
   if (otherLibrary) return err(otherLibrary);
-  const call = newCall(ports, { libraryId, allowDuplicate, flagNoText: true, tagsFromFolders });
+  const { signal } = request;
+  const call = newCall(ports, { libraryId, allowDuplicate, flagNoText: true, tagsFromFolders, signal });
   const rest = filesAfter(listing.value.files, before?.after);
   const files = await addPage(call, { rest, all: listing.value.files, startedAt });
   const left = rest.length - files.length;
@@ -189,7 +197,7 @@ interface PageInput {
   startedAt: number;
 }
 
-/** One page: the files left in turn while the page has time, each outcome under its path relative to the folder. */
+/** One page: the files left in turn while the page has time and the call is not cancelled, each outcome under its path relative to the folder. */
 async function addPage(call: AddCall, { rest, all, startedAt }: PageInput): Promise<FileOutcome[]> {
   const sameFileIn = sameFileCheck(all, async (path) => {
     const opened = await call.ports.files.open(path);
@@ -204,6 +212,7 @@ async function addPage(call: AddCall, { rest, all, startedAt }: PageInput): Prom
       tags: call.tagsFromFolders ? folderTags(file.relativePath) : [],
     };
     const outcome = oversizeRefusal(file) ?? (await addOne(call, file.path, inFolder));
+    if (!outcome) break;
     taken.push({ ...outcome, path: file.relativePath });
   }
   return taken;
@@ -236,6 +245,7 @@ interface AddCall {
   flagNoText: boolean;
   /** A Folder import with tags_from_folders (#576). */
   tagsFromFolders?: boolean;
+  signal: AbortSignal | undefined;
   added: CandidateBook[];
 }
 
@@ -249,15 +259,17 @@ interface InFolder {
 
 /**
  * One file: its path checked, read, checked for a duplicate, then uploaded. A folder's file is checked
- * for a twin first, so a same_file costs no text scan and no search.
+ * for a twin first, so a same_file costs no text scan and no search. Undefined = the call was
+ * cancelled before the file was uploaded (#978).
  */
-async function addOne(call: AddCall, path: string, inFolder?: InFolder): Promise<FileOutcome> {
+async function addOne(call: AddCall, path: string, inFolder?: InFolder): Promise<FileOutcome | undefined> {
+  if (call.signal?.aborted) return undefined;
   // The Add roots are checked before any byte of the file is read.
   const opened = await call.ports.files.open(path);
   if (!opened.ok) return refused(path, opened.error);
   const sameAs = await inFolder?.twinOf(opened.value.bytes);
   if (sameAs !== undefined) return { outcome: "same_file", path, sameAs };
-  const probed = await probeOf(call.ports, opened.value);
+  const probed = await probeOf(call, opened.value);
   if (!probed.ok) return refused(path, probed.error);
   const { probe } = probed.value;
   if (!call.allowDuplicate) {
@@ -268,6 +280,8 @@ async function addOne(call: AddCall, path: string, inFolder?: InFolder): Promise
       return { outcome: "duplicate", path, title: probe.title, duplicateOf: of, reason };
     }
   }
+  // the cancel may have come while the file was read, converted or searched for
+  if (call.signal?.aborted) return undefined;
   return upload(call, { path, file: opened.value, folderTags: inFolder?.tags, ...probed.value });
 }
 
@@ -288,13 +302,13 @@ interface Probed {
  * given (#31), so a file the converter finds damaged is refused here.
  */
 async function probeOf(
-  ports: AddBooksPorts,
+  { ports, signal }: AddCall,
   file: LocalFile,
 ): Promise<Result<Probed, Extract<ExtractionError, { code: "file_corrupted" }>>> {
   const formatFile = { format: formatOf(file.name), bytes: file.bytes };
   const [embedded, text] = await Promise.all([
-    ports.metadata.read(formatFile),
-    ports.extractor.extract(formatFile, undefined, ISBN_SCAN_BOUND),
+    ports.metadata.read(formatFile, signal),
+    ports.extractor.extract(formatFile, signal, ISBN_SCAN_BOUND),
   ]);
   if (!text.ok && text.error.code === "file_corrupted") return err(text.error);
   // No text (a scanned PDF, no converter, the scan out of time) only means no ISBN: the title still comes from the name.

@@ -127,6 +127,21 @@ async function firstCursor(given: World = {}): Promise<string> {
 }
 
 describe("addBooks, a folder page bounded by time", () => {
+  it("gives a Cursor past an unreadable file, and the next page starts after it (#868)", async () => {
+    const given = { secondsPerFile: 40, local: { locked: [`${SHELF}/a.epub`] } };
+
+    const first = await world(given).add({ folder: SHELF });
+    const next = await world(given).add({ cursor: cursorOf(first) });
+
+    expect([outcomesOf(first), pathsOf(next)]).toEqual([
+      [
+        ["a.epub", "refused"],
+        ["b.epub", "added"],
+      ],
+      ["c.epub"],
+    ]);
+  });
+
   it("stops starting files once 40 s have passed, and the Cursor resumes after the last one done", async () => {
     const { add } = world({ secondsPerFile: 15 });
 

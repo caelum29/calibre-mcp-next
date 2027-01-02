@@ -356,3 +356,14 @@ describe("calibre_reader", () => {
     });
   });
 });
+
+describe("calibre_reader on a PDF whose text has no page breaks (#971)", () => {
+  it("says the page count is unknown and lists no section, as for a scan", async () => {
+    const unpaged = `Chapter 1\n${prose}\nChapter 2\n${prose}`;
+    const texts = new FakeBookTextSource({ "My_Books/42": { pdf: unpaged } });
+    const result = await readerData(await connect(texts));
+    expect(textOf(result)).toContain("Format: PDF, page count unknown, 3000 bytes.\nOutline: 0 sections.");
+    expect(dataOf(result)).toMatchObject({ page_count: null, sections: [] });
+    expect(parityGaps(result.structuredContent, textOf(result))).toEqual([]);
+  });
+});

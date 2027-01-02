@@ -117,6 +117,17 @@ _Avoid_: content (alone), raw text (that is the converter's output)
 **Offset map** _(from calibre-mcp)_:
 Per Book, the edits from Book text positions back to the converter's raw output positions.
 
+**Text fingerprint**:
+The SHA-256 of one Book text. The same fingerprint means the same text, so the same offsets
+([ADR-0070](docs/adr/0070-a-book-text-is-identified-by-its-text-fingerprint.md)).
+_Avoid_: checksum (the Cursor's own field), hash, version
+
+**Text rules version**:
+The version of everything that decides how a Book text comes out of a file: the normalisation rules, the
+rule sets chosen per converter, the converters' options and the decoding of a TXT. A text made under
+another one is made again.
+_Avoid_: cache version (the cache file's own, for its fields), normalisation version
+
 **Cursor**:
 An opaque, server-issued handle that names a position: in one Book text, bound to its Book and Format; in
 the results of one search, bound to its Library, search expression, its [Sort](#sort) and the Fields its [Book lines](#book-line) show; in the Books of one full-text search, bound to its Library, query and `within`; in the Passages of one search inside a Book text, bound to both; in the items of one Category,
@@ -255,6 +266,12 @@ now, out of how many the Library has. A Book made by another version of any of t
 cannot be indexed, such as a scan with no text layer, are a count of their own.
 _Avoid_: index status, progress
 
+**Search models**:
+The two models that search by meaning runs on this computer: the embedder, which turns a text into a
+vector, and the reranker, which orders what was found. Their files are pinned, and `models download`
+puts them into the models folder.
+_Avoid_: LLM, AI model
+
 **Calibre full-text search**:
 Calibre's own book-level full-text index, queried through the Content Server. Needs no Index of ours
 and has no location below the Book.
@@ -335,9 +352,10 @@ earlier, so an add with no answer is always reported as an Unconfirmed write for
 _Avoid_: failed write (when no answer came)
 
 **Selection**:
-The Books one bulk Write call changes, named by Book ids or by a Calibre search. A search is run
-when the Preview is made, and the Confirmation covers exactly the Books it found then: if the search
-finds a different set of Books by the time of the Confirmation, nothing is changed.
+The Books one call works on, named by Book ids or by a **Search expression**, never by both. The
+Selection of a bulk Write call is read when the Preview is made, and the Confirmation covers exactly the
+Books found then: if the expression finds a different set of Books by the time of the Confirmation,
+nothing is changed.
 _Avoid_: matched books, targets, book set
 
 **Add root**:
@@ -434,7 +452,7 @@ _Avoid_: viewer (that is Calibre's own desktop app)
 **Reader state**:
 What a Reader tells the model about the human's reading: the Book, the PDF page or section, the search, the
 highlight, and the text the human selected, as Book text inside the Untrusted fence.
-_Avoid_: selection (that is the Books of a bulk Write call), viewer state
+_Avoid_: selection (that is the Books one call works on), viewer state
 
 ### Diagnosis
 

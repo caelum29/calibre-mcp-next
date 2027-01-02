@@ -6,7 +6,7 @@ import type { OutlineSources } from "./outline-sources.js";
 import { placedFrontMatterEnd } from "./structure/front-matter.js";
 import { isFrontMatterSpan } from "./structure/matter-kind.js";
 import { MAX_SECTION_LEVEL } from "./section-depth.js";
-import { bookSections, sectionPathAt, type SectionSource } from "./structure/sections.js";
+import { bookSections, type SectionSource } from "./structure/sections.js";
 import { UNTRUSTED_FENCE_LEGEND } from "../book-text/untrusted-fence.js";
 
 /** One section of the Outline, in Book text coordinates. */
@@ -56,16 +56,6 @@ export function buildOutline(text: string, outlineSources: OutlineSources): Outl
     })),
   };
 }
-
-/** The index of the deepest section holding the character at `offset`; null when no section does. */
-export function sectionIndexAt(outline: Outline, offset: number): number | null {
-  const deepest = sectionPathAt(outline.sections, offset).at(-1);
-  return deepest ? outline.sections.indexOf(deepest) : null;
-}
-
-/** The title of the deepest section holding the character at `offset`; null when no section does. */
-export const sectionTitleAt = (outline: Outline, offset: number): string | null =>
-  sectionPathAt(outline.sections, offset).at(-1)?.title ?? null;
 
 /** The Outline of one Book, with what it was built from: what the tool reports. */
 export type BookOutlineView = Outline & {

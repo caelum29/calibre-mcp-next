@@ -7,6 +7,7 @@ import {
   type ImportFolderTree,
 } from "../fixtures/import-folder/import-folder.js";
 import { describeWalkContract } from "../contracts/local-files-walk.contract.js";
+import { describesLockedFile } from "../contracts/local-files-open.contract.js";
 import { FakeLocalFiles } from "./fake-local-files.js";
 
 /** The entries with `dir/` before each path. */
@@ -28,4 +29,12 @@ describe("FakeLocalFiles walk contract", () => {
     const tree = await importFolderTree();
     return { ...fakeImportFolder(tree), tree };
   });
+});
+
+describe("FakeLocalFiles open contract", () => {
+  const path = "/books/locked.epub";
+  describesLockedFile(() => ({
+    files: new FakeLocalFiles({ roots: ["/books"], files: { [path]: "bytes" }, locked: [path] }),
+    path,
+  }));
 });
