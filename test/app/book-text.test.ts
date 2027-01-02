@@ -169,3 +169,14 @@ describe("BookTextSource", () => {
     expect(extractor.calls).toEqual([]);
   });
 });
+
+describe("BookTextSource, a Format the Book does not have (#867)", () => {
+  it("refuses it with the Book's Formats, and downloads nothing", async () => {
+    const book = aBook({ formats: ["EPUB", "MOBI"] });
+    const { source, server } = setup([book]);
+    expect(await source.bookText({ libraryId: shelf.id, bookId: book.id, format: "Pdf" })).toEqual(
+      err({ code: "format_not_found", bookId: book.id, format: "Pdf", formats: ["EPUB", "MOBI"] }),
+    );
+    expect(server.downloads).toEqual([]);
+  });
+});

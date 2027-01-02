@@ -154,3 +154,24 @@ describe("readBook", () => {
     expect(texts.requests[0]?.signal).toBe(signal);
   });
 });
+
+describe("readBook, a Cursor whose Format left the Book (#867)", () => {
+  it("is refused as a changed text, not as a missing Format", async () => {
+    const { read } = setup();
+    const cursor = encodeReadCursor({ libraryId: "My_Books", bookId: 2, format: "epub", textLength: 9, offset: 5 });
+    expect(await read({ id: 2, cursor })).toEqual({
+      ok: false,
+      error: { code: "invalid_cursor", reason: "text_changed" },
+    });
+  });
+});
+
+describe("readBook, a Cursor whose text could not be had (#867)", () => {
+  it("keeps the failure's own code", async () => {
+    const { texts, read } = setup();
+    const first = await read({});
+    const cursor = first.ok ? (first.value.nextCursor ?? "") : "";
+    texts.failWith({ code: "conversion_timeout", retryable: true, format: "pdf", seconds: 60 });
+    expect(await read({ cursor })).toMatchObject({ ok: false, error: { code: "conversion_timeout" } });
+  });
+});

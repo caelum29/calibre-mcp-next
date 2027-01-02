@@ -29,11 +29,11 @@ export interface ChosenFormat {
 export type FormatRecord = Pick<BookSummaryRecord, "formats" | "formatSizes" | "lastModified">;
 
 /**
- * The Format to read a Book's text from, `preference` when the Book has it, and what that text is made from;
- * undefined when the Book has no Format with a text.
+ * The Format to read a Book's text from, the `asked` one when a call names it, and what that text is made from;
+ * undefined when the Book lacks the asked Format, or has no Format with a text.
  */
-export function chooseFormat(book: FormatRecord, preference?: string): ChosenFormat | undefined {
-  const format = chooseExtractFormat(book.formats ?? [], preference);
+export function chooseFormat(book: FormatRecord, asked?: string): ChosenFormat | undefined {
+  const format = chooseExtractFormat(book.formats ?? [], asked);
   if (format === undefined) return undefined;
   const file = book.formatSizes?.find((f) => f.format.toLowerCase() === format);
   return {
