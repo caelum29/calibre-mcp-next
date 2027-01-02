@@ -143,9 +143,10 @@ const SERVER_FAULT: Record<ErrorCode, boolean> = {
   invalid_handle: false,
   // the Book lacks the Format: the call picks another one
   format_not_found: false,
+  // a file gone from the disk: the model reads another Format, as for a damaged one
+  format_file_missing: false,
   // no calibre:// handler is this machine's setup, not the call's
   viewer_unavailable: true,
-  format_file_missing: true,
   invalid_position: false,
   invalid_pattern: false,
   pattern_timeout: false,

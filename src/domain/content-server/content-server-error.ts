@@ -128,7 +128,8 @@ export function describeContentServerError(error: ContentServerError): string {
     case "bad_response":
       return `The Content Server at ${error.url} answered something unexpected (HTTP ${error.status}). Check that CALIBRE_MCP_SERVER_URL points at a Calibre Content Server.`;
     case "format_file_missing":
-      throw new Error(`not implemented: the message of ${error.code}`);
+      // Calibre itself is fine: the file is missing from its Library, which only the human can repair
+      return `Calibre lists the ${error.format.toUpperCase()} of Book ${error.bookId}, but its file is not there. Ask the user to check the Library in Calibre, or read another Format (calibre_get_book lists them).`;
     case "write_unconfirmed":
       // The write may already be applied, so the next step is a read, never a blind repeat.
       return `The Content Server at ${error.url} ${error.status === undefined ? "sent no answer to the write" : `answered the write with HTTP ${error.status}`}, so it may or may not have been applied. Check the Book with a read (calibre_get_book) before calling again.`;
