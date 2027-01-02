@@ -6,7 +6,7 @@ import type { Book } from "../book/book.js";
 import { htmlPlainLines } from "../book-text/html-markdown.js";
 import { characterClean } from "../book-text/normalise.js";
 
-/** How much of the Comments goes in: about one Chunk, and more than three of four Books of a Library of programming books have. */
+/** How much of the Comments goes in: about one Chunk. In a Library of programming books three of four have no more. */
 export const BLURB_MAX_CHARS = 1800;
 
 /** The metadata text of one Book. */
