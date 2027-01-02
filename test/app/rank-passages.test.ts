@@ -71,6 +71,43 @@ describe("rankPassages over several Books", () => {
   });
 });
 
+/** A Chunk whose cosine with the question of `onAxis` is `cosine`. */
+function chunk(text: string, cosine: number) {
+  const vector = new Float32Array(hashEmbedder.description.dimension);
+  vector[0] = cosine;
+  vector[1] = Math.sqrt(1 - cosine * cosine);
+  return { text, vector };
+}
+const onAxis: Embedder = { ...hashEmbedder, embedQuery: () => Promise.resolve(chunk("", 1).vector) };
+
+describe("the two halves", () => {
+  // the other Books of the Library hold no lens, so the word is not too common to search for
+  const books = [4, 5, 6, 7, 8];
+
+  beforeEach(() => {
+    index.replaceBook(LIB, indexedBook({ bookId: 4, chunks: [chunk("The best vector.", 0.9)] }));
+    index.replaceBook(LIB, indexedBook({ bookId: 5, chunks: [chunk("A lens, a lens, a lens.", 0.1)] }));
+    index.replaceBook(LIB, indexedBook({ bookId: 7, chunks: [chunk("The third vector.", 0.5)] }));
+    index.replaceBook(LIB, indexedBook({ bookId: 8, chunks: [chunk("The fourth vector.", 0.4)] }));
+    const both = [chunk("The second vector.", 0.8), chunk("One lens stands among many other words here.", 0.2)];
+    index.replaceBook(LIB, indexedBook({ bookId: 6, chunks: both }));
+  });
+
+  it("are read deeper than the limit, so that a Book second in both comes first", async () => {
+    const { passages } = await rank({ question: "lens", books, limit: 1 }, { embedder: onAxis });
+    expect(passages.map(({ passage }) => passage.bookId)).toEqual([6]);
+  });
+
+  it("give a Book one Passage, also when each half found another Chunk of it", async () => {
+    const { passages } = await rank({ question: "lens", books, limit: 3 }, { embedder: onAxis });
+    expect(passages.map(({ passage }) => [passage.bookId, passage.excerpt])).toEqual([
+      [6, "The second vector."],
+      [5, "A lens, a lens, a lens."],
+      [4, "The best vector."],
+    ]);
+  });
+});
+
 describe("rankPassages over one Book", () => {
   it("ranks the Passages inside it", async () => {
     expect(await excerpts({ books: [1] })).toEqual([WHALE_OIL, WICK]);

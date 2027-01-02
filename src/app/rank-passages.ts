@@ -7,7 +7,7 @@ import type { Halves, RankedHit, RankingMode, RankingRequest } from "../domain/r
 import { finishRanking, halfDepth, startRanking } from "../domain/ranking/ranking.js";
 import { stemQuery } from "../domain/ranking/stem-query.js";
 import type { Embedder } from "./ports/embedder.js";
-import type { CandidateSearch, FoundChunk, SearchScope } from "./ports/index-store.js";
+import type { CandidateSearch, FoundBook, FoundChunk, SearchScope } from "./ports/index-store.js";
 import type { Stemmer } from "./ports/matching.js";
 import type { Reranker } from "./ports/reranker.js";
 
@@ -22,7 +22,7 @@ export interface RankPassagesPorts {
 export interface RankPassagesRequest {
   libraryId: string;
   question: string;
-  /** The Selection: every Book of the Index, or these. */
+  /** The Selection: every Book of the Index, or these, each id once. */
   books: "library" | readonly number[];
   /** Most Passages to give. */
   limit: number;
@@ -31,14 +31,8 @@ export interface RankPassagesRequest {
 }
 
 /** A Passage that answers a question, with the Book it stands in. */
-export interface FoundPassage {
+export interface FoundPassage extends Pick<FoundBook, "title" | "authors" | "year" | "format"> {
   bookId: number;
-  title: string;
-  authors: string[];
-  /** Of publication; null when Calibre has none. */
-  year: number | null;
-  /** Lower case. */
-  format: string;
   /** Where the excerpt starts in the clean Book text. */
   offset: number;
   /** After a "…" when it starts inside its Chunk. */

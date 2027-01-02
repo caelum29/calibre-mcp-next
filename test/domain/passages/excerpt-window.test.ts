@@ -113,7 +113,7 @@ describe("snippetWindow", () => {
   });
 });
 
-// #325 (from #323): very long queries, a surrogate pair cut at a window edge, mixed EN/RU.
+// calibre-mcp #325: very long queries, a surrogate pair cut at a window edge, mixed EN/RU.
 describe("snippetWindow edge cases (#325)", () => {
   const ASTRAL = "𝔸"; // U+1D538: one char, two UTF-16 units (a surrogate pair)
   const FILLER = "Plain filler words about nothing in particular. "; // 48 chars, no query terms
@@ -162,7 +162,7 @@ describe("snippetWindow edge cases (#325)", () => {
   });
 });
 
-// #657: the head fallback (no topic term in the query or in the chunk) opens at a sentence start
+// calibre-mcp #657: the head fallback (no topic term in the query or in the chunk) opens at a sentence start
 // when the chunk head is mid-sentence (first non-space char lowercase), within 160 chars.
 describe("snippetWindow head fallback opens at a sentence start (#657)", () => {
   const EN_MID = "changes how teams own their systems. "; // 37 chars, lowercase head
