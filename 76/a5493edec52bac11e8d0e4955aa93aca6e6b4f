@@ -1,0 +1,27 @@
+src/domain/ranking/vector.ts
+  s_68ec3e4c18aa29::t_86d95551454090 1-2
+src/domain/ranking/rules/rerank-order.ts
+  s_68ec3e4c18aa29::t_86d95551454090 32,35
+src/domain/ranking/keyword-match.ts
+  s_68ec3e4c18aa29::t_86d95551454090 80,87
+src/domain/ranking/rules/fusion.ts
+  s_68ec3e4c18aa29::t_86d95551454090 1-2
+test/domain/ranking/keyword-plan.test.ts
+  s_68ec3e4c18aa29::t_86d95551454090 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "76a5493edec52bac11e8d0e4955aa93aca6e6b4f",
+  "prompts": {},
+  "sessions": {
+    "s_68ec3e4c18aa29": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b5e24d67-8f7e-427c-8bb4-43863da26265",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
