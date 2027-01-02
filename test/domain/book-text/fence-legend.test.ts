@@ -25,6 +25,8 @@ const window = formatBookWindow(
     totalChars: 5,
     text: "Emma.",
     nextCursor: null,
+    section: null,
+    pageLabel: null,
   },
   fence,
 );

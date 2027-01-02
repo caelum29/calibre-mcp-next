@@ -17,6 +17,9 @@ They chain:
 - A topic with no Book named: find the Books with `calibre_search_full_text`, then search the best
   ones with `calibre_search_in_book`.
 - A chapter or part of a Book: `calibre_get_book_outline` gives its offset for `calibre_read_book`.
+- One section and no more: call `calibre_read_book` with the section's start as `offset` and its end
+  as `until`, without `max_chars`. Then pass each Cursor alone until none comes back. The outline
+  gives a section's start and end, and so do a Passage and a window.
 - Reading further: pass the Cursor of the last window back to `calibre_read_book`.
 
 Answer from the text you read, and say which Book it came from, and which

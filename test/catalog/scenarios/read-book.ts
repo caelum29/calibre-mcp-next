@@ -78,4 +78,12 @@ export const readBookScenarios: Scenario[] = [
     ports: noConverter,
     logged: BOOK_42,
   },
+  {
+    title: "until beside a cursor, refused before the Library is chosen",
+    tool: "calibre_read_book",
+    args: { book_id: 42, cursor: readCursor, until: 9000 },
+    server: twoLibraries,
+    ports: bookTexts,
+    logged: { bookIds: [42] },
+  },
 ];

@@ -1,12 +1,13 @@
-// calibre_read_book: one window of a Book's text, inside the Untrusted fence with a fresh nonce per
-// result, ending with the Cursor for the next window. Always loaded (ADR-0008): reading a Book is
-// a core step. The window stays inside the result budget (ADR-0010).
+// calibre_read_book: one window of a Book's text and where it starts, inside the Untrusted fence, with
+// the Cursor for the next. Always loaded (ADR-0008): reading a Book is a core step. The window stays
+// inside the result budget (ADR-0010).
 import { Inject, Injectable } from "@nestjs/common";
 import { Tool, type McpContext } from "@nestjs/mcp";
 import { z } from "zod";
 import { NONCE_SOURCE, type NonceSource } from "../app/ports/runtime.js";
 import { READ_BOOK, type ReadBook, type ReadBookError } from "../app/read-book.js";
 import {
+  describeExcludedByUntil,
   describeInvalidPosition,
   describeInvalidReadCursor,
   formatBookWindow,
@@ -14,8 +15,9 @@ import {
   type BookWindow,
 } from "../domain/reading/book-window.js";
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
+import { sectionLabelLine } from "../domain/outline/place.js";
 import { bookIdParam, namedBookIds } from "./kit/book-id.js";
-import { CoercedInt, limitParam } from "./kit/coerce.js";
+import { CoercedInt, optionalLimitParam } from "./kit/coerce.js";
 import { fencedToolOk, type WrapBookText } from "./kit/fenced-result.js";
 import { failedLibraryId, toolError } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
@@ -37,7 +39,12 @@ const readBookInput = z.object({
   offset: CoercedInt()
     .optional()
     .describe("Character offset to start at, without a cursor (0 is the start). Not with cursor."),
-  max_chars: limitParam(WINDOW_CHARS_LIMIT, {
+  until: CoercedInt()
+    .optional()
+    .describe(
+      "Read up to this character offset, such as a section's end, in windows of the largest size. Not with cursor or max_chars.",
+    ),
+  max_chars: optionalLimitParam(WINDOW_CHARS_LIMIT, {
     before: "Longest window in characters",
     after: "A window ends at a sentence where it can.",
   }),
@@ -50,6 +57,11 @@ const readBookOutput = z.object({
   start: z.number().int(),
   end: z.number().int(),
   total_chars: z.number().int(),
+  section: z
+    .object({ label: z.string().describe("Its titles, fenced."), start: z.number().int(), end: z.number().int() })
+    .nullable()
+    .describe("The section the window starts in."),
+  page: z.number().int().nullable().describe("PDF page the window starts on."),
   text: z.string().describe("The window of Book text inside the Untrusted fence, as in the text content."),
   next_cursor: z.string().nullable(),
 });
@@ -65,6 +77,12 @@ function wireOf(window: BookWindow, wrap: WrapBookText): z.infer<typeof readBook
     start: window.start,
     end: window.end,
     total_chars: window.totalChars,
+    section: window.section && {
+      label: wrap(sectionLabelLine(window.section.label)),
+      start: window.section.start,
+      end: window.section.end,
+    },
+    page: window.pageLabel,
     text: wrap(window.text),
     next_cursor: window.nextCursor,
   };
@@ -109,9 +127,11 @@ export class ReadBookTool {
     _meta: { "anthropic/alwaysLoad": true },
   })
   async readBook(input: ReadBookInput, ctx: McpContext): Promise<ToolResult> {
-    const { book_id: id, library_id: library, format, cursor, offset, max_chars: maxChars } = input;
+    const { book_id: id, library_id: library, format, cursor, offset, until, max_chars: maxChars } = input;
+    const excluded = describeExcludedByUntil({ cursor, until, maxChars });
+    if (excluded) return toolError("invalid_input", excluded, { bookIds: namedBookIds(id) });
     // a cancelled call stops the conversion it started (#151)
-    const window = await this.run({ id, library, format, cursor, offset, maxChars, signal: ctx.signal });
+    const window = await this.run({ id, library, format, cursor, offset, until, maxChars, signal: ctx.signal });
     if (!window.ok) {
       const facts = { libraryId: failedLibraryId(window.error), bookIds: namedBookIds(id) };
       return toolError(window.error.code, describeError(window.error), facts);

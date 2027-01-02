@@ -95,6 +95,14 @@ const fromFlag = (value: unknown) => {
 /** The cover size argument: one of the two names, or a boolean in either form. */
 export const CoercedCoverSize = () => z.preprocess(fromFlag, z.enum(["thumbnail", "large"]).optional()).optional();
 
+const isOmitted = (value: unknown) => value === undefined || value === null || value === "";
+
+/** A given Limit argument as the number used: clamped down to `max`, `default` when unreadable or below `min`. */
+const withinLimit = ({ max, default: def, min }: Limit, value: unknown): number => {
+  const n = isOmitted(value) ? Number.NaN : Math.trunc(Number(value));
+  return !Number.isFinite(n) || n < min ? def : Math.min(max, n);
+};
+
 /**
  * Page size from a domain {@link Limit}: coerced to an integer and clamped down to `max`; `default`
  * when omitted, unreadable or below `min` (a value below it is a sloppy client, not a request for
@@ -102,12 +110,20 @@ export const CoercedCoverSize = () => z.preprocess(fromFlag, z.enum(["thumbnail"
  * description is written around the Limit's range; without, the tool describes it itself.
  */
 export function limitParam(limit: Limit, words?: LimitWords) {
-  const { max, default: def, min } = limit;
-  const schema = z
-    .preprocess((value) => {
-      const n = value === undefined || value === null || value === "" ? Number.NaN : Math.trunc(Number(value));
-      return !Number.isFinite(n) || n < min ? def : Math.min(max, n);
-    }, z.number().int())
-    .default(def);
-  return words ? schema.describe(`${words.before}, ${rangeWords(limit)}. ${words.after}`) : schema;
+  const schema = z.preprocess((value) => withinLimit(limit, value), z.number().int()).default(limit.default);
+  return words ? schema.describe(describeLimit(limit, words)) : schema;
+}
+
+const describeLimit = (limit: Limit, words: LimitWords): string =>
+  `${words.before}, ${rangeWords(limit)}. ${words.after}`;
+
+/**
+ * {@link limitParam} that stays undefined when the argument is omitted, for a tool that has to know whether
+ * the caller gave one. The listed schema and its description are the same.
+ */
+export function optionalLimitParam(limit: Limit, words: LimitWords) {
+  return z
+    .preprocess((value) => (isOmitted(value) ? undefined : withinLimit(limit, value)), z.number().int().optional())
+    .optional()
+    .describe(describeLimit(limit, words));
 }
