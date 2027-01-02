@@ -1,5 +1,6 @@
 // The Place of an offset (GLOSSARY, ADR-0059): which section of the Outline holds it and, in a PDF, on
 // which page it stands. The one code that answers this, from one plain value built once per Book text.
+import type { ConverterLabel } from "../book-text/converter-label.js";
 import { scanPageStarts } from "../book-text/page-offsets.js";
 import { buildOutline, type OutlineSection } from "./book-outline.js";
 import type { OutlineSources } from "./outline-sources.js";
@@ -39,6 +40,7 @@ export interface PlacedText {
   format: string;
   text: string;
   outlineSources: OutlineSources;
+  converter?: ConverterLabel | undefined;
 }
 
 /** Where one page's text lies in a PDF's Book text: `[start, end)`, the page break after it left out. */
@@ -48,8 +50,8 @@ export interface PageSpan {
 }
 
 /** The sections, Front matter end and page starts of one Book text: built once per call, then asked for any offset. */
-export function bookPlaces({ format, text, outlineSources }: PlacedText): BookPlaces {
-  const { sections, frontMatterEnd } = buildOutline(text, outlineSources);
+export function bookPlaces({ format, text, outlineSources, converter }: PlacedText): BookPlaces {
+  const { sections, frontMatterEnd } = buildOutline(text, outlineSources, converter);
   return {
     sections,
     frontMatterEnd,

@@ -56,7 +56,7 @@ export async function getBookOutline(
     await ports.texts.bookText({ libraryId, bookId, format: request.format, signal: request.signal }),
   );
   if (!text.ok) return text;
-  const outline = buildOutline(text.value.text, text.value.outlineSources);
+  const outline = buildOutline(text.value.text, text.value.outlineSources, text.value.converter);
   const view: BookOutlineView = {
     libraryId,
     bookId,

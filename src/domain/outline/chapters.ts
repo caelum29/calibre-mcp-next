@@ -10,10 +10,12 @@
 // A PDF's own outline (bookmarks) or an EPUB's authored TOC outranks all text heuristics
 // when it is usable (#134, #135).
 
+import type { ConverterLabel } from "../book-text/converter-label.js";
 import { pastPageBreaks } from "../book-text/page-offsets.js";
 import { EXPLICIT_CHAPTER, chapterNumber } from "./structure/chapter-numbers.js";
 import { type EpubToc, epubTocChapters } from "./epub-toc.js";
 import { type OutlineEntry, outlineChapters } from "./pdf-outline.js";
+import { linesOf, proseLines, type TextLine } from "./structure/prose-lines.js";
 
 export { chapterNumber } from "./structure/chapter-numbers.js";
 
@@ -47,6 +49,8 @@ export interface DetectOptions {
   outline?: OutlineEntry[];
   /** EPUB TOC + spine anchors (from the extractor); used when they yield a plausible chapter list. */
   epubToc?: EpubToc;
+  /** Which converter made the text: it decides what is code. */
+  converter?: ConverterLabel | undefined;
 }
 
 // Table-of-contents header lines, whole-line anchored so an inline "the contents of this
@@ -86,13 +90,8 @@ interface StructHeading {
   startChar: number;
 }
 
-interface LineInfo {
-  text: string;
-  start: number;
-}
-
 /** Setext heading: an underline directly under a title line at least as long as the underline. */
-function setextHeading(s: string, prev: LineInfo | null): StructHeading | null {
+function setextHeading(s: string, prev: TextLine | null): StructHeading | null {
   if (!prev || !prev.text) return null;
   if (!SETEXT_UNDERLINE.test(s) || SETEXT_UNDERLINE.test(prev.text) || s.length < prev.text.length) return null;
   return {
@@ -111,37 +110,26 @@ function atxHeading(m: RegExpExecArray, start: number): StructHeading | null {
   return { depth: hashes.length, title: title.toLowerCase(), heading: title, startChar: start };
 }
 
-/** Every ATX/setext structural heading with its offset. Fence-aware. */
-function collectStructHeadings(lineStarts: LineInfo[]): StructHeading[] {
+/** Every ATX/setext structural heading of the prose lines with its offset. */
+function collectStructHeadings(prose: readonly TextLine[]): StructHeading[] {
   const found: StructHeading[] = [];
-  let inFence = false;
-  let prev: LineInfo | null = null;
+  let prev: TextLine | null = null;
 
-  for (const { text: raw, start } of lineStarts) {
-    const s = raw.trim();
-    if (s.startsWith("```") || s.startsWith("~~~")) {
-      inFence = !inFence;
-      prev = null;
-      continue;
-    }
-    if (inFence) {
-      prev = null;
-      continue;
-    }
-    const setext = setextHeading(s, prev);
+  for (const line of prose) {
+    const setext = setextHeading(line.text, prev);
     if (setext) {
       found.push(setext);
       prev = null;
       continue;
     }
-    const m = ATX_HEADING.exec(s);
+    const m = ATX_HEADING.exec(line.text);
     if (m) {
-      const atx = atxHeading(m, start);
+      const atx = atxHeading(m, line.start);
       if (atx) found.push(atx);
       prev = null;
       continue;
     }
-    prev = { text: s, start };
+    prev = line;
   }
   return found;
 }
@@ -149,11 +137,11 @@ function collectStructHeadings(lineStarts: LineInfo[]): StructHeading[] {
 /**
  * Collect ATX/setext structural headings with offsets, then keep the shallowest depth
  * with >= 2 distinct titles (the real chapter level in a "# Book / ## Chapter" layout);
- * fall back to all headings for a thin doc. Fence-aware; rejects bare-digit and
- * punctuation-only titles. Runs only when numeric detection found nothing.
+ * fall back to all headings for a thin doc. Rejects bare-digit and punctuation-only titles.
+ * Runs only when numeric detection found nothing.
  */
-function structuralChapters(lineStarts: LineInfo[]): StructHeading[] {
-  const found = collectStructHeadings(lineStarts);
+function structuralChapters(prose: readonly TextLine[]): StructHeading[] {
+  const found = collectStructHeadings(prose);
   if (found.length === 0) return [];
 
   // Group by depth, counting distinct titles; pick the shallowest with >= 2 distinct.
@@ -203,7 +191,7 @@ function isTocLike(heading: string): boolean {
  * PDFs typeset the number and the title as separate lines, so the matched line alone
  * is a placeholder. Keeps the heading as-is when no title-like line is found nearby.
  */
-function enrichHeading(heading: string, lines: LineInfo[], lineIdx: number): string {
+function enrichHeading(heading: string, lines: TextLine[], lineIdx: number): string {
   if (!isBareHeading(heading)) return heading;
   for (let i = lineIdx + 1; i <= lineIdx + TITLE_LOOKAHEAD_LINES && i < lines.length; i++) {
     const t = lines[i]?.text.trim() ?? ""; // i < lines.length, so never undefined
@@ -213,19 +201,6 @@ function enrichHeading(heading: string, lines: LineInfo[], lineIdx: number): str
     return titleLike ? `${heading.replace(/[.:\-—–\s]+$/, "")} — ${t}` : heading;
   }
   return heading;
-}
-
-/** Split `text` into lines carrying each line's char offset (handles \n and \r\n). */
-function lineOffsets(text: string): LineInfo[] {
-  const lines: LineInfo[] = [];
-  let start = 0;
-  for (let i = 0; i <= text.length; i++) {
-    if (i === text.length || text[i] === "\n") {
-      lines.push({ text: text.slice(start, i), start });
-      start = i + 1;
-    }
-  }
-  return lines;
 }
 
 /**
@@ -253,11 +228,17 @@ interface Occurrence {
 
 type ChosenHeading = Pick<Occurrence, "heading" | "startChar">;
 
-/** Every numeric heading occurrence, in text order. */
-function collectOccurrences(lines: LineInfo[]): Occurrence[] {
+/**
+ * Every numeric heading occurrence, in text order. A `# …` line counts in prose only, as it may be a comment
+ * in code. Any other numbered line ("Chapter 3", "III. Oil", "第三章") counts wherever it stands. What looks
+ * like code there may be layout: a TXT centres it with spaces, an EPUB with no-break spaces that reach the
+ * Book text as the four spaces of a `<pre>`, and in a TXT it may stand between two scene breaks of tildes.
+ */
+function collectOccurrences(lines: TextLine[], prose: readonly TextLine[]): Occurrence[] {
   const occ: Occurrence[] = [];
   for (const [li, line] of lines.entries()) {
-    const n = chapterNumber(line.text);
+    const isMarkdown = line.text.trimStart().startsWith("#");
+    const n = chapterNumber((isMarkdown ? prose[li]?.text : line.text) ?? "");
     if (n !== null) occ.push({ n, heading: enrichHeading(line.text.trim(), lines, li), startChar: line.start });
   }
   return occ;
@@ -339,13 +320,14 @@ export function detectChapters(text: string, opts: DetectOptions = {}): Structur
 
   const authored = authoredChapters(text, opts);
   if (authored) return { ...authored, hasToc };
-  const lines = lineOffsets(text);
+  const lines = linesOf(text);
+  const prose = proseLines(lines, opts.converter);
 
-  const occ = collectOccurrences(lines);
+  const occ = collectOccurrences(lines, prose);
   if (occ.length > 0) return { chapters: numericChapters(text, occ), hasToc, detector: "numeric" };
 
   // Structural fallback (Markdown/AsciiDoc headings → sequential ordinals).
-  const struct = structuralChapters(lines);
+  const struct = structuralChapters(prose);
   if (struct.length > 0) {
     const numbered = struct.map(({ heading, startChar }, i) => ({ n: i + 1, heading, startChar }));
     return { chapters: toSpans(text, numbered), hasToc, detector: "structural" };

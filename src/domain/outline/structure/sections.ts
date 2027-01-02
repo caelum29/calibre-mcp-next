@@ -65,7 +65,7 @@ export function bookSections(text: string, structure: DetectOptions): BookSectio
     const toc = structure.epubToc ? placeToc(text, structure.epubToc) : [];
     if (toc.length >= MIN_ENTRIES) return { source: "epub-toc", placed: toc };
     // The text detectors alone: an outline or TOC that did not place is no better here.
-    const chapters = detectChapters(text).chapters.map((c) => ({
+    const chapters = detectChapters(text, { converter: structure.converter }).chapters.map((c) => ({
       title: c.heading,
       level: 1,
       start: c.startChar,
