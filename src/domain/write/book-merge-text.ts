@@ -4,9 +4,9 @@
 import { fenceLongValues, isLongValue, LONG_VALUE_CHARS, type FenceLongValue } from "../book-text/long-value.js";
 import { UNTRUSTED_FENCE_LEGEND } from "../book-text/untrusted-fence.js";
 import { DATA_FILES_SINCE } from "../book/book-files.js";
-import { describeContentServerError } from "../content-server/content-server-error.js";
 import { ANNOTATIONS_UNAVAILABLE_REASONS, bookLine, factLines } from "../curation/book-facts.js";
 import type { DuplicateVerdict } from "../curation/duplicates.js";
+import { describeSharedError } from "../diagnosis/shared-error.js";
 import type { JsonValue } from "../kernel/json.js";
 import { cut, oneLine } from "../kernel/one-line.js";
 import {
@@ -235,7 +235,7 @@ export function formatBooksMerged(merged: BooksMerged): string {
 
 /** The step that failed and why, with its code, as a tool's error reads. */
 export const failureWords = ({ step, error }: FailedStep): string =>
-  `${stepWords(step)}: [${error.code}] ${describeContentServerError(error)}`;
+  `${stepWords(step)}: [${error.code}] ${describeSharedError(error)}`;
 
 /** The step whose outcome is unknown, and what the one read after it showed. */
 function unconfirmedWords({ step, error, gone }: UnconfirmedStep): string {

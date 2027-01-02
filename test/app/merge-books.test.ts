@@ -242,7 +242,8 @@ describe("mergeBooks: the accepted merge", () => {
       identifiers: { isbn: "9780141439587" },
       comments: "<p>mine</p>\n\n<p>theirs</p>",
     });
-    expect(await server.formatFile(testLibrary.id, 327, "EPUB")).toEqual({ ok: true, value: SOURCE_EPUB });
+    const moved = { libraryId: testLibrary.id, bookId: 327, format: "EPUB" };
+    expect(await server.formatFile(moved, { endsAt: undefined })).toEqual({ ok: true, value: SOURCE_EPUB });
     expect(await server.cover(testLibrary.id, 327)).toEqual({ ok: true, value: SOURCE_COVER });
     expect(await left(server)).toEqual([327]);
     // the Fields and the cover in one write, the trash in another
@@ -438,7 +439,8 @@ describe("mergeBooks: a read that fails", () => {
       search,
       cover: () => server.cover(testLibrary.id, 1429),
       annotations: () => server.annotations(testLibrary.id, {}),
-      formatFile: () => server.formatFile(testLibrary.id, 1429, "EPUB"),
+      formatFile: () =>
+        server.formatFile({ libraryId: testLibrary.id, bookId: 1429, format: "EPUB" }, { endsAt: undefined }),
       bookSummaries: (libraryId: string, ids: readonly number[]) => server.bookSummaries(libraryId, ids),
       libraryInfo: () => server.libraryInfo(),
       dataFiles: (libraryId: string, bookId: number) => server.dataFiles(libraryId, bookId),

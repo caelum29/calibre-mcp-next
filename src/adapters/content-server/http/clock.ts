@@ -7,8 +7,8 @@ import { setTimeout as wait } from "node:timers/promises";
 export interface Clock {
   /** The current time in milliseconds. */
   now(): number;
-  /** Resolves after `ms` milliseconds. */
-  sleep(ms: number): Promise<void>;
+  /** Resolves after `ms` milliseconds, or as soon as `signal` aborts. */
+  sleep(ms: number, signal?: AbortSignal): Promise<void>;
   /** A number in [0, 1), for the backoff's jitter. */
   random(): number;
   /** A signal that aborts with a `TimeoutError` after `ms`: a request's timeout. */
@@ -18,8 +18,12 @@ export interface Clock {
 /** The real clock: Node's time, timers and `Math.random`. */
 export const realClock: Clock = {
   now: () => Date.now(),
-  sleep: async (ms) => {
-    await wait(ms);
+  sleep: async (ms, signal) => {
+    try {
+      await wait(ms, undefined, { signal });
+    } catch {
+      // an aborted sleep ends early; its caller reads the signal
+    }
   },
   random: () => Math.random(),
   timeout: (ms) => AbortSignal.timeout(ms),

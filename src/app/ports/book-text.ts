@@ -15,7 +15,7 @@ export interface BookTextRequest {
   bookId: number;
   /** The Format to read, refused when the Book lacks it; omitted or blank = the usual preference order decides. */
   format?: string | undefined;
-  /** The tool call's signal: a cancelled call stops its own conversion and caches nothing (#151). */
+  /** The tool call's signal: a cancelled call stops its own download or conversion and caches nothing (#151, #959). */
   signal?: AbortSignal | undefined;
 }
 

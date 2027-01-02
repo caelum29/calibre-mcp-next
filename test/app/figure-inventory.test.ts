@@ -14,6 +14,7 @@ import { FakeOutlineSourceReader } from "../fakes/fake-outline-source-reader.js"
 import { FakeTextExtractor } from "../fakes/fake-text-extractor.js";
 import { InMemoryTextCache } from "../fakes/in-memory-text-cache.js";
 import { SOME_STAMP, stamped } from "../fakes/text-identity.js";
+import { ManualClock } from "../fakes/manual-clock.js";
 import { PAGE_OF_PROSE } from "../fixtures/books/text.js";
 
 const shelf = aLibrary({ id: "Shelf" });
@@ -62,13 +63,14 @@ function setup({ format = "PDF", extractor = new FakeTextExtractor() } = {}) {
   const reader = new FakeFigureSourceReader({ rasters: RASTERS });
   const cache = new InMemoryTextCache();
   const texts = createBookTextSource({
+    clock: new ManualClock(),
     server,
     extractor,
     reader: new FakeOutlineSourceReader(),
     figures: reader,
     cache,
   });
-  const source = createFigureInventorySource({ texts, server, figures: reader, cache });
+  const source = createFigureInventorySource({ clock: new ManualClock(), texts, server, figures: reader, cache });
   const request = { libraryId: shelf.id, bookId: book.id };
   const key = { ...request, format: format.toLowerCase(), madeFrom: SOME_STAMP };
   const inventory = async () => {
@@ -181,7 +183,13 @@ describe("FigureInventorySource, other texts", () => {
 
   it("reads the Figures of a Book text the cache cannot hold, each time", async () => {
     const { texts, server, reader, request } = setup();
-    const source = createFigureInventorySource({ texts, server, figures: reader, cache: new InMemoryTextCache(0) });
+    const source = createFigureInventorySource({
+      clock: new ManualClock(),
+      texts,
+      server,
+      figures: reader,
+      cache: new InMemoryTextCache(0),
+    });
     expect(await source.figures(request)).toMatchObject({ ok: true, value: { inventory: INVENTORY } });
     expect(await source.figures(request)).toMatchObject({ ok: true, value: { inventory: INVENTORY } });
     expect(reader.reads).toHaveLength(3);

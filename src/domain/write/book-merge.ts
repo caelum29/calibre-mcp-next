@@ -2,6 +2,7 @@
 // before anything is read, the plan of what moves, and the steps that apply it, the trash always last. Pure.
 import type { BookSummaryRecord, CustomField } from "../book/book.js";
 import { charCount } from "../book/long-text.js";
+import type { ConversionAborted } from "../book-text/extraction-error.js";
 import type { ContentServerError } from "../content-server/content-server-error.js";
 import { bookFacts, type AnnotationCounts } from "../curation/book-facts.js";
 import type { AnnotationsUnavailable, BookFacts, ChosenBook } from "../curation/duplicate-run.js";
@@ -47,6 +48,9 @@ export function mergeCallOf(targetId: number, asked: readonly number[]): Result<
   }
   return ok({ targetId, sourceIds });
 }
+
+/** Why a step of a merge failed: a copied Format is a download, whose type allows for a cancel a merge never sends. */
+export type StepError = ContentServerError | ConversionAborted;
 
 /** The failures of a write that may still be stored. */
 export type MayBeWritten = Extract<ContentServerError, { code: "write_unconfirmed" | "bad_response" }>;
@@ -122,7 +126,7 @@ export function sendOrder({ series_index: index, ...others }: FieldChanges): Fie
 }
 
 /** A write that may be stored: no answer or a 5xx, or a 2xx this server cannot read, which is a Committed write. */
-export function mayBeWritten(error: ContentServerError): error is MayBeWritten {
+export function mayBeWritten(error: StepError): error is MayBeWritten {
   return error.code === "write_unconfirmed" || (error.code === "bad_response" && error.status < 300);
 }
 
@@ -248,7 +252,7 @@ export interface BooksMerged extends MergeReportBase {
 /** The step a merge stopped at because Calibre refused it, or because what it copies could not be read. */
 export interface FailedStep {
   step: MergeStep;
-  error: ContentServerError;
+  error: StepError;
 }
 
 /** The step a merge stopped at because its write may be stored and one read did not show it done (ADR-0027). */

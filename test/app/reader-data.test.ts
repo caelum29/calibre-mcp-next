@@ -15,6 +15,7 @@ import { FakeOutlineSourceReader } from "../fakes/fake-outline-source-reader.js"
 import { FakeSigner } from "../fakes/fake-signer.js";
 import { FakeTextExtractor } from "../fakes/fake-text-extractor.js";
 import { InMemoryTextCache } from "../fakes/in-memory-text-cache.js";
+import { ManualClock } from "../fakes/manual-clock.js";
 
 const myBooks = aLibrary({ id: "My_Books", name: "My Books" });
 const file = { libraryId: "My_Books", bookId: 42, format: "PDF" };
@@ -133,6 +134,7 @@ describe("readerData, a Book that lost its PDF (#867)", () => {
       return book.ok && book.value ? ok({ ...book.value, formats: ["EPUB"] }) : book;
     };
     const texts = createBookTextSource({
+      clock: new ManualClock(),
       server,
       figures: new FakeFigureSourceReader(),
       extractor: new FakeTextExtractor(),

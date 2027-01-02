@@ -8,6 +8,7 @@ import type { ConversionAborted } from "../domain/book-text/extraction-error.js"
 import { quotable } from "../domain/book-text/long-value.js";
 import { isKnownOlder } from "../domain/content-server/calibre-version.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
+import { SIDE_DOWNLOAD_MS } from "../domain/content-server/download-total.js";
 import type { NoIsbnReason } from "../domain/curation/isbn-finding.js";
 import { scanBookForIsbns } from "../domain/curation/isbn-scan.js";
 import {
@@ -47,7 +48,7 @@ export interface LookupMetadataRequest {
   library?: string | undefined;
   /** Numeric book id, or a uuid, bare or as `uuid:…`. */
   bookId: number | string;
-  /** The tool call's signal: a cancelled call stops its conversion and starts no more lookups. */
+  /** The tool call's signal: a cancelled call stops its download or conversion and starts no more lookups. */
   signal?: AbortSignal | undefined;
 }
 
@@ -120,7 +121,7 @@ async function readBook(
 
 /** The keys to look the Book up by, the surest first, and why its text gave no ISBN. */
 async function keysOf(
-  { server, extractor }: LookupMetadataPorts,
+  { server, extractor, clock }: LookupMetadataPorts,
   { libraryId, book }: Target,
   signal: AbortSignal | undefined,
 ): Promise<Result<{ keys: LookupKey[]; noIsbn: NoIsbnReason | null }, ConversionAborted>> {
@@ -128,7 +129,8 @@ async function keysOf(
   const stored = storedIsbnKey(book);
   if (stored) return ok({ keys: withTitle([stored]), noIsbn: null });
   const scan = await scanBookForIsbns(book.formats, {
-    download: (format) => server.formatFile(libraryId, book.id, format),
+    download: (format) =>
+      server.formatFile({ libraryId, bookId: book.id, format }, { endsAt: clock.now() + SIDE_DOWNLOAD_MS, signal }),
     extract: (format, bytes) => extractor.extract({ format, bytes }, signal, ISBN_SCAN_BOUND),
   });
   if (!scan.ok) {
