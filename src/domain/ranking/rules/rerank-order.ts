@@ -29,10 +29,10 @@ export function admit<H extends Hit>(fused: readonly Fused<H>[]): Fused<H>[] {
 
 /** Each item by its best candidate's score; on equal scores the main candidate stays. */
 function byBestCandidate<H extends Hit>(head: readonly Fused<H>[], scores: readonly number[]): RankedHit<H>[] {
-  const left = scores.values();
+  const unread = scores.values();
   return head
     .map((item) => {
-      const scored = candidatesOf(item).map((hit) => ({ hit, rerankScore: left.next().value ?? 0 }));
+      const scored = candidatesOf(item).map((hit) => ({ hit, rerankScore: unread.next().value ?? 0 }));
       return {
         ...withoutSecond(item),
         ...scored.reduce((main, other) => (other.rerankScore > main.rerankScore ? other : main)),

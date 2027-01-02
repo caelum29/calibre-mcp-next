@@ -77,13 +77,13 @@ export function keywordMatch(query: StemmedQuery, stats?: TermStats): KeywordMat
   const isCommon = ({ stems }: { stems: readonly string[] }): boolean =>
     stems.length > 0 && stems.every((stem) => common.has(stem));
   const kept = query.identifiers.filter((identifier) => !isCommon(identifier));
-  const left = query.identifiers.filter(isCommon);
+  const leftOut = query.identifiers.filter(isCommon);
   const parts = [
     ...(plan.terms.length > 0 ? [`${STEM_COLUMNS} : (${anyOf(plan.terms)})`] : []),
     ...kept.flatMap(({ raw }) => rawForms(raw)).map(phrase),
   ];
   return {
     match: parts.length > 0 ? parts.join(" OR ") : null,
-    dropped: [...plan.dropped, ...left.map(({ raw }) => ({ term: raw, reason: "too-common" as const }))],
+    dropped: [...plan.dropped, ...leftOut.map(({ raw }) => ({ term: raw, reason: "too-common" as const }))],
   };
 }

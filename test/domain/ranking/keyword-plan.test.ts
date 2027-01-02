@@ -1,4 +1,4 @@
-// Keyword-query planner (#651): table-driven cases per rule — stem dedupe, pruning by
+// Keyword-query planner (calibre-mcp #651): table-driven cases per rule — stem dedupe, pruning by
 // document-frequency share, bigram and quoted-span phrase clauses, and the guards that keep a
 // query from losing all its terms — over a fake TermStats.
 

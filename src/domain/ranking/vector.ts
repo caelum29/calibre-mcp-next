@@ -1,5 +1,5 @@
-// The exact vector ranking, ported from the Old server's src/semantic/vector.ts. Vectors are
-// L2-normalized when they are written, so cosine similarity is a plain dot product here.
+// The exact vector ranking, ported from the Old server's src/semantic/vector.ts. A dot product is the cosine
+// only of vectors that went through l2normalize: both the stored ones and the question's must.
 import { byCosine, type Placed, type Scored } from "./tie-order.js";
 
 /** L2-normalize in place and return the same array (zero vectors pass through unchanged). */

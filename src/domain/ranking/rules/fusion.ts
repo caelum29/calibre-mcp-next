@@ -1,9 +1,5 @@
-// Reciprocal Rank Fusion (Cormack SIGIR'09) — merges the vector and keyword result lists by
-// RANK ONLY, never by raw score. This sidesteps the incommensurable scales of the two halves
-// (cosine ∈ [-1,1] vs FTS5 bm25 which is NEGATIVE, best = most negative) by construction: each
-// list contributes wᵢ/(k + rank) to an item's fused score, so a good rank in either list helps.
-// The optional per-list weights are the weighted-RRF upgrade from the fusion literature (Bruch
-// et al., TOIS 2023): per-source weight is the impactful knob, more than k. All-1 = plain RRF.
+// Reciprocal Rank Fusion (Cormack, SIGIR'09), ported from the Old server's src/semantic/fusion.ts: lists are
+// merged by rank alone, since a cosine in [-1, 1] and FTS5's bm25, which is negative, share no scale.
 
 /** RRF constant. 60 is the canonical value from the original paper; dampens top-rank dominance. */
 export const RRF_K = 60;
