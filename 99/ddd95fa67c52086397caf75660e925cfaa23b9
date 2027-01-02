@@ -1,0 +1,87 @@
+docs/delegation-replay/answers/5ca6898f/732.json
+  s_d9eccd801c96fc::t_1ea2322a20a711 1-22
+docs/delegation-replay/answers/5ca6898f/1007.json
+  s_3dacee965d288c::t_f28d545b4d3ce9 1-23
+docs/delegation-replay/answers/5ca6898f/740.json
+  s_3dacee965d288c::t_9fd3967e0d9046 1-43
+docs/delegation-replay/answers/5ca6898f/749.json
+  s_3dacee965d288c::t_7f8505810ac667 1-56
+docs/delegation-replay/answers/5ca6898f/753.json
+  s_3dacee965d288c::t_2cd606b383e04d 1-38
+docs/delegation-replay/answers/5ca6898f/762.json
+  s_3dacee965d288c::t_2637472c8cb174 1-32
+docs/delegation-replay/answers/5ca6898f/764.json
+  s_3dacee965d288c::t_bb48a4c72b0449 1-43
+docs/delegation-replay/answers/5ca6898f/766.json
+  s_3dacee965d288c::t_f8d1b9db5fa8fe 1-48
+docs/delegation-replay/answers/5ca6898f/767.json
+  s_3dacee965d288c::t_9ca78a52c86da0 1-38
+docs/delegation-replay/answers/5ca6898f/781.json
+  s_3dacee965d288c::t_c766cf8f07d2e2 1-23
+docs/delegation-replay/answers/5ca6898f/782.json
+  s_3dacee965d288c::t_b44bd44af8a776 1-38
+docs/delegation-replay/answers/5ca6898f/797.json
+  s_3dacee965d288c::t_9ba97c84255e6b 1-28
+docs/delegation-replay/answers/5ca6898f/800.json
+  s_3dacee965d288c::t_fdbd3dfad183c1 1-32
+docs/delegation-replay/answers/5ca6898f/801.json
+  s_3dacee965d288c::t_df3514acb053e0 1-27
+docs/delegation-replay/answers/5ca6898f/808.json
+  s_3dacee965d288c::t_4727a98f0557c0 1-32
+docs/delegation-replay/answers/5ca6898f/812.json
+  s_3dacee965d288c::t_896277a6b2ed16 1-38
+docs/delegation-replay/answers/5ca6898f/822.json
+  s_3dacee965d288c::t_9cf8d763ec0ea0 1-22
+docs/delegation-replay/answers/5ca6898f/876.json
+  s_3dacee965d288c::t_1fa7bfd5588561 1-62
+docs/delegation-replay/answers/5ca6898f/884.json
+  s_3dacee965d288c::t_9629c2db4259e7 1-95
+docs/delegation-replay/answers/5ca6898f/896.json
+  s_3dacee965d288c::t_b408eea754d309 1-44
+docs/delegation-replay/answers/5ca6898f/949.json
+  s_3dacee965d288c::t_1f4a642883d5c6 1-45
+docs/delegation-replay/answers/5ca6898f/734.json
+  s_3dacee965d288c::t_b976b3938c76e6 1-39
+docs/delegation-replay/answers/5ca6898f/752.json
+  s_3dacee965d288c::t_f3ed4e4985466a 1-46
+docs/delegation-replay/answers/5ca6898f/877.json
+  s_3dacee965d288c::t_2902011efaee54 1-23
+docs/delegation-replay/answers/5ca6898f/880.json
+  s_3dacee965d288c::t_6f2fd3ca5bc341 1-28
+docs/delegation-replay/answers/5ca6898f/881.json
+  s_c595d779ce87d6::t_dab8bff49040f0 1-70
+docs/delegation-replay/answers/5ca6898f/882.json
+  s_3dacee965d288c::t_48c1f2d6e6e182 1-27
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "99ddd95fa67c52086397caf75660e925cfaa23b9",
+  "prompts": {},
+  "sessions": {
+    "s_3dacee965d288c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "45d407b5-da44-4b20-8fff-c7cf5f953834",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    },
+    "s_c595d779ce87d6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-aa4f5484706354443",
+        "model": "unknown"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    },
+    "s_d9eccd801c96fc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3a581df8-9263-4155-8f9e-c7c031adc187",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
