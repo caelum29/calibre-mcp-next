@@ -84,7 +84,11 @@ async function run(job: Job, { signal, timeoutMs: perRun, end, limitMs }: OneRea
   if (outcome.kind === "timeout") {
     return err({ code: "conversion_timeout", retryable: true, format: FORMAT, seconds: limitMs / 1000 });
   }
-  if (outcome.exitCode !== 0) return err(classifyConverterFailure({ ...outcome, converter, format: FORMAT }));
+  if (outcome.exitCode !== 0) {
+    const error = classifyConverterFailure({ ...outcome, converter, format: FORMAT });
+    // not retryable for a killed program either: what this failure tells the user is that the Figures cannot be listed
+    return error.code === "extraction_failed" ? failed(error.detail) : err(error);
+  }
   return ok(outcome.stdout ?? "");
 }
 

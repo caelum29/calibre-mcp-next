@@ -11,12 +11,12 @@ import {
   type ConversionAborted,
   type ConversionTimeout,
 } from "../domain/book-text/extraction-error.js";
-import { noTextReason, whyNoFormat } from "../domain/book-text/extract-format.js";
+import { whyNoFormat } from "../domain/book-text/extract-format.js";
 import { chooseFormat, type MadeFrom } from "../domain/book-text/format-stamp.js";
+import { readFormatText } from "../domain/book-text/format-text.js";
 import { normaliseText, ruleSetsFor } from "../domain/book-text/normalise.js";
 import { conversionLimitMs, downloadEndsAt, pageLeftMs, type BookTextRead } from "../domain/book-text/read-limits.js";
 import { TEXT_RULES_VERSION, textFingerprint } from "../domain/book-text/text-identity.js";
-import { hasTextLayer } from "../domain/book-text/text-layer.js";
 import { bookFigures, carriesFigures, type BookFigures } from "../domain/figures/book-figures.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
 import { carriesOutlineSources, type OutlineSources } from "../domain/outline/outline-sources.js";
@@ -84,30 +84,30 @@ async function convert(
   const pageEnded = () => pageLeftMs(read, clock.now()) === 0;
   // a page that already ended starts nothing
   if (pageEnded()) return outOfTime(0);
-  const file = await ports.server.formatFile(
-    { libraryId, bookId, format },
-    { endsAt: downloadEndsAt(read, clock.now()), signal },
-  );
-  if (!file.ok) return file;
-  const formatFile = { format, bytes: file.value };
-  // measured after the download: a page has only what that left of it
-  const limitMs = conversionLimitMs(read, clock.now());
-  if (limitMs === 0) return outOfTime(0);
-  // a tool call's limit is the converter's own
-  const limit = read.kind === "call" ? undefined : { timeoutMs: limitMs };
-  const raw = await ports.extractor.extract(formatFile, signal, limit);
-  if (!raw.ok) return raw;
-  // No text layer is not cached: a converter installed later, or OCR'd by the user, should get another go.
-  if (!hasTextLayer(format, raw.value.text)) {
-    return err({ code: "no_text_layer", retryable: false, format, reason: noTextReason(format) });
-  }
-  const { converter, converterVersion } = raw.value;
-  const { text, map } = normaliseText(raw.value.text, ruleSetsFor(converter));
+  const extracted = await readFormatText(format, {
+    download: () =>
+      ports.server.formatFile({ libraryId, bookId, format }, { endsAt: downloadEndsAt(read, clock.now()), signal }),
+    extract: async (file) => {
+      // measured after the download: a page has only what that left of it
+      const limitMs = conversionLimitMs(read, clock.now());
+      if (limitMs === 0) return outOfTime(0);
+      // a tool call's limit is the converter's own
+      const limit = read.kind === "call" ? undefined : { timeoutMs: limitMs };
+      const raw = await ports.extractor.extract(file, signal, limit);
+      return raw.ok ? ok({ ...raw.value, limitMs }) : raw;
+    },
+  });
+  // No failure is cached, no text layer among them: a converter installed later, or a file the user ran OCR on,
+  // should get another go.
+  if (!extracted.ok) return extracted;
+  const { file, raw } = extracted.value;
+  const { converter, converterVersion, limitMs } = raw;
+  const { text, map } = normaliseText(raw.text, ruleSetsFor(converter));
   // asked after normalising, which takes a while on a long Book: an ended page starts no reader
   if (pageEnded()) return outOfTime(limitMs);
   const [outlineSources, figures] = await Promise.all([
-    readOutlineSources(ports, { file: formatFile, text, signal, read, conversionSeconds: limitMs / 1000 }),
-    readFigures(ports, { file: formatFile, text, signal, read, raw: raw.value }),
+    readOutlineSources(ports, { file, text, signal, read, conversionSeconds: limitMs / 1000 }),
+    readFigures(ports, { file, text, signal, read, raw }),
   ]);
   // an aborted read is not "no outline": caching the text with `{}` would never read it again
   if (!outlineSources.ok) return outlineSources;
