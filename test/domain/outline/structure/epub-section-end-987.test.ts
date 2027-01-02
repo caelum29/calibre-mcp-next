@@ -299,6 +299,12 @@ describe("the end of an EPUB section (#987)", () => {
     expect(ends(book).Routing).toBe(book.text.indexOf("## Summary"));
   });
 
+  it("takes the higher level of a number heading and the title heading it opens with", () => {
+    const body = `# 1\n\n${part("## Alpha")}${part("## Summary")}`;
+    const book = epub([{ entry: "Alpha", body }, NEXT]);
+    expect(ends(book).Alpha).toBe(book.text.indexOf("## Beta"));
+  });
+
   it("reads a text of very many headings", () => {
     const book = epub([{ entry: "Alpha", body: "## Alpha\n".repeat(200_000) }, NEXT]);
     expect(ends(book).Alpha).toBe(book.text.indexOf("## Beta"));

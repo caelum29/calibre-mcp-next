@@ -36,8 +36,7 @@ const NUMBER_ONLY = new RegExp(
   "u",
 );
 
-const onlyNumbers = (headings: readonly Heading[]): boolean =>
-  headings.every((heading) => NUMBER_ONLY.test(normalizeTitle(heading.title)));
+const onlyCounts = (heading: Heading): boolean => NUMBER_ONLY.test(normalizeTitle(heading.title));
 
 /** The index of the first of `items`, sorted by where they start, that starts at or after `offset`. */
 function firstFrom(items: readonly { start: number }[], offset: number): number {
@@ -60,6 +59,8 @@ interface Stretch {
   before: number;
   from: number;
   to: number;
+  /** The titles, without their numbers, of every entry that starts at `from`. */
+  atStart: ReadonlySet<string>;
 }
 
 /** The headings of `[from, to)`. */
@@ -92,22 +93,27 @@ const shallowest = (headings: readonly Heading[]): number =>
 /**
  * The entry's own headings: those its section opens with and, when none of them says its title, those further
  * down that do, since a document may open with something else. Its depth is that of the opening one that says
- * its title. Else it is the shallowest of its own ones, and of one before its start that says its title, where
+ * its title, or of a shallower number the section opens with, as both name the chapter; a number that is another
+ * entry's title at the same start is that entry's. Else it is the shallowest of its own ones, and of one before its start that says its title, where
  * the entry's document was found late. Null when the text shows no level: it has no heading of its own, or
  * only a bare number it opens with.
  */
-function ownHeadings(text: string, headings: readonly Heading[], { title, before, from, to }: Stretch): Own | null {
+function ownHeadings(text: string, headings: readonly Heading[], stretchOf: Stretch): Own | null {
+  const { title, before, from, to, atStart } = stretchOf;
   const stretch = within(headings, from, to);
   const says = (heading: Heading): boolean => saysTitle(heading, title);
   const opening = openingHeadings(text, stretch, from);
   const named = opening.filter(says);
-  if (named.length > 0) return { headings: opening, depth: shallowest(named), shownAt: from };
+  if (named.length > 0) {
+    const numbers = opening.filter((heading) => onlyCounts(heading) && !atStart.has(unnumbered(heading.title)));
+    return { headings: opening, depth: shallowest([...named, ...numbers]), shownAt: from };
+  }
   const below = stretch.slice(opening.length).filter(says);
   const own = [...opening, ...below];
   // the title stands further down, so nothing above it ends the section
   if (below[0]) return { headings: own, depth: shallowest(own), shownAt: below[0].start };
   // also true when it opens with no heading at all
-  if (onlyNumbers(opening)) return null;
+  if (opening.every(onlyCounts)) return null;
   const early = within(headings, before, from).filter(says);
   return { headings: own, depth: shallowest([...own, ...early]), shownAt: from };
 }
@@ -163,6 +169,10 @@ export function endAtUnlistedHeadings(
 ): SectionRange[] {
   const headings = scanHeadings(text, converter);
   const starts = sections.map((s) => ({ start: s.charStart }));
+  const titlesAt = new Map<number, Set<string>>();
+  for (const s of sections) {
+    titlesAt.set(s.charStart, (titlesAt.get(s.charStart) ?? new Set()).add(unnumbered(s.title)));
+  }
   const own = sections.map((s) =>
     ownHeadings(text, headings, {
       title: s.title,
@@ -170,6 +180,7 @@ export function endAtUnlistedHeadings(
       before: starts[firstFrom(starts, s.charStart) - 1]?.start ?? 0,
       from: s.charStart,
       to: starts[firstFrom(starts, s.charStart + 1)]?.start ?? text.length,
+      atStart: titlesAt.get(s.charStart) ?? new Set(),
     }),
   );
   const listed = new Set(own.flatMap((entry) => entry?.headings ?? []));
