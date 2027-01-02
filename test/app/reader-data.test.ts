@@ -10,6 +10,7 @@ import { issueReaderHandle } from "../../src/domain/widget/reader-handle.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeBookTextSource } from "../fakes/fake-book-text-source.js";
 import { coverKey, FakeContentServer } from "../fakes/fake-content-server.js";
+import { FakeFigureSourceReader } from "../fakes/fake-figure-source-reader.js";
 import { FakeOutlineSourceReader } from "../fakes/fake-outline-source-reader.js";
 import { FakeSigner } from "../fakes/fake-signer.js";
 import { FakeTextExtractor } from "../fakes/fake-text-extractor.js";
@@ -133,6 +134,7 @@ describe("readerData, a Book that lost its PDF (#867)", () => {
     };
     const texts = createBookTextSource({
       server,
+      figures: new FakeFigureSourceReader(),
       extractor: new FakeTextExtractor(),
       reader: new FakeOutlineSourceReader(),
       cache: new InMemoryTextCache(),

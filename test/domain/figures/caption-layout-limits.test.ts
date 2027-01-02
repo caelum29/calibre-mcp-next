@@ -41,6 +41,7 @@ describe("the line beside a label", () => {
     ["one point into the label", { x: [149, 260] }, true],
     ["deeper in the label", { x: [148.9, 260] }, false],
     ["half a line lower", { y: 105 }, true],
+    ["half of its own smaller height lower", { y: 106, height: 8 }, true],
     ["more than half a line lower", { y: 105.1 }, false],
     ["three quarters of the label's height", { height: 7.5 }, true],
     ["smaller than that", { height: 7.4 }, false],
@@ -66,6 +67,7 @@ describe("the line beside a label", () => {
     ["farther right, and wider than the first line", { x: [163.1, 300] }, false],
     ["three points left of it", { x: [157, 300] }, true],
     ["farther left", { x: [156.9, 300] }, false],
+    ["farther left, though no wider", { x: [156.9, 260] }, false],
     ["at the label's edge", { x: [103, 300] }, true],
     ["past the label's edge", { x: [103.1, 300] }, false],
     ["inside the first line's width", { x: [200, 263] }, true],
@@ -117,7 +119,8 @@ describe("the column below a label", () => {
     ["in another block", { block: 2 }, false],
     ["one line height lower", { y: 132 }, true],
     ["lower than that", { y: 132.1 }, false],
-    ["higher than one point into the line before", { y: 120.9 }, false],
+    ["one point into the line before", { y: 121 }, true],
+    ["higher than that", { y: 120.9 }, false],
   ])("continues on a line %s", (_name, change, taken) => {
     const next: Placed = { text: "on ice", x: [100, 180], y: 123, ...change };
     expect(read(below, next)).toBe(taken ? "Two goats on ice" : "Two goats");
@@ -152,7 +155,12 @@ describe("a full-width line below a label", () => {
     ["opens its block", [{ ...wide, y: 60 }, wide], null],
     ["starts within three points of the label", [{ ...wide, x: [103, 400] }], "Two goats on ice."],
     ["starts no farther right", [{ ...wide, x: [103.1, 400] }], null],
-    ["has its second line at the same edge", [wide, { ...wide, x: [110, 400], y: 123 }], null],
+    [
+      "has its second line within three points of the first",
+      [wide, { ...wide, x: [103, 400], y: 123 }],
+      "Two goats on ice. Two goats on ice.",
+    ],
+    ["has it no farther right", [wide, { ...wide, x: [103.1, 400], y: 123 }], null],
     ["has its second line in the same type size", [wide, { ...wide, y: 123, height: 7 }], null],
   ])("%s", (_name, placed, caption) => {
     expect(read(...placed)).toBe(caption);
@@ -193,6 +201,8 @@ describe("the label a Caption is looked up by", () => {
     ["Figure 1.2", true],
     ["Figure 1.2.", true],
     ["Figure 1-2 :", true],
+    ["Figure 1.2.:", true],
+    ["Figure -2", false],
     ["Рис. 1.2", true],
     ["Рис.1.2", true],
     ["Рис.1.3", false],
