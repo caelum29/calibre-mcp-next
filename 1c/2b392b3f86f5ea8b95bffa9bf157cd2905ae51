@@ -1,0 +1,19 @@
+test/adapters/converters/local-figure-source-reader.test.ts
+  s_8ca106b1feab10::t_06c8f6e7985e0a 143,145,147,150
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1c2b392b3f86f5ea8b95bffa9bf157cd2905ae51",
+  "prompts": {},
+  "sessions": {
+    "s_8ca106b1feab10": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5f2a604a-4861-4473-8490-73e4c4dd695f",
+        "model": "unknown"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
