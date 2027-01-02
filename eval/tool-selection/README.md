@@ -370,6 +370,26 @@ the 25 failures are known from `main`; the other 22 ran again, here and on `main
 
 All runs for this ticket cost about $0.55.
 
+[#967](https://github.com/caelum29/calibre-mcp-next/issues/967) added 6 cases for `calibre_get_figures`: 187 cases,
+166 dev and 21 holdout, dataset `d9a283bb470b`. Haiku 5.5, 2027-01-02, about $0.35.
+
+**The description as merged has not run**: the API credit ran out before its turn. Run the files `figures.json` and
+`reader.json` three times in both modes once there is credit. What ran had other words for a page, "one page of the
+PDF as it is printed (show me page 204)":
+
+- Naming a Figure by its number reached the tool in every run, in both modes, in Ukrainian, Russian and English.
+- "Show me page 204 of book 14 as it is printed" alone went to `calibre_show_book` in 6 of 7 runs with all tools
+  loaded. It is the request of `en-show-book-page` too, which expects that tool. So the case asks to explain the figure
+  on the page as well, which needs the image, and the description sends a page for the user to read to
+  `calibre_show_book`.
+- `uk-show-book-page` went to `calibre_get_figures` in the one deferred run, which the words above may have caused.
+- 104 of the dev cases ran once in each mode: 94 passed with all tools loaded and 90 deferred. The rest met the
+  end of the credit. `en-curation-no-isbn`, `en-in-book-not-annotations` and `en-merge-books-keep` failed deferred and
+  are not among the known failures above; they were not run again.
+
+The eval gives the model the text of a result and not its images, so a model that wants to see more calls again:
+`ru-explain-figure` and the two page cases have a budget of 3.
+
 ## Gate in deferred mode
 
 For a PR that adds cases for new tools
