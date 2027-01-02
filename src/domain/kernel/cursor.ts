@@ -16,6 +16,7 @@ export const CURSOR_KINDS = [
   "calibre_list_category_items",
   "calibre_read_book",
   "calibre_search_in_book",
+  "calibre_list_figures",
   "calibre_check_metadata",
   "calibre_find_duplicates",
   "calibre_add_books",

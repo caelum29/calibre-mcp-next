@@ -6,6 +6,7 @@
 // another search or an older text (#148). Domain + ports only.
 import { numericBookRef } from "../domain/book/book-ref.js";
 import type { BookPassages, InvalidPassageCursor } from "../domain/passages/book-passages.js";
+import { calledBook } from "../domain/library/called-book.js";
 import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
 import type { LibraryNotFound } from "../domain/library/library-choice.js";
 import {
@@ -59,8 +60,7 @@ type PassagesError = BookTextError | InvalidPattern | PatternTimeout;
 /** A refused Cursor names no Library, even after the Library is resolved (#120). */
 export type SearchInBookError = PassagesError | LibraryNotFound | InvalidPassageCursor | InLibrary<PassagesError>;
 
-const refuse = (reason: Exclude<InvalidPassageCursor["reason"], "unreadable" | "other_tool">) =>
-  err<InvalidPassageCursor>({ code: "invalid_cursor", reason });
+const TEXT_CHANGED = err<InvalidPassageCursor>({ code: "invalid_cursor", reason: "text_changed" });
 
 const NO_MATCH_HINT =
   "No Passage matches. Try fewer words or keyword mode (the words close together, in any order), or calibre_search_full_text to find which Books mention it.";
@@ -82,19 +82,14 @@ export async function searchInBook(
   // A refused pattern needs no Book text: refuse it before a possible conversion.
   const safeRegex = asked.mode === "regex" ? compileSafeRegex(asked.query) : undefined;
   if (safeRegex && !safeRegex.ok) return safeRegex;
-  const library = await ports.libraries.resolve({
-    requested: request.library,
-    boundLibraryId: position?.libraryId,
-    purpose: "read",
+  const called = await calledBook(ports.libraries, {
+    library: request.library,
+    id,
+    boundTo: position,
+    otherReason: "other_search",
   });
-  // The LibraryResolver answers in its own terms; a Cursor bound elsewhere is another search here.
-  if (!library.ok) return library.error.code === "bound_to_other_library" ? refuse("other_search") : err(library.error);
-  const libraryId = library.value;
-  const found = inLibrary(libraryId, await ports.libraries.bookId(libraryId, id));
-  if (!found.ok) return found;
-  // a uuid names its Book only now, so its Cursor is checked here
-  if (position && position.bookId !== found.value) return refuse("other_search");
-  return passagesIn(ports, { libraryId, bookId: found.value, request: asked, regex: safeRegex?.value, position });
+  if (!called.ok) return called;
+  return passagesIn(ports, { ...called.value, request: asked, regex: safeRegex?.value, position });
 }
 
 /** The request with its mode settled: its own, the cursor's or literal. */
@@ -121,17 +116,17 @@ async function passagesIn(
   const format = position?.format ?? request.format;
   const book = inLibrary(libraryId, await ports.texts.bookText({ libraryId, bookId, format, signal: request.signal }));
   // refused as calibre_read_book refuses its Cursor in this case
-  if (!book.ok) return position && book.error.code === "format_not_found" ? refuse("text_changed") : book;
+  if (!book.ok) return position && book.error.code === "format_not_found" ? TEXT_CHANGED : book;
   const { text } = book.value;
   // A re-converted Book has another text: the cursor's index would name another Passage in it.
   if (position && text.length !== position.textLength) {
-    return refuse("text_changed");
+    return TEXT_CHANGED;
   }
   const found = inLibrary(libraryId, matchesIn(ports.scanner, text, search));
   if (!found.ok) return found;
   const { matches, more: capped } = found.value;
   // Every issued cursor names a match: none there means the text is not the one it was issued for.
-  if (position && position.next >= matches.length) return refuse("text_changed");
+  if (position && position.next >= matches.length) return TEXT_CHANGED;
   return ok(pageOf(search, { book: book.value, matches, capped }));
 }
 

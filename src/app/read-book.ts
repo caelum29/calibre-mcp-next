@@ -10,6 +10,7 @@ import {
   type InvalidPosition,
   type InvalidReadCursor,
 } from "../domain/reading/book-window.js";
+import { calledBook } from "../domain/library/called-book.js";
 import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
 import type { LibraryNotFound } from "../domain/library/library-choice.js";
 import { continueReadCursor, nextReadCursor, type ReadPosition } from "../domain/reading/read-cursor.js";
@@ -48,8 +49,7 @@ export type ReadBookError =
   | InvalidPosition
   | InLibrary<BookTextError | InvalidPosition>;
 
-const refuse = (reason: Exclude<InvalidReadCursor["reason"], "unreadable" | "other_tool">) =>
-  err<InvalidReadCursor>({ code: "invalid_cursor", reason });
+const TEXT_CHANGED = err<InvalidReadCursor>({ code: "invalid_cursor", reason: "text_changed" });
 
 /** The window of the Book text the request names: from its cursor, its offset, or the start. */
 export async function readBook(
@@ -59,26 +59,21 @@ export async function readBook(
   const cursor = cursorOf(request);
   if (!cursor.ok) return cursor;
   const position = cursor.value;
-  const library = await ports.libraries.resolve({
-    requested: request.library,
-    boundLibraryId: position?.libraryId,
-    purpose: "read",
+  const called = await calledBook(ports.libraries, {
+    library: request.library,
+    id: request.id,
+    boundTo: position,
+    otherReason: "other_book",
   });
-  // The LibraryResolver answers in its own terms; a Cursor bound elsewhere names another Book here.
-  if (!library.ok) return library.error.code === "bound_to_other_library" ? refuse("other_book") : err(library.error);
-  const libraryId = library.value;
-  const found = inLibrary(libraryId, await ports.libraries.bookId(libraryId, request.id));
-  if (!found.ok) return found;
-  const bookId = found.value;
-  // a uuid names its Book only now, so its Cursor is checked here
-  if (position && position.bookId !== bookId) return refuse("other_book");
+  if (!called.ok) return called;
+  const { libraryId, bookId } = called.value;
   const format = position?.format ?? request.format;
   const book = inLibrary(libraryId, await ports.texts.bookText({ libraryId, bookId, format, signal: request.signal }));
   // a Cursor holds its own Format: one that left the Book is a changed text, not a Format the call got wrong
-  if (!book.ok) return position && book.error.code === "format_not_found" ? refuse("text_changed") : book;
+  if (!book.ok) return position && book.error.code === "format_not_found" ? TEXT_CHANGED : book;
   // A re-converted Book has another text: the old offset would point somewhere else in it.
   if (position && book.value.text.length !== position.textLength) {
-    return refuse("text_changed");
+    return TEXT_CHANGED;
   }
   return inLibrary(libraryId, windowOf({ libraryId, bookId, request, position }, book.value));
 }
