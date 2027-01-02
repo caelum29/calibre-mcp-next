@@ -1,0 +1,28 @@
+test/adapters/storage/file-text-cache-version.test.ts
+  s_23de7288882680::t_553342d06fa260 24
+test/domain/book-text/epub-code.test.ts
+  s_23de7288882680::t_553342d06fa260 1-67
+test/adapters/storage/file-text-cache-housekeeping.test.ts
+  s_23de7288882680::t_553342d06fa260 55,66-67,74
+test/domain/book-text/epub-entities.test.ts
+  s_23de7288882680::t_553342d06fa260 1-86
+  s_23de7288882680::t_8425c3ddf0b6dc 87
+test/adapters/storage/file-text-cache-format.test.ts
+  s_23de7288882680::t_553342d06fa260 16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c205cb5e9c6d0db8c327ca389a53f812f05a9a76",
+  "prompts": {},
+  "sessions": {
+    "s_23de7288882680": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b4fc4d15-cd66-4316-8719-7e962870eea3",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
