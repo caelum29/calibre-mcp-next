@@ -6,11 +6,7 @@ import { readFileSync } from "node:fs";
 import { z } from "zod";
 
 import { characterClean } from "../../../src/domain/book-text/normalise.js";
-import { compareVerdicts } from "./score.js";
-
-/** The values of the two graded checks, from worst to best. */
-export const CAPTION_VERDICTS = ["none", "wrong", "prefix", "exact"] as const;
-export const CROP_VERDICTS = ["none", "wrong figure", "loose", "ok"] as const;
+import { CAPTION_VERDICTS, compareVerdicts, CROP_VERDICTS } from "./score.js";
 
 const entriesVerdict = z.enum(["wrong", "ok"]);
 const verdict = z.strictObject({
@@ -27,6 +23,7 @@ export type Verdict = z.infer<typeof verdict>;
 export const box = z
   .tuple([z.number(), z.number(), z.number(), z.number()])
   .refine(([left, top, right, bottom]) => left < right && top < bottom, "the box is empty");
+export type Box = z.infer<typeof box>;
 
 const labelled = {
   /** Its number in the tables of #903. */

@@ -1,0 +1,117 @@
+{
+  "books": [
+    {
+      "library": "Test library",
+      "book": 13,
+      "figures": [
+        {
+          "label": "2.1",
+          "caption": "10 graduates are randomly selected from the population to be included in the sample.",
+          "page": 36
+        },
+        {
+          "label": "2.2",
+          "caption": "Asked to pick a sample of graduates, a nutrition major might inadvertently pick a disproportionate number of graduates from health-related majors.",
+          "page": 36,
+          "box": [0, 318.503482, 612, 624.404482]
+        },
+        {
+          "label": "2.5",
+          "caption": "Examples of cluster and multistage sampling. In the top panel, cluster sampling was used: data were binned into nine clusters, three of these clusters were sampled, and all observations within these three clusters were included in the sample. In the bottom panel, multistage sampling was used, which…",
+          "page": 39,
+          "box": [139.7, 51.8, 491.0, 269.0]
+        },
+        {
+          "label": "4.5",
+          "caption": "A pie chart and bar plot of homeownership.",
+          "page": 68
+        },
+        {
+          "label": "4.6",
+          "caption": "A pie chart and bar plot of loan grades.",
+          "page": 68,
+          "box": [317.0, 51.8, 523.4, 179.4]
+        },
+        {
+          "label": "4.7",
+          "caption": "Waffle charts of homeownership and loan status.",
+          "page": 68
+        },
+        {
+          "label": "5.13",
+          "caption": "Intensity maps of US counties",
+          "page": 93,
+          "box": [0, 0, 612, 729.256482]
+        },
+        {
+          "label": "21.10",
+          "caption": "Histogram of the differences in prices for each book sampled.",
+          "page": 373,
+          "box": [359.3, 172.4, 535.0, 280.9]
+        },
+        {
+          "label": "24.11",
+          "caption": "Original and one bootstrap sample of the births data. It is diﬀicult to differentiate between the two plots, as (within a single bootstrap sample) the observations which have been resampled twice are plotted as points on top of one another. The red circles represent points in the original data whic…",
+          "page": 421,
+          "box": [95.8, 256.2, 315.4, 391.9]
+        }
+      ]
+    },
+    {
+      "library": "Test library",
+      "book": 14,
+      "figures": [
+        {
+          "label": "1.1",
+          "caption": "Tree representation, showing the value of each subcombination.",
+          "page": 41,
+          "box": [0, 0, 419.53, 292.333614]
+        },
+        {
+          "label": "2.2",
+          "caption": "Box-and-pointer representation of (cons 1 2).",
+          "page": 161
+        },
+        {
+          "label": "2.3",
+          "caption": "Two ways to combine 1, 2, 3, and 4 using pairs.",
+          "page": 161,
+          "box": [0, 138.097464, 419.53, 357.523614]
+        },
+        {
+          "label": "2.7",
+          "caption": "e signal-ﬂow plans for the procedures sumodd-squares (top) and even-fibs (boom) reveal the commonality between the two programs.",
+          "page": 184,
+          "box": [0, 0, 419.53, 168.407464]
+        },
+        {
+          "label": "2.11",
+          "caption": "Images of William Barton Rogers, founder and ﬁrst president of , painted with respect to the same four frames as in Figure 2.10 (original image from Wikimedia",
+          "page": 204,
+          "box": [0, 0, 419.53, 239.997464]
+        },
+        {
+          "label": "5.5",
+          "caption": "Data paths and controller for the elaborated",
+          "page": 708,
+          "box": [0, 0, 419.53, 436.917464]
+        }
+      ]
+    },
+    {
+      "library": "Test library",
+      "book": 21,
+      "figures": []
+    },
+    {
+      "library": "Test library",
+      "book": 12,
+      "figures": []
+    },
+    {
+      "library": "Test library",
+      "book": 10,
+      "figures": []
+    }
+  ]
+}

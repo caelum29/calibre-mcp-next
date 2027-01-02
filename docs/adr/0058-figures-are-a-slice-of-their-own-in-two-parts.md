@@ -7,6 +7,14 @@ date: 2026-12-27
 
 Decided with Artem on 2026-12-27, on [the pull request of this ADR](https://github.com/caelum29/calibre-mcp-next/pull/942).
 
+Amended by [#955](https://github.com/caelum29/calibre-mcp-next/issues/955), decided with Artem on 2026-12-30:
+the open tier of the golden set runs in `pnpm check` only on a machine that has the book files of the Test
+library, which is the Mac. No page of a book is committed and CI downloads none, so elsewhere the tier is
+reported as skipped, with the reason, never as passed. In return a pull request that changes Figures code, a
+file of `src/` with the word "figure" or "figures" in its path, carries what `pnpm figures:golden` prints, the
+open tier's result and the local tier's table, and the `merge-ready` check refuses it without them
+([#964](https://github.com/caelum29/calibre-mcp-next/issues/964)).
+
 Amends [ADR-0001](0001-port-by-vertical-slices.md) and
 [ADR-0012](0012-widgets-resolve-handles-not-caches.md), which put figures and their Widget after the three
 Slices. Written from the closed tickets of [the map of the port](https://github.com/caelum29/calibre-mcp-next/issues/840):

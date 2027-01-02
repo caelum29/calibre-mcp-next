@@ -1,11 +1,12 @@
 // Whether a PR may merge (#280, #345), for guard-git and the merge-ready CI job alike: mergeProblems on
 // the files the branch changed after its code review, read from git, and the hand check of the `app-check`
 // issues it closes, read through `gh` (#759), as are the labels a decision by delegation needs and the brake
-// on delegated tickets (ADR-0068, #1010). A commit git cannot find is a problem, since the review then
+// on delegated tickets (ADR-0068, #1010), and the golden run of a PR that changes Figures code (#964). A commit git cannot find is a problem, since the review then
 // cannot be checked; an issue `gh` cannot read is reported apart, since the hook lets such a merge through
 // unless the body holds a delegation line.
 import { spawnSync } from "node:child_process";
 import { hasLabel, isDelegated } from "./delegation.mjs";
+import { goldenRunProblems } from "./figures-golden-check.mjs";
 import { gh } from "./gh-json.mjs";
 import { closedIssues, repositoryName } from "./old-code-lookup.mjs";
 import { handCheckProblems, holdsDelegationLine, mergeProblems, reviewedCommit } from "./pr-merge-check.mjs";
@@ -68,14 +69,26 @@ function brakeProblems(body, { issues }, cwd) {
   );
 }
 
-/** mergeProblems of `body` on what git says the branch changed after its review. */
+/** What the body lacks of the Figures golden run, read from every file the PR changes, reviewed or not. */
+function goldenReadiness(body, { head, base, cwd }) {
+  const diff = git(cwd, "diff", "--name-only", "--no-renames", "-z", `${base}...${head}`, "--");
+  if (diff.status !== 0) {
+    return { problems: [`git could not list the files the PR changes: ${diff.stderr.trim()}`], gitFailed: true };
+  }
+  return { problems: goldenRunProblems(body, diff.stdout.split("\0")), gitFailed: false };
+}
+
+/** mergeProblems of `body` on what git says the branch changed after its review, and the Figures golden run. */
 function reviewReadiness({ body, head, base, cwd, refresh }, closed) {
   const reviewed = reviewedCommit(body);
   if (reviewed === undefined) return { problems: mergeProblems(body, [], closed), gitFailed: false };
   if (refresh !== undefined) git(cwd, "fetch", "-q", "origin", refresh);
   const { files = [], problem, gitFailed = false } = changedAfter(reviewed, { head, base, cwd });
-  const problems = mergeProblems(body, files, closed);
-  return { problems: problem === undefined ? problems : [problem, ...problems], gitFailed };
+  const problems = [...(problem === undefined ? [] : [problem]), ...mergeProblems(body, files, closed)];
+  // the same failure would only be said twice
+  if (gitFailed) return { problems, gitFailed };
+  const golden = goldenReadiness(body, { head, base, cwd });
+  return { problems: [...problems, ...golden.problems], gitFailed: golden.gitFailed };
 }
 
 /**

@@ -124,7 +124,8 @@ branch changes, ending with the survivors on them, also written to `reports/muta
 a run takes 1 to 4 minutes: run it in the foreground with Bash `timeout: 600000`, never in the
 background) · `pnpm frozen:check` (the branch kept its RED test lines, and a changed Baseline file has its
 `## Baseline re-freeze` section) · `pnpm eval --gate` (the ranking against the Old server's Baseline;
-[test/eval/retrieval/README.md](test/eval/retrieval/README.md)) · `pnpm red <test files>`
+[test/eval/retrieval/README.md](test/eval/retrieval/README.md)) · `pnpm figures:golden` (the Figures golden set;
+a PR that changes Figures code pastes its output; [test/eval/figures/README.md](test/eval/figures/README.md)) · `pnpm red <test files>`
 (they fail on the merge-base's `src/`, run in a throwaway worktree; `--repeat <n>` probes a flake
 there, `--count` prints the base's test totals) · `pnpm test-library:serve` (pnpm's `-s` flag drops its banner from stdout for the bare URL; a fresh copy of the Test
 library on a free loopback port, URL on stdout) · `pnpm test-library:call <tool> [key=value]...

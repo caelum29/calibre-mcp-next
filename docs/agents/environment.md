@@ -63,6 +63,11 @@
   #<N>`. When a closed issue cannot be read, the job fails and guard-git lets the merge through with a
   note, unless the body holds a delegation line. The check reads text: it closes forgotten lines, not a forged decision. It is required once Artem adds `merge-ready` and `frozen-red-tests` to the
   required checks of the `protect main` ruleset (the agent's token gets 403 there).
+- **The Figures golden run** ([ADR-0058](../adr/0058-figures-are-a-slice-of-their-own-in-two-parts.md), #964):
+  CI has no book file of the Test library and skips the open tier, so a PR that changes a file of `src/` with
+  the word "figure" or "figures" in its path needs a `## Figures golden set` section, in the job and in
+  guard-git alike: the `Open tier: PASS` line and the `Local tier:` line with its table, as
+  `pnpm figures:golden` prints them on the Mac ([README](../../test/eval/figures/README.md)).
 - **Delegated tickets** ([ADR-0068](../adr/0068-a-delegated-ticket-merges-on-a-session-and-a-reviewer.md),
   #1010; the stop-list, the way out and when the brake is set are in
   [ADR-0069](../adr/0069-a-delegated-pr-waits-only-for-what-cannot-be-left-out.md)). Two lines count beside
