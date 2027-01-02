@@ -1,0 +1,25 @@
+src/app/list-figures.ts
+  s_fd3ba8c2ed83ee::t_bb74a7c820be86 1-53
+src/domain/figures/figure-list.ts
+  s_fd3ba8c2ed83ee::t_bb74a7c820be86 1-47
+test/app/list-figures.test.ts
+  s_fd3ba8c2ed83ee::t_bb74a7c820be86 1-353
+test/fakes/fake-figure-inventory-source.ts
+  s_fd3ba8c2ed83ee::t_bb74a7c820be86 1-52
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "fc3c28555c63a419c99f39805e05407648f67be8",
+  "prompts": {},
+  "sessions": {
+    "s_fd3ba8c2ed83ee": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f76ccc7b-8208-47e5-a882-ec9c65c21896",
+        "model": "unknown"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
