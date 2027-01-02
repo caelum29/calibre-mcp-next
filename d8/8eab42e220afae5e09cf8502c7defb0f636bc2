@@ -1,0 +1,19 @@
+test/adapters/local-files/forbidden-file.test.ts
+  s_368227fde9bddd::t_6cb867a2281d44 1-26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d88eab42e220afae5e09cf8502c7defb0f636bc2",
+  "prompts": {},
+  "sessions": {
+    "s_368227fde9bddd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7199f903-6dd4-49e7-bf71-c63fc7be783d",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
