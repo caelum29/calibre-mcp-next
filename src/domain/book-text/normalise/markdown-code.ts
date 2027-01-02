@@ -1,7 +1,6 @@
-// Finds the code in the Markdown Calibre's ebook-convert writes: `<pre>` blocks (indented by four
-// spaces, never fenced), code spans and backtick fences (9.22 writes none). It reads the raw output,
-// because the character rules turn the no-break spaces that open a paragraph into the plain ones of
-// a `<pre>`.
+// Finds the code in ebook-convert's Markdown: `<pre>` blocks (indented by four spaces), code spans
+// and backtick fences (Calibre 9.22 writes none). It reads the raw output, because the character
+// rules turn the no-break spaces that open a paragraph into the plain ones of a `<pre>`.
 
 import type { CodeRanges, CodeSpan, Range } from "./rules.js";
 
