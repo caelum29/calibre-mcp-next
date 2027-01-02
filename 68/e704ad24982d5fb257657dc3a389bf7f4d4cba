@@ -1,0 +1,32 @@
+src/domain/language/language-pack.ts
+  s_92574babf1bf59::t_a864de88ec96c5 1-5
+test/adapters/matching/snowball-stemmer.test.ts
+  s_92574babf1bf59::t_a864de88ec96c5 1-5
+test/contracts/stemmer.contract.ts
+  s_92574babf1bf59::t_a864de88ec96c5 1-52
+test/fakes/fake-stemmer.test.ts
+  s_92574babf1bf59::t_a864de88ec96c5 1-5
+test/fakes/fake-stemmer.ts
+  s_92574babf1bf59::t_a864de88ec96c5 1-26
+  s_92574babf1bf59::t_fa13a00f819545 27-28
+src/app/ports/matching.ts
+  s_92574babf1bf59::t_a864de88ec96c5 4,32-33
+src/adapters/matching/snowball-stemmer.ts
+  s_92574babf1bf59::t_a864de88ec96c5 23-25
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "68e704ad24982d5fb257657dc3a389bf7f4d4cba",
+  "prompts": {},
+  "sessions": {
+    "s_92574babf1bf59": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b70f4b49-cc37-4fd3-8f7d-e8e9e6aa0cc8",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
