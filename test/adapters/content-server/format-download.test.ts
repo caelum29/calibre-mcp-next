@@ -208,9 +208,8 @@ async function* thenSilence(clock: ManualClock, ms: number): AsyncGenerator<stri
   await forever();
 }
 
-// Added after the review of #959: what the tests above leave open about bytes that did arrive.
 describe("a Format download, bytes before the cut", () => {
-  it("counts the stall from the last byte, and a file that stalled is not one still being received", async () => {
+  it("does not call a file still being received when it stalled after a few bytes", async () => {
     const { result, server } = await download((clock) => ({ chunks: thenSilence(clock, 10_000) }), {
       over: { maxRetries: 0 },
       limits: { endsAt: START + 45_000 },
