@@ -7,6 +7,8 @@ import type { AccuracyScore, AccuracyTotals, BookSet } from "./accuracy-score.mj
 import type { CatalogTool, EvalCase, JsonObject } from "./case.mjs";
 import type { DetailScore } from "./detail-score.mjs";
 import { costOf } from "./cost.mjs";
+import type { JourneyCase } from "./journey-case.mjs";
+import type { JourneyCaseScore } from "./journey-score.mjs";
 import { runAccuracy } from "./accuracy-run.mjs";
 import { runDetail } from "./detail-run.mjs";
 import { playCase } from "./play.mjs";
@@ -128,6 +130,8 @@ export interface ToolEvalRequest {
   accuracy?: { cases: readonly AccuracyCase[]; datasetVersion: string } | undefined;
   /** The detail cases (#660), played in the same modes and reported apart from every other score. */
   detail?: { cases: readonly DetailCase[]; datasetVersion: string } | undefined;
+  /** The journey cases (#975), each run several times in every mode and reported apart. */
+  journeys?: { cases: readonly JourneyCase[]; datasetVersion: string } | undefined;
 }
 
 /** One mode's query-accuracy scores, their sums, tokens and cost. */
@@ -162,6 +166,22 @@ export interface DetailRun {
   modes: DetailModeRun[];
 }
 
+/** One mode's journey scores, their sums over the medians, tokens and cost (#975). */
+export interface JourneyModeRun {
+  mode: Mode;
+  scores: JourneyCaseScore[];
+  totals: AccuracyTotals;
+  usage: Usage;
+  costUsd: number | undefined;
+}
+
+/** The journey part of a run (#975). */
+export interface JourneyRun {
+  datasetVersion: string;
+  caseCount: number;
+  modes: JourneyModeRun[];
+}
+
 /** A case's score with the tool searches behind its calls; `callsBefore` counts the whole case. */
 export interface PlayedCase extends CaseScore {
   searches: ToolSearch[];
@@ -188,6 +208,8 @@ export interface ToolEvalRun {
   accuracy?: AccuracyRun | undefined;
   /** Set when the request held detail cases (#660). */
   detail?: DetailRun | undefined;
+  /** Set when the request held journey cases (#975). */
+  journeys?: JourneyRun | undefined;
   usage: Usage;
   costUsd: number | undefined;
 }

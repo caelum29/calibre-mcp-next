@@ -6,6 +6,7 @@
 // it lives in detail.json alone, so the Book-set cases' dataset version does not move with it.
 import { asJson, type CaseFile, type CaseTags, type JsonObject, type JsonValue, type LintFinding } from "./case.mjs";
 import { isObject, readTags, text } from "./case-shape.mjs";
+import type { JourneyCase } from "./journey-case.mjs";
 
 /** Where a case's expected Book set comes from. */
 export type ExpectedSet =
@@ -182,4 +183,9 @@ export function parseAccuracyCases(files: readonly CaseFile[]): AccuracyCase[] {
 /** The detail cases of every file; throws on a file the lint fails. */
 export function parseDetailCases(files: readonly CaseFile[]): DetailCase[] {
   return parseAll(files).filter(isDetailCase);
+}
+
+/** The journey cases of every file; throws on a file the lint fails. */
+export function parseJourneyCases(files: readonly CaseFile[]): JourneyCase[] {
+  throw new Error(`not implemented: ${files.length}`);
 }
