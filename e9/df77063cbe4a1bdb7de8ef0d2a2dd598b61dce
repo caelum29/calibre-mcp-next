@@ -1,0 +1,19 @@
+docs/adr/0058-figures-are-a-slice-of-their-own-in-two-parts.md
+  s_5ff7f540db351d::t_d3f54bfaa11b1b 13-19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e9df77063cbe4a1bdb7de8ef0d2a2dd598b61dce",
+  "prompts": {},
+  "sessions": {
+    "s_5ff7f540db351d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "eb3601be-1623-49ae-95c7-caa7612d18a2",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
