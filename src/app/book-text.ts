@@ -1,8 +1,9 @@
 // Use-case: the Book text of one Format (ADR-0004). Picks the Format, serves the cache when the
 // Format file is unchanged (ADR-0071), else downloads the file over the Content Server, converts it locally,
-// normalises it and reads its Outline sources and Figures from the same bytes (ADR-0023, ADR-0058). A cancelled call stops
-// its own download or conversion and caches nothing (#151). The request's kind of read limits each step (ADR-0063). It implements the BookTextSource port, which read,
-// outline and search inside a Book depend on (ADR-0019). Domain + ports only.
+// normalises it and reads its Outline sources and Figures from the same bytes (ADR-0023, ADR-0058). The request's
+// kind of read limits each step (ADR-0063). A cancelled call stops its own download or conversion and caches
+// nothing (#151). It implements the BookTextSource port, which read, outline and search inside a Book depend on
+// (ADR-0019). Domain + ports only.
 import type { BookNotFound } from "../domain/book/book-details.js";
 import { keepsPageBreaks, recordedConverterVersion } from "../domain/book-text/converter-label.js";
 import {
