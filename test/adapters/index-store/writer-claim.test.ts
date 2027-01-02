@@ -1,6 +1,7 @@
 // The Writer's claim (#993): one process writes into an Index at a time, a claim without a heartbeat is free again after
 // 60 s, and a holder that lost it writes nothing more.
 import { mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -148,6 +149,16 @@ describe("the heartbeat", () => {
     store.close();
     expect(vi.getTimerCount()).toBe(0);
     expect(open(files, clock).stateOf(LIB)).toEqual({ ok: true, value: {} });
+  });
+
+  it("does not end the process with a fault that the next commit answers", () => {
+    const first = claimed(open(files, clock));
+    const file = files.pathOf(LIB);
+    rmSync(file);
+    mkdirSync(file);
+    vi.advanceTimersByTime(10_000);
+    expect(() => first.replaceBook(book(1))).toThrow();
+    expect(() => first.release()).not.toThrow();
   });
 
   it("stops when another took over", () => {

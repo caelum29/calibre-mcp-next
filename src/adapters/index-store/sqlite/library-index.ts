@@ -13,6 +13,7 @@ import type { decodeVector } from "../vector-blob.js";
 import { removeBooks, replaceBook } from "./book-rows.js";
 import { createBookVectors } from "./book-vectors.js";
 import { dropClaim, type OwnClaim, readClaim, takeClaim, writeAs } from "./claim-row.js";
+import { closeWithoutCheckpoint } from "./close-without-checkpoint.js";
 import { foundChunks } from "./found-chunks.js";
 import { fts5TermStats, hasTermStats } from "./term-stats.js";
 import { read } from "./transaction.js";
@@ -24,7 +25,7 @@ export interface BookRows {
   removeBooks(bookIds: readonly number[]): void;
 }
 
-/** The ports of the Index store, for one Library. They throw what SQLite throws. */
+/** The searches and the Writer's claim on the Index of one Library. They throw what SQLite throws. */
 export interface LibraryIndex {
   /** Takes the Writer's claim, or answers the one that stands in its way. */
   takeClaim(own: OwnClaim): WriterClaimState | undefined;
@@ -37,7 +38,10 @@ export interface LibraryIndex {
   findByWords(search: { scope: SearchScope; query: StemmedQuery; depth: number }): FoundChunk[];
   countWords(search: { scope: SearchScope; query: StemmedQuery }): WordCount[];
   languages(): Set<LanguageId | undefined>;
+  /** Folds the log into the file, so that the file alone is the whole Index. */
   close(): void;
+  /** Closes the connection and leaves the file and its log as they are. */
+  abandon(): void;
 }
 
 /** The Books of a scope; undefined means all of them. */
@@ -102,12 +106,12 @@ export function libraryIndex(db: DatabaseSync, decode: typeof decodeVector): Lib
     },
     close: () => {
       try {
-        // the file alone is the whole Index then, to copy or to move
         db.exec("PRAGMA wal_checkpoint(TRUNCATE)");
       } catch {
         // another process still reads it, and SQLite folds the log in later
       }
       db.close();
     },
+    abandon: () => closeWithoutCheckpoint(db),
   };
 }

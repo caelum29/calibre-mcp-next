@@ -1,7 +1,6 @@
-// Ports of the Index store (src/adapters/index-store/, ADR-0062): one writes a Book, one finds the candidates of both
-// halves, one says where an Index stands. They answer at once, since node:sqlite and the vectors in memory do. They have
-// no fake: tests run the adapter on a database in memory. Every call may meet a file that is gone, locked or damaged
-// since the last one, so each answers a Result.
+// Ports of the Index store (src/adapters/index-store/, ADR-0062). They answer at once, since node:sqlite and the vectors
+// in memory do, and as a Result, since any call may meet a file that is gone, locked or damaged since the last one. They
+// have no fake: tests run the adapter on a database in memory.
 import type { MadeFrom } from "../../domain/book-text/format-stamp.js";
 import type { Chunk } from "../../domain/index-text/chunks.js";
 import type { BookMetadataText } from "../../domain/index-text/metadata-text.js";
@@ -60,7 +59,7 @@ export interface IndexedBook {
 
 /** Who asks for the Writer's claim, and for how much work. */
 export interface ClaimRequest {
-  /** What writes, as another process is told: `index build`, `calibre_refresh_index`. */
+  /** What writes, as another process is told, such as `index build`. */
   writer: string;
   booksTotal: number;
 }

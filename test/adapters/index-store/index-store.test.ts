@@ -1,4 +1,4 @@
-// The two ports of the Index store on node:sqlite (#989): a Book is written, replaced and removed, and both halves find
+// Writing and searching an Index on node:sqlite (#989): a Book is written, replaced and removed, and both halves find
 // its Chunks over every Book, some, one and none.
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";

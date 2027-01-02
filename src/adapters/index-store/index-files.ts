@@ -38,20 +38,25 @@ const READABLE_CHARS = 48;
 
 /** A readable form of the Library ID, and a hash that keeps `Books`, `books`, `a:b` and `a_b` apart on every disk. */
 function fileName(libraryId: string): string {
-  // no dot either: `.x` is hidden, and Windows takes `con.x` for a device
+  // a dot goes too: `.x` is hidden, and Windows takes `con.x` for a device
   const safe = libraryId.replaceAll(/[^\p{L}\p{M}\p{N}_-]/gu, "_");
   const readable = Array.from(safe).slice(0, READABLE_CHARS).join("");
   const hash = createHash("sha256").update(libraryId).digest("hex").slice(0, 12);
   return `${readable}-${hash}.sqlite`;
 }
 
-export function createIndexFiles({ dataDir, embedder, busyTimeoutMs }: IndexFilesSetting): IndexFiles {
+/** The Index files below `dataDir`, of Indexes made with the model of `embedder`. Nothing is made before a claim. */
+export function createIndexFiles({
+  dataDir,
+  embedder,
+  busyTimeoutMs = BUSY_TIMEOUT_MS,
+}: IndexFilesSetting): IndexFiles {
   const pathOf = (libraryId: string) => join(dataDir, FOLDER, fileName(libraryId));
-  const waitMs = busyTimeoutMs ?? BUSY_TIMEOUT_MS;
+  const identity = (libraryId: string, waitMs = busyTimeoutMs) => ({ libraryId, embedder, busyTimeoutMs: waitMs });
 
   function open(libraryId: string): Result<DatabaseSync, IndexError> {
     const file = pathOf(libraryId);
-    const wanted = { libraryId, embedder, busyTimeoutMs: waitMs };
+    const wanted = identity(libraryId);
     return lookInto(file, { wanted, read: () => openIndex(file, wanted) });
   }
 
@@ -63,14 +68,14 @@ export function createIndexFiles({ dataDir, embedder, busyTimeoutMs }: IndexFile
         const opened = open(libraryId);
         if (!create || opened.ok || opened.error.code !== "index_missing") return opened;
         mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
-        openIndex(file, { libraryId, embedder, busyTimeoutMs: waitMs }).close();
+        openIndex(file, identity(libraryId)).close();
         // looked at again, as another process may have made it in the same moment
         return open(libraryId);
       });
     },
     look: (libraryId, now) => {
       const file = pathOf(libraryId);
-      const wanted = { libraryId, embedder, busyTimeoutMs: Math.min(waitMs, LOOK_TIMEOUT_MS) };
+      const wanted = identity(libraryId, Math.min(busyTimeoutMs, LOOK_TIMEOUT_MS));
       return onFile(file, () => {
         const claim = lookInto(file, { wanted, read: (db) => readClaim(db, now) });
         return claim.ok ? ok({ ...(claim.value && { writer: claim.value }) }) : claim;

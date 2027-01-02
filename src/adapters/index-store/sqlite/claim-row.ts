@@ -1,5 +1,5 @@
-// The row of the Writer's claim. Who holds it and since when tell two claims apart: a claim is taken over 60 s after the
-// last heartbeat of the one before at the earliest, so never in the same millisecond.
+// The row of the Writer's claim. Who holds it and since when tell two claims apart: one is taken over only long after the
+// last heartbeat of the one before, so never in the same millisecond.
 import type { DatabaseSync } from "node:sqlite";
 import { isAbandoned, type WriterClaimState } from "../../../domain/index-file/writer-claim.js";
 import { write } from "./transaction.js";

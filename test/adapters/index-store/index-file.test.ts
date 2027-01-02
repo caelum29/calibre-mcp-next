@@ -40,6 +40,16 @@ function build(libraryId = LIB, book = LAMPS): void {
   store.close();
 }
 
+/** Writes over the page where the vectors of the built file begin. */
+function damageVectors(): void {
+  const db = raw();
+  const row = db.prepare("SELECT rootpage FROM sqlite_schema WHERE name = 'chunk_vectors'").get();
+  const page = Number(row?.["rootpage"]);
+  const pageSize = Number(db.prepare("PRAGMA page_size").get()?.["page_size"]);
+  db.close();
+  writeFileSync(file, readFileSync(file).fill(7, (page - 1) * pageSize, page * pageSize));
+}
+
 /** Changes the built file as another program would. */
 function change(sql: string): void {
   const db = raw();
@@ -147,6 +157,37 @@ describe("index_damaged", () => {
     rmSync(file);
     build();
     expect(titles(store)).toEqual(["Lamps"]);
+  });
+});
+
+describe("damage that a search or a write meets", () => {
+  const damaged = { ok: false, error: { code: "index_damaged", reason: "database disk image is malformed" } };
+
+  it("leaves the file and its log as they are", () => {
+    build();
+    damageVectors();
+    const before = readFileSync(file);
+    const store = open();
+    // a claim that is not released leaves its row in the log
+    const run = valueOf(claim(store));
+    const log = readFileSync(`${file}-wal`);
+    expect(log.length).toBeGreaterThan(0);
+    expect(search(store)).toMatchObject(damaged);
+    expect(readFileSync(file).equals(before)).toBe(true);
+    expect(readFileSync(`${file}-wal`).equals(log)).toBe(true);
+    expect(run.removeBooks([3])).toMatchObject(damaged);
+    expect(readFileSync(file).equals(before)).toBe(true);
+  });
+
+  it("ends the run that met it, whose later writes touch the file no more", () => {
+    build();
+    damageVectors();
+    const run = valueOf(claim());
+    expect(run.removeBooks([3])).toMatchObject(damaged);
+    const log = readFileSync(`${file}-wal`);
+    expect(run.replaceBook(indexedBook({ bookId: 9, chunks: ["tides"] }))).toMatchObject(damaged);
+    run.release();
+    expect(readFileSync(`${file}-wal`).equals(log)).toBe(true);
   });
 });
 

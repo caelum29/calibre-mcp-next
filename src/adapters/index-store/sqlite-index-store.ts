@@ -28,6 +28,7 @@ function fileMark(path: string): string | undefined {
   return stats && `${stats.dev}:${stats.ino}:${stats.birthtimeMs}`;
 }
 
+/** The store over `files`. */
 export function createSqliteIndexStore({ files, clock, decode = decodeVector }: IndexStoreParts): SqliteIndexStore {
   const open = new Map<string, { index: LibraryIndex; mark: string | undefined }>();
   const claims = new Set<WriterClaim>();
@@ -40,7 +41,7 @@ export function createSqliteIndexStore({ files, clock, decode = decodeVector }: 
   function indexOf(libraryId: string, create: boolean): Result<LibraryIndex, IndexError> {
     const path = files.pathOf(libraryId);
     const known = open.get(libraryId);
-    if (known?.mark === fileMark(path) && known) return ok(known.index);
+    if (known && known.mark === fileMark(path)) return ok(known.index);
     // the user deleted the file, as a next step asks: the connection would go on answering from the old one
     letGo(libraryId);
     const connection = files.open(libraryId, { create });
@@ -64,8 +65,11 @@ export function createSqliteIndexStore({ files, clock, decode = decodeVector }: 
       const index = indexOf(libraryId, create);
       return index.ok ? ok(fn(index.value)) : index;
     });
-    // nothing is remembered of a damaged file, so that a new one is found without a restart
-    if (!result.ok && result.error.code === "index_damaged") letGo(libraryId);
+    if (!result.ok && result.error.code === "index_damaged") {
+      // nothing is remembered of it, so that a new file is found without a restart
+      open.get(libraryId)?.index.abandon();
+      open.delete(libraryId);
+    }
     return result;
   }
 

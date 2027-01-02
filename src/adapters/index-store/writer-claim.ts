@@ -17,6 +17,15 @@ export interface ClaimedIndex {
 const busy = (file: string, writer: WriterClaimState | undefined) =>
   err({ code: "index_busy", file, ...(writer && { writer }) } satisfies IndexError);
 
+/** Runs what nobody waits for an answer of. */
+function withoutThrow(fn: () => void): void {
+  try {
+    fn();
+  } catch {
+    // each caller says why it may fail
+  }
+}
+
 /** Takes the claim on `target`. `ended` is called once, when it is released. */
 export function claimIndex(
   target: ClaimedIndex,
@@ -30,23 +39,36 @@ export function claimIndex(
   if (taken.value) return busy(file, taken.value);
 
   let booksDone = 0;
-  let isLost = false;
+  /** Released or taken over; or `damage`, which every later write meets again. */
+  let isOver = false;
+  let damage: IndexError | undefined;
+
+  function end(): void {
+    isOver = true;
+    clearInterval(heartbeat);
+  }
 
   function writeRows(change?: (rows: BookRows) => void): Result<void, IndexError> {
+    if (damage) return err(damage);
     const now = clock.now();
-    const written = isLost
-      ? ok(false)
-      : run((index) => index.writeAs(own, { now, booksDone, ...(change && { change }) }));
-    if (!written.ok) return written;
-    if (written.value) return ok(undefined);
-    isLost = true;
-    clearInterval(heartbeat);
+    if (!isOver) {
+      const written = run((index) => index.writeAs(own, { now, booksDone, ...(change && { change }) }));
+      if (!written.ok) {
+        if (written.error.code === "index_damaged") {
+          damage = written.error;
+          end();
+        }
+        return written;
+      }
+      if (written.value) return ok(undefined);
+      end();
+    }
     const current = run((index) => index.claimAt(now));
     return current.ok ? busy(file, current.value) : current;
   }
 
-  // A heartbeat that met a lock or a full disk is made up for by the next one, or by a commit, which answers it.
-  const heartbeat = setInterval(() => writeRows(), HEARTBEAT_MS);
+  // The next commit meets the same fault and answers it to its caller; thrown from a timer it would end the server.
+  const heartbeat = setInterval(() => withoutThrow(() => writeRows()), HEARTBEAT_MS);
   // a run that forgot its claim must not keep the process alive
   heartbeat.unref();
 
@@ -57,10 +79,9 @@ export function claimIndex(
       booksDone = done;
     },
     release: () => {
-      clearInterval(heartbeat);
-      // A row that cannot be dropped now is free again 60 s after its last heartbeat.
-      if (!isLost) run((index) => index.dropClaim(own));
-      isLost = true;
+      // A row that cannot be dropped now counts as abandoned soon.
+      if (!isOver) withoutThrow(() => run((index) => index.dropClaim(own)));
+      end();
       ended();
     },
   });
