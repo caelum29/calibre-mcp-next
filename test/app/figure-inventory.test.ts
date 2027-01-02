@@ -172,6 +172,13 @@ describe("FigureInventorySource, another Figure rules version", () => {
 });
 
 describe("FigureInventorySource, other texts", () => {
+  it("gives the Figures 20 seconds inside a read of the Book, and no total when they are asked for", async () => {
+    const { reader, inventory } = setup();
+    reader.failNextWith(TIMEOUT);
+    expect(await inventory()).toEqual(INVENTORY);
+    expect(reader.reads.map(({ totalMs }) => totalMs)).toEqual([20_000, undefined]);
+  });
+
   it("reads the Figures of a Book text the cache cannot hold, each time", async () => {
     const { texts, server, reader, request } = setup();
     const source = createFigureInventorySource({ texts, server, figures: reader, cache: new InMemoryTextCache(0) });

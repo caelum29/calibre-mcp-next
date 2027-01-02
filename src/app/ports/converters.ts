@@ -71,12 +71,14 @@ export interface FigureSourceRequest {
   pageText?: string | undefined;
   /** The call's own signal: when it aborts (the client cancelled), the run stops. */
   signal?: AbortSignal | undefined;
+  /** How long the whole read may take; without it only each run of a program has a limit. */
+  totalMs?: number | undefined;
 }
 
 /**
  * Reads what the Figures of a PDF are made from: its page text, its raster images and the geometry of the pages
  * with a bare Figure label. Nothing of a read is kept when a program fails, geometry apart: without that a Figure
- * only lacks its Caption text.
+ * only lacks its Caption text. A read that reaches its `totalMs` is out of time, geometry or not.
  */
 export interface FigureSourceReader {
   /** What every read answers while a program it needs is not installed; starts no process. */

@@ -22,7 +22,7 @@ import { anySignal, runConverter, type RunLimits } from "./run-converter.js";
 /** Where the two poppler programs are, and how long a run of one may take. */
 export interface LocalFigureSourceReaderOptions {
   converters: Pick<ConverterPaths, "pdftotext" | "pdfimages">;
-  /** Per run of a program; default one minute. A read runs inside a read of the Book, so it must end. */
+  /** Per run of a program; default one minute. A request can limit its whole read too. */
   timeoutMs?: number;
   /** The most pdfimages may list, in characters; default 8 M, about 90 000 images. */
   maxListChars?: number;
@@ -65,18 +65,24 @@ interface OneRead {
   dir: string;
   input: string;
   signal: AbortSignal | undefined;
+  /** The most one run may take. */
   timeoutMs: number;
+  /** When the whole read must end, on the clock of `performance.now()`; undefined without such a limit. */
+  end: number | undefined;
+  /** What an ExtractionError names as the limit it passed. */
+  limitMs: number;
 }
 
 /** Runs one program to its end; its stdout, when the job keeps it. */
-async function run(job: Job, { signal, timeoutMs }: OneRead): Promise<Read<string>> {
+async function run(job: Job, { signal, timeoutMs: perRun, end, limitMs }: OneRead): Promise<Read<string>> {
   const { converter, maxStdoutChars } = job;
+  const timeoutMs = end === undefined ? perRun : Math.max(1, Math.min(perRun, end - performance.now()));
   const captureStdout = maxStdoutChars !== undefined;
   const outcome = await runConverter(job.bin, job.args, { timeoutMs, signal, captureStdout, maxStdoutChars });
   if (outcome.kind === "missing") return err(missing(converter));
   if (outcome.kind === "aborted") return err(conversionAborted(FORMAT));
   if (outcome.kind === "timeout") {
-    return err({ code: "conversion_timeout", retryable: true, format: FORMAT, seconds: timeoutMs / 1000 });
+    return err({ code: "conversion_timeout", retryable: true, format: FORMAT, seconds: limitMs / 1000 });
   }
   if (outcome.exitCode !== 0) return err(classifyConverterFailure({ ...outcome, converter, format: FORMAT }));
   return ok(outcome.stdout ?? "");
@@ -99,6 +105,14 @@ async function readImageList(bin: string, one: OneRead, maxStdoutChars: number):
 }
 
 /**
+ * Whether a layout run that failed fails the read. A Figure without its layout only lacks its Caption text. But a read
+ * that ran out of its whole time can be made again with more, so its Figures are not kept without their layout.
+ */
+function costsTheRead({ code }: ExtractionError, { end }: OneRead): boolean {
+  return code === "conversion_aborted" || (code === "conversion_timeout" && end !== undefined);
+}
+
+/**
  * The geometry of the pages whose Figure label has no text beside it in `pageText`; undefined without such pages, or
  * when poppler cannot give it. One run over the page range: a run per page starts poppler once for each.
  */
@@ -114,8 +128,7 @@ async function readLayout(
   const range = ["-f", String(first), "-l", String(last)];
   const args = [...POPPLER_UTF8, "-bbox-layout", ...range, one.input, output];
   const done = await run({ converter: "pdftotext", bin, args }, one);
-  // a Figure without its layout only lacks its Caption text, so nothing but a cancelled call costs the read
-  if (!done.ok) return done.error.code === "conversion_aborted" ? done : ok(undefined);
+  if (!done.ok) return costsTheRead(done.error, one) ? done : ok(undefined);
   const html = await readFile(output, "utf8").catch(() => "");
   return ok(parseBboxLayout(html, new Set(pages), first));
 }
@@ -146,8 +159,10 @@ export function createLocalFigureSourceReader(options: LocalFigureSourceReaderOp
     return ok({ pageText: pageText.value, rasters: parsePdfImagesList(list.value), layout: layout.value });
   }
 
-  async function read({ file, pageText, signal }: FigureSourceRequest): Promise<Read<FigureSources>> {
+  async function read({ file, pageText, signal, totalMs }: FigureSourceRequest): Promise<Read<FigureSources>> {
     if (!poppler.ok) return poppler;
+    const end = totalMs === undefined ? undefined : performance.now() + totalMs;
+    const limitMs = Math.min(timeoutMs, totalMs ?? timeoutMs);
     const dir = await mkdtemp(join(tmpdir(), TEMP_PREFIX)).catch(() => undefined);
     if (dir === undefined) return NO_COPY;
     try {
@@ -157,7 +172,8 @@ export function createLocalFigureSourceReader(options: LocalFigureSourceReaderOp
         () => false,
       );
       if (!written) return NO_COPY;
-      return await sourcesOf({ dir, input, timeoutMs, signal: anySignal(options.signal, signal) }, pageText);
+      const one = { dir, input, timeoutMs, end, limitMs, signal: anySignal(options.signal, signal) };
+      return await sourcesOf(one, pageText);
     } finally {
       await rm(dir, { recursive: true, force: true });
     }

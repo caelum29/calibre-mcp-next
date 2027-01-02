@@ -162,6 +162,22 @@ describe.skipIf(process.platform === "win32")("the Figure source reader, when po
     });
   });
 
+  it("is out of time when its runs together take longer than the whole read may", async () => {
+    // each alone is in time: the list ends after 1.5 seconds, and half a second is left for the layout
+    const { converters, runs } = standIns("total", {
+      pdfimages: 'sleep 1.5; cat "$0.out"',
+      pdftotext: "exec sleep 20",
+    });
+    const reader = createLocalFigureSourceReader({ converters, timeoutMs: 15_000 });
+    const started = performance.now();
+    expect(await reader.read({ file, pageText: BARE_LABELS, totalMs: 2000 })).toEqual({
+      ok: false,
+      error: { code: "conversion_timeout", retryable: true, format: "pdf", seconds: 2 },
+    });
+    expect(runs("pdftotext")).toHaveLength(1);
+    expect(performance.now() - started).toBeLessThan(15_000);
+  });
+
   it("fails when no temporary copy can be written", async () => {
     const { converters } = standIns("no-copy");
     vi.stubEnv("TMPDIR", join(root, "no-such-folder"));

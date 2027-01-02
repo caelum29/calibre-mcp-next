@@ -121,6 +121,10 @@ function readOutlineSources(
   return carriesOutlineSources(file.format) ? reader.read(file, text, signal) : Promise.resolve(ok({}));
 }
 
+// A first read of a Book waits for its Figures too, and a client that gave up by then caches nothing, so each retry
+// would end the same way. The PDF outline has the same limit.
+const FIGURES_MS = 20_000;
+
 /**
  * The Figures of a PDF, placed in its Book text. Undefined when they could not be read: the Book text is cached
  * without them, and the FigureInventorySource reads them again. Only an aborted read fails the call, as above.
@@ -132,7 +136,7 @@ async function readFigures(
   if (!carriesFigures(file.format)) return ok(undefined);
   // the Caption scan reads page by page, so a text without page breaks is no use to it
   const pageText = keepsPageBreaks(raw.converter) ? raw.text : undefined;
-  const sources = await reader.read({ file, pageText, signal });
+  const sources = await reader.read({ file, pageText, signal, totalMs: FIGURES_MS });
   if (sources.ok) return ok(bookFigures(text, raw.converter, sources.value));
   return sources.error.code === "conversion_aborted" ? err(sources.error) : ok(undefined);
 }
