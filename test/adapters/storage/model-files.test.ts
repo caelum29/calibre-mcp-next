@@ -138,7 +138,6 @@ describe("model files", () => {
   it.each([
     ["a path of the same host", "/api/resolve-cache/m", "https://huggingface.co/api/resolve-cache/m"],
     ["a CDN of Hugging Face", "https://us.aws.cdn.hf.co/m?x=1", "https://us.aws.cdn.hf.co/m?x=1"],
-    ["a subdomain of huggingface.co", "https://cdn-lfs.huggingface.co/m", "https://cdn-lfs.huggingface.co/m"],
   ])("follows a redirect to %s", async (_case, location, next) => {
     const fetched = vi.fn<typeof fetch>(async (url) =>
       String(url) === next ? new Response(CONTENT) : new Response(null, { status: 302, headers: { location } }),
@@ -156,6 +155,8 @@ describe("model files", () => {
 
   it.each([
     ["https://example.com/m", "https://example.com"],
+    ["https://cdn-lfs.huggingface.co/m", "https://cdn-lfs.huggingface.co"],
+    ["https://hf.co/m", "https://hf.co"],
     ["https://evilhf.co/m", "https://evilhf.co"],
     ["https://hf.co.example.com/m", "https://hf.co.example.com"],
     ["http://us.aws.cdn.hf.co/m", "http://us.aws.cdn.hf.co"],

@@ -105,6 +105,12 @@ describe("models download", () => {
     expect(filesIn(join(data, "models"))).toEqual(ALL_FILES);
   });
 
+  it("keeps the log file when the models go into the Data directory", E2E_OPTIONS, async () => {
+    await download({ CALIBRE_MCP_MODELS_DIR: "" });
+
+    expect(existsSync(join(data, "logs"))).toBe(true);
+  });
+
   it("downloads nothing when everything is there and right", E2E_OPTIONS, async () => {
     await download();
     hub.requests.length = 0;

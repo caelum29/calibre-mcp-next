@@ -10,18 +10,21 @@ import { runCommandLine } from "./cli.js";
 import { loadRuntime } from "./load-runtime.js";
 
 const args = process.argv.slice(2);
-// The one read of the environment (ADR-0019). The handler goes on as soon as the log exists, so a
-// value the settings refuse is a Server log record too (ADR-0020).
+// The one read of the environment (ADR-0019).
+const env = process.env;
+// a command with a models folder of its own writes nothing into the Data directory, not even a log (#991)
+const logFile = args.length === 0 || !env["CALIBRE_MCP_MODELS_DIR"]?.trim();
+// The handler goes on as soon as the log exists, so a value the settings refuse is a Server log
+// record too (ADR-0020).
 const runtime = loadRuntime(
-  process.env,
+  env,
   (log) => {
     process.on("uncaughtException", (err) => {
       log.error("uncaught exception, exiting", err.stack, "Main");
       process.exit(1);
     });
   },
-  // a command writes for the human at the terminal, so it opens no log file in the Data directory
-  { logFile: args.length === 0 },
+  { logFile },
 );
 
 if (args.length === 0) {

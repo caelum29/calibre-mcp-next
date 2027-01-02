@@ -74,8 +74,8 @@ async function freeBytesAt(folder: string): Promise<number> {
   }
 }
 
-// the host of the pins, and the hosts its own redirects send a file to
-const HOSTS = /(?:^|\.)(?:huggingface\.co|hf\.co)$/;
+// the host of the pins, and the CDN hosts under hf.co its redirects send a file to
+const HOSTS = /^(?:huggingface\.co|.+\.hf\.co)$/;
 // as many redirects as fetch itself follows
 const MAX_REDIRECTS = 20;
 
