@@ -1,0 +1,51 @@
+src/app/check-metadata.ts
+  s_b8cc7d44605b69::t_c19932c04642f5 17,72,151-154
+src/app/merge-books.ts
+  s_b8cc7d44605b69::t_c19932c04642f5 8,307,316-320
+scripts/lib/isbn-eval.mts
+  s_b8cc7d44605b69::t_c19932c04642f5 14,126
+src/app/figure-inventory.ts
+  s_b8cc7d44605b69::t_c19932c04642f5 4,54-57
+src/adapters/content-server/book-files.ts
+  s_b8cc7d44605b69::t_c19932c04642f5 5,66-70
+src/app/lookup-metadata.ts
+  s_b8cc7d44605b69::t_c19932c04642f5 11,51,124,132-133
+src/app/book-text.ts
+  s_b8cc7d44605b69::t_c19932c04642f5 4,14,77-80
+src/adapters/content-server/http/request-limit.ts
+  s_b8cc7d44605b69::t_c19932c04642f5 1-72
+  s_b8cc7d44605b69::t_0bf736ca3baf24 73-74
+src/adapters/content-server/http/transport.ts
+  s_b8cc7d44605b69::t_c19932c04642f5 2,4,12,62-74,118-122,149,154,164,168,173-174,180,183,197,201-215,217,224,228,233-234,245,251,258
+src/adapters/content-server/http/clock.ts
+  s_b8cc7d44605b69::t_c19932c04642f5 21-26
+src/domain/content-server/content-server-error.ts
+  s_b8cc7d44605b69::t_c19932c04642f5 116
+  s_b8cc7d44605b69::t_53c373bd8c85ec 143-149
+src/adapters/runtime/env-settings.ts
+  s_b8cc7d44605b69::t_c19932c04642f5 57-59
+src/app/find-isbn.ts
+  s_b8cc7d44605b69::t_c19932c04642f5 6,37,84-88
+src/domain/curation/text-check.ts
+  s_b8cc7d44605b69::t_c19932c04642f5 106,116-121
+src/app/ports/book-text.ts
+  s_b8cc7d44605b69::t_c19932c04642f5 18
+src/domain/content-server/download-total.ts
+  s_b8cc7d44605b69::t_c19932c04642f5 1-11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "fed7f1f3c8853bed3f71a2c9dbcf858bf3edc013",
+  "prompts": {},
+  "sessions": {
+    "s_b8cc7d44605b69": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f7875c50-a14a-4fd5-8833-3db5469a85da",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
