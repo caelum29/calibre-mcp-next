@@ -5,7 +5,9 @@ import { describe, expect, it } from "vitest";
 import { checkMetadata } from "../../src/app/check-metadata.js";
 import { findDuplicates } from "../../src/app/find-duplicates.js";
 import { createLibraryResolver } from "../../src/app/library-resolver.js";
+import { encodeCheckCursor } from "../../src/domain/curation/check-cursor.js";
 import { MAX_CHECKED_BOOKS } from "../../src/domain/curation/check-run.js";
+import { encodeDuplicateCursor } from "../../src/domain/curation/duplicate-cursor.js";
 import { MAX_COMPARED_BOOKS } from "../../src/domain/curation/duplicate-run.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
@@ -89,8 +91,16 @@ describe.each([
     });
   });
 
-  it("takes an empty book_ids alone as the whole Library", async () => {
-    expect(await call(serving(3), { bookIds: [] })).toEqual(await call(serving(3), {}));
+  it.each([
+    ["alone", {}],
+    ["next to a blank query", { query: " " }],
+  ])("refuses an empty book_ids %s before the Library is read (#866)", async (_what, extra) => {
+    const server = serving(3);
+    server.failWith({ code: "unreachable", retryable: true, url: "http://localhost:8080" });
+    expect(await call(server, { ...extra, bookIds: [] })).toEqual({
+      ok: false,
+      error: { code: "invalid_input", reason: "selection_empty" },
+    });
   });
 
   it("takes book_ids next to a blank query", async () => {
@@ -107,6 +117,23 @@ describe.each([
       ok: false,
       error: { code: "invalid_input", reason: "selection_both" },
     });
+  });
+});
+
+describe.each([
+  [
+    "calibre_check_metadata",
+    check,
+    encodeCheckCursor({ libraryId: LIB, query: "", bookIds: [1, 2], checks: ["no_isbn"], offset: 1 }),
+  ],
+  [
+    "calibre_find_duplicates",
+    duplicates,
+    encodeDuplicateCursor({ libraryId: LIB, query: "", bookIds: [1, 2], after: 0 }),
+  ],
+])("%s: an empty book_ids next to a Cursor (#866)", (_tool, call, cursor) => {
+  it("goes on with the Cursor's run", async () => {
+    expect(await call(serving(3), { bookIds: [], cursor })).toMatchObject({ ok: true, value: { bookIds: [1, 2] } });
   });
 });
 
