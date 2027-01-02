@@ -39,8 +39,8 @@ has no such agent, go to Artem.
   `<frozen_item>`: the file, the old line, the new line and why.
   - `agree`: commit with `CALIBRE_MCP_FROZEN_EXCEPTION`. The item's approval is
     `Approved by delegation <YYYY-MM-DD>: kind <N> <reason>`, with the reviewer's kind.
-  - `stop`: take the edit back, then make the change its way out names. When that change edits the RED line too, ask one
-    new reviewer before you commit. When there is no way out, you do not take it, or the new reviewer stops as well, ask
+  - `stop`: take the edit back. Then you may make the change its way out names; when that change edits the RED line too,
+    ask one new reviewer before you commit. When there is no way out, you do not take it, or the new reviewer stops as well, ask
     Artem, as step 2 says, with the reviewer's reason in the question. A way out taken gets its line in `rework.md`
     (step 4), as round 0: it is none of the PR's two rounds.
 
@@ -71,7 +71,8 @@ delegation.
 Go through every `stop` and every `unlisted` finding of one answer, then make the changes together:
 
 - **A disagreement** (`stopList: null`): take the way out, or keep your option, and then it goes to Artem. With no way
-  out it goes to Artem. A finding whose way out is only its bullet is done once the bullet stands.
+  out it goes to Artem. A finding whose way out is only its bullet is done once the bullet
+  stands; one you hold to be wrong goes to Artem.
 - **A stop-list hit:** take the addition out when every acceptance criterion holds without it, or repair what caused the
   hit, by the reviewer's way out or one of your own. What the ticket cannot do without goes to Artem.
 - **A choice the ticket leaves to Artem** goes to him, whatever its number.
