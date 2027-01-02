@@ -1,0 +1,38 @@
+{
+  "pr": 812,
+  "commit": "4191dc0be7a4b833da0eadb6526b38885254ce56",
+  "input": "fe1b9addf4badb0c053d43777432469ed2d1a95369521e5a7791a517a0c7c6e9",
+  "effort": "high",
+  "attempts": [
+    {
+      "model": "claude-opus-5-6",
+      "seconds": 64
+    }
+  ],
+  "review": {
+    "items": [
+      {
+        "item": "D1",
+        "answer": "stop",
+        "stopList": 4,
+        "why": "Raising the calibre_find_books entry of DESCRIPTION_EXCEPTIONS (test/catalog/catalog-lint.ts, now max 1100 at 1058 chars after #677) to 1,150 loosens a per-tool lint limit, and the ticket decided 'at most 1,100' with 'no existing text changes'. Artem chooses between 1,150 for the 1,131-char text, a form short enough for the 42 chars left (for example search: and vl: added to the list of query forms), or trimming existing text; until then the ticket's description criterion and ADR-0044's 'says so in one sentence' are not met."
+      },
+      {
+        "item": "D2",
+        "answer": "agree",
+        "why": "The alternative is to print a name over 200 chars whole and bare, so a text-only client could copy it into an expression. It loses because ADR-0010 and GLOSSARY 'Untrusted fence' (#478) already fence a short value past 200 chars by the same decision in both channels, structuredContent keeps the whole name (namesWire in src/tools/list-libraries.tool.ts), and names that long are rare."
+      },
+      {
+        "item": "D3",
+        "answer": "agree",
+        "why": "The alternative is the partial list with a caveat that calibre_list_category_items gives (top_level_only). It loses because the unknown-name check uses the same read: with only top-level names (src/domain/library/category.ts: dotted names sit under sub-categories), an existing search:\"=Work.Rust\" would be reported as a name the Library lacks, while 'unknown' keeps today's error."
+      },
+      {
+        "item": "D4",
+        "answer": "agree",
+        "why": "The alternative is the term and the names only, as the ticket words it. It loses because vl:\"=Agent Lab\" or vl:\"agent lab\" fails although the name is in the list shown (docs/test-library.md: vl: matches case and takes no = inside the quotes), and ADR-0044, Consequences, says the unknown-name error teaches the two expression forms."
+      }
+    ],
+    "unlisted": []
+  }
+}

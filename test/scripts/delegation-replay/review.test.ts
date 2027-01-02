@@ -101,6 +101,7 @@ describe("renderReplay: the whole report (#1012)", () => {
     ]);
     expect(renderReplay(plan, reviews)).toBe(
       [
+        "## PRs that would wait for Artem: 1 of 1",
         "## Artem chose otherwise: 2 of 3 stopped",
         "Disagreement: 0. Stop-list: 2.",
         [

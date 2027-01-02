@@ -32,5 +32,5 @@ export function parseReview(
   ids: readonly string[],
 ): { review: Review; problem?: undefined } | { review?: undefined; problem: string };
 
-/** The report as Markdown: per group how many items the reviewer stopped, and the list. */
+/** The report as Markdown: how many PRs would wait, per group how many items were stopped, and the lists. */
 export function renderReplay(plan: ReplayPlan, reviews: ReadonlyMap<number, Review>): string;

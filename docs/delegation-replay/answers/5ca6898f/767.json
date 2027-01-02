@@ -1,0 +1,38 @@
+{
+  "pr": 767,
+  "commit": "aafc2609e6d96226edc01b30efe76e95152e2c8a",
+  "input": "dd3afa97b7546f759b1f25d4397aac197f5f795e0d9cb33cdc99b4c50c919e94",
+  "effort": "high",
+  "attempts": [
+    {
+      "model": "claude-opus-5-6",
+      "seconds": 54
+    }
+  ],
+  "review": {
+    "items": [
+      {
+        "item": "D1",
+        "answer": "agree",
+        "why": "The ticket's brief asks for `issues: read` and a token, and `.github/workflows/pr-title.yml` already has both; the grant is read-only and no check is loosened. Keeping the old step name would leave the hand check out of the CI log, and the required job name `merge-ready` is unchanged."
+      },
+      {
+        "item": "D2",
+        "answer": "agree",
+        "why": "The ticket puts the rule in the shared checker and wants guard-git to let a merge through with a note when a closed issue cannot be read, which `.claude/hooks/lib/pr-merge.mjs` does while still refusing for any other problem. Checking only in CI would leave the hook behind the job, against the ticket's 'one shared checker'."
+      },
+      {
+        "item": "D3",
+        "answer": "agree",
+        "why": "The alternative, one good line is enough, would merge `done, search` beside `skipped, zoom` with no issue owing the zoom check, while the ticket says a `skipped` line without `#<N>` is refused. `HAND_CHECK` in `scripts/lib/pr-merge-check.mjs` applies this to dated lines only, and the refusal still says 'records no hand check' beside a good `done` line; both are cheap to change later."
+      }
+    ],
+    "unlisted": [
+      {
+        "what": "The unclosed-comment fix (`UNCLOSED_COMMENT` in `scripts/lib/pr-merge-check.mjs`) and its test share one commit; the body says under `## Decisions` that this goes against ADR-0014's test-first commits.",
+        "stopList": 2,
+        "why": "ADR-0014 and `AGENTS.md` (Invariants, 'Test first') want the failing test committed on its own before the code, and `AGENTS.md` makes a contradicted ADR always a Deviation, so it belongs under `## Deviations`. Artem would choose between accepting the joint commit, with the test checked by hand to fail without the fix, and having the branch redone with a separate `test(<scope>): failing test for #759` commit that `pnpm frozen:check` can guard."
+      }
+    ]
+  }
+}

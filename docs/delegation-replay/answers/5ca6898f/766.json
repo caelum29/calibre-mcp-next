@@ -1,0 +1,48 @@
+{
+  "pr": 766,
+  "commit": "87f9921a9d91f2d9242af67d8cc3e45c92d38e1d",
+  "input": "4399091cddeb6e5bd6e642d5b4d69e8a74d1c2a30caffab0390a78da01329af0",
+  "effort": "high",
+  "attempts": [
+    {
+      "model": "claude-opus-5-6",
+      "seconds": 76
+    }
+  ],
+  "review": {
+    "items": [
+      {
+        "item": "D1",
+        "answer": "agree",
+        "why": "#742 asks for this text and for it to be listed. Keeping the three-search placeholder would leave five workflows out, its searches and chains survive in `references/find-a-topic.md`, and the outcomes the workflow files name match the texts in `src/domain/write/` and the tool descriptions."
+      },
+      {
+        "item": "D2",
+        "answer": "agree",
+        "why": "#742 sets the limit itself (\"at most 80\", and a drift rule for `SKILL.md` over 80 lines). Leaving the check out would miss an acceptance criterion, and the file is now 35 lines, so the cap blocks nothing."
+      },
+      {
+        "item": "D3",
+        "answer": "stop",
+        "stopList": null,
+        "why": "#742 says each later tool ticket adds its own workflow file and `SKILL.md` row; when the `calibre_lookup_metadata` ticket does so correctly, the exact `toEqual` list in `skill-drift.test.ts` still fails with a bare array diff that names no fix, and `AGENTS.md` makes the changed assertion a Deviation every time. Artem would choose between this exact list, a check that the six files are at least present (still catches a deleted workflow), and no fifth check, since the link rules already cover unlinked and missing files."
+      },
+      {
+        "item": "D4",
+        "answer": "agree",
+        "why": "The ticket's wording would demand a Preview that `calibre_update_book` never gives: `src/tools/update-book.tool.ts` writes at once, by design under ADR-0003. The narrower rule is true of the tools, and `change-metadata.md` and `fix-a-record.md` cover the gap by asking for the user's go-ahead first."
+      },
+      {
+        "item": "D5",
+        "answer": "agree",
+        "why": "The alternative is to state both confirmation paths only in `change-metadata.md`, where #742 puts them, but import, removal and category changes confirm the same way through `src/tools/kit/confirmed-write.ts`. One section in `SKILL.md` avoids copies, as ADR-0013 wants, and matches the tools' declined and refused texts."
+      },
+      {
+        "item": "D6",
+        "answer": "agree",
+        "why": "With only the ticket's chain, a Book titled `795731065` gets no title fix: `calibre_find_isbn` proposes only an ISBN, and the lookup tool is not on `main`. Reading the first pages with `calibre_read_book` gives the proposal a source the user can confirm, and reading around a snippet before quoting it costs one read and avoids a quote out of context."
+      }
+    ],
+    "unlisted": []
+  }
+}

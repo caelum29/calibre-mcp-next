@@ -62,7 +62,7 @@ function groupSection(title, items) {
   ];
 }
 
-/** The report as Markdown: per group how many items the reviewer stopped, and the list. */
+/** The report as Markdown: how many PRs would wait, per group how many items were stopped, and the lists. */
 export function renderReplay(plan, reviews) {
   const reviewed = ({ pr, item }) => ({
     pr,
@@ -72,7 +72,11 @@ export function renderReplay(plan, reviews) {
   const otherwise = plan.otherwise.map((item) => ({ ...reviewed(item), chose: item.decision }));
   const unlisted = [...reviews].flatMap(([pr, review]) => review.unlisted.map((finding) => ({ pr, ...finding })));
   const withUnlisted = new Set(unlisted.map(({ pr }) => pr)).size;
+  const waiting = [...reviews.values()].filter(
+    ({ items, unlisted: findings }) => findings.length > 0 || items.some(({ answer }) => answer === "stop"),
+  ).length;
   const sections = [
+    `## PRs that would wait for Artem: ${waiting} of ${reviews.size}`,
     ...groupSection("Artem chose otherwise", otherwise),
     ...groupSection("Ordinary", plan.ordinary.map(reviewed)),
     `## Left out, not counted: ${plan.leftOut.length}`,

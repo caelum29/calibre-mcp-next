@@ -1,0 +1,27 @@
+{
+  "pr": 875,
+  "commit": "8d200c28ab16fe5d7da17026dd8c230d8e24f0f5",
+  "input": "18a2dd851e7eda361603445a606c501bf3a9a7a1eb12c6e430227aca6165fd52",
+  "effort": "high",
+  "attempts": [
+    {
+      "model": "claude-opus-5-6",
+      "seconds": 60
+    }
+  ],
+  "review": {
+    "items": [
+      {
+        "item": "D1",
+        "answer": "agree",
+        "why": "With Latin letters only, `Кандід (Том І)` / `Кандід (Том ІІ)` typed on a Ukrainian keyboard would stay one Duplicate group. That is the bug #862 reports, and the ticket lists `том`, `книга` and `частина` as kinds and Roman numerals as numbers. The remaining gap (`Том І Вибране` / `Том ІІ Вибране` still group) is stated, matches the lookahead in `src/domain/book/volume-number.ts`, and is no worse than today."
+      },
+      {
+        "item": "D2",
+        "answer": "agree",
+        "why": "Comparing by position would separate `Candide (Volume 1) (Works, Volume 2)` from `Candide (Volume 2)`, but it would lose real copies that name the collection first, such as `Candide (Complete Works, Volume 5) (Volume 2)` and `Candide (Volume 2)`. The ticket does not cover several numbers of one kind. Treating a number only one title has as no conflict follows its rule that a number named on one side is judged as today, and `volumeNumbersConflict` in `src/domain/book/volume-number.ts` does what the item says, including the stated cost."
+      }
+    ],
+    "unlisted": []
+  }
+}
