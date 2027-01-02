@@ -1,7 +1,7 @@
 // Use-case: the Book text of one Format (ADR-0004). Picks the Format, serves the cache when the
 // Format file is unchanged (ADR-0071), else downloads the file over the Content Server, converts it locally,
 // normalises it and reads its Outline sources and Figures from the same bytes (ADR-0023, ADR-0058). A cancelled call stops
-// its own conversion and caches nothing (#151). It implements the BookTextSource port, which read,
+// its own download or conversion and caches nothing (#151). It implements the BookTextSource port, which read,
 // outline and search inside a Book depend on (ADR-0019). Domain + ports only.
 import type { BookNotFound } from "../domain/book/book-details.js";
 import { keepsPageBreaks, recordedConverterVersion } from "../domain/book-text/converter-label.js";
@@ -11,6 +11,7 @@ import { chooseFormat, type MadeFrom } from "../domain/book-text/format-stamp.js
 import { normaliseText, ruleSetsFor } from "../domain/book-text/normalise.js";
 import { TEXT_RULES_VERSION, textFingerprint } from "../domain/book-text/text-identity.js";
 import { hasTextLayer } from "../domain/book-text/text-layer.js";
+import { BOOK_TEXT_DOWNLOAD_MS } from "../domain/content-server/download-total.js";
 import { bookFigures, carriesFigures, type BookFigures } from "../domain/figures/book-figures.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
 import { carriesOutlineSources, type OutlineSources } from "../domain/outline/outline-sources.js";
@@ -73,7 +74,10 @@ async function convert(
   { libraryId, bookId, signal }: BookTextRequest,
   format: string,
 ): Promise<Result<CachedText, BookTextError>> {
-  const file = await ports.server.formatFile({ libraryId, bookId, format }, { endsAt: undefined });
+  const file = await ports.server.formatFile(
+    { libraryId, bookId, format },
+    { endsAt: ports.clock.now() + BOOK_TEXT_DOWNLOAD_MS, signal },
+  );
   if (!file.ok) return file;
   const formatFile = { format, bytes: file.value };
   const raw = await ports.extractor.extract(formatFile, signal);

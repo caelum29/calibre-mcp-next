@@ -11,6 +11,7 @@ import { isbnForms, isValidIsbn, toIsbn13 } from "../../src/domain/book/isbn.js"
 import { chooseExtractFormat } from "../../src/domain/book-text/extract-format.js";
 import { hasTextLayer } from "../../src/domain/book-text/text-layer.js";
 import type { ContentServerError } from "../../src/domain/content-server/content-server-error.js";
+import { SIDE_DOWNLOAD_MS } from "../../src/domain/content-server/download-total.js";
 import type { ErrorCode } from "../../src/domain/kernel/error-codes.js";
 import { err, ok, type Result } from "../../src/domain/kernel/result.js";
 
@@ -116,16 +117,13 @@ function storedIsbn(book: Book): string | undefined {
   return isbn === "" ? undefined : isbn;
 }
 
-/** The time one download gets, as calibre_find_isbn gives it. */
-const DOWNLOAD_MS = 25_000;
-
 /** The raw text the add path scans: the bounded extraction of one Format, failing as no text layer when it has none (#307). */
 async function scanText(ports: IsbnEvalPorts, libraryId: string, book: Book): Promise<Result<string, ErrorCode>> {
   const format = chooseExtractFormat(book.formats);
   if (format === undefined) return err("no_extractable_format");
   const file = await ports.server.formatFile(
     { libraryId, bookId: book.id, format },
-    { endsAt: Date.now() + DOWNLOAD_MS },
+    { endsAt: Date.now() + SIDE_DOWNLOAD_MS },
   );
   if (!file.ok) return err(file.error.code);
   const raw = await ports.extractor.extract({ format, bytes: file.value }, undefined, ISBN_SCAN_BOUND);

@@ -5,6 +5,7 @@ import type { BookSummaryRecord, CustomField } from "../domain/book/book.js";
 import { webUiLink } from "../domain/book/book-details.js";
 import { withoutCoverQuery } from "../domain/book/book-files.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
+import { SIDE_DOWNLOAD_MS } from "../domain/content-server/download-total.js";
 import { readAnnotationCounts } from "../domain/curation/book-facts.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
 import type { InLibrary } from "../domain/library/in-library.js";
@@ -303,7 +304,7 @@ async function readBack(
 
 /** One step of the merge: what it copies is read from its Source Book, then written once. */
 async function runStep(
-  { server, writes, settings }: MergeBooksPorts,
+  { server, writes, clock, settings }: MergeBooksPorts,
   { libraryId, targetId: bookId, columns }: MergeTarget,
   step: MergeStep,
 ): Promise<Result<unknown, StepError>> {
@@ -312,7 +313,11 @@ async function runStep(
   switch (step.step) {
     case "format": {
       const { format, sourceId } = step;
-      const file = await server.formatFile({ libraryId, bookId: sourceId, format }, { endsAt: undefined });
+      // no signal: the merge is a write under way
+      const file = await server.formatFile(
+        { libraryId, bookId: sourceId, format },
+        { endsAt: clock.now() + SIDE_DOWNLOAD_MS },
+      );
       return file.ok ? writes.addFormat({ libraryId, bookId, format, bytes: file.value }) : file;
     }
     case "fields": {

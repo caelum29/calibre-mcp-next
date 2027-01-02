@@ -18,8 +18,12 @@ export interface Clock {
 /** The real clock: Node's time, timers and `Math.random`. */
 export const realClock: Clock = {
   now: () => Date.now(),
-  sleep: async (ms) => {
-    await wait(ms);
+  sleep: async (ms, signal) => {
+    try {
+      await wait(ms, undefined, { signal });
+    } catch {
+      // an aborted sleep ends early; its caller reads the signal
+    }
   },
   random: () => Math.random(),
   timeout: (ms) => AbortSignal.timeout(ms),

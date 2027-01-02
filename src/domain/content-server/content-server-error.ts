@@ -113,7 +113,7 @@ export function describeContentServerError(error: ContentServerError): string {
     case "unreachable":
       return `The Content Server at ${error.url} is unreachable. Start Calibre (or calibre-server), check that CALIBRE_MCP_SERVER_URL points at it, then try again.`;
     case "timeout":
-      return `The Content Server at ${error.url} did not answer in time (${error.attempts} attempts). Calibre may be busy; try again in a moment.`;
+      return describeTimeout(error);
     case "login_required":
       return `The Content Server at ${error.url} asks for a login and none is set. Set CALIBRE_MCP_USERNAME and CALIBRE_MCP_PASSWORD.`;
     case "login_refused":
@@ -138,6 +138,13 @@ export function describeContentServerError(error: ContentServerError): string {
     case "invalid_query":
       return describeInvalidQuery(error);
   }
+}
+
+function describeTimeout({ url, attempts, stillReceiving }: Extract<ContentServerError, { code: "timeout" }>): string {
+  // a file on its way is no silent Calibre: the same file would end the same way
+  return stillReceiving
+    ? `The file did not arrive in time from the Content Server at ${url}: it is large or the connection is slow. Try another Format of the Book (calibre_get_book lists them).`
+    : `The Content Server at ${url} did not answer in time (${attempts} attempts). Calibre may be busy; try again in a moment.`;
 }
 
 function describeInvalidQuery(error: Extract<ContentServerError, { code: "invalid_query" }>): string {

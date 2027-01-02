@@ -1,7 +1,7 @@
 // The one Content Server transport (ADR-0025): sends a method and a body, and owns the login, the 401
-// challenge, the deadline, a read's retries and a write's single attempt. Private to content-server/;
+// challenge, the deadline, the retries of a read and a download, and a write's single attempt. Private to content-server/;
 // one instance per process, so every port over it shares one login.
-import type { ContentServerSettings } from "../../../app/ports/content-server.js";
+import type { ContentServerSettings, DownloadLimits } from "../../../app/ports/content-server.js";
 import type { ServerLog } from "../../../app/ports/log.js";
 import type { ContentServerError } from "../../../domain/content-server/content-server-error.js";
 import { retryTarget, type ContentServerRetry } from "../../../domain/content-server/content-server-retry.js";
@@ -9,6 +9,7 @@ import type { JsonValue } from "../../../domain/kernel/json.js";
 import { err, ok, type Result } from "../../../domain/kernel/result.js";
 import type { AuthScheme } from "../../../domain/library/library.js";
 import type { Clock } from "./clock.js";
+import { downloadLimit, wholeRequest, type RequestLimit } from "./request-limit.js";
 import {
   basicHeader,
   createDigestSession,
@@ -58,6 +59,19 @@ export type Outcome = Result<Answer, ContentServerError>;
 interface NoAnswer {
   code: "no_answer";
   timedOut: boolean;
+  /** Its bytes were still coming when its time ran out: only a download. */
+  stillReceiving: boolean;
+}
+
+/** How the attempts of a read follow each other. */
+interface Attempts {
+  /** When they end together, by the clock. */
+  endsAt: number;
+  retry5xx: boolean;
+  /** Called per attempt: gives the limit of each round trip in it, of which a login makes two. */
+  limit: () => () => RequestLimit;
+  /** A cancelled call starts no other attempt and logs nothing. */
+  signal?: AbortSignal | undefined;
 }
 
 /** One round trip, before the read or the write decides what a missing answer means. */
@@ -102,6 +116,11 @@ export interface Transport {
    */
   read(request: TransportRequest, retry5xx?: boolean): Promise<Outcome>;
   /**
+   * A file, retried as a read is, each attempt for as long as bytes keep coming, and all of them until
+   * `limits.endsAt` (ADR-0063). Once `limits.signal` has aborted, the outcome says nothing: the caller reads the signal.
+   */
+  download(request: TransportRequest, limits: DownloadLimits): Promise<Outcome>;
+  /**
    * A write: one attempt within the route's `timeoutMs`, never retried and given no cancel signal,
    * because it may already be a Committed write. 403, 413, 5xx and a missing answer become failures
    * with their codes; any other status comes back as the answer. Only a 2xx answer is a Committed
@@ -127,12 +146,12 @@ export function createTransport(settings: ContentServerSettings, log: RetryLog, 
   async function roundTrip(
     request: TransportRequest,
     authorization: string | undefined,
-    timeoutMs: number,
+    limit: RequestLimit,
   ): Promise<Reply> {
     const headers = new Headers();
     if (authorization) headers.set("authorization", authorization);
     if (request.range !== undefined) headers.set("range", request.range);
-    const init: RequestInit = { method: request.method, headers, signal: clock.timeout(timeoutMs), redirect: "manual" };
+    const init: RequestInit = { method: request.method, headers, signal: limit.signal, redirect: "manual" };
     if (request.body && "json" in request.body) {
       headers.set("content-type", "application/json");
       init.body = JSON.stringify(request.body.json);
@@ -142,26 +161,26 @@ export function createTransport(settings: ContentServerSettings, log: RetryLog, 
     }
     try {
       const res = await fetch(`${url}${request.target}`, init);
-      return ok(answerOf(res.status, res.headers, new Uint8Array(await res.arrayBuffer())));
+      return ok(answerOf(res.status, res.headers, await limit.readBody(res)));
     } catch (error) {
       const timedOut = error instanceof Error && error.name === "TimeoutError";
       if (!timedOut && neverSent(error)) return err({ code: "unreachable", retryable: true, url });
-      return err({ code: "no_answer", timedOut });
+      return err({ code: "no_answer", timedOut, stillReceiving: limit.stillReceiving() });
     }
   }
 
   /** A round trip with its login: a ban is a refused login, for a read and a write alike. */
-  async function send(request: TransportRequest, timeoutMs: number): Promise<Reply> {
-    const reply = await withLogin(request, timeoutMs);
+  async function send(request: TransportRequest, limit: () => RequestLimit): Promise<Reply> {
+    const reply = await withLogin(request, limit);
     if (!reply.ok || reply.value.status !== 403 || !BANNED.test(reply.value.text)) return reply;
     return err({ code: "login_refused", retryable: false, url, username: credentials?.username ?? "", banned: true });
   }
 
   /** A round trip plus the login dance: answer a 401 challenge once, remember what worked. */
-  async function withLogin(request: TransportRequest, timeoutMs: number): Promise<Reply> {
+  async function withLogin(request: TransportRequest, limit: () => RequestLimit): Promise<Reply> {
     // Built once per round trip: a digest header counts its nonce's uses.
     const sent = authHeader(request);
-    const first = await roundTrip(request, sent, timeoutMs);
+    const first = await roundTrip(request, sent, limit());
     if (!first.ok || first.value.status !== 401) return first;
     if (!credentials) return err({ code: "login_required", retryable: false, url });
     const challenge = parseChallenge(first.value.headers.get("www-authenticate"));
@@ -175,33 +194,44 @@ export function createTransport(settings: ContentServerSettings, log: RetryLog, 
     if (!challenge || (sent !== undefined && !(challenge.scheme === "digest" && challenge.stale))) return refused;
     scheme = challenge.scheme;
     if (challenge.scheme === "digest") digest = createDigestSession(challenge);
-    const second = await roundTrip(request, authHeader(request), timeoutMs);
+    const second = await roundTrip(request, authHeader(request), limit());
     return second.ok && second.value.status === 401 ? refused : second;
   }
 
-  async function read(request: TransportRequest, retry5xx = true): Promise<Outcome> {
-    const started = clock.now();
+  function read(request: TransportRequest, retry5xx = true): Promise<Outcome> {
+    const endsAt = clock.now() + settings.totalDeadlineMs;
+    const limit = () => {
+      const timeoutMs = Math.max(1, Math.min(settings.requestTimeoutMs, endsAt - clock.now()));
+      return () => wholeRequest(clock.timeout(timeoutMs));
+    };
+    return attempts(request, { endsAt, retry5xx, limit });
+  }
+
+  function download(request: TransportRequest, { endsAt, signal }: DownloadLimits): Promise<Outcome> {
+    const limit = () => () => downloadLimit(clock, { stallMs: settings.requestTimeoutMs, endsAt, signal });
+    return attempts(request, { endsAt: endsAt ?? Number.POSITIVE_INFINITY, retry5xx: true, limit, signal });
+  }
+
+  async function attempts(request: TransportRequest, { endsAt, retry5xx, limit, signal }: Attempts): Promise<Outcome> {
     for (let attempt = 1; ; attempt += 1) {
-      const remaining = settings.totalDeadlineMs - (clock.now() - started);
-      const timeoutMs = Math.max(1, Math.min(settings.requestTimeoutMs, remaining));
-      const outcome = readOutcome(await send(request, timeoutMs));
+      const outcome = readOutcome(await send(request, limit()));
       const failure = !outcome.ok
         ? outcome.error
         : outcome.value.status >= 500 && retry5xx
           ? serverError(url, outcome.value.status)
           : undefined;
       // A success, a 4xx or a login problem is final: trying again cannot change it.
-      if (!failure?.retryable) return outcome;
+      if (!failure?.retryable || signal?.aborted) return outcome;
       const delay = settings.retryBaseDelayMs * 2 ** (attempt - 1) * (0.5 + clock.random());
-      const spent = clock.now() - started;
       const event: ContentServerRetry = { attempt, retryable: failure.retryable, ...retryTarget(request.target) };
       if (failure.code === "server_error") event.httpStatus = failure.status;
-      if (attempt > settings.maxRetries || spent + delay >= settings.totalDeadlineMs) {
+      if (attempt > settings.maxRetries || clock.now() + delay >= endsAt) {
         log.contentServerGaveUp(event);
         return err(failure.code === "timeout" ? { ...failure, attempts: attempt } : failure);
       }
       log.contentServerRetry(event);
-      await clock.sleep(delay);
+      await clock.sleep(delay, signal);
+      if (signal?.aborted) return outcome;
     }
   }
 
@@ -212,20 +242,20 @@ export function createTransport(settings: ContentServerSettings, log: RetryLog, 
     if (error.code !== "no_answer") return err(error);
     return err(
       error.timedOut
-        ? { code: "timeout", retryable: true, url, attempts: 1 }
+        ? { code: "timeout", retryable: true, url, attempts: 1, ...(error.stillReceiving && { stillReceiving: true }) }
         : { code: "unreachable", retryable: true, url },
     );
   }
 
   async function write(request: TransportRequest, timeoutMs: number): Promise<Outcome> {
-    const reply = await send(request, timeoutMs);
+    const reply = await send(request, () => wholeRequest(clock.timeout(timeoutMs)));
     if (reply.ok) return writeOutcome(url, reply.value);
     const { error } = reply;
     // Sent and unanswered: Calibre may have applied it, so it is an Unconfirmed write, never retried.
     return err(error.code === "no_answer" ? { code: "write_unconfirmed", retryable: false, url } : error);
   }
 
-  return { url, authScheme: () => scheme, read, write };
+  return { url, authScheme: () => scheme, read, download, write };
 }
 
 /** What Calibre's answer to a write means: refused before it was applied, unconfirmed, or the answer. */

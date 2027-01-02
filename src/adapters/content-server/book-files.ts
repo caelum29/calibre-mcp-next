@@ -2,6 +2,7 @@
 // files and one Data file's bytes (#489), and the bytes of one of its Formats, whole or a byte range of it (#712).
 import type { ContentServer } from "../../app/ports/content-server.js";
 import type { BookCover } from "../../domain/book/book.js";
+import { conversionAborted } from "../../domain/book-text/extraction-error.js";
 import { COVER_SIZES, DATA_FILES_SINCE } from "../../domain/book/book-files.js";
 import type { FormatFile } from "../../domain/book/format-range.js";
 import type { ContentServerError } from "../../domain/content-server/content-server-error.js";
@@ -62,8 +63,11 @@ export function bookFilesOver(
       if (status === 404) return err(dataFileNotFound(base, outcome.value));
       return status === 200 ? ok(bytes) : err({ code: "bad_response", retryable: false, url: base, status });
     },
-    async formatFile(file) {
-      const outcome = await get(formatTarget(file));
+    async formatFile(file, limits) {
+      const cancelled = () => limits.signal?.aborted === true;
+      if (cancelled()) return err(conversionAborted(file.format));
+      const outcome = await transport.download({ method: "GET", target: formatTarget(file) }, limits);
+      if (cancelled()) return err(conversionAborted(file.format));
       if (!outcome.ok) return outcome;
       const { status, bytes } = outcome.value;
       return status === 200 ? ok(bytes) : err({ code: "bad_response", retryable: false, url: base, status });

@@ -14,6 +14,7 @@ import {
 import { selectByQuery, type QuerySelection } from "../domain/book/query-selection.js";
 import { ISBN_SCAN_BOUND } from "../domain/book/file-probe.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
+import { SIDE_DOWNLOAD_MS } from "../domain/content-server/download-total.js";
 import {
   continueCheckCursor,
   encodeCheckCursor,
@@ -68,7 +69,7 @@ export interface CheckMetadataRequest {
   /** Issue lines per page. */
   limit: number;
   cursor?: string | undefined;
-  /** The tool call's signal: cancelling the call stops its conversion (#151). */
+  /** The tool call's signal: cancelling the call stops its download or conversion (#151, #959). */
   signal?: AbortSignal | undefined;
 }
 
@@ -147,7 +148,10 @@ function textPage(
   const batch = { from: start.text, limit, mayStart: () => clock.now() - startedAt < NO_TEXT_START_MS };
   return checkTexts(books, batch, {
     download: (bookId, format) =>
-      server.formatFile({ libraryId: start.libraryId, bookId, format }, { endsAt: undefined }),
+      server.formatFile(
+        { libraryId: start.libraryId, bookId, format },
+        { endsAt: clock.now() + SIDE_DOWNLOAD_MS, signal },
+      ),
     extract: (format, bytes) => extractor.extract({ format, bytes }, signal, ISBN_SCAN_BOUND),
   });
 }

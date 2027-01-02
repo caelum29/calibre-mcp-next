@@ -3,6 +3,7 @@
 // the candidates, with a Metadata proposal when they are one ISBN. Read-only. Domain + ports only.
 import type { BookNotFound } from "../domain/book/book-details.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
+import { SIDE_DOWNLOAD_MS } from "../domain/content-server/download-total.js";
 import type { ExtractionError } from "../domain/book-text/extraction-error.js";
 import { ISBN_SCAN_BOUND } from "../domain/book/file-probe.js";
 import { settle, type IsbnFinding } from "../domain/curation/isbn-finding.js";
@@ -33,7 +34,7 @@ export interface FindIsbnRequest {
   library?: string | undefined;
   /** Numeric book id, or a uuid, bare or as `uuid:…`. */
   bookId: number | string;
-  /** The tool call's signal: cancelling the call stops its conversion (#151). */
+  /** The tool call's signal: cancelling the call stops its download or conversion (#151, #959). */
   signal?: AbortSignal | undefined;
 }
 
@@ -80,7 +81,11 @@ export async function findIsbn(
     writesOff: !ports.settings.writeEnabled,
   };
   const scan = await scanBookForIsbns(formats, {
-    download: (format) => ports.server.formatFile({ libraryId, bookId, format }, { endsAt: undefined }),
+    download: (format) =>
+      ports.server.formatFile(
+        { libraryId, bookId, format },
+        { endsAt: ports.clock.now() + SIDE_DOWNLOAD_MS, signal: request.signal },
+      ),
     extract: (format, bytes) => ports.extractor.extract({ format, bytes }, request.signal, ISBN_SCAN_BOUND),
   });
   if (!scan.ok) return inLibrary(libraryId, scan);
