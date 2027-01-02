@@ -1,0 +1,39 @@
+src/domain/outline/matter-kind.ts
+  s_485f8cbd687233::t_77259c755a9e4b 26-27
+src/domain/index-text/chunks.ts
+  s_485f8cbd687233::t_ed78cbfa58a0f7 1-2
+test/domain/index-text/chunk-rules-version.test.ts
+  s_485f8cbd687233::t_447ccda178fbfa 116,121-132,148,152
+  s_485f8cbd687233::t_ed78cbfa58a0f7 7,106-115,117-120,133-143,145-147,149-151,153-162
+  s_485f8cbd687233::t_77259c755a9e4b 144
+test/domain/index-text/chunks.test.ts
+  s_485f8cbd687233::t_ed78cbfa58a0f7 158-191,270-284
+  s_485f8cbd687233::t_e0974b7a854fc5 285
+src/domain/figures/book-figures.ts
+  s_485f8cbd687233::t_ed78cbfa58a0f7 66-71,75
+src/domain/index-text/marked-text.ts
+  s_485f8cbd687233::t_ed78cbfa58a0f7 3,5,29
+src/domain/index-text/metadata-text.ts
+  s_485f8cbd687233::t_ed78cbfa58a0f7 9
+test/domain/index-text/metadata-text.test.ts
+  s_485f8cbd687233::t_ed78cbfa58a0f7 1-25
+test/domain/index-text/pauses.test.ts
+  s_485f8cbd687233::t_447ccda178fbfa 10
+  s_485f8cbd687233::t_ed78cbfa58a0f7 1-9,11-20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d540745913d33eca37cdd60291ee60cd24f65c44",
+  "prompts": {},
+  "sessions": {
+    "s_485f8cbd687233": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e18caf20-a22b-4321-b1a8-4cd118f15a4a",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
