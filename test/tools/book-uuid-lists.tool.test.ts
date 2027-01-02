@@ -387,6 +387,7 @@ describe("the parameters that name Books", () => {
     expect(params.filter(({ says }) => says.includes(false))).toEqual([]);
     expect(params.filter(({ required }) => !required).map(({ param }) => param)).toEqual([
       "calibre_search_annotations book_id",
+      "calibre_get_figures book_id",
       "calibre_check_metadata book_ids",
       "calibre_find_duplicates book_ids",
       "calibre_update_books book_ids",
