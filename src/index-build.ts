@@ -16,6 +16,7 @@ import {
   describeLackOfRoom,
   describeRefusal,
   describeRefusedFlag,
+  type BuildCommands,
   type IndexPlace,
   describeRun,
   describeRunEvent,
@@ -94,7 +95,11 @@ export async function runIndexBuild(
   }
   return withApp(runtime, async (app) => {
     terminal.write(describeWhere(runtime));
-    terminal.write(describeAgainAlone(await indexOf(app, runtime, error.library)));
+    const library = await app
+      .get<LibraryResolver>(LIBRARY_RESOLVER)
+      .resolve({ requested: error.library, purpose: "write" });
+    if (!library.ok) terminal.write(describeRefusal(library.error, commandsOf(runtime)));
+    terminal.write(describeAgainAlone(indexPlace(runtime, library.ok ? library.value : undefined)));
     return 1;
   });
 }
@@ -120,18 +125,17 @@ async function withApp(
   }
 }
 
-/** The Index file of the Library the flag means, or the folder of them when the Content Server cannot say which. */
-async function indexOf(
-  app: INestApplicationContext,
-  { dataDir, embedder }: LoadedRuntime,
-  requested: string | undefined,
-): Promise<IndexPlace> {
-  const folder = dataDir.root();
-  const library = await app.get<LibraryResolver>(LIBRARY_RESOLVER).resolve({ requested, purpose: "write" });
-  return library.ok
-    ? { file: createIndexFiles({ dataDir: folder, embedder: embedder.description }).pathOf(library.value) }
-    : { folder: indexFolder(folder) };
+/** The Index file of a Library, or the folder of them all when it is not known which Library is meant. */
+function indexPlace({ dataDir, embedder }: LoadedRuntime, libraryId: string | undefined): IndexPlace {
+  const root = dataDir.root();
+  if (libraryId === undefined) return { folder: indexFolder(root) };
+  return { file: createIndexFiles({ dataDir: root, embedder: embedder.description }).pathOf(libraryId) };
 }
+
+const commandsOf = ({ command }: LoadedRuntime): BuildCommands => ({
+  download: command("models download"),
+  build: command("index build"),
+});
 
 interface RunContext {
   runtime: LoadedRuntime;
@@ -157,7 +161,7 @@ async function startBuild(app: INestApplicationContext, args: BuildArgs, context
 async function build(
   advance: AdvanceIndex,
   { library, selection }: BuildArgs,
-  { runtime: { log, command }, terminal: { write }, stop }: RunContext,
+  { runtime, terminal: { write }, stop }: RunContext,
 ): Promise<boolean> {
   const startedAt = performance.now();
   const again = selection?.again ?? false;
@@ -166,8 +170,8 @@ async function build(
     write(describeRunEvent(event, again));
     if (event.kind === "started") {
       libraryId = event.libraryId;
-      log.indexRunStarted({ libraryId, books: event.waiting, selected: event.selected, again });
-    } else if (event.kind === "skipped") log.indexBookFailed(indexBookFailed(libraryId, event));
+      runtime.log.indexRunStarted({ libraryId, books: event.waiting, selected: event.selected, again });
+    } else if (event.kind === "skipped") runtime.log.indexBookFailed(indexBookFailed(libraryId, event));
   };
   const run = await advance({
     library,
@@ -178,12 +182,12 @@ async function build(
     signal: stop.signal,
     report,
   });
-  const commands = { download: command("models download"), build: command("index build") };
+  const commands = commandsOf(runtime);
   if (!run.ok) {
     write(describeRefusal(run.error, commands));
     return false;
   }
   write(describeRun(run.value, commands.build));
-  log.indexRunEnded(indexRunEnded(run.value, Math.round(performance.now() - startedAt)));
+  runtime.log.indexRunEnded(indexRunEnded(run.value, Math.round(performance.now() - startedAt)));
   return run.value.stopped === undefined;
 }

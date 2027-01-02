@@ -10,6 +10,8 @@ describe("the records of a run", () => {
     const run = { libraryId: "L", added: 2, skipped: [{ bookId: 7, error: scan }], remaining: 3 };
     const counts = { libraryId: "L", added: 2, skipped: 1, remaining: 3, durationMs: 40 };
     expect(indexRunEnded(run, 40)).toStrictEqual(counts);
+    const withoutFigures = [{ bookId: 8, error: scan }];
+    expect(indexRunEnded({ ...run, withoutFigures }, 40)).toStrictEqual({ ...counts, withoutFigures: 1 });
     expect(indexRunEnded({ ...run, stopped: { code: "cancelled" } }, 40)).toStrictEqual({
       ...counts,
       stopped: "cancelled",

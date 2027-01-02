@@ -107,6 +107,23 @@ describe("describeRun", () => {
     ]);
   });
 
+  it("lists the Books that were added without their Figures too", () => {
+    const missing = { code: "converter_missing", retryable: false, format: "pdf", converter: "pdfimages" } as const;
+    const withoutFigures = [7, 12].map((bookId) => ({ bookId, error: missing }));
+    const run = {
+      libraryId: "L",
+      added: 9,
+      skipped: [{ bookId: 3, error: scan("pdf") }],
+      withoutFigures,
+      remaining: 0,
+    };
+    expect(describeRun(run, COMMANDS.build).split("\n")).toEqual([
+      "9 Books added, 1 skipped, 0 remaining.",
+      "  Book 3: its PDF has no text layer",
+      "  Books 7, 12 added without Figures: reading its PDF needs pdfimages, which is not installed",
+    ]);
+  });
+
   it.each(["cancelled", "time_up"] as const)("says that a stopped run goes on later: %s", (code) => {
     const run = { libraryId: "L", added: 2, skipped: [], remaining: 7, stopped: { code } };
     expect(describeRun(run, COMMANDS.build).split("\n")).toEqual([

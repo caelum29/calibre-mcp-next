@@ -268,18 +268,28 @@ describe.skipIf(process.platform === "win32")("index build", () => {
     ]);
   });
 
-  it("names the folder of the Indexes when --again does not say which of several Libraries", async () => {
+  it.each([
+    [[], "The Content Server serves several Libraries: name one with --library. Library IDs: novels, manuals."],
+    [["--library", "novel"], 'The Content Server serves no Library "novel". Library IDs: novels, manuals.'],
+  ])("says why --again %j means no Library, and that the folder holds every Index", async (flags, why) => {
     await serve({ libraries: ["novels", "manuals"] });
-    const { written } = await build(["--again"]);
+    const { code, written } = await build(["--again", ...flags]);
+    expect(code).toBe(1);
     expect(written.slice(3)).toEqual([
+      why,
       "--again makes the Books of a Selection again, so it needs --within <expression>.",
       "To make the whole Library again, delete only the Index of that Library, then run index build without --again.",
       "This folder holds one Index per Library, each named after its Library ID:",
       `  ${join(temp, "data", "library-indexes")}`,
-      "With --library <id>, and the Content Server running, this message names the file.",
+      "Delete the files of the same name that end in -wal and -shm too, if they are there.",
+      "With the --library <id> of a served Library, and the Content Server running, this message names the file.",
     ]);
-    const named = await build(["--again", "--library", "manuals"]);
-    expect(named.written[5]).toMatch(/library-indexes\/manuals-[\da-f]{12}\.sqlite$/);
+  });
+
+  it("names the Index file of the Library that --again names", async () => {
+    await serve({ libraries: ["novels", "manuals"] });
+    const { written } = await build(["--again", "--library", "manuals"]);
+    expect(written[5]).toMatch(/library-indexes\/manuals-[\da-f]{12}\.sqlite$/);
   });
 
   it("names an Index that cannot be used, and the command that builds it anew", async () => {

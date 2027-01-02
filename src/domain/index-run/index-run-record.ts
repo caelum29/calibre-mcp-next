@@ -15,6 +15,8 @@ export interface IndexRunEnded {
   libraryId: string;
   added: number;
   skipped: number;
+  /** How many were added without their Figures, when some were. */
+  withoutFigures?: number;
   remaining: number;
   durationMs: number;
   /** The code of what ended it early. */
@@ -28,8 +30,17 @@ export interface IndexBookFailed {
   cause: FailureCause;
 }
 
-export function indexRunEnded({ skipped, stopped, ...run }: IndexRun, durationMs: number): IndexRunEnded {
-  return { ...run, skipped: skipped.length, durationMs, ...(stopped && { stopped: stopped.code }) };
+export function indexRunEnded(
+  { skipped, withoutFigures, stopped, ...run }: IndexRun,
+  durationMs: number,
+): IndexRunEnded {
+  return {
+    ...run,
+    skipped: skipped.length,
+    durationMs,
+    ...(withoutFigures && { withoutFigures: withoutFigures.length }),
+    ...(stopped && { stopped: stopped.code }),
+  };
 }
 
 export function indexBookFailed(libraryId: string, { bookId, error }: SkippedBook): IndexBookFailed {

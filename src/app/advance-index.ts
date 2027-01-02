@@ -10,6 +10,7 @@ import type { ContentServerError } from "../domain/content-server/content-server
 import { carriesFigures, FIGURE_RULES_VERSION, type Figure } from "../domain/figures/book-figures.js";
 import type { IndexError } from "../domain/index-file/index-error.js";
 import type {
+  BookWithoutFigures,
   IndexRun,
   IndexRunEvent,
   IndexRunRefusal,
@@ -135,8 +136,15 @@ interface ClaimedRun {
 async function takeBooks(ports: AdvanceIndexPorts, run: ClaimedRun): Promise<IndexRun> {
   const { request, libraryId, waiting, claim } = run;
   const skipped: SkippedBook[] = [];
+  const withoutFigures: BookWithoutFigures[] = [];
   let added = 0;
-  const soFar = () => ({ libraryId, added, skipped, remaining: waiting.length - added - skipped.length });
+  const soFar = () => ({
+    libraryId,
+    added,
+    skipped,
+    remaining: waiting.length - added - skipped.length,
+    ...(withoutFigures.length > 0 && { withoutFigures }),
+  });
   for (const [done, bookId] of waiting.entries()) {
     const over = whyOver(ports, request);
     if (over) return { ...soFar(), stopped: over };
@@ -150,6 +158,7 @@ async function takeBooks(ports: AdvanceIndexPorts, run: ClaimedRun): Promise<Ind
       const stored = claim.replaceBook(book);
       if (!stored.ok) return { ...soFar(), stopped: stored.error };
       added += 1;
+      if (figuresUnread) withoutFigures.push({ bookId, error: figuresUnread });
       const indexed = { kind: "indexed", ...place, chunks: book.chunks.length } as const;
       request.report?.({ ...indexed, ...(figuresUnread && { figuresUnread }) });
     } else {

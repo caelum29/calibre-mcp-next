@@ -48,7 +48,8 @@ export function describeAgainAlone(place: IndexPlace): string {
     "To make the whole Library again, delete only the Index of that Library, then run index build without --again.",
     "This folder holds one Index per Library, each named after its Library ID:",
     `  ${place.folder}`,
-    "With --library <id>, and the Content Server running, this message names the file.",
+    besides,
+    "With the --library <id> of a served Library, and the Content Server running, this message names the file.",
   ].join("\n");
 }
 
@@ -79,19 +80,26 @@ function describeStarted(
   return `${library} ${books(waiting)} to index, ${selected - waiting} already in the Index.`;
 }
 
-/** What the run did: the numbers, the skipped Books by reason, and what ended it early. */
-export function describeRun({ added, skipped, remaining, stopped }: IndexRun, build: string): string {
+/** The ids of `failed` by what went wrong, such as `Books 3, 9`. */
+function idsByReason(failed: readonly { bookId: number; error: BookFailure }[]): { ids: string; reason: string }[] {
   const byReason = new Map<string, number[]>();
-  for (const { bookId, error } of skipped) {
+  for (const { bookId, error } of failed) {
     const reason = reasonOf(error);
     byReason.set(reason, [...(byReason.get(reason) ?? []), bookId]);
   }
+  return [...byReason].map(([reason, bookIds]) => ({
+    ids: `${bookIds.length === 1 ? "Book" : "Books"} ${bookIds.join(", ")}`,
+    reason,
+  }));
+}
+
+/** What the run did: the numbers, the Books that were skipped or lack their Figures by reason, and what ended it early. */
+export function describeRun({ added, skipped, withoutFigures, remaining, stopped }: IndexRun, build: string): string {
   return [
     ...(stopped ? [describeStop(stopped, build)] : []),
     `${books(added)} added, ${skipped.length} skipped, ${remaining} remaining.`,
-    ...[...byReason].map(
-      ([reason, bookIds]) => `  ${bookIds.length === 1 ? "Book" : "Books"} ${bookIds.join(", ")}: ${reason}`,
-    ),
+    ...idsByReason(skipped).map(({ ids, reason }) => `  ${ids}: ${reason}`),
+    ...idsByReason(withoutFigures ?? []).map(({ ids, reason }) => `  ${ids} added without Figures: ${reason}`),
     ...(stopped
       ? ["Every finished Book is kept. The same command goes on with the rest; with --again it starts over."]
       : []),

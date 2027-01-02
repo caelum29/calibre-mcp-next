@@ -161,7 +161,7 @@ describe("advanceIndex: one Book", () => {
     inventories.failWith(error);
     const events: IndexRunEvent[] = [];
     await expect(run({ report: (event) => events.push(event) })).resolves.toMatchObject({
-      value: { added: 2, skipped: [] },
+      value: { added: 2, skipped: [], withoutFigures: [{ bookId: 2, error }] },
     });
     expect(markersOf(2)).toBe(false);
     const indexed = events.filter(({ kind }) => kind === "indexed");

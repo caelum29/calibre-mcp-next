@@ -15,6 +15,12 @@ export interface SkippedBook {
   error: BookFailure;
 }
 
+/** An indexed Book whose Figures could not be read, so that a search finds no Caption of it. */
+export interface BookWithoutFigures {
+  bookId: number;
+  error: ExtractionError;
+}
+
 export type IndexRunEvent =
   /** The run knows its Books: of the `selected` ones it takes `waiting`. `hints` are about the expression. */
   | { kind: "started"; libraryId: string; selected: number; waiting: number; hints: string[] }
@@ -30,6 +36,8 @@ export interface IndexRun {
   libraryId: string;
   added: number;
   skipped: SkippedBook[];
+  /** Of the added ones; left out when there is none. */
+  withoutFigures?: BookWithoutFigures[];
   /** The Books it was to take and did not get to. */
   remaining: number;
   stopped?: IndexRunStop;
