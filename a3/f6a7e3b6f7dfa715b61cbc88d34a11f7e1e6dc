@@ -1,0 +1,19 @@
+src/domain/outline/structure/section-ends.ts
+  s_4dba4bc1ca1034::t_3d441cff331e5b 15
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a3f6a7e3b6f7dfa715b61cbc88d34a11f7e1e6dc",
+  "prompts": {},
+  "sessions": {
+    "s_4dba4bc1ca1034": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "22e073e7-e438-4c54-9b48-79b7435aabd2",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
