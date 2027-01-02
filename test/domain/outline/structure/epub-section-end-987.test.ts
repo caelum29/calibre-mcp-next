@@ -271,14 +271,25 @@ describe("the end of an EPUB section (#987)", () => {
     expect(ends(book).Alpha).toBe(book.text.indexOf("## Beta"));
   });
 
-  it("cuts an entry under it that has no heading of its own where the section above ends", () => {
+  it("keeps the end of an entry under it that has no heading of its own", () => {
     const book = epub([
       { entry: "Alpha", body: part("# Alpha") },
       { entry: "Oil", level: 2, body: PROSE + part("# Interlude") },
       NEXT,
     ]);
-    const end = book.text.indexOf("# Interlude");
+    const end = book.text.indexOf("## Beta");
     expect(ends(book)).toMatchObject({ Alpha: end, Oil: end });
+  });
+
+  it("does not cut a chapter at its own heading that words its title differently", () => {
+    const chapter = PROSE + part("# The Sea: How We Sailed");
+    const book = epub([
+      { entry: "Part One", body: part("# Part One") },
+      { entry: "Chapter 1: The Sea", level: 2, body: chapter },
+      NEXT,
+    ]);
+    const end = book.text.indexOf("## Beta");
+    expect(ends(book)).toMatchObject({ "Part One": end, "Chapter 1: The Sea": end });
   });
 
   it("does not end before the heading that says its title", () => {

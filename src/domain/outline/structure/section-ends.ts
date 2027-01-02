@@ -129,38 +129,25 @@ function cutEnd(headings: readonly Heading[], { after, end, depth, isEntry }: Cu
   return found?.start ?? end;
 }
 
-/** What the entries under one section ask of it: the text it may not end before. */
-interface Under {
-  /** Where the last of them starts. */
-  start: number;
-  /** Where the longest of those with a heading of their own ends. */
-  end: number;
-}
-
 /**
- * For each section, where it ends by its own headings: read from the last one, so that a section's end is
- * known before the one above it asks for it.
+ * For each section, where it ends: read from the last one, so that a section's end is known before the one
+ * above it asks for it. No section ends before one under it has, so the spans stay nested.
  */
-function ownEnds(
+function sectionEnds(
   headings: readonly Heading[],
   sections: readonly SectionRange[],
   { own, isEntry }: { own: readonly (Own | null)[]; isEntry: (heading: Heading) => boolean },
 ): number[] {
-  const under: Under[] = sections.map((s) => ({ start: s.charStart, end: s.charStart }));
+  // how far each section already reaches: its own start, then the ends of the entries under it
+  const reach = sections.map((s) => s.charStart);
   const ends = sections.map((s) => s.charEnd);
   for (const [i, section] of [...sections.entries()].toReversed()) {
     const entry = own[i];
-    const held = under[i];
-    if (!held) continue; // unreachable: under has one per section
     if (entry) {
-      const after = Math.max(entry.shownAt, held.start, held.end - 1);
+      const after = Math.max(entry.shownAt, (reach[i] ?? 0) - 1);
       ends[i] = cutEnd(headings, { after, end: section.charEnd, depth: entry.depth, isEntry });
     }
-    const above = section.parent === null ? undefined : under[section.parent];
-    if (above) {
-      above.start = Math.max(above.start, held.start);
-      above.end = Math.max(above.end, entry ? (ends[i] ?? 0) : held.end);
-    }
+    if (section.parent !== null) reach[section.parent] = Math.max(reach[section.parent] ?? 0, ends[i] ?? 0);
   }
   return ends;
 }
@@ -168,8 +155,7 @@ function ownEnds(
 /**
  * The sections of an EPUB table of contents, each ended before the first heading of its level or higher that
  * is no entry's own. A section with no heading of its own, or whose headings only count it, keeps its end. A
- * section does not end before the heading that says its title, nor before an entry under it has ended; one without a heading of its own ends with the one
- * above it at the latest.
+ * section does not end before the heading that says its title, nor before an entry under it has ended.
  */
 export function endAtUnlistedHeadings(
   text: string,
@@ -191,12 +177,6 @@ export function endAtUnlistedHeadings(
   // a heading an entry points into is that entry's, also where the entry starts in the middle of its line
   const entryLines = new Set(sections.map((s) => lineStartAt(text, s.charStart)));
   const isEntry = (heading: Heading): boolean => listed.has(heading) || entryLines.has(heading.start);
-  const ends = ownEnds(headings, sections, { own, isEntry });
-  const out: SectionRange[] = [];
-  for (const [i, section] of sections.entries()) {
-    const above = section.parent === null ? undefined : out[section.parent];
-    const end = ends[i] ?? section.charEnd;
-    out.push({ ...section, charEnd: Math.min(end, above?.charEnd ?? end) });
-  }
-  return out;
+  const ends = sectionEnds(headings, sections, { own, isEntry });
+  return sections.map((section, i) => ({ ...section, charEnd: ends[i] ?? section.charEnd }));
 }
