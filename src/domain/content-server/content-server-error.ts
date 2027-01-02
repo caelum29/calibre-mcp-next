@@ -86,6 +86,25 @@ export function unknownSortField(url: string, query: string, sort: string): Cont
   };
 }
 
+// Exhaustive, so a new code does not compile until someone says whether Calibre answered with it.
+const ANSWERED: Record<ContentServerError["code"], boolean> = {
+  unreachable: false,
+  timeout: false,
+  login_required: true,
+  login_refused: true,
+  server_error: true,
+  bad_response: true,
+  calibre_too_old: true,
+  write_unconfirmed: true,
+  write_access_denied: true,
+  upload_too_large: true,
+  invalid_query: true,
+  fts_disabled: true,
+};
+
+/** Whether the Content Server answered at all: a refusal is an answer, silence is not (#870). */
+export const serverAnswered = (error: ContentServerError): boolean => ANSWERED[error.code];
+
 /** What the model reads when a Content Server call failed: the cause and the next step. */
 export function describeContentServerError(error: ContentServerError): string {
   switch (error.code) {
