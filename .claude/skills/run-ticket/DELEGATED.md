@@ -39,8 +39,10 @@ has no such agent, go to Artem.
   `<frozen_item>`: the file, the old line, the new line and why.
   - `agree`: commit with `CALIBRE_MCP_FROZEN_EXCEPTION`. The item's approval is
     `Approved by delegation <YYYY-MM-DD>: kind <N> <reason>`, with the reviewer's kind.
-  - `stop`: take the edit back. With a way out you take, make that change, and when it edits the RED line too, ask a
-    new reviewer once. Otherwise ask Artem, as step 2 says, with the reviewer's reason in the question.
+  - `stop`: take the edit back, then make the change its way out names. When that change edits the RED line too, ask one
+    new reviewer before you commit. When there is no way out, you do not take it, or the new reviewer stops as well, ask
+    Artem, as step 2 says, with the reviewer's reason in the question. A way out taken gets its line in `rework.md`
+    (step 4).
 
 A change that **may wait** gets its `Pending Artem:` line as before, and the reviewer answers it in step 4.
 
@@ -49,8 +51,9 @@ A change that **may wait** gets its `Pending Artem:` line as before, and the rev
 1. Make the PR do what you recommend, so that (a) is always what the diff shows, and let each bullet name the option
    not taken.
 2. Write the body file, and ask the reviewer before you open the PR.
-3. **Rework** what it stopped and what it found outside the lists, as the next section says, until nothing is left to
-   rework or two rounds are done.
+3. Add each `unlisted` finding of the answer to the section it belongs in, one you hold to be wrong too. Then **rework**
+   what it stopped and found, as the next section says, until nothing is left to rework or two rounds are done. What the
+   last reviewer finds gets its bullet as well, so that Artem's answer has a place.
 4. Write the lines for what the last reviewer agreed on, each on a line of its own inside its bullet:
    - `Decided by delegation <YYYY-MM-DD>: (a) <the choice in a few words>; reviewer: <its why>`
    - `Approved by delegation <YYYY-MM-DD>: kind <N> <reason>`, in place of the `Pending Artem:` line
@@ -66,19 +69,16 @@ delegation.
 
 Go through every `stop` and every `unlisted` finding of one answer, then make the changes together:
 
-- **Found outside the lists:** add it to the section it belongs in, unless the change below removes it. One you hold to
-  be wrong goes to Artem, since then the two of you disagree.
-- **A disagreement** (`stopList: null`): take the way out, or keep your option. Take it when its case is real, also when
-  your option is as good; what you keep goes to Artem.
+- **A disagreement** (`stopList: null`): take the way out, or keep your option, and then it goes to Artem. With no way
+  out it goes to Artem. A finding whose way out is only its bullet is done once the bullet stands.
 - **A stop-list hit:** take the addition out when every acceptance criterion holds without it, or repair what caused the
-  hit. The way out is the reviewer's proposal for that; a better one of yours is as good. Only what the ticket cannot do
-  without goes to Artem.
-- **No way out** (`null`) and nothing to take out or repair: it goes to Artem.
+  hit, by the reviewer's way out or one of your own. What the ticket cannot do without goes to Artem.
+- **A choice the ticket leaves to Artem** goes to him, whatever its number.
 
 An item that goes to Artem stays as it is while you rework the others, and stays his when a later reviewer agrees with
 it. For each change, write a line in
-`reports/delegation/rework.md` (gitignored): the round, `option taken` or `left out`, what the PR had before, what it has
-now. The comment after the merge is written from it.
+`reports/delegation/rework.md` (gitignored): the round, `option taken`, `repaired`, `left out` or `listed`, what the PR
+had before, what it has now. It keeps the count of rounds, and the comment after the merge is written from it.
 
 Then make the body true again: a bullet whose option changed says what the PR does now and names the earlier option as
 the one not taken; a bullet whose addition is gone is deleted. When code changed, run step 3 on it (`code-review`,
@@ -94,8 +94,9 @@ A line by delegation counts as Artem's does in step 5's conditions. Before the m
 
 - **The reviewer read this code.** When a file other than Markdown changed after the `Delegation review:` commit, ask
   a new reviewer about the whole body, as in step 4. Its lines replace the ones by delegation. An item it now stops
-  loses its line and is reworked while the PR has a round left, else it goes to Artem; a line of Artem's stays. The
-  `update-branch` merge commit does not count.
+  loses its line, and it and each new finding are reworked while the PR has a round left, else they go to Artem; a line
+  of Artem's stays. Write the new commit and counts in the `Delegation review:` line. The `update-branch` merge commit
+  does not count.
 - **No brake.** `gh issue list --state all --label delegation-stopped --json number` prints `[]`, and the newest
   finished CI run on `main` succeeded: `gh run list --workflow ci.yml --branch main --status completed --limit 1
   --json conclusion,headSha`. Otherwise, or when a lookup fails, leave the PR open, tell Artem which of the two it is
@@ -103,13 +104,13 @@ A line by delegation counts as Artem's does in step 5's conditions. Before the m
 
 After the merge, add one comment to the issue "Delegated decisions"
 (`gh issue list --state all --search '"Delegated decisions" in:title' --json number,title`), when the PR holds a line
-by delegation or `reports/delegation/rework.md` holds one:
+by delegation or `reports/delegation/rework.md` a line other than `listed`:
 
 ```
 <PR link>: <its title>
 - D1, <short name>: <the choice>. Not taken: <the other option>.
 - F1, <test file>: kind <N>, <reason>. Not taken: <the old line kept>.
-- Reviewer's option taken, <short name>: <what the PR does now>. Before: <what it had>.
+- Reviewer's option taken (or: repaired), <short name>: <what the PR does now>. Before: <what it had>.
 - Left out, <short name>: <why>. Before: <what the PR had>.
 ```
 

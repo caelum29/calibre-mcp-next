@@ -84,7 +84,7 @@ function countLines(reviews) {
   ];
 }
 
-/** The stopped items in neither group, which the counts of PRs include; the first run's report left them out. */
+/** The stopped items in neither group, which the counts of PRs include; none for answers that name no way out. */
 function otherStops(plan, reviews) {
   const planned = new Set([...plan.otherwise, ...plan.ordinary].map(({ pr, item }) => `${pr} ${item}`));
   const others = [...reviews].flatMap(([pr, { items }]) =>

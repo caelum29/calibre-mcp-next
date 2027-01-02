@@ -41,6 +41,6 @@ export function parseReview(
 
 /**
  * The report as Markdown: how many PRs have a stop, and one with no way out; per group how many items were stopped;
- * the lists. The answers of the first run name no way out, so its report counts the PRs that would wait, as before.
+ * the lists. The answers of the first run name no way out, so its report counts the PRs that would wait.
  */
 export function renderReplay(plan: ReplayPlan, reviews: ReadonlyMap<number, Review>): string;

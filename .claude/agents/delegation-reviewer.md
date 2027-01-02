@@ -38,8 +38,7 @@ Items are the top-level bullets of `## Deviations` (`D1`, `D2`, … in body orde
    `GLOSSARY.md` terms, and the code on both sides of the change. Done when you have seen each claim of the item in a
    file, or know that it is not there.
 4. When the ticket asks for an eval, or the PR reports one, open that eval's README for its gate and compare the numbers
-   in the body, older cases included (stop-list 7). An eval the ticket asks for with no numbers in the body misses its
-   gate.
+   in the body, older cases included (stop-list 7).
 5. Answer each item.
 6. Go through the diff once more for what the body leaves out: a Deviation (`AGENTS.md`, _Decisions_, defines one)
    or anything on the stop-list. A change the ticket asks for is neither, and one listed under `## Decisions` counts
