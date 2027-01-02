@@ -1,0 +1,19 @@
+test/app/default-library-setting.test.ts
+  s_26f4c814672c8e::t_e491ddd15b9233 178-207
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5d7917ef7e3c0ae2c8d0b77c87a46fbd28e90498",
+  "prompts": {},
+  "sessions": {
+    "s_26f4c814672c8e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "94282955-bf29-4394-a9e9-fdb0bff65600",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
