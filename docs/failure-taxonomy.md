@@ -60,8 +60,9 @@ Notes on four rows:
   second candidate, the cap of 30 pairs, and the fused order when the rerank is off or fails. ADR-0017 ports it with the
   ranking; its hand-written fake of the Index gives way to the real store in memory
   ([#946](https://github.com/caelum29/calibre-mcp-next/issues/946) Q3), and its assertions stay.
-- **C12.** The tests cover the classifier. The other half of `#625`, an EPUB section that runs past its end, is decided
-  ([#843](https://github.com/caelum29/calibre-mcp-next/issues/843) Q19), and its exact rule is still open on the map.
+- **C12.** The two tests named in the row cover the classifier. The other half of `#625`, an EPUB section that runs past
+  its end ([#843](https://github.com/caelum29/calibre-mcp-next/issues/843) Q19), is held by
+  `test/domain/outline/structure/epub-section-end-987.test.ts`.
 
 ### Items of the "killed earlier attempts" list
 

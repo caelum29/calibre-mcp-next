@@ -321,7 +321,8 @@ export function anchorSpineDocs(text: string, docs: SpineHtml[]): SpineAnchor[] 
   return anchors;
 }
 
-function lineStartAt(text: string, offset: number): number {
+/** Where the line that holds `offset` starts. */
+export function lineStartAt(text: string, offset: number): number {
   return text.lastIndexOf("\n", offset - 1) + 1;
 }
 
