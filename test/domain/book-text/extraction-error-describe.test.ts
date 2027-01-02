@@ -45,6 +45,16 @@ describe("describeExtractionError", () => {
   });
 });
 
+describe("describeExtractionError of a converter that was killed or did not start (#962)", () => {
+  const stopped = { code: "extraction_failed", retryable: true, format: "mobi", detail: "spawn EACCES" } as const;
+
+  it("says that it stopped and to try again, and no longer that the conversion failed", () => {
+    const message = describeExtractionError(stopped);
+    expect(message).toMatch(/^Converting the MOBI file to text stopped .*\(spawn EACCES\)\. Try again/);
+    expect(message).not.toContain("failed");
+  });
+});
+
 describe("isExtractionError", () => {
   it("tells an aborted conversion from a Content Server failure", () => {
     expect(isExtractionError({ code: "conversion_aborted", retryable: true, format: "epub" })).toBe(true);

@@ -282,6 +282,12 @@ now, out of how many the Library has. A Book made by another version of any of t
 cannot be indexed, such as a scan with no text layer, are a count of their own.
 _Avoid_: index status, progress
 
+**Writer's claim**:
+The right of one process to write into the [Index](#index) of a Library, kept in the Index itself: who holds it, since
+when and how far its run is. The holder renews it with a heartbeat; a claim without one for a minute is abandoned,
+and the next writer takes it over. Searches need none.
+_Avoid_: lock (SQLite's, held for one transaction), lease, session
+
 **Search models**:
 The two models that search by meaning runs on this computer: the embedder, which turns a text into a
 vector, and the reranker, which orders what was found. Their files are pinned, and `models download`

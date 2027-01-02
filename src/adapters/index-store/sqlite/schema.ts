@@ -2,7 +2,7 @@
 // cannot be forgotten when the Book is replaced. There are no migrations (ADR-0060).
 
 /** The version a new Index stores. Raise it with every change of a table. */
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 // The raw column keeps identifiers whole (c++, __init__, api.v2). `detail` stays at its default: with
 // `detail=column` the ranking is the same, but every query for a phrase fails.
@@ -94,6 +94,11 @@ CREATE TABLE chunk_texts (
   body_stem TEXT NOT NULL,
   body TEXT NOT NULL,
   book_meta TEXT NOT NULL
+) STRICT;
+-- the text without its Figure markers; only a Chunk that holds one has a row
+CREATE TABLE chunk_clean_texts (
+  chunk_id INTEGER PRIMARY KEY REFERENCES chunks ON DELETE CASCADE,
+  body TEXT NOT NULL
 ) STRICT;
 CREATE TABLE chunk_vectors (
   chunk_id INTEGER PRIMARY KEY REFERENCES chunks ON DELETE CASCADE,

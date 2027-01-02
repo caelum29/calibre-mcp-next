@@ -1,11 +1,21 @@
 // Books as the Index store takes them, made from their texts: stemmed by the real stemmer and, unless a test gives a
-// vector, embedded by the hash embedder. Also a store that keeps its Indexes in memory.
+// vector, embedded by the hash embedder. Also a store that keeps its Indexes in memory, and short ways to
+// fill and read one.
+import type { DatabaseSync } from "node:sqlite";
+import type { IndexFiles } from "../../src/adapters/index-store/index-files.js";
 import { openIndex } from "../../src/adapters/index-store/open-index.js";
 import { createSqliteIndexStore, type SqliteIndexStore } from "../../src/adapters/index-store/sqlite-index-store.js";
 import { createSnowballStemmer } from "../../src/adapters/matching/snowball-stemmer.js";
-import type { IndexedBook, IndexedVersions } from "../../src/app/ports/index-store.js";
+import { createSystemClock } from "../../src/adapters/runtime/system-clock.js";
+import type { Embedder } from "../../src/app/ports/embedder.js";
+import type { CandidateSearch, IndexedBook, IndexedVersions, WriterClaim } from "../../src/app/ports/index-store.js";
+import type { IndexError } from "../../src/domain/index-file/index-error.js";
 import { bookStems } from "../../src/domain/index-text/book-stems.js";
+import { bookChunks, embeddedText, type BookToCut } from "../../src/domain/index-text/chunks.js";
+import { detectBookLanguage } from "../../src/domain/language/detect.js";
+import { ok, type Result } from "../../src/domain/kernel/result.js";
 import type { MatterKind } from "../../src/domain/outline/matter-kind.js";
+import { bookPlaces } from "../../src/domain/outline/place.js";
 import type { StemmedQuery } from "../../src/domain/ranking/keyword-match.js";
 import { stemQuery } from "../../src/domain/ranking/stem-query.js";
 import { hashEmbedder, hashVector } from "./hash-embedder.js";
@@ -67,6 +77,7 @@ export function indexedBook({ bookId, chunks, versions, ...given }: BookInput): 
       const span = { start, end: at };
       return {
         text,
+        cleanText: text,
         charStart: start,
         charEnd: at,
         marked: span,
@@ -78,13 +89,78 @@ export function indexedBook({ bookId, chunks, versions, ...given }: BookInput): 
   };
 }
 
+/** A Book of which a test has the text. */
+export type TextInput = Omit<BookToCut, "language" | "converter"> & { bookId: number };
+
+/**
+ * A Book cut, embedded and placed as a build does it from a TXT. Its Figures are placed as in a PDF, by their caption
+ * lines or at the start of their page.
+ */
+export async function indexedText(book: TextInput, embedder: Embedder = hashEmbedder): Promise<IndexedBook> {
+  const { bookId, title, authors, text } = book;
+  const language = detectBookLanguage(text);
+  const places = bookPlaces({ format: "txt", text, outlineSources: {} });
+  const chunks = await bookChunks(
+    { ...book, language, converter: "pdftotext" },
+    { countTokens: (slice) => embedder.countTokens(slice), places },
+  );
+  const vectors = await embedder.embedPassages(chunks.map((chunk) => embeddedText(book, chunk.text)));
+  const texts = chunks.map((chunk) => chunk.text);
+  const made = indexedBook({ bookId, title, authors, language, places, format: "txt", chunks: texts });
+  return {
+    ...made,
+    chunks: made.chunks.map((chunk, i) => {
+      const vector = vectors[i];
+      if (vector === undefined) throw new Error(`Book ${bookId}: Chunk ${i} got no vector`);
+      return { ...chunk, ...chunks[i], vector };
+    }),
+  };
+}
+
+/** What `result` holds, for a test in which nothing fails; the error's fields are in the message of its throw. */
+export function valueOf<T>(result: Result<T, IndexError>): T {
+  if (!result.ok) throw new Error(`no value: ${JSON.stringify(result.error)}`);
+  return result.value;
+}
+
+/** A store that a test fills without a word about the Writer's claim. */
+export interface TestIndexStore extends SqliteIndexStore {
+  replaceBook(libraryId: string, book: IndexedBook): void;
+  removeBooks(libraryId: string, bookIds: readonly number[]): void;
+}
+
+/** `store` with each of its writes under a claim of its own, released at once. */
+export function withWrites(store: SqliteIndexStore): TestIndexStore {
+  const write = (libraryId: string, change: (claim: WriterClaim) => Result<void, IndexError>): void => {
+    const claim = valueOf(store.claim(libraryId, { writer: "test", booksTotal: 1 }));
+    try {
+      valueOf(change(claim));
+    } finally {
+      claim.release();
+    }
+  };
+  return {
+    ...store,
+    replaceBook: (libraryId, book) => write(libraryId, (claim) => claim.replaceBook(book)),
+    removeBooks: (libraryId, bookIds) => write(libraryId, (claim) => claim.removeBooks(bookIds)),
+  };
+}
+
+/** Index files that are the connections `connect` opens. */
+export const connectionFiles = (connect: (libraryId: string) => DatabaseSync): IndexFiles => ({
+  pathOf: (libraryId) => `no file of ${libraryId}`,
+  open: (libraryId) => ok(connect(libraryId)),
+  look: () => ok({}),
+});
+
 /** A store whose Indexes live as long as it does. */
-export function memoryIndexStore(): SqliteIndexStore {
-  return createSqliteIndexStore((libraryId) =>
+export function memoryIndexStore(): TestIndexStore {
+  const files = connectionFiles((libraryId) =>
     openIndex(":memory:", { libraryId, embedder: hashEmbedder.description }),
   );
+  return withWrites(createSqliteIndexStore({ files, clock: createSystemClock() }));
 }
 
 /** A query stemmed for the Books that `store` holds. */
-export const queryFor = (store: SqliteIndexStore, libraryId: string, text: string): StemmedQuery =>
-  stemQuery(text, stemmer, store.languages(libraryId));
+export const queryFor = (store: Pick<CandidateSearch, "languages">, libraryId: string, text: string): StemmedQuery =>
+  stemQuery(text, stemmer, valueOf(store.languages(libraryId)));

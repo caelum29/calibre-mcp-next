@@ -5,14 +5,15 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { onTestFinished } from "vitest";
 import { openIndex } from "../../../src/adapters/index-store/open-index.js";
-import { createSqliteIndexStore, type IndexStoreParts } from "../../../src/adapters/index-store/sqlite-index-store.js";
+import { createSqliteIndexStore } from "../../../src/adapters/index-store/sqlite-index-store.js";
+import { createSystemClock } from "../../../src/adapters/runtime/system-clock.js";
 import { decodeVector } from "../../../src/adapters/index-store/vector-blob.js";
 import type { FoundChunk } from "../../../src/app/ports/index-store.js";
 import type { LanguageId } from "../../../src/domain/language/language-pack.js";
 import type { MatterKind } from "../../../src/domain/outline/matter-kind.js";
 import { l2normalize } from "../../../src/domain/ranking/vector.js";
 import { hashEmbedder, hashVector } from "../../fakes/hash-embedder.js";
-import { indexedBook, queryFor } from "../../fakes/indexed-books.js";
+import { connectionFiles, indexedBook, queryFor, valueOf, withWrites } from "../../fakes/indexed-books.js";
 
 export const LIB = "Test_Lib";
 export const EMBED_DIM = hashEmbedder.description.dimension;
@@ -66,8 +67,12 @@ type InOne<Q> = [lib: string, bookId: number, query: Q, k: number];
 const some = (allow?: ReadonlySet<number>) => (allow ? { bookIds: [...allow] } : "library");
 
 /** The Old server's store over the new one, on the Index that `connect` opens. */
-export function oldStoreOver(connect: (libraryId: string) => DatabaseSync, parts?: IndexStoreParts) {
-  const store = createSqliteIndexStore(connect, parts);
+export function oldStoreOver(
+  connect: (libraryId: string) => DatabaseSync,
+  parts: { decode?: typeof decodeVector } = {},
+) {
+  const files = connectionFiles(connect);
+  const store = withWrites(createSqliteIndexStore({ files, clock: createSystemClock(), ...parts }));
   const query = (lib: string, text: string) => queryFor(store, lib, text);
   return {
     replaceBook: (lib: string, { lang, ...meta }: OldBook, chunks: readonly OldChunk[]) => {
@@ -85,13 +90,13 @@ export function oldStoreOver(connect: (libraryId: string) => DatabaseSync, parts
     },
     deleteBooks: (lib: string, bookIds: number[]) => store.removeBooks(lib, bookIds),
     searchLibrary: (...[lib, vector, k, allow]: InSome<Float32Array>) =>
-      store.findByVector(lib, { scope: some(allow), vector, depth: k }).map(oldHit),
+      valueOf(store.findByVector(lib, { scope: some(allow), vector, depth: k })).map(oldHit),
     searchBook: (...[lib, bookId, vector, k]: InOne<Float32Array>) =>
-      store.findByVector(lib, { scope: { bookId }, vector, depth: k }).map(oldHit),
+      valueOf(store.findByVector(lib, { scope: { bookId }, vector, depth: k })).map(oldHit),
     searchLibraryFts: (...[lib, text, k, allow]: InSome<string>) =>
-      store.findByWords(lib, { scope: some(allow), query: query(lib, text), depth: k }).map(oldHit),
+      valueOf(store.findByWords(lib, { scope: some(allow), query: query(lib, text), depth: k })).map(oldHit),
     searchBookFts: (...[lib, bookId, text, k]: InOne<string>) =>
-      store.findByWords(lib, { scope: { bookId }, query: query(lib, text), depth: k }).map(oldHit),
+      valueOf(store.findByWords(lib, { scope: { bookId }, query: query(lib, text), depth: k })).map(oldHit),
     close: () => store.close(),
   };
 }

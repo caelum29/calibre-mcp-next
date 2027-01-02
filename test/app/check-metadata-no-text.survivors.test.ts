@@ -124,6 +124,14 @@ describe("no_text: failures", () => {
     expect(server.downloads).toHaveLength(1);
   });
 
+  it("stops the call at a Calibre that is too old, which every other Book would meet too (#962)", async () => {
+    const server = serving([book(1), book(2)]);
+    const tooOld = { code: "calibre_too_old", retryable: false, url, needed: "9.0" } as const;
+    server.failDownloadWith(tooOld);
+    expect(await check(server)).toMatchObject({ ok: false, error: { ...tooOld, libraryId: "My_Books" } });
+    expect(server.downloads).toHaveLength(1);
+  });
+
   it("stops the call when its conversion was cancelled", async () => {
     const aborted = { code: "conversion_aborted", retryable: true, format: "pdf" } as const;
     expect(await check(serving([book(1)]), {}, failing(aborted))).toMatchObject({ ok: false, error: aborted });

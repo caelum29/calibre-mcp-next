@@ -146,14 +146,14 @@ function textPage(
   { limit, signal }: CheckMetadataRequest,
 ): Promise<Result<TextPage, TextRunStopped>> {
   const batch = { from: start.text, limit, mayStart: () => clock.now() - startedAt < NO_TEXT_START_MS };
-  return checkTexts(books, batch, {
-    download: (bookId, format) =>
+  return checkTexts(books, batch, (bookId) => ({
+    download: (format) =>
       server.formatFile(
         { libraryId: start.libraryId, bookId, format },
         { endsAt: clock.now() + SIDE_DOWNLOAD_MS, signal },
       ),
-    extract: (format, bytes) => extractor.extract({ format, bytes }, signal, ISBN_SCAN_BOUND),
-  });
+    extract: (file) => extractor.extract(file, signal, ISBN_SCAN_BOUND),
+  }));
 }
 
 /** The Books a run checks, read, with how many its selection names and what the run says of its query. */

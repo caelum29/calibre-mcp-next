@@ -74,7 +74,7 @@ export type ErrorCode =
   | "file_encrypted"
   /** The Format file is damaged (cut short, not the format its name says). Not retryable. */
   | "file_corrupted"
-  /** The converter failed for another reason; its last error line says why. */
+  /** The converter failed for another reason; its last error line says why. Retryable when it was converting a Book text and was killed or did not start. */
   | "extraction_failed"
   /** The converter ran past its time limit. Retryable: a finished conversion is cached. */
   | "conversion_timeout"
@@ -89,4 +89,12 @@ export type ErrorCode =
   /** A model file fails its check: it is not the pinned one. */
   | "models_unusable"
   /** The disk has no room for what is to be written. */
-  | "disk_full";
+  | "disk_full"
+  /** No Index was built for the Library. */
+  | "index_missing"
+  /** The Index is of another schema, model or Library ID. Only the human can delete its file. */
+  | "index_incompatible"
+  /** The file of the Index is not a readable Index. Only the human can delete it. */
+  | "index_damaged"
+  /** Another process holds the Writer's claim of the Index, or a lock on its file. Retryable. */
+  | "index_busy";

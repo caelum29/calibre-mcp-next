@@ -176,6 +176,11 @@ const SERVER_FAULT: Record<ErrorCode, boolean> = {
   download_failed: true,
   models_unusable: true,
   disk_full: true,
+  // what an Index is missing or is broken by lies on this machine; no other arguments mend it
+  index_missing: true,
+  index_incompatible: true,
+  index_damaged: true,
+  index_busy: true,
 };
 
 /** A Server fault result is `error`, a result the model fixes by changing its call `warn`, a success `info`. */

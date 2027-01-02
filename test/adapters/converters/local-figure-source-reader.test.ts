@@ -119,6 +119,7 @@ describe.skipIf(process.platform === "win32")("the Figure source reader, what it
 describe.skipIf(process.platform === "win32")("the Figure source reader, when poppler fails", () => {
   it.each([
     ["ends with an error", 'echo "Syntax Error: no pages" >&2; exit 1', "Syntax Error: no pages"],
+    ["is killed", "kill -9 $$", "pdfimages exited with code none (killed)"],
     ["lists more than is read", `yes "${"x".repeat(50)}" | head -c 2000`, "pdfimages listed too many images"],
   ])("fails when pdfimages %s", async (name, pdfimages, detail) => {
     const { converters } = standIns(name.replaceAll(" ", "-"), { pdfimages });

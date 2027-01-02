@@ -82,6 +82,9 @@ export function describeUnreadFigures(error: ExtractionError, purpose: FigurePur
     case "file_corrupted":
       return `The PDF looks damaged (${error.detail}), so its ${figures} cannot be ${done}. Ask the user to replace the file in Calibre.`;
     case "extraction_failed":
+      if (error.retryable) {
+        return `${reading} stopped before it was done (${error.detail}). Try again in a moment.`;
+      }
       return `${reading} failed (${error.detail}). Tell the user that they cannot be ${done}.`;
     case "conversion_timeout":
       return `${reading} took longer than ${error.seconds} s. A large Book can take that long; try again in a moment.`;

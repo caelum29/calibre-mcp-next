@@ -154,6 +154,12 @@ describe.skipIf(process.platform === "win32")("the PDF image reader, when popple
       bodies: { pdfimages: 'echo "Syntax Error" >&2; exit 1' },
       detail: "Syntax Error",
     },
+    {
+      it: "is killed",
+      view: PAGE,
+      bodies: { pdftoppm: "kill -9 $$" },
+      detail: "pdftoppm exited with code none (killed)",
+    },
     { it: "breaks off", view: PAGE, bodies: { pdftoppm: 'echo "No memory" >&2; exit 2' }, detail: "No memory" },
   ])("fails when it $it", async ({ it: name, view, bodies, detail }) => {
     const { converters } = standIns(name.replaceAll(" ", "-"), bodies);
