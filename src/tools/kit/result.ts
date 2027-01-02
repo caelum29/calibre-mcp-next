@@ -54,20 +54,6 @@ export function toolError(code: ErrorCode, message: string, facts: OutcomeFacts 
   return withOutcome({ content: [{ type: "text", text: `[${code}] ${message}` }], isError: true }, facts, code);
 }
 
-/**
- * A {@link toolError} whose code and message `structuredContent` carries too, as ADR-0010 asks of an error
- * code. `toolError` itself gives the text alone, so a failure is in both channels only through this builder.
- */
-export function toolErrorInBothChannels(
-  { code, retryable }: { code: ErrorCode; retryable: boolean },
-  message: string,
-  facts: OutcomeFacts,
-): ToolResult {
-  const result = toolError(code, message, facts);
-  result.structuredContent = { error: { code, message, retryable } };
-  return result;
-}
-
 /** A question for the human (ADR-0034), with the call's facts for the Server log. */
 export function inputRequiredWith(result: InputRequiredResult, facts: OutcomeFacts): InputRequiredResult {
   return withOutcome(result, facts);

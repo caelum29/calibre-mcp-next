@@ -19,7 +19,7 @@ import { sectionLabelLine } from "../domain/outline/place.js";
 import { bookIdParam, namedBookIds } from "./kit/book-id.js";
 import { CoercedInt, optionalLimitParam } from "./kit/coerce.js";
 import { fencedToolOk, type WrapBookText } from "./kit/fenced-result.js";
-import { failedLibraryId, toolError, toolErrorInBothChannels } from "./kit/result.js";
+import { failedLibraryId, toolError } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
 
 const readBookInput = z.object({
@@ -134,10 +134,7 @@ export class ReadBookTool {
     const window = await this.run({ id, library, format, cursor, offset, until, maxChars, signal: ctx.signal });
     if (!window.ok) {
       const facts = { libraryId: failedLibraryId(window.error), bookIds: namedBookIds(id) };
-      const message = describeError(window.error);
-      return window.error.code === "format_file_missing"
-        ? toolErrorInBothChannels(window.error, message, facts)
-        : toolError(window.error.code, message, facts);
+      return toolError(window.error.code, describeError(window.error), facts);
     }
     return fencedToolOk(this.nonces, {
       text: (fence) => formatBookWindow(window.value, fence),
