@@ -228,9 +228,9 @@ describe("stray label-only heads (#107)", () => {
 describe("block captions under a bare label (#107)", () => {
   it.each([
     ["a page number", "23"],
-    ["a back-of-book index entry", "Ручное управление 371,385,510"],
+    ["a back-of-book index entry", "Рыжие коты 12,47,308"],
     ["an image id", "F07KD05"],
-    ["a sidebar admonition", "ПРИМЕЧАНИЕ Рычаг winch.releaseAnchorChain() работает"],
+    ["a sidebar admonition", "ПРИМЕЧАНИЕ Коты не читают whiskers.count() вслух"],
     ["a lone word", "Lanterns”)"],
   ])("should_not_take_%s_as_caption_text", (_kind, line) => {
     expect(scanCaptions(["Figure 2.3", line, ""].join("\n"))[0]?.text).toBe("");

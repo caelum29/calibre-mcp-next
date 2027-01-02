@@ -128,14 +128,14 @@ export const BARE_LABEL_BLOCK: CaptionQuirkFixture = {
     "NE",
     "",
     "Figure 2.10",
-    "Washing of Hats, Scarves, and Very Old Woollen Socks Happens Every Tuesday in Tin Bathtubs, Usually",
-    "Before the ANNUAL (ANN) Soup Contest.",
+    "Nobody Washes Woollen Socks on Tuesdays While Our Seven Red Cats Sleep Inside That Tin Bathtub, Dreaming",
+    "About the GRAND (GR) Soup Contest.",
     "",
   ].join("\n"),
   expected: [
     {
       label: "2.10",
-      text: "Washing of Hats, Scarves, and Very Old Woollen Socks Happens Every Tuesday in Tin Bathtubs, Usually Before the ANNUAL (ANN) Soup Contest.",
+      text: "Nobody Washes Woollen Socks on Tuesdays While Our Seven Red Cats Sleep Inside That Tin Bathtub, Dreaming About the GRAND (GR) Soup Contest.",
     },
   ],
 };

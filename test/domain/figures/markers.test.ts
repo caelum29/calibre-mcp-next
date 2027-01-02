@@ -287,10 +287,10 @@ describe("PDF caption lines (#107)", () => {
 
 describe("bare-label captions (#107)", () => {
   it("should_anchor_the_marker_on_a_label_only_line_whose_next_line_is_the_caption", () => {
-    const text = "prose\nFigure 2.10\nWashing of Hats, Scarves, and Very Old Woollen Socks\nmore\n";
+    const text = "prose\nFigure 2.10\nNobody Washes Woollen Socks on Tuesdays\nmore\n";
     const out = injectFigureMarkers(
       text,
-      inv([{ label: "2.10", caption: "Washing of Hats, Scarves, and Very Old Woollen Socks on Tuesdays." }]),
+      inv([{ label: "2.10", caption: "Nobody Washes Woollen Socks on Tuesdays on Tuesdays." }]),
       "epub",
     );
     expect(out.text.indexOf("[image #0")).toBe("prose\n".length);

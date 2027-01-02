@@ -129,7 +129,8 @@ function pageEntries(caps: readonly Caption[], imgs: readonly RasterImage[]): Pa
 
 /**
  * Printed area below which a raster is page furniture, not a figure: colour bars, tiles, icons and section banners
- * sit under 1 in², and real figures above it, narrow screenshot strips (5.5×0.64 in) included. A rare small figure loses little: its page render still shows it.
+ * sit under 1 in², and real figures above it, narrow screenshot strips (5.5×0.64 in) included. A rare small figure
+ * loses little: its page render still shows it.
  */
 const MIN_FIGURE_AREA_IN2 = 1;
 /** Rasters per Caption at which a page is a composite figure (panels, markers, backgrounds). */

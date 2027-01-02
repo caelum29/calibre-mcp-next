@@ -4,14 +4,11 @@
 import type { FigureSourceReader, FigureSourceRequest } from "../../src/app/ports/converters.js";
 import {
   conversionAborted,
-  type ConverterProgram,
+  type FigureProgram,
   type ExtractionError,
 } from "../../src/domain/book-text/extraction-error.js";
 import type { FigureSources } from "../../src/domain/figures/book-figures.js";
 import { err, ok } from "../../src/domain/kernel/result.js";
-
-/** The programs a read needs. */
-export type FigureProgram = Exclude<ConverterProgram, "ebook-convert">;
 
 export class FakeFigureSourceReader implements FigureSourceReader {
   /** Every `read` call, in order. */

@@ -3,8 +3,8 @@
 // and a value, never a throw, when a program is missing or the call is cancelled.
 import { beforeAll, describe, expect, it } from "vitest";
 import type { FigureSourceReader } from "../../src/app/ports/converters.js";
+import type { FigureProgram } from "../../src/domain/book-text/extraction-error.js";
 import type { RasterImage } from "../../src/domain/figures/inventory.js";
-import type { FigureProgram } from "../fakes/fake-figure-source-reader.js";
 import { buildPdf } from "../fixtures/books/pdf.js";
 
 /** The file both readers read: a page with a raster image and its Caption, then a page with text alone. */

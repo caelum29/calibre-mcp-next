@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import { createLocalFigureSourceReader } from "../../../src/adapters/converters/local-figure-source-reader.js";
 import { findConverters } from "../../../src/adapters/converters/local-text-extractor.js";
+import type { FigureProgram } from "../../../src/domain/book-text/extraction-error.js";
 import { describeFigureSourceReaderContract } from "../../contracts/figure-source-reader.contract.js";
 import { allGone, killStartedConverters, slowConverter } from "../../fakes/slow-converter.js";
 import { buildPdf } from "../../fixtures/books/pdf.js";
@@ -64,7 +65,7 @@ function standIns(name: string, { pdfimages = `cat "$0.out"`, pdftotext = "exit 
   const converters = { pdftotext: install("pdftotext", pdftotext), pdfimages: install("pdfimages", pdfimages) };
   writeFileSync(`${converters.pdfimages}.out`, LIST);
   /** The runs of `program`, each temporary folder written as DIR. */
-  const runs = (program: "pdftotext" | "pdfimages") =>
+  const runs = (program: FigureProgram) =>
     readFileSync(`${converters[program]}.args`, "utf8")
       .trimEnd()
       .split("\n")

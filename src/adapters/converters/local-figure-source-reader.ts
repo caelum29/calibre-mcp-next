@@ -8,7 +8,7 @@ import type { FigureSourceReader, FigureSourceRequest } from "../../app/ports/co
 import {
   classifyConverterFailure,
   conversionAborted,
-  type ConverterProgram,
+  type FigureProgram,
   type ExtractionError,
 } from "../../domain/book-text/extraction-error.js";
 import type { FigureSources } from "../../domain/figures/book-figures.js";
@@ -19,7 +19,7 @@ import { err, ok, type Result } from "../../domain/kernel/result.js";
 import type { ConverterPaths } from "./local-text-extractor.js";
 import { anySignal, runConverter, type RunLimits } from "./run-converter.js";
 
-/** Where the two poppler programs are, and how long one read may take. */
+/** Where the two poppler programs are, and how long a run of one may take. */
 export interface LocalFigureSourceReaderOptions {
   converters: Pick<ConverterPaths, "pdftotext" | "pdfimages">;
   /** Per run of a program; default one minute. A read runs inside a read of the Book, so it must end. */
@@ -38,7 +38,7 @@ const POPPLER_UTF8 = ["-enc", "UTF-8"];
 
 type Read<T> = Result<T, ExtractionError>;
 
-const missing = (converter: ConverterProgram): ExtractionError => ({
+const missing = (converter: FigureProgram): ExtractionError => ({
   code: "converter_missing",
   retryable: false,
   format: FORMAT,
@@ -53,7 +53,7 @@ const NO_COPY = failed("its temporary copy could not be written");
 
 /** One program to run on the temporary copy of the file. */
 interface Job {
-  converter: ConverterProgram;
+  converter: FigureProgram;
   bin: string;
   args: string[];
   /** Keeps stdout, up to this many characters. */

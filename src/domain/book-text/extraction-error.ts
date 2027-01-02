@@ -34,6 +34,9 @@ export type Converter = "pdftotext" | "ebook-convert";
 /** The programs a read of a Format can miss: the converters, and the one that lists the images of a PDF. */
 export type ConverterProgram = Converter | "pdfimages";
 
+/** The poppler programs the Figures of a PDF are read with. */
+export type FigureProgram = Extract<ConverterProgram, "pdftotext" | "pdfimages">;
+
 /** How a converter process ended, when it did not succeed. */
 export interface ConverterExit {
   converter: ConverterProgram;

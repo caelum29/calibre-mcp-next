@@ -81,8 +81,8 @@ const FINGERPRINTS = new Map<number, Partial<Record<ConverterLabel, string>>>([
   [
     1,
     {
-      pdftotext: "316bdf95135e4f0d95e9ba28bd5afcdf59e24d6960f8a97434f14ff9763e8381",
-      "ebook-convert": "4285147f603b83e0766558fde0d39d97ab9b4efc7d68a6f51891b082536cefe7",
+      pdftotext: "51baf18bfba100052710ec7f2acdc75dc69125ad2e09c3fa80cb48e2e6579a18",
+      "ebook-convert": "c8773a644c1c0c7adc4256a4cc8e474ed3aa28b982319795a36f08be98730800",
     },
   ],
 ]);
