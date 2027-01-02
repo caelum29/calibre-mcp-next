@@ -1,0 +1,39 @@
+src/tools/search-full-text.tool.ts
+  s_2f66cbea747c5e::t_6d4b43da519b14 70,99,160-164
+src/domain/full-text/full-text-hits.ts
+  s_2f66cbea747c5e::t_6d4b43da519b14 8,10,56-64,85-86
+src/tools/kit/result.ts
+  s_2f66cbea747c5e::t_3031e4645d424f 13-14,76
+src/domain/book/calendar-day.ts
+  s_2f66cbea747c5e::t_6d4b43da519b14 16-21
+src/app/search-full-text.ts
+  s_2f66cbea747c5e::t_69ff50fb059d00 33-36
+  s_2f66cbea747c5e::t_6d4b43da519b14 4-6,21,145-148,163-164,171-175
+  s_2f66cbea747c5e::t_2f000b46fe470d 3,176-177
+src/adapters/log/log-file.ts
+  s_2f66cbea747c5e::t_6d4b43da519b14 119
+src/domain/diagnosis/tool-call.ts
+  s_2f66cbea747c5e::t_6d4b43da519b14 19-20,76,102,109
+test/catalog/catalog-lint.ts
+  s_2f66cbea747c5e::t_3031e4645d424f 95-99
+docs/content-server-coverage.md
+  s_2f66cbea747c5e::t_197b8e28734b73 29
+test/app/search-full-text-paging.test.ts
+  s_2f66cbea747c5e::t_379b24199d6013 63
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0e0b53cc3424e491013c5bd1bc169b1378d728e8",
+  "prompts": {},
+  "sessions": {
+    "s_2f66cbea747c5e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1f36d773-e6d7-405f-b125-f0357dc6db9b",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
