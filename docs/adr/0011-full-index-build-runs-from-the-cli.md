@@ -14,6 +14,11 @@ Building the Index for a whole Library takes from minutes to hours. A tool call 
 timeouts, and a stdio server dies with the client that started it. The MCP Tasks extension is meant for
 long work, but `@nestjs/mcp` 0.0.5 gives no way to register its handlers (issue #10; findings in
 [claude-code-mastery-v3 `research/mcp-tasks-extension.md`](https://github.com/caelum29/claude-code-mastery-v3/blob/main/research/mcp-tasks-extension.md)).
+
+Note of 2027-01-02: our patched `@nestjs/mcp` can register such handlers now
+([ADR-0052](0052-mcp-extensions-take-the-sdks-server-extension-shape.md)), so that reason is gone. The others hold, and
+ADR-0060 leaves Tasks out of the first version. Issue #10 waits for an Index build it could run.
+
 So:
 
 - **A full build runs from the CLI** (`npx calibre-mcp index build`), outside any MCP connection.
@@ -22,9 +27,5 @@ So:
 - **The status tool reports Index coverage**: how many Books are indexed, how many are stale or missing.
 - **One writer at a time:** the Old server's index-busy lock is ported, so the CLI and a refresh never
   write the Index together.
-
-Note of 2027-01-02: `@nestjs/mcp` can register such handlers now
-([ADR-0052](0052-mcp-extensions-take-the-sdks-server-extension-shape.md)), so that reason is gone. The others hold, and
-ADR-0060 leaves Tasks out of the first version.
 
 Issue #10 revisits the Tasks extension once `@nestjs/mcp` can register it.

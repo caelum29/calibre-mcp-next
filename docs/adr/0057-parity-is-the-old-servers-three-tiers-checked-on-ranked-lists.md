@@ -47,10 +47,11 @@ which Old server is meant and what "exactly" covers.
 - **Parity is checked on the ranking use-case, by its top-10 lists.** Tool shape, hit contents and hints
   are free from day one (Round 1, Q4).
 - **Figure indexing is inside parity**: the golden set holds 9 figure-caption queries, and the eval runs
-  figure markers through the real path (Round 1, Q4).
+  figure markers through the real path (Round 1, Q4). Note of 2027-01-02: `queries.json` of the Old server at
+  `dfe9a8e5` has 12 queries for Figures, which make the 36 lists of the next point.
 - **The 339 lists are reproduced in two steps** (2027-01-02). 303 of them are lists of Books or Passages: the ranking
-  use-case passes them in the hash tier, then the real models in all three tiers. The other 36 are lists of Figures, and
-  join when the Index holds Figures: the ticket of `calibre_find_figures` passes all 339 in all three tiers. Until then
+  use-case passes them first in the hash tier, then also in both model tiers. The other 36 are lists of Figures, and
+  join when Figures can be searched: the ticket of `calibre_find_figures` passes all 339 in all three tiers. Until then
   the gate names the 36 as not reproduced yet, and never counts them as passed.
 - **The eval compares a hit with the Baseline by its span in the text that holds figure markers**
   (Round 9, Q5 as amended on 2026-12-28). The offsets of a Passage point into the clean Book text

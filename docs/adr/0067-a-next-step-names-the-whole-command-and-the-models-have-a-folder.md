@@ -15,8 +15,8 @@ two commands, and where the models are. Amends
 name of 1.0. Amends
 [ADR-0006](0006-next-becomes-calibre-mcp-1-0.md): which Old settings are read.
 
-`calibre_status` and the errors of the Index tell the user to run `models download`, and no such command exists in a
-terminal. An agent that fills the gap from ADR-0011 says `npx calibre-mcp index build`, which until 1.0 starts the Old
+The plan has `calibre_status` and the errors of the Index tell the user to run `models download`, and a terminal knows no
+such command. An agent that fills the gap from ADR-0011 says `npx calibre-mcp index build`, which until 1.0 starts the Old
 server.
 
 ## Decision
@@ -39,21 +39,19 @@ server.
   cache, the key and the logs. Nobody builds the Index again for a new name.
   - The Old server keeps its Index in `calibre-mcp/index`. That folder is never read, moved or deleted, so going back
     to the Old server works. **No file or folder this server writes into the Data directory is named `index`.**
-  - A move that stops half-way loses no file.
-  - With `CALIBRE_MCP_DATA_DIR` set, nothing is moved.
-  - How two clients that start at once are kept apart, and what the user is told when the move fails, is decided with the release
+  - How two clients that start at once are kept apart, what a move does that stops half-way or finds `CALIBRE_MCP_DATA_DIR`
+    set, and what the user is told when it fails, is decided with the release
     ([#699](https://github.com/caelum29/calibre-mcp-next/issues/699)), which builds the move.
-- **The Old settings that nothing reads:**
+- **The Old settings that nothing here reads**, dropped or still open:
 
-  | Old setting                                              | Here                                                                                                                                             |
-  | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-  | `CALIBRE_MCP_INDEX_DIR`                                  | dropped: `CALIBRE_MCP_DATA_DIR` and `CALIBRE_MCP_MODELS_DIR`. Its folder holds the Old Index                                                     |
-  | `CALIBRE_MCP_RERANK`                                     | dropped: no fast mode (ADR-0057)                                                                                                                 |
-  | `CALIBRE_MCP_SEMANTIC_FLOOR`                             | dropped: the floors are ranking rules, and a change of one goes through the eval gate                                                            |
-  | `CALIBRE_MCP_INDEX_BUSY_TIMEOUT_MS`                      | dropped: a second writer is refused by the writer's claim (ADR-0060)                                                                             |
-  | `CALIBRE_MCP_CALIBREDB_PATH`                             | dropped (ADR-0002)                                                                                                                               |
-  | `CALIBRE_MCP_WIDGET_DEBUG`                               | dropped: it was for developing the Widgets                                                                                                       |
-  | `CALIBRE_MCP_LIBRARY`, `_MAX_BOOK_BYTES`, `_BOARD_STYLE` | not decided: [#701](https://github.com/caelum29/calibre-mcp-next/issues/701) and [#158](https://github.com/caelum29/calibre-mcp-next/issues/158) |
+  | Old setting                                              | Here                                                                                                                                                                            |
+  | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | `CALIBRE_MCP_INDEX_DIR`                                  | dropped: `CALIBRE_MCP_DATA_DIR` and `CALIBRE_MCP_MODELS_DIR`. Its folder holds the Old Index                                                                                    |
+  | `CALIBRE_MCP_RERANK`                                     | dropped: no fast mode (ADR-0057)                                                                                                                                                |
+  | `CALIBRE_MCP_SEMANTIC_FLOOR`                             | dropped: the floors are ranking rules, and a change of one goes through the eval gate                                                                                           |
+  | `CALIBRE_MCP_INDEX_BUSY_TIMEOUT_MS`                      | dropped: a second writer is refused by the writer's claim (ADR-0060)                                                                                                            |
+  | `CALIBRE_MCP_CALIBREDB_PATH`                             | dropped (ADR-0002)                                                                                                                                                              |
+  | `CALIBRE_MCP_LIBRARY`, `_MAX_BOOK_BYTES`, `_BOARD_STYLE` | open; ADR-0006 keeps `CALIBRE_MCP_LIBRARY`: [#701](https://github.com/caelum29/calibre-mcp-next/issues/701) and [#158](https://github.com/caelum29/calibre-mcp-next/issues/158) |
 
 ## Considered options
 

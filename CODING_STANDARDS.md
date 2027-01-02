@@ -35,7 +35,8 @@ declared schemas; the reviewer checks the rest:
   before for single tools in [#180](https://github.com/caelum29/calibre-mcp-next/issues/180),
   [#379](https://github.com/caelum29/calibre-mcp-next/issues/379) and
   [#900](https://github.com/caelum29/calibre-mcp-next/issues/900). It holds for new tools and for parameters a diff
-  adds; older ones change when a ticket says so.
+  adds; older ones change when a ticket says so. A `limit` above its maximum is not refused: `limitParam` cuts it, as
+  today.
 
 ## Seam tests
 

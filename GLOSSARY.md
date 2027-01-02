@@ -239,8 +239,9 @@ file and its Book text. The Index remembers it per Book, to tell when its sectio
 _Avoid_: Text rules version (that is about the Book text), schema version
 
 **Figure rules version**:
-The version of the rules that make a Book's Figures: which there are, their Captions, and their places in the text. The
-Index and the Book text cache remember it per Book, to tell when its Figures are out of date.
+The version of the rules that make a Book's [Figures](#figure): which there are, their Captions, their places in the
+[Book text](#book-text), and the text kept around each. The Index and the Book text cache
+remember it per Book, to tell when its Figures are out of date.
 _Avoid_: caption version, schema version
 
 **Chunk rules version**:
@@ -250,8 +251,8 @@ _Avoid_: Text rules version (that is about the Book text), index version
 
 **Index coverage**:
 How many of a Library's Books the Index holds up to date, that is as made by the rules that the server has
-now, out of how many the Library has. A Book made by an older version of any of them is outdated. Books that cannot be indexed, such as a scan with no text
-layer, are a count of their own.
+now, out of how many the Library has. A Book made by another version of any of them is outdated. Books that
+cannot be indexed, such as a scan with no text layer, are a count of their own.
 _Avoid_: index status, progress
 
 **Calibre full-text search**:
