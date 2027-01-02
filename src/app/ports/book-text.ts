@@ -9,11 +9,11 @@ import type { ContentServerError } from "../../domain/content-server/content-ser
 import type { Result } from "../../domain/kernel/result.js";
 import type { OutlineSources } from "../../domain/outline/outline-sources.js";
 
-/** Which Book text to get: a Library ID (already chosen), a book id, a Format to prefer. */
+/** Which Book text to get: a Library ID (already chosen), a book id, a Format. */
 export interface BookTextRequest {
   libraryId: string;
   bookId: number;
-  /** A Format to prefer; when the Book lacks it, the usual preference order decides. */
+  /** The Format to read, refused when the Book lacks it; omitted or blank = the usual preference order decides. */
   format?: string | undefined;
   /** The tool call's signal: a cancelled call stops its own conversion and caches nothing (#151). */
   signal?: AbortSignal | undefined;

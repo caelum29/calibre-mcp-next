@@ -26,7 +26,7 @@ export interface BookOutlineRequest {
   library?: string | undefined;
   /** Numeric book id, or a uuid, bare or as `uuid:…`. */
   id: number | string;
-  /** A Format to prefer; when the Book lacks it, the usual preference order decides. */
+  /** The Format to outline, refused when the Book lacks it; omitted or blank = BookTextSource's choice. */
   format?: string | undefined;
   /** Deepest section level shown, 1 = top level only. */
   maxLevel: number;

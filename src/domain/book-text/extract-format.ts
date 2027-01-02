@@ -1,5 +1,6 @@
-// Which Format of a Book to extract text from, and why an extraction gave no text layer. Pure policy:
+// Which Format of a Book to extract text from, and why none was chosen or it gave no text layer. Pure policy:
 // the Book text use-case picks the Format here, before any download.
+import type { ExtractionError } from "./extraction-error.js";
 
 /**
  * Extractable formats in preference order (best text structure first).
@@ -37,16 +38,37 @@ export interface AskedFormatNotFound {
 }
 
 /** What the model reads when the Format it asked for is not the Book's. */
-export function describeAskedFormatNotFound(error: AskedFormatNotFound): string {
-  throw new Error(`not implemented: ${error.bookId}`);
+export function describeAskedFormatNotFound({ bookId, format, formats }: AskedFormatNotFound): string {
+  const missing = `Book ${bookId} has no ${format.toUpperCase()} Format`;
+  if (formats.length === 0) return `${missing}; it has no Format at all, so there is no Book text to read.`;
+  return `${missing}; it has ${formats.join(", ")}. Pass one of them as format, or omit format.`;
 }
 
-/** Pick a format to extract: honor `preference` if available, else first preferred present. */
-export function chooseExtractFormat(formats: string[], preference?: string): string | undefined {
+/** The Format a call names, lower case; a blank one names none. */
+const namedFormat = (asked: string | undefined): string | undefined =>
+  asked?.trim() ? asked.toLowerCase() : undefined;
+
+/**
+ * Pick a format to extract: the `asked` one or none, since offsets of one Format point elsewhere in
+ * another (#867); without one, the first preferred present.
+ */
+export function chooseExtractFormat(formats: string[], asked?: string): string | undefined {
   const have = new Set(formats.map((f) => f.toLowerCase()));
-  if (preference && have.has(preference.toLowerCase())) return preference.toLowerCase();
-  for (const f of FORMAT_PREFERENCE) if (have.has(f)) return f;
-  return undefined;
+  const named = namedFormat(asked);
+  if (named !== undefined) return have.has(named) ? named : undefined;
+  return FORMAT_PREFERENCE.find((f) => have.has(f));
+}
+
+/** Why {@link chooseExtractFormat} chose none: the asked Format is not the Book's, or no Format has a text. */
+export function whyNoFormat(
+  { bookId, formats }: { bookId: number; formats: string[] },
+  asked: string | undefined,
+): AskedFormatNotFound | Extract<ExtractionError, { code: "no_extractable_format" }> {
+  const named = namedFormat(asked);
+  if (asked !== undefined && named !== undefined && !formats.some((f) => f.toLowerCase() === named)) {
+    return { code: "format_not_found", bookId, format: asked, formats };
+  }
+  return { code: "no_extractable_format", retryable: false, formats };
 }
 
 /**

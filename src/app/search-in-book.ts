@@ -119,10 +119,11 @@ async function passagesIn(
   const { libraryId, bookId, request, position } = search;
   const format = position?.format ?? request.format;
   const book = inLibrary(libraryId, await ports.texts.bookText({ libraryId, bookId, format, signal: request.signal }));
-  if (!book.ok) return book;
+  // the caller of a Cursor named no Format: its Format leaving the Book is the text changing
+  if (!book.ok) return position && book.error.code === "format_not_found" ? refuse("text_changed") : book;
   const { text } = book.value;
   // A re-converted Book has another text: the cursor's index would name another Passage in it.
-  if (position && (book.value.format !== position.format || text.length !== position.textLength)) {
+  if (position && text.length !== position.textLength) {
     return refuse("text_changed");
   }
   const found = inLibrary(libraryId, matchesIn(ports.scanner, text, search));
