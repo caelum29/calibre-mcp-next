@@ -19,6 +19,8 @@ export const search = (query: string): string =>
  * `book-edit` takes local writes too, for the byte ranges of Book 10's PDF before and after a metadata
  * edit (#712): no other write may change that file before them. `author-sort` takes local writes too,
  * for the `author_sort` writes of #634, which start from the Test library's own authors and sorts.
+ * `calibre-9-22` stands for a version, not for flags: it holds the answers Calibre 9.22 gives to requests
+ * that an older version answers otherwise in the untagged recordings (#1020), so record it on 9.22.
  */
 export type WriteServer =
   | "local-write"
@@ -26,7 +28,8 @@ export type WriteServer =
   | "small-body-limit"
   | "metadata-download"
   | "book-edit"
-  | "author-sort";
+  | "author-sort"
+  | "calibre-9-22";
 
 /**
  * A request the recorder sends to its own Content Server, on a copy of the Test library (ADR-0025): a

@@ -142,4 +142,20 @@ describe("the unknown-name error", () => {
         'Its Saved searches: "Last 2 years", "Rust", "The "good" ones (2026)". Write one as search:"=Name".',
     );
   });
+
+  // #1020: Calibre gives a reason from 9.22 on
+  it("shows Calibre's reason for refusing `within`, when it gave one", () => {
+    expect(describeInvalidWithin("(tags:x", undefined, "Invalid search expression: missing )")).toBe(
+      'Calibre could not parse `within` "(tags:x", a Calibre search expression as calibre_find_books\' query takes: ' +
+        "Invalid search expression: missing ). Check its quotes and parentheses, and that every vl: or search: name " +
+        "in it exists in the Library.",
+    );
+  });
+
+  it("keeps the text of `within` without a reason", () => {
+    expect(describeInvalidWithin("(tags:x")).toBe(
+      'Calibre could not parse `within` "(tags:x", a Calibre search expression as calibre_find_books\' query takes. ' +
+        "Check its quotes and parentheses, and that every vl: or search: name in it exists in the Library.",
+    );
+  });
 });

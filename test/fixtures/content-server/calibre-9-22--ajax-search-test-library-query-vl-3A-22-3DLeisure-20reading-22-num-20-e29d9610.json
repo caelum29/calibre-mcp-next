@@ -1,0 +1,10 @@
+{
+  "target": "/ajax/search/test-library?query=vl%3A%22%3DLeisure%20reading%22&num=20",
+  "status": 400,
+  "headers": {
+    "content-length": "68",
+    "content-type": "text/plain; charset=UTF-8"
+  },
+  "encoding": "utf8",
+  "body": "Invalid search expression: No such Virtual library: =Leisure reading"
+}

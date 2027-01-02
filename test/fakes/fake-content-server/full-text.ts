@@ -17,6 +17,8 @@ export interface FullTextOptions extends BookFilesOptions {
   fullText?: Record<string, Record<string, { bookIds: number[]; snippets?: Record<number, string[]> }>>;
   /** Calibre's full-text indexing progress; default nothing left of nothing. */
   ftsIndexing?: FtsIndexing;
+  /** Calibre's reason for a `within` whose parentheses do not close, as 9.22 gives one (#1020); none when absent. */
+  parseReason?: string;
 }
 
 /** Whether every parenthesis of a Search expression closes, as Calibre's parser needs. */
@@ -36,6 +38,7 @@ const errOf = (error: ContentServerError | undefined) => (error ? err(error) : u
 export class FullTextPart extends BookFilesPart {
   readonly #fullText: Map<string, Record<string, { bookIds: number[]; snippets?: Record<number, string[]> }>>;
   readonly #indexing: FtsIndexing;
+  readonly #parseReason: string | undefined;
   #fullTextFailure: ContentServerError | undefined;
   readonly #snippetFailures = new Map<number, ContentServerError>();
 
@@ -43,6 +46,7 @@ export class FullTextPart extends BookFilesPart {
     super(options);
     this.#fullText = new Map(Object.entries(options.fullText ?? {}));
     this.#indexing = options.ftsIndexing ?? { left: 0, total: 0 };
+    this.#parseReason = options.parseReason;
   }
 
   /** Make `ftsSearch` and `ftsSnippets` fail, as Calibre does for a query it cannot parse. */
@@ -64,22 +68,8 @@ export class FullTextPart extends BookFilesPart {
   ftsSearch(libraryId: string, query: string, within?: string) {
     const refused = this.#refuseWithin(within) ?? this.#refuseFullText(libraryId);
     if (refused) return Promise.resolve(refused);
-    // Calibre answers 500 to a restriction it cannot parse; the fake knows unbalanced parentheses only.
-    if (within !== undefined && !parenthesesClose(within)) {
-      const invalid: InvalidWithin = { code: "invalid_input", reason: "unparsable_within", within };
-      return Promise.resolve(err(invalid));
-    }
-    const refusedName = within === undefined ? undefined : this.refusedName(libraryId, within);
-    if (within !== undefined && refusedName) {
-      const { unknownName } = refusedName;
-      const invalid: InvalidWithin = {
-        code: "invalid_input",
-        reason: "unparsable_within",
-        within,
-        ...(unknownName && { unknownName }),
-      };
-      return Promise.resolve(err(invalid));
-    }
+    const invalid = within === undefined ? undefined : this.#unparsableWithin(libraryId, within);
+    if (invalid) return Promise.resolve(err(invalid));
     const matched = this.#fullText.get(libraryId)?.[query]?.bookIds ?? [];
     // Calibre applies the restriction before it ranks, so the order stays the full-text one.
     const selected = within === undefined ? undefined : new Set(this.matched(libraryId, within));
@@ -102,6 +92,17 @@ export class FullTextPart extends BookFilesPart {
   #refuseWithin(within: string | undefined) {
     if (within === undefined || !isTemplateSearch(within)) return undefined;
     return err(templateSearchRefused(this.url, within));
+  }
+
+  /** A restriction Calibre cannot parse; the fake knows unbalanced parentheses and unknown names only. */
+  #unparsableWithin(libraryId: string, within: string): InvalidWithin | undefined {
+    const invalid: InvalidWithin = { code: "invalid_input", reason: "unparsable_within", within };
+    if (!parenthesesClose(within)) {
+      return { ...invalid, ...(this.#parseReason !== undefined && { calibreReason: this.#parseReason }) };
+    }
+    const refusedName = this.refusedName(libraryId, within);
+    if (!refusedName) return undefined;
+    return { ...invalid, ...(refusedName.unknownName && { unknownName: refusedName.unknownName }) };
   }
 
   /** What Calibre answers before any full-text work: a failure, 404, or 428 when it is off. */

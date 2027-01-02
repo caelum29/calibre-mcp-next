@@ -2,10 +2,10 @@
 // one Book (ADR-0046). Run by the main ContentServer contract.
 import { expect, it } from "vitest";
 import type { ContentServer } from "../../src/app/ports/content-server.js";
-import type { CalibreWrites } from "./content-server.contract.js";
+import type { CalibreState } from "./content-server.contract.js";
 
 /** The Full text cases of the ContentServer contract. */
-export function describeFullTextContract(makeServer: (writes?: CalibreWrites) => Promise<ContentServer>): void {
+export function describeFullTextContract(makeServer: (state?: CalibreState) => Promise<ContentServer>): void {
   it("finds the Books whose text matches, with title, authors and the indexing progress", async () => {
     expect(await (await makeServer()).ftsSearch("test-library", "darcy")).toEqual({
       ok: true,
@@ -54,6 +54,34 @@ export function describeFullTextContract(makeServer: (writes?: CalibreWrites) =>
     expect(await (await makeServer()).ftsSearch("test-library", "darcy", "(tags:detective")).toEqual({
       ok: false,
       error: { code: "invalid_input", reason: "unparsable_within", within: "(tags:detective" },
+    });
+  });
+
+  // #1020: from 9.22 on
+  it("carries Calibre's reason for a restriction it cannot parse, where it gives one", async () => {
+    const server = await makeServer("calibre-9-22");
+    expect(await server.ftsSearch("test-library", "darcy", "(tags:detective")).toEqual({
+      ok: false,
+      error: {
+        code: "invalid_input",
+        reason: "unparsable_within",
+        within: "(tags:detective",
+        calibreReason: "Invalid search expression: missing )",
+      },
+    });
+  });
+
+  it("names the unknown Saved search of a restriction instead of Calibre's reason", async () => {
+    const within = 'search:"=NoSuchName"';
+    const server = await makeServer("calibre-9-22");
+    expect(await server.ftsSearch("test-library", "darcy", within)).toEqual({
+      ok: false,
+      error: {
+        code: "invalid_input",
+        reason: "unparsable_within",
+        within,
+        unknownName: { kind: "savedSearches", term: within, names: ["Detective stories"] },
+      },
     });
   });
 
