@@ -1,0 +1,23 @@
+src/app/ports/converters.ts
+  s_ab728dd5ada250::t_825eececcf5d93 22-25
+src/domain/book-text/converter-label.ts
+  s_ab728dd5ada250::t_e976337ba3aa1a 16-17
+src/domain/book-text/text-identity.ts
+  s_ab728dd5ada250::t_4b0bac5432874e 14-17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "608aa2a4cbe081bb3905cb36393558c60285272f",
+  "prompts": {},
+  "sessions": {
+    "s_ab728dd5ada250": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "abce3dcf-64db-498c-b102-8ba0adc1271c",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
