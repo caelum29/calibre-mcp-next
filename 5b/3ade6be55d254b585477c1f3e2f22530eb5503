@@ -1,0 +1,47 @@
+src/adapters/index-store/index-files.ts
+  s_cb5de1fb07c242::t_22cd3f4837c381 41,48-53,55,59,71,78
+src/adapters/index-store/sqlite/library-index.ts
+  s_cb5de1fb07c242::t_6acd2519cd4531 41,43-44,115
+  s_cb5de1fb07c242::t_22cd3f4837c381 28
+  s_cb5de1fb07c242::t_bcf4aea3d9cdd0 16
+src/adapters/index-store/sqlite/claim-row.ts
+  s_cb5de1fb07c242::t_22cd3f4837c381 1-2
+src/adapters/index-store/sqlite/close-without-checkpoint.ts
+  s_cb5de1fb07c242::t_6acd2519cd4531 1-6,8,11-13,15,18
+  s_cb5de1fb07c242::t_bcf4aea3d9cdd0 7,9-10,14,16-17
+test/adapters/index-store/writer-claim.test.ts
+  s_cb5de1fb07c242::t_30826c15fb3f8e 158-159
+  s_cb5de1fb07c242::t_bcf4aea3d9cdd0 154-157
+  s_cb5de1fb07c242::t_8394604f1a165a 4,160-163
+src/adapters/index-store/writer-claim.ts
+  s_cb5de1fb07c242::t_6acd2519cd4531 65
+  s_cb5de1fb07c242::t_bcf4aea3d9cdd0 42,44-49,52,54-64,84
+  s_cb5de1fb07c242::t_30826c15fb3f8e 20-28,70-71,83
+  s_cb5de1fb07c242::t_22cd3f4837c381 43,82
+test/adapters/index-store/index-store.test.ts
+  s_cb5de1fb07c242::t_22cd3f4837c381 1
+src/app/ports/index-store.ts
+  s_cb5de1fb07c242::t_22cd3f4837c381 1-3,62
+test/adapters/index-store/index-file.test.ts
+  s_cb5de1fb07c242::t_bcf4aea3d9cdd0 43-52,163-191
+  s_cb5de1fb07c242::t_a31e13a7644920 192-193
+src/adapters/index-store/sqlite-index-store.ts
+  s_cb5de1fb07c242::t_22cd3f4837c381 31,44
+  s_cb5de1fb07c242::t_6acd2519cd4531 68-72
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5b3ade6be55d254b585477c1f3e2f22530eb5503",
+  "prompts": {},
+  "sessions": {
+    "s_cb5de1fb07c242": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ddace79b-c996-43c3-9593-02af85a41781",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
