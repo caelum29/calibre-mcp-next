@@ -10,6 +10,8 @@ export const SYNTHETIC = [
   "ﬁnal Ａ x² № 7",
   // hyphen-join: a line-end hyphen, and a soft hyphen inside a word
   "inter-\nnational soft\u00ADhyphen Кни-\nга",
+  // a line of tildes is the book's own text: the rules below still run after it
+  "~~~",
   // markdown-strong, markdown-em; a product and an escaped star stay as text
   String.raw`**bold words** and *emphasised words*, 2 * 3 and \*starred\*`,
   // markdown-code-span: plain, and padded around a backtick
