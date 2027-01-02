@@ -191,7 +191,11 @@ export function describeFtsQueryError(query: string, reason: string): string {
 }
 
 /** What the model reads when Calibre could not parse \`within\` (#467): the full-text query is not at fault. */
-export function describeInvalidWithin(within: string, unknownName?: UnknownNamedSearch): string {
+export function describeInvalidWithin(
+  within: string,
+  unknownName?: UnknownNamedSearch,
+  _calibreReason?: string,
+): string {
   const head = `Calibre could not parse \`within\` ${JSON.stringify(within)}, a Calibre search expression as calibre_find_books' query takes`;
   if (unknownName) return `${head}: ${describeUnknownNamedSearch(unknownName)}`;
   return `${head}. Check its quotes and parentheses, and that every vl: or search: name in it exists in the Library.`;

@@ -16,6 +16,8 @@ export type InvalidWithin = {
   within: string;
   /** The Saved search or Virtual library it names and the Library lacks, when that is why (#498). */
   unknownName?: UnknownNamedSearch;
+  /** Why, in Calibre's own words, when it gave a reason and no name is unknown: from 9.22 on (#1020). */
+  calibreReason?: string;
 };
 
 /** A search with no query and no Cursor to take one from (#447). */

@@ -34,18 +34,22 @@ let server: ReplayServer;
 let readOnly: ReplayServer;
 // #712: Book 10's PDF after a metadata edit, recorded on the book-edit server
 let bookEdit: ReplayServer;
+// #1020: the expressions Calibre 9.22 refuses with a reason
+let calibre922: ReplayServer;
 beforeAll(async () => {
   server = await startReplayServer();
   readOnly = await startReplayServer({ writeServer: "read-only" });
   bookEdit = await startReplayServer({ writeServer: "book-edit" });
+  calibre922 = await startReplayServer({ writeServer: "calibre-9-22" });
 });
 afterAll(async () => {
-  await Promise.all([server.close(), readOnly.close(), bookEdit.close()]);
+  await Promise.all([server.close(), readOnly.close(), bookEdit.close(), calibre922.close()]);
 });
 
 function replayOf(write: WriteTarget): ReplayServer {
   if (!write.taggedByServer) return server;
   if (write.server === "read-only") return readOnly;
+  if (write.server === "calibre-9-22") return calibre922;
   return write.server === "book-edit" ? bookEdit : server;
 }
 
@@ -138,6 +142,14 @@ describe("the write targets", () => {
     const statuses: number[] = [];
     for (const write of WRITE_TARGETS) statuses.push((await send(write)).status);
     expect(statuses).toEqual(WRITE_TARGETS.map((write) => recordingOf(write).status));
+  });
+});
+
+// #1020: the tag promises a version, which only the answers of its commands name
+describe("the calibre-9-22 server", () => {
+  it("was recorded on Calibre 9.22", async () => {
+    const answers = await Promise.all(writesTo("/cdb/cmd/", "calibre-9-22").map(send));
+    expect(answers.map(({ headers }) => headers.get("server"))).toEqual(["calibre 9.22.0", "calibre 9.22.0"]);
   });
 });
 

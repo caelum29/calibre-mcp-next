@@ -2,17 +2,24 @@
 import { afterAll } from "vitest";
 import { createContentServer } from "../../../src/adapters/content-server/content-server.js";
 import { describeContentServerContract, type CalibreState } from "../../contracts/content-server.contract.js";
-import { startReplayServer } from "../../fakes/replay-server.js";
+import { startReplayServer, type ReplayServer } from "../../fakes/replay-server.js";
 
 const replay = await startReplayServer();
 // the recordings of the read-only server answer the Write access probe with its refusal (#223)
 const readOnly = await startReplayServer({ writeServer: "read-only" });
 // the recordings of the book-edit server answer with Book 10's PDF after its metadata changed (#712)
 const bookEdit = await startReplayServer({ writeServer: "book-edit" });
-afterAll(() => Promise.all([replay.close(), readOnly.close(), bookEdit.close()]));
+// the recordings of Calibre 9.22 answer a refused expression with a 400 and its reason (#1020)
+const calibre922 = await startReplayServer({ writeServer: "calibre-9-22" });
+afterAll(() => Promise.all([replay, readOnly, bookEdit, calibre922].map((server) => server.close())));
 
-const urlOf = (state: CalibreState | undefined): string =>
-  state === "refused" ? readOnly.url : state === "book-10-edited" ? bookEdit.url : replay.url;
+const SERVERS: Readonly<Record<CalibreState, ReplayServer>> = {
+  allowed: replay,
+  refused: readOnly,
+  "book-10-edited": bookEdit,
+  "calibre-9-22": calibre922,
+};
+const urlOf = (state: CalibreState = "allowed"): string => SERVERS[state].url;
 
 describeContentServerContract("HTTP adapter over the replay server", (state) =>
   Promise.resolve(
