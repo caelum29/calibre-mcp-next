@@ -171,6 +171,44 @@ describe("the end of an EPUB section (#987)", () => {
     });
   });
 
+  it("does not end between two entries under it", () => {
+    const book = epub([
+      { entry: "Alpha", body: part("# Alpha") },
+      { entry: "Oil", level: 2, body: part("## Oil") + part("# Interlude") },
+      { entry: "Fog", level: 2, body: part("## Fog") },
+      NEXT,
+    ]);
+    expect(ends(book).Alpha).toBe(book.text.indexOf("## Beta"));
+  });
+
+  it("does not take a heading inside a later entry for its own, though it says its title", () => {
+    const book = epub([
+      { entry: "Alpha", body: part("## Opening") },
+      { entry: "Beta", body: part("## Beta") + part("## Alpha") },
+    ]);
+    expect(ends(book).Beta).toBe(book.text.indexOf("## Alpha"));
+  });
+
+  it("looks for a heading above its start no further than the entry before it", () => {
+    const first = part("## Preface") + part("# Wicks");
+    const found = part("## All about wicks") + part("## Summary");
+    const docs = [
+      { entry: "Preface", body: first },
+      { entry: "Middle", body: part("## Middle") },
+      { entry: "Wicks", body: found },
+      NEXT,
+    ];
+    const book = epub(docs);
+    expect(ends(book).Wicks).toBe(book.text.indexOf("## Summary"));
+  });
+
+  it("takes no level from above its start when a heading below it says its title", () => {
+    const first = part("## Preface") + part("# Wicks");
+    const found = part("### Opening") + part("### Wicks") + part("## Summary");
+    const book = epub([{ entry: "Preface", body: first }, { entry: "Wicks", body: found }, NEXT]);
+    expect(ends(book).Wicks).toBe(book.text.indexOf("## Summary"));
+  });
+
   it("reads a text of very many headings", () => {
     const book = epub([{ entry: "Alpha", body: "## Alpha\n".repeat(200_000) }, NEXT]);
     expect(ends(book).Alpha).toBe(book.text.indexOf("## Beta"));
