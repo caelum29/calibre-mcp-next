@@ -83,6 +83,17 @@ describe("calibre_check_metadata in tools/list", () => {
   });
 });
 
+describe("calibre_check_metadata with an empty book_ids (#866)", () => {
+  it("is refused as invalid_input, and says how to ask for the whole Library", async () => {
+    const client = await connectReplay();
+    const result = await client.callTool({ name: "calibre_check_metadata", arguments: { book_ids: [] } });
+    expect(result.isError).toBe(true);
+    expect(textOf(result)).toBe(
+      "[invalid_input] The book_ids list names no Book. To run over the whole Library, leave out both book_ids and query.",
+    );
+  });
+});
+
 describe("calibre_check_metadata over the recorded Test library", () => {
   it("lists the Books without an ISBN over the whole Library, with counts, in both channels", async () => {
     const client = await connectReplay();

@@ -65,6 +65,8 @@ export function loadSettings(env: NodeJS.ProcessEnv): Settings {
   const username = text(env["CALIBRE_MCP_USERNAME"]);
   // A password is kept as typed (spaces can be part of it); only an all-blank one counts as unset.
   const password = env["CALIBRE_MCP_PASSWORD"];
+  const library = text(env["CALIBRE_MCP_LIBRARY"]);
+  if (library) settings.library = library;
   if (username) settings.username = username;
   if (password?.trim()) settings.password = password;
   return settings;

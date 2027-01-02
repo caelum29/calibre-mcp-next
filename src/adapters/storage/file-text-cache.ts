@@ -9,6 +9,7 @@ import { join } from "node:path";
 import type { CachedText, DataDir, TextCache, TextCacheKey } from "../../app/ports/storage.js";
 import type { JsonObject } from "../../domain/kernel/json.js";
 import { isConverterLabel } from "../../domain/book-text/converter-label.js";
+import { madeFromKey } from "../../domain/book-text/format-stamp.js";
 import { decodeOffsetMap, encodeOffsetMap } from "../../domain/book-text/offset-map.js";
 import { TEXT_RULES_VERSION, type TextIdentity } from "../../domain/book-text/text-identity.js";
 import type { OutlineSources } from "../../domain/outline/outline-sources.js";
@@ -19,8 +20,9 @@ import type { OutlineSources } from "../../domain/outline/outline-sources.js";
  * 2: Outline sources stored with the text (ADR-0023).
  * 3: EPUB text without Calibre 9.22's entities and comments, its code not unescaped (#1019).
  * 4: the Text fingerprint, the Text rules version and the converter's version (#914).
+ * 5: keyed by the Format stamp (ADR-0071): no file of version 4 is asked for again, so eviction deletes them.
  */
-const VERSION = 4;
+const VERSION = 5;
 const SUFFIX = `.v${VERSION}.json`;
 // an entry file of any version; temp files end in .tmp and never match
 const ANY_VERSION = /\.v\d+\.json$/;
@@ -64,7 +66,7 @@ interface StoredText extends TextIdentity {
 
 const fileName = (key: TextCacheKey): string =>
   createHash("sha256")
-    .update(JSON.stringify([key.libraryId, key.bookId, key.format, key.lastModified]))
+    .update(JSON.stringify([key.libraryId, key.bookId, key.format, madeFromKey(key.madeFrom)]))
     .digest("hex") + SUFFIX;
 
 const isRecord = (value: unknown): value is JsonObject =>

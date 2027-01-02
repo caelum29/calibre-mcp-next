@@ -1,6 +1,6 @@
 // calibre_search_in_book: the Passages of one Book's text that match a phrase, words close
-// together, or a regex, each with the offset calibre_read_book reads on from. Excerpts are Book
-// text inside the Untrusted fence. Found by tool search, not always loaded (ADR-0008).
+// together, or a regex, each with the offset calibre_read_book reads on from, its section and its
+// PDF page. Excerpts and section titles are Book text inside the Untrusted fence. Found by tool search, not always loaded (ADR-0008).
 import { Inject, Injectable } from "@nestjs/common";
 import { Tool, type McpContext } from "@nestjs/mcp";
 import { z } from "zod";
@@ -12,6 +12,7 @@ import {
   describeInvalidPattern,
   describePatternTimeout,
   formatBookPassages,
+  labelledExcerpt,
   type BookPassages,
 } from "../domain/passages/book-passages.js";
 import { KEYWORD_SPAN, PASSAGE_MODES } from "../domain/passages/passages.js";
@@ -64,7 +65,11 @@ const searchInBookOutput = z.object({
   passages: z.array(
     z.object({
       offset: z.number().int().describe("Where the Passage starts: pass it as calibre_read_book's offset."),
-      excerpt: z.string().describe("The excerpt inside the Untrusted fence, as in the text content."),
+      excerpt: z
+        .string()
+        .describe("Fenced. With a section, its first line names the section and is not part of the quote."),
+      page: z.number().int().nullable().describe("PDF page."),
+      section: z.object({ start: z.number().int(), end: z.number().int() }).nullable(),
     }),
   ),
   next_cursor: z.string().nullable(),
@@ -85,7 +90,12 @@ function wireOf(found: BookPassages, wrap: WrapBookText): z.infer<typeof searchI
     total_capped: found.totalCapped,
     total_chars: found.totalChars,
     first: found.first,
-    passages: found.passages.map((p) => ({ offset: p.offset, excerpt: wrap(p.excerpt) })),
+    passages: found.passages.map((p) => ({
+      offset: p.offset,
+      excerpt: wrap(labelledExcerpt(p)),
+      page: p.pageLabel,
+      section: p.section && { start: p.section.start, end: p.section.end },
+    })),
     next_cursor: found.nextCursor,
     hint: found.hint,
   };

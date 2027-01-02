@@ -19,9 +19,9 @@ The identifier the Content Server uses for a Library in its routes (`My_Books`).
 _Avoid_: library name (when the identifier is meant)
 
 **Default Library**:
-The Library the Content Server serves when a call names none: the first one it lists, which need not
-be the one open in the Calibre GUI. A read may use it; a write may not while more than one Library is
-served.
+The Library a call gets when it names none: for a read the one `CALIBRE_MCP_LIBRARY` names, else the
+first one the Content Server lists, which need not be the one open in the Calibre GUI. A read may use
+it; a write may not while more than one Library is served, and never takes it from the setting.
 _Avoid_: current library, open library
 
 **Content Server**:
@@ -121,6 +121,12 @@ Per Book, the edits from Book text positions back to the converter's raw output 
 The SHA-256 of one Book text. The same fingerprint means the same text, so the same offsets
 ([ADR-0070](docs/adr/0070-a-book-text-is-identified-by-its-text-fingerprint.md)).
 _Avoid_: checksum (the Cursor's own field), hash, version
+
+**Format stamp**:
+The size and `mtime` of one Format file, as Calibre reports them. Another stamp means the Book text is
+made again; a metadata edit leaves the stamp as it is
+([ADR-0071](docs/adr/0071-the-book-text-cache-is-keyed-by-the-format-stamp.md)).
+_Avoid_: file version, last modified (that is the Book's), ETag (the served file's, which the Reader uses)
 
 **Text rules version**:
 The version of everything that decides how a Book text comes out of a file: the normalisation rules, the

@@ -22,6 +22,21 @@ export interface SelectionBoth {
   reason: "selection_both";
 }
 
+/** An empty book_ids with no query and no Cursor. */
+export interface SelectionEmpty {
+  code: "invalid_input";
+  reason: "selection_empty";
+}
+
+/**
+ * Refuses a run named only by an empty list: ids that name no Book, say from a search that found nothing,
+ * must not run over every Book (#866). With a Cursor the list repeats nothing and the Cursor's run goes on.
+ */
+export function refuseEmptySelection(named: NamedSelection, cursor: string | undefined): Result<void, SelectionEmpty> {
+  if (named.by !== "book_ids" || named.refs.length > 0 || cursor !== undefined) return ok(undefined);
+  return err({ code: "invalid_input", reason: "selection_empty" });
+}
+
 /** The one way `request` names its Books, or the refusal of two. */
 export function namedSelection(request: SelectionRequest): Result<NamedSelection, SelectionBoth> {
   const query = givenText(request.query);

@@ -96,6 +96,11 @@ export const OUTPUT_SCHEMA_EXCEPTIONS = {
     max: 1625,
     reason: "#976 declares each Book's publication year, published (1625; accepted by Artem on 2026-12-27 in #851)",
   },
+  calibre_search_in_book: {
+    max: 1870,
+    reason:
+      "#973 declares each Passage's PDF page and its section's start and end (1866; accepted by Artem on 2026-12-27 in #851)",
+  },
 } satisfies Record<string, { max: number; reason: string }>;
 /**
  * The model-facing `tools/list` result, as JSON. About 25 tools at the ~2,500 characters per tool

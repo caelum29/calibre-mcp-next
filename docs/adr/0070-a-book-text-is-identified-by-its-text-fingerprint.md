@@ -13,6 +13,9 @@ Amends [ADR-0023](0023-outline-sources-are-read-at-conversion-and-cached-with-th
 carries more than `format`, `text` and `outlineSources`, the converter label leaves the cache with it, and the
 cache file version covers the stored fields only.
 
+Amended by [ADR-0071](0071-the-book-text-cache-is-keyed-by-the-format-stamp.md): what a Book text is made from is
+the Format stamp, and the Book's `last_modified` only for a Format without one.
+
 ## Context
 
 The Index has to store which Book text it was built from and tell whether the server would still make that

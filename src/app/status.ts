@@ -1,11 +1,10 @@
-// Use-case: the status report. Asks the Content Server what it serves and folds a failure into
-// the report instead of failing the tool: a status check that errors out when Calibre is down
-// would hide exactly the fact it exists to report. Write access is probed once, against the Default
-// Library, whatever the Write gate says: the probe writes nothing, and with the gate off it tells the
-// user whether turning it on would work (#223). Domain + ports only.
+// Use-case: the status report. A Content Server failure is folded into it, since a check that errors when Calibre is
+// down hides what it exists to report. Write access is probed once against the server's own default Library, whatever
+// the Write gate says: the probe writes nothing and tells whether turning the gate on would work (#223). Domain + ports.
 import { isAtLeast } from "../domain/content-server/calibre-version.js";
 import { describeContentServerError, serverAnswered } from "../domain/content-server/content-server-error.js";
 import type { WriteAccess } from "../domain/content-server/write-access.js";
+import { defaultLibraryIdOf, settingWarnings } from "../domain/library/library-choice.js";
 import type { LibraryInfo } from "../domain/library/library.js";
 import { converterWarnings } from "../domain/diagnosis/converters.js";
 import { confirmationPath, type ClientCapabilities } from "../domain/diagnosis/client-capabilities.js";
@@ -73,12 +72,17 @@ function writesWillFail(writeGate: StatusReport["writeGate"], writeAccess: Write
   ];
 }
 
-async function describeLibraries(server: StatusServer, info: LibraryInfo): Promise<LibraryStatus[]> {
+async function describeLibraries(
+  server: StatusServer,
+  info: LibraryInfo,
+  setting: string | undefined,
+): Promise<LibraryStatus[]> {
+  const defaultId = defaultLibraryIdOf(info, setting);
   return Promise.all(
     info.libraries.map(async (library) => {
       const fts = await server.ftsEnabled(library.id);
       const fullTextSearch: FullTextSearch = !fts.ok ? "unknown" : fts.value ? "enabled" : "disabled";
-      return { id: library.id, name: library.name, isDefault: library.id === info.defaultLibraryId, fullTextSearch };
+      return { id: library.id, name: library.name, isDefault: library.id === defaultId, fullTextSearch };
     }),
   );
 }
@@ -117,7 +121,7 @@ export async function getStatus(ports: StatusPorts, request: StatusRequest): Pro
   }
   const { value } = info;
   const [libraries, writeAccess] = await Promise.all([
-    describeLibraries(server, value),
+    describeLibraries(server, value, settings.library),
     server.writeAccess(value.defaultLibraryId),
   ]);
   return {
@@ -128,6 +132,7 @@ export async function getStatus(ports: StatusPorts, request: StatusRequest): Pro
     login: value.authScheme,
     writeAccess,
     warnings: [
+      ...settingWarnings(value, settings.library),
       ...basicOverPlainHttp(settings.serverUrl, value),
       ...templatesRunInCalibre(value),
       ...writesWillFail(base.writeGate, writeAccess),

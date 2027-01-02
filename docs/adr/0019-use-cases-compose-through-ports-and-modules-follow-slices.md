@@ -15,6 +15,9 @@ entries that are evicted first.
 Amended by [ADR-0067](0067-a-next-step-names-the-whole-command-and-the-models-have-a-folder.md): 1.0 moves
 the files of the Data directory to its new name once, and the models folder has a setting of its own.
 
+Amended by [ADR-0071](0071-the-book-text-cache-is-keyed-by-the-format-stamp.md): the Book text cache is keyed by
+the Format stamp in place of the Book's `last_modified`, so a metadata edit is a hit.
+
 Three decisions about the shape of the code that every [Slice](0001-port-by-vertical-slices.md) will
 copy. They are made before the first adapter exists so that later tickets do not each invent their own.
 

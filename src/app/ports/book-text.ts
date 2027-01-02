@@ -2,6 +2,7 @@
 // and bound in CalibreCoreModule (ADR-0019), so its file takes that name rather than an adapter group's.
 import type { BookNotFound } from "../../domain/book/book-details.js";
 import type { ExtractionError } from "../../domain/book-text/extraction-error.js";
+import type { MadeFrom } from "../../domain/book-text/format-stamp.js";
 import type { TextIdentity } from "../../domain/book-text/text-identity.js";
 import type { ContentServerError } from "../../domain/content-server/content-server-error.js";
 import type { Result } from "../../domain/kernel/result.js";
@@ -24,8 +25,8 @@ export interface BookText extends TextIdentity {
   text: string;
   /** `{}` for a Format other than PDF or EPUB, or when its file had none that could be read. */
   outlineSources: OutlineSources;
-  /** The Book's `last_modified` the text was made from. */
-  lastModified: string;
+  /** What the text was made from: the Format stamp, or the Book's `last_modified` for a Format without one. */
+  madeFrom: MadeFrom;
 }
 
 /** Every way getting a Book text can fail, each a value with its ErrorCode. */

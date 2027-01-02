@@ -6,7 +6,7 @@ import {
   selectChapterEntries,
 } from "../../../src/domain/outline/pdf-outline.js";
 import { detectChapters } from "../../../src/domain/outline/chapters.js";
-import { frontMatterEnd } from "../../../src/domain/outline/structure/front-matter.js";
+import { frontMatterEnd } from "./front-matter-end.js";
 import { isFrontMatterTitle } from "../../../src/domain/outline/structure/front-matter-titles.js";
 
 // Shapes below mirror real `pdftohtml -q -i -xml -stdout -f 1 -l 1` output (poppler 26.07).
