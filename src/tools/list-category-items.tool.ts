@@ -10,6 +10,7 @@ import {
   type ListCategoryItemsError,
 } from "../app/list-category-items.js";
 import { NONCE_SOURCE, type NonceSource } from "../app/ports/runtime.js";
+import { LONG_VALUE_CHARS } from "../domain/book-text/long-value.js";
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
 import { CATEGORY_SORTS } from "../domain/library/category.js";
 import {
@@ -81,7 +82,7 @@ const listCategoryItemsOutput = z.object({
         .string()
         .nullable()
         .describe(
-          "The calibre_find_books query that lists exactly its Books. Over 200 chars or with a line break: fenced as in the text.",
+          `The calibre_find_books query that lists exactly its Books. Over ${LONG_VALUE_CHARS} chars or with a line break: fenced as in the text.`,
         ),
     }),
   ),
