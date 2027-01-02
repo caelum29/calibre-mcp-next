@@ -63,7 +63,8 @@ The entry points at the main checkout's `dist/main.js`, never at a worktree's. `
 ref and rebuilds it there, so it is the one command that changes what Desktop runs; restart Desktop
 afterwards. It refuses a main checkout with uncommitted or untracked files.
 
-Semantic search (not built yet) needs two models, about 723 MB, which only this command downloads:
+Search by meaning (its tools are not built yet) needs two models, about 723 MB, which only this command
+downloads:
 
 ```sh
 node /path/to/calibre-mcp-next/dist/main.js models download
@@ -73,6 +74,17 @@ They go to `CALIBRE_MCP_MODELS_DIR`, by default `models` in the data directory. 
 have the settings of your MCP client: set there the `CALIBRE_MCP_SERVER_URL`,
 `CALIBRE_MCP_DATA_DIR` and `CALIBRE_MCP_MODELS_DIR` your client config sets. The command prints the
 three it works with before it starts, and writes nothing to stdout.
+
+Then build the Index of a Library, which takes minutes for a hundred Books and hours for a thousand:
+
+```sh
+node /path/to/calibre-mcp-next/dist/main.js index build
+```
+
+It indexes the Books the Index does not hold yet, newest first, and names each one it skips. Stop it with
+Ctrl-C whenever you like: the finished Books stay, and the same command goes on with the rest. `--library <id>`
+names the Library when the Content Server serves several, and `--within <expression>` takes only the Books that
+Calibre search finds; with `--again` it makes those Books again. It asks for 5 GiB of free space.
 
 The server also serves the skill `calibre` ([skills/calibre/](skills/calibre/SKILL.md)) to clients
 that load skills over MCP. Not showing up in Claude Code? It skips MCP-served skills when

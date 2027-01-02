@@ -5,6 +5,7 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
+import { fileURLToPath } from "node:url";
 import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
 import { TEST_TIMEOUT_ENV, e2eTestTimeout } from "../../scripts/lib/test-timeout.mjs";
 import { quickConverter, startBuildCalibre, type BuildCalibreOptions } from "../fakes/build-calibre.js";
@@ -13,7 +14,8 @@ import { allGone, killStartedConverters, slowConverter } from "../fakes/slow-con
 
 const ROOT = join(import.meta.dirname, "..", "..");
 const REAL_ENTRY = join(ROOT, "src", "main.ts");
-const HASH_ENTRY = join(ROOT, "test", "fakes", "index-build-entry.ts");
+// a URL, so that knip sees what the process starts
+const HASH_ENTRY = fileURLToPath(new URL("../fakes/index-build-entry.ts", import.meta.url));
 const E2E_OPTIONS = { timeout: e2eTestTimeout(process.env[TEST_TIMEOUT_ENV]) };
 
 let temp: string;

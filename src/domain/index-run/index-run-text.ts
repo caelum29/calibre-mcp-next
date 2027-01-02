@@ -109,10 +109,11 @@ export function describeRefusal(error: IndexRunRefusal, commands: BuildCommands)
   }
 }
 
-function describeNoLibrary({ libraryId, known }: LibraryNotFound): string {
+function describeNoLibrary({ reason, libraryId, known }: LibraryNotFound): string {
   const served = `Library IDs: ${known.length > 0 ? known.join(", ") : "none"}`;
   if (libraryId !== null) return `The Content Server serves no Library "${libraryId}". ${served}.`;
-  return `The Content Server serves several Libraries: name one with --library. ${served}.`;
+  const why = reason === "write_needs_library" ? "serves several Libraries" : "has no default Library";
+  return `The Content Server ${why}: name one with --library. ${served}.`;
 }
 
 const describeModels = (error: ModelError): string =>

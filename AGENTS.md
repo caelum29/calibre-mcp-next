@@ -12,11 +12,12 @@ src/domain/       pure types + logic, one group per GLOSSARY area.
 src/app/          use-cases over domain + ports (src/app/ports/).
 src/tools/        Nest providers whose @Tool methods call app/ use-cases.
 src/adapters/     implement the ports.
-src/*.module.ts   composition: calibre-core binds adapters to port tokens; each Slice module (read, figures, write, curation)
+src/*.module.ts   composition: calibre-core binds adapters to port tokens; each Slice module (read, figures, write, curation, semantic)
                   binds its use-cases with provide-over-ports.ts and lists its tool providers
                   (ADR-0021); app.module.ts is the root: core and Slice modules, the tool safety
                   net and call interceptor, McpModule config.
 src/cli.ts       the command line (`models download`): boots without McpModule, writes to stderr (ADR-0060).
+src/index-build.ts  `index build` of it: the core and the Semantic Slice, one run, its signals and its exit code.
 src/load-runtime.ts  builds from an env object what both forRoot take: Settings, the one Server log,
                   DataDir, converter paths, Signer, the models folder, the whole command (ADR-0019, ADR-0067).
 src/main.ts       process entry: hands process.env to loadRuntime (the only read of the environment in
@@ -95,9 +96,9 @@ read _Code comments_ there.
   ([ADR-0003](docs/adr/0003-confirm-destructive-writes-with-the-human.md),
   [ADR-0034](docs/adr/0034-elicitation-is-a-hand-built-result-read-through-mcp-context.md)).
 - **One Nest module per Slice.** `CalibreCoreModule` exports only port tokens; `ReadModule`,
-  `FiguresModule`, `WriteModule` and `CurationModule` never import each other (architecture test); `WriteModule`, whose destructive tools ask for a
+  `FiguresModule`, `WriteModule`, `CurationModule` and `SemanticModule` never import each other (architecture test); `WriteModule`, whose destructive tools ask for a
   Confirmation signed through the `Signer` port that `CalibreCoreModule` binds, is registered only when
-  writes are enabled; `FiguresModule` is registered whatever the Write gate says, and so is `CurationModule`, whose tools only propose
+  writes are enabled; `FiguresModule` and `SemanticModule` are registered whatever the Write gate says, and so is `CurationModule`, whose tools only propose
   ([ADR-0041](docs/adr/0041-curation-tools-propose-and-metadata-lookup-goes-through-calibre.md)); `AppModule` is the root
   ([ADR-0019](docs/adr/0019-use-cases-compose-through-ports-and-modules-follow-slices.md)).
 - **Test first** with the `tdd` skill, at the seams the ticket's **Seams under test** section names;

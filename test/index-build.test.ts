@@ -1,6 +1,6 @@
 // `index build` in this process, with the hash embedder and a stand-in converter: what it writes, its exit code and
 // what it leaves in the Server log. test/e2e/index-build.test.ts runs it as the process it is, and stops it.
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -88,6 +88,14 @@ describe.skipIf(process.platform === "win32")("index build", () => {
         "0 Books added, 0 skipped, 0 remaining.",
       ],
     });
+  });
+
+  it("leaves the Index in one file", async () => {
+    await serve();
+    await build([]);
+    expect(readdirSync(join(temp, "data", "library-indexes"))).toEqual([
+      expect.stringMatching(/^test-library-[\da-f]{12}\.sqlite$/),
+    ]);
   });
 
   it("is what the command line runs", async () => {
