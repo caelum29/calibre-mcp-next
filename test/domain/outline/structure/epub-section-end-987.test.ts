@@ -1,0 +1,116 @@
+// An EPUB section ends where the reader sees the next one begin (#987): also at a heading of its level
+// or higher that the table of contents leaves out.
+import { describe, expect, it } from "vitest";
+import { buildOutline } from "../../../../src/domain/outline/book-outline.js";
+import type { EpubToc } from "../../../../src/domain/outline/epub-toc.js";
+import { bookPlaces, placeAt } from "../../../../src/domain/outline/place.js";
+
+const PROSE = "The keeper counted the ships that passed in the night.\n".repeat(20);
+
+/** A heading line with its prose under it. */
+const part = (heading: string): string => `${heading}\n\n${PROSE}\n`;
+
+/** A spine document and the table of contents entry that names it: its title and level. */
+type Doc = { entry: string; level?: number; body: string };
+
+/** The Book text of `docs` and the table of contents with one entry at the start of each. */
+function epub(docs: readonly Doc[]): { text: string; epubToc: EpubToc } {
+  const starts = docs.map((_, i) => docs.slice(0, i).reduce((n, doc) => n + doc.body.length, 0));
+  return {
+    text: docs.map((doc) => doc.body).join(""),
+    epubToc: {
+      anchors: starts.map((start, i) => ({ href: `d${i}.xhtml`, start })),
+      entries: docs.map((doc, i) => ({ title: doc.entry, level: doc.level ?? 1, href: `d${i}.xhtml` })),
+    },
+  };
+}
+
+/** Each section's end, by its title. */
+function ends(book: ReturnType<typeof epub>): Record<string, number> {
+  const { sections } = buildOutline(book.text, { epubToc: book.epubToc }, "ebook-convert");
+  return Object.fromEntries(sections.map((s) => [s.title, s.charEnd]));
+}
+
+const NEXT: Doc = { entry: "Beta", body: part("## Beta") };
+
+describe("the end of an EPUB section (#987)", () => {
+  it("ends at a heading of the same level that is no entry", () => {
+    const book = epub([{ entry: "Alpha", body: part("## Alpha") + part("## Summary") }, NEXT]);
+    expect(ends(book)).toEqual({ Alpha: book.text.indexOf("## Summary"), Beta: book.text.length });
+  });
+
+  it("ends at a heading of a higher level that is no entry", () => {
+    const book = epub([{ entry: "Alpha", body: part("### Alpha") + part("## Interlude") }, NEXT]);
+    expect(ends(book).Alpha).toBe(book.text.indexOf("## Interlude"));
+  });
+
+  it("goes past a heading of a lower level", () => {
+    const book = epub([{ entry: "Alpha", body: part("## Alpha") + part("### A detail") }, NEXT]);
+    expect(ends(book).Alpha).toBe(book.text.indexOf("## Beta"));
+  });
+
+  it("goes past its own heading split over two lines", () => {
+    const book = epub([{ entry: "Alpha", body: `## 1\n\n${part("## Alpha")}` }, NEXT]);
+    expect(ends(book).Alpha).toBe(book.text.indexOf("## Beta"));
+  });
+
+  it("goes past its own heading that stands below the start of its document", () => {
+    const opening = `${part("### Introduction by Iris Moor")}${part("## Introduction")}`;
+    const book = epub([{ entry: "Introduction", body: opening }, NEXT]);
+    expect(ends(book).Introduction).toBe(book.text.indexOf("## Beta"));
+  });
+
+  it("stays as it was when no heading of its own shows its level", () => {
+    const book = epub([{ entry: "Alpha", body: PROSE + part("## Summary") }, NEXT]);
+    expect(ends(book).Alpha).toBe(book.text.indexOf("## Beta"));
+  });
+
+  it("goes past the heading of an entry under it", () => {
+    const book = epub([
+      { entry: "Alpha", body: part("# Alpha") },
+      { entry: "Oil", level: 2, body: part("# Oil") },
+      NEXT,
+    ]);
+    expect(ends(book).Alpha).toBe(book.text.indexOf("## Beta"));
+  });
+
+  it("does not end before an entry under it", () => {
+    const book = epub([
+      { entry: "Alpha", body: part("# Alpha") + part("# Interlude") },
+      { entry: "Oil", level: 2, body: part("## Oil") },
+      NEXT,
+    ]);
+    expect(ends(book).Alpha).toBe(book.text.indexOf("## Beta"));
+  });
+
+  it("does not let an entry under it run past it", () => {
+    const book = epub([
+      { entry: "Alpha", body: part("## Alpha") },
+      { entry: "Oil", level: 2, body: part("# Oil") + part("## Summary") },
+      NEXT,
+    ]);
+    const end = book.text.indexOf("## Summary");
+    expect(ends(book)).toMatchObject({ Alpha: end, Oil: end });
+  });
+
+  it("gives the Place after the unlisted heading to the section above", () => {
+    const book = epub([
+      { entry: "Alpha", body: part("# Alpha") },
+      { entry: "Oil", level: 2, body: part("## Oil") + part("## Summary") },
+      NEXT,
+    ]);
+    const places = bookPlaces({ format: "epub", text: book.text, outlineSources: { epubToc: book.epubToc } });
+    expect(placeAt(places, book.text.indexOf("## Summary")).section?.label).toEqual(["Alpha"]);
+  });
+
+  it("leaves a PDF's sections as they were", () => {
+    const pages = [`Alpha\n${PROSE}## Summary\n${PROSE}`, `Beta\n${PROSE}`];
+    const text = pages.join("\f");
+    const pdfOutline = [
+      { title: "Alpha", page: 1, level: 1 },
+      { title: "Beta", page: 2, level: 1 },
+    ];
+    const { sections } = buildOutline(text, { pdfOutline }, "pdftotext");
+    expect(sections.map((s) => s.charEnd)).toEqual([text.indexOf("Beta"), text.length]);
+  });
+});
