@@ -8,15 +8,16 @@ import { mkdir, readdir, readFile, rename, stat, unlink, utimes, writeFile } fro
 import { join } from "node:path";
 import type { CachedText, DataDir, TextCache, TextCacheKey } from "../../app/ports/storage.js";
 import type { JsonObject } from "../../domain/kernel/json.js";
-import { isConverterLabel, type ConverterLabel } from "../../domain/book-text/converter-label.js";
+import { isConverterLabel } from "../../domain/book-text/converter-label.js";
 import { decodeOffsetMap, encodeOffsetMap } from "../../domain/book-text/offset-map.js";
-import { TEXT_RULES_VERSION } from "../../domain/book-text/text-identity.js";
+import { TEXT_RULES_VERSION, type TextIdentity } from "../../domain/book-text/text-identity.js";
 import type { OutlineSources } from "../../domain/outline/outline-sources.js";
 
 /**
  * Bump when the stored fields change: older files then never match a key. A change to how the text
  * comes out is the Text rules version's, not this one's (ADR-0070).
  * 2: Outline sources stored with the text (ADR-0023).
+ * 3: EPUB text without Calibre 9.22's entities and comments, its code not unescaped (#1019).
  * 4: the Text fingerprint, the Text rules version and the converter's version (#914).
  */
 const VERSION = 4;
@@ -53,16 +54,12 @@ export interface FileTextCacheOptions {
   now?: () => number;
 }
 
-interface StoredText {
+interface StoredText extends TextIdentity {
   v: number;
   format: string;
-  converter: ConverterLabel;
   text: string;
   offsetMap: string;
   outlineSources: OutlineSources;
-  textFingerprint: string;
-  textRulesVersion: number;
-  converterVersion?: string | undefined;
 }
 
 const fileName = (key: TextCacheKey): string =>
@@ -87,9 +84,7 @@ function outlineSourcesOf(value: unknown): OutlineSources | undefined {
 }
 
 /** How the entry was made, or undefined when a field is wrong or the Text rules version is not ours. */
-function identityOf(
-  value: JsonObject,
-): Pick<StoredText, "textFingerprint" | "textRulesVersion" | "converterVersion"> | undefined {
+function identityOf(value: JsonObject): Omit<TextIdentity, "converter"> | undefined {
   const { textFingerprint, textRulesVersion, converterVersion } = value;
   if (textRulesVersion !== TEXT_RULES_VERSION || typeof textFingerprint !== "string") return undefined;
   if (converterVersion !== undefined && typeof converterVersion !== "string") return undefined;

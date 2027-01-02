@@ -2,6 +2,18 @@
 // the Text rules version whether this server would still make the same text of the same file.
 
 import { sha256Hex } from "../kernel/sha256.js";
+import type { ConverterLabel } from "./converter-label.js";
+
+/** Which text a Book text is and how it was made. */
+export interface TextIdentity {
+  /** SHA-256 of the text: the same fingerprint is the same text, so the same offsets. */
+  textFingerprint: string;
+  /** The rules the text was made under: another one means the server would make another text. */
+  textRulesVersion: number;
+  converter: ConverterLabel;
+  /** The binary's version, a record only; `unknown` when it gave none, undefined for a `raw` text. */
+  converterVersion?: string | undefined;
+}
 
 /**
  * The Text rules version. Raise it when one of these four changes: the normalisation rules, the rule

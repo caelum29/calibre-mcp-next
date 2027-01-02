@@ -33,10 +33,8 @@ export function createBookTextSource(ports: BookTextPorts): BookTextSource {
 }
 
 /** What a use-case sees of a cache entry: the Offset map stays in the cache. */
-function bookTextOf(entry: CachedText, lastModified: string): BookText {
-  const { format, text, outlineSources, converter, converterVersion } = entry;
-  const made = { textFingerprint: entry.textFingerprint, textRulesVersion: entry.textRulesVersion, lastModified };
-  return { format, text, outlineSources, converter, converterVersion, ...made };
+function bookTextOf({ offsetMap: _, ...entry }: CachedText, lastModified: string): BookText {
+  return { ...entry, lastModified };
 }
 
 async function bookText(ports: BookTextPorts, request: BookTextRequest): Promise<Result<BookText, BookTextError>> {

@@ -4,6 +4,7 @@
 import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { setTimeout } from "node:timers/promises";
 import { afterAll, describe, expect, it } from "vitest";
 import { createLocalTextExtractor } from "../../../src/adapters/converters/local-text-extractor.js";
 
@@ -130,6 +131,31 @@ describe.skipIf(process.platform === "win32")("the converter's version", () => {
       value: { text: "book text", converter: "ebook-convert" },
     });
   });
+
+  it("is still learned when the call that asked first had no time left to wait", async () => {
+    const { bin, asked } = pdftotext("sleep 1; echo 'pdftotext version 26.11.0' >&2");
+    // the first call's conversion ends 1 ms before its limit of two minutes
+    const ticks = [0, 119_999];
+    const extractor = createLocalTextExtractor({ converters: { pdftotext: bin }, now: () => ticks.shift() ?? 0 });
+    const versions: (string | undefined)[] = [];
+    for (let call = 0; call < 2; call += 1) {
+      const extracted = await extractor.extract({ format: "pdf", bytes });
+      versions.push(extracted.ok ? extracted.value.converterVersion : "failed");
+    }
+    expect([versions, asked().length]).toEqual([[undefined, "26.11.0"], 1]);
+  });
+
+  it("is not waited for by a cancelled call", async () => {
+    const { bin, asked } = pdftotext("exec sleep 20");
+    const extractor = createLocalTextExtractor({ converters: { pdftotext: bin }, timeoutMs: 30_000 });
+    const call = new AbortController();
+    const result = extractor.extract({ format: "pdf", bytes }, call.signal);
+    while (asked().length === 0) await setTimeout(20);
+    const cancelled = Date.now();
+    call.abort();
+    await result;
+    expect(Date.now() - cancelled).toBeLessThan(10_000);
+  }, 60_000);
 
   it("does not delay the conversion past its limit", async () => {
     const { bin } = pdftotext("exec sleep 5");
