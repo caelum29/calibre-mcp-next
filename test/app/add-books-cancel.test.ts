@@ -68,6 +68,20 @@ describe("addBooks cancelled", () => {
     }).toEqual({ uploaded: ["alpha.epub"], read: 1, fixed: ["setFields"] });
   });
 
+  // nobody reads the report, but the tool still formats it: an unstarted file must not be a row
+  it.each<[string, Partial<AddBooksRequest>]>([
+    ["paths", { paths: PATHS }],
+    ["folder", { folder: "/books/Three" }],
+  ])("lists no row for a file it did not start (%s)", async (_mode, request) => {
+    const { server, add } = world();
+    const call = new AbortController();
+    atFirstAdd(server, () => call.abort());
+
+    const result = await add({ ...request, signal: call.signal });
+
+    expect(outcomes(result)).toEqual(["added"]);
+  });
+
   it("while a file is converted uploads it not, and gives both converters the call's signal", async () => {
     const call = new AbortController();
     const { add, uploaded, extractor, metadata } = world(

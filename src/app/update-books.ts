@@ -3,8 +3,7 @@
 // the Library's spelling (ADR-0039). A call without a Confirmation reads the Selection (by ids, or
 // every hit of a query up to its cap) and makes the Preview and its signed Confirmation (ADR-0003); a
 // call with an accepted one reads the Selection again, writes each changed Book with its own set-fields
-// in id order (ADR-0035), and stops at the first failed or Unconfirmed write (ADR-0027), or when the
-// client cancels (#978). Domain + ports only.
+// in id order (ADR-0035), and stops at the first failed or Unconfirmed write (ADR-0027). Domain + ports only.
 import type { BookSnapshot, BookVersion } from "../domain/book/book.js";
 import { bookIdsOf } from "../domain/book/book-ref.js";
 import { searchHintsOf } from "../domain/book/search-hints-of.js";
@@ -142,7 +141,6 @@ export async function updateBooks(
 interface Scope {
   ports: UpdateBooksPorts;
   libraryId: string;
-  /** The tool call's signal, which the writes heed (#978). */
   signal?: AbortSignal | undefined;
 }
 

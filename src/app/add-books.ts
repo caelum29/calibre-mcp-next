@@ -6,8 +6,7 @@
 // A new file goes up once through add-book (ADR-0025); when Calibre stored worse metadata than the
 // probe, one set-fields fixes it. A Folder import flags an added scan as no_text and runs in pages
 // that end inside the client's timeout, each continued by a Cursor; a folder of more than 20 files
-// first returns a Preview, and its one Confirmation rides in every Cursor (#574). After the client
-// cancels, no further file is started or uploaded (#978); nobody reads that call's report.
+// first returns a Preview, and its one Confirmation rides in every Cursor (#574).
 import { pickSkippedMatch } from "../domain/book/add-probe.js";
 import { searchedCandidates } from "../domain/book/duplicate-candidates.js";
 import {
@@ -198,7 +197,7 @@ interface PageInput {
   startedAt: number;
 }
 
-/** One page: the files left in turn while the page has time, each outcome under its path relative to the folder. */
+/** One page: the files left in turn while the page has time and the call is not cancelled, each outcome under its path relative to the folder. */
 async function addPage(call: AddCall, { rest, all, startedAt }: PageInput): Promise<FileOutcome[]> {
   const sameFileIn = sameFileCheck(all, async (path) => {
     const opened = await call.ports.files.open(path);
@@ -246,7 +245,6 @@ interface AddCall {
   flagNoText: boolean;
   /** A Folder import with tags_from_folders (#576). */
   tagsFromFolders?: boolean;
-  /** The tool call's signal (#978). */
   signal: AbortSignal | undefined;
   added: CandidateBook[];
 }
