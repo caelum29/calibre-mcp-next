@@ -176,8 +176,7 @@ const TURNED_OFF = /\.\s*(?:skip|only|todo)\b|\[\s*["'`](?:skip|only|todo)["'`]\
 
 /** The first line the branch adds to the test file `path` that turns a test off, if any. */
 function turnedOff(path, { git, base }) {
-  const prefixes = ["--no-ext-diff", "--src-prefix=a/", "--dst-prefix=b/"];
-  const diff = git("diff", "-U0", "-M", "--no-color", ...prefixes, `${base}...HEAD`);
+  const diff = git("diff", "-U0", "-M", "--no-color", `${base}...HEAD`);
   return addedLines(diff).find(({ file, text }) => file === path && TURNED_OFF.test(text))?.text;
 }
 
@@ -203,16 +202,17 @@ function exceptionProblem(prose, files, options) {
   const pending = pendingExceptions(prose).join("\n");
   const delegated = options.closed !== undefined && delegationRefusal(options.closed) === undefined;
   const refusals = new Map(
-    files.map((path) => [path, delegatedRefusal(path, itemsNaming(items, path, files), options)]),
+    files
+      .map((path) => [path, delegatedRefusal(path, itemsNaming(items, path, files), options)])
+      .filter(([, refusal]) => refusal !== undefined),
   );
   const unapproved = files.filter(
-    (path) =>
-      refusals.get(path) !== undefined || !approved(items, { path, files }, delegated) || named(pending, path, files),
+    (path) => refusals.has(path) || !approved(items, { path, files }, delegated) || named(pending, path, files),
   );
   if (unapproved.length === 0) return undefined;
-  const reasons = unapproved
-    .filter((path) => refusals.get(path) !== undefined)
-    .map((path) => ` The approval by delegation of ${path} does not count: ${refusals.get(path)}.`);
+  const reasons = [...refusals].map(
+    ([path, refusal]) => ` The approval by delegation of ${path} does not count: ${refusal}.`,
+  );
   return `has no approval with a kind for ${unapproved.join(", ")}: ask Artem and write ${APPROVAL_FORM} into the list item that names each file. ${KIND_ADVICE}${reasons.join("")}`;
 }
 

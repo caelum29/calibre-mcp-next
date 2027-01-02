@@ -109,3 +109,36 @@ describe("mergeProblems: Artem's decision in a delegated PR (#1010)", () => {
     ]);
   });
 });
+
+/** A body with a Frozen-test approval by delegation beside `deviations`. */
+const withApproval = (deviations: string) =>
+  `${body(deviations)}\n## Frozen-test exception\n\n- a.test.ts: x. Approved by delegation 2027-01-10: kind 2 a typo\n`;
+
+describe("mergeProblems: a delegation line beside an issue that was not read (#1010)", () => {
+  const FAILED = "cannot read #984: gh did not answer in 5 s";
+  const UNREAD = closing({ 983: ["delegated"] }, FAILED);
+
+  it("says that an approval cannot be checked", () => {
+    expect(mergeProblems(withApproval("none"), [], UNREAD)).toEqual([
+      `the delegation line cannot be checked: ${FAILED}`,
+    ]);
+  });
+
+  it("leaves it to the Deviation's own problem, among others", () => {
+    const problems = mergeProblems(withApproval(`- One.\n- Two. ${DECIDED}`), [], UNREAD);
+    expect(problems.filter((problem) => problem.includes(FAILED))).toEqual([
+      expect.stringContaining('does not count for "Two.'),
+    ]);
+  });
+
+  it("holds nothing against a body without a delegation line, or when every issue was read", () => {
+    expect(mergeProblems(body("none"), [], UNREAD)).toEqual([]);
+    expect(mergeProblems(withApproval("none"), [], LABELLED)).toEqual([]);
+  });
+});
+
+it("quotes two undecided Deviations of one state apart (#1010)", () => {
+  expect(mergeProblems(body(`- One. ${DECIDED}\n- Two. ${DECIDED}`), [], closing({}))).toEqual([
+    expect.stringContaining(`"One. ${DECIDED}", "Two. ${DECIDED}", because the body closes no issue`),
+  ]);
+});

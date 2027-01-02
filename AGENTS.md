@@ -45,7 +45,7 @@ goes under `## Decisions`; what the view then shows or tells the model stays a D
 not on this list goes under `## Decisions`. A kept "not asked for" finding of the Spec review is judged by
 the same rule. The PR lists each Deviation under `## Deviations` (or `none`), and Artem decides each
 before merge; a request to merge is not a decision on the Deviations. In a ticket labelled `delegated`,
-[ADR-0068](docs/adr/0068-a-delegated-ticket-merges-on-a-session-and-a-reviewer.md) says who decides. Decisions are, for example, a
+[ADR-0068](docs/adr/0068-a-delegated-ticket-merges-on-a-session-and-a-reviewer.md) says who decides, and who approves a changed RED line. Decisions are, for example, a
 file name, which folder holds a function, an extra argument form a parser accepts, and these from
 merged PRs:
 

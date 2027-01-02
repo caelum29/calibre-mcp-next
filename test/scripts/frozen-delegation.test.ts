@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { ClosedIssues } from "../../scripts/lib/delegation.mjs";
 import { frozenCheck } from "../../scripts/lib/frozen-check.mjs";
+import { holdsDelegatedApproval } from "../../scripts/lib/frozen-check.mjs";
 import { checkPrBody } from "../../scripts/lib/pr-body-check.mjs";
 import { env, git, tempDir, write } from "../hooks/temp-repo.js";
 import { ghCalls, ghEnv, type IssueAnswers } from "./issue-gh.js";
@@ -186,5 +187,37 @@ describe("checkPrBody: an approval by delegation lets the PR open (#1010)", () =
       ok: false,
       problems: [expect.stringContaining("has no approval with a kind for a.test.ts: write `Approved by Artem")],
     });
+  });
+});
+
+describe("frozenCheck: review findings (#1010 review)", () => {
+  it.each(["kind 2; kind 4 too", "kind 2 and 4 both", "kind 2, 4 changed", "kind 1 or kind 4"])(
+    "refuses %j, which takes kind 4 in beside another",
+    (words) => {
+      const { code, report } = check(byDelegation(words), LABELLED);
+      expect([code, report]).toEqual([1, expect.stringContaining("only Artem approves kind 4")]);
+    },
+  );
+
+  it("passes a kind 2 whose reason holds the number 4", () => {
+    expect(check(byDelegation("kind 2 the RED expected 4 Books"), LABELLED).code).toBe(0);
+  });
+
+  it.each([
+    ["a comment", "<!-- Closes #983 -->"],
+    ["a code span", "Refs #983, the template's `Closes #983`"],
+    ["a fenced block", "```\nCloses #983\n```"],
+  ])("refuses a body whose only closing line is in %s, which GitHub does not read", (_label, closes) => {
+    const result = cli({ 983: { labels: ["delegated"] } }, body(KIND_2).replace("Closes #983.", closes));
+    expect(result).toMatchObject({
+      status: 1,
+      stdout: expect.stringContaining("the body closes no issue of this repository"),
+    });
+  });
+
+  it("needs the labels when one item of several is approved by delegation", () => {
+    const items = `- b.test.ts: x. ${BY_ARTEM}\n- a.test.ts: y. ${KIND_2}\n`;
+    expect(holdsDelegatedApproval(`## Frozen-test exception\n\n${items}`)).toBe(true);
+    expect(holdsDelegatedApproval(`## Frozen-test exception\n\n- b.test.ts: x. ${BY_ARTEM}\n`)).toBe(false);
   });
 });

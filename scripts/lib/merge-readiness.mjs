@@ -2,9 +2,10 @@
 // the files the branch changed after its code review, read from git, and the hand check of the `app-check`
 // issues it closes, read through `gh` (#759), as are the labels a decision by delegation needs and the brake
 // on delegated tickets (ADR-0068, #1010). A commit git cannot find is a problem, since the review then
-// cannot be checked; an issue `gh` cannot read is reported apart, since the hook lets such a merge through.
+// cannot be checked; an issue `gh` cannot read is reported apart, since the hook lets such a merge through
+// unless the body holds a delegation line.
 import { spawnSync } from "node:child_process";
-import { isDelegated } from "./delegation.mjs";
+import { hasLabel, isDelegated } from "./delegation.mjs";
 import { gh } from "./gh-json.mjs";
 import { closedIssues, repositoryName } from "./old-code-lookup.mjs";
 import { handCheckProblems, holdsDelegationLine, mergeProblems, reviewedCommit } from "./pr-merge-check.mjs";
@@ -87,7 +88,7 @@ export function mergeReadiness(input) {
   const { body, cwd } = input;
   const closed = closedIssues(body, cwd);
   const { problems, gitFailed } = reviewReadiness(input, closed);
-  const appChecks = closed.issues.filter(({ labels }) => labels.some(({ name }) => name === APP_CHECK));
+  const appChecks = closed.issues.filter((issue) => hasLabel(issue, APP_CHECK));
   const handChecks = handCheckProblems(
     body,
     appChecks.map(({ number }) => number),

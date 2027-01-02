@@ -5,9 +5,9 @@
 import {
   DECISION_FORM,
   delegationRefusal,
-  hasDelegationMark,
+  mentionsDelegation,
   isDelegatedDecision,
-  meansDelegatedDecision,
+  startsDelegatedDecision,
 } from "./delegation.mjs";
 import {
   APPROVAL_FORM,
@@ -65,7 +65,7 @@ const namesOf = (items) => items.map(({ bullet }) => `"${bullet}"`).join(", ");
  */
 function decisionState(unquoted, closed) {
   if (DECISION.test(unquoted)) return "decided";
-  if (closed === undefined || !meansDelegatedDecision(unquoted)) return "missing";
+  if (closed === undefined || !startsDelegatedDecision(unquoted)) return "missing";
   if (!isDelegatedDecision(unquoted)) return "incomplete";
   return delegationRefusal(closed) === undefined ? "decided" : "notDelegated";
 }
@@ -90,7 +90,7 @@ function deviationProblems(body, closed) {
  * Whether `body` holds a line that decides or approves by delegation, complete or not. It only ever refuses,
  * so it masks no fenced block that is never closed, which would hide the lines below it.
  */
-export const holdsDelegationLine = (body) => hasDelegationMark(outsideSpans(removeComments(proseOf(body))));
+export const holdsDelegationLine = (body) => mentionsDelegation(outsideSpans(removeComments(proseOf(body))));
 
 /**
  * Why the delegation line of `body` cannot be checked when a closed issue was not read, unless a Deviation's

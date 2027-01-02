@@ -37,7 +37,7 @@
   branch's own commits changed a file other than Markdown (`*.md`) after that commit (a merge of
   `origin/main` does not count), or whose body holds a Deviation without a
   `Decided by Artem <YYYY-MM-DD>: …` line or a Frozen-test exception item still `Pending Artem:` (a failed lookup lets the merge through with a note to the
-  agent; a merge it checked and allows leaves the agent the line
+  agent, unless the body holds a delegation line; a merge it checked and allows leaves the agent the line
   `guard-git: PR #N checked: review <sha>, <n> Deviations decided`), refuse turning auto-merge on
   with no lookup (#409: `gh pr merge --auto` in any spelling, or a `gh api graphql` call whose query
   holds `enablePullRequestAutoMerge`, given in the command, a heredoc or a file it can read; GitHub
@@ -61,7 +61,7 @@
   Artem's hand check on a line of its own, outside code and comments, in the job and in guard-git alike
   (#759): `Hand check by Artem <YYYY-MM-DD>: done, <what Artem saw>` or `…: skipped, <reason>; owed in
   #<N>`. When a closed issue cannot be read, the job fails and guard-git lets the merge through with a
-  note. The check reads text: it closes forgotten lines, not a forged decision. It is required once Artem adds `merge-ready` and `frozen-red-tests` to the
+  note, unless the body holds a delegation line. The check reads text: it closes forgotten lines, not a forged decision. It is required once Artem adds `merge-ready` and `frozen-red-tests` to the
   required checks of the `protect main` ruleset (the agent's token gets 403 there).
 - **Delegated tickets** ([ADR-0068](../adr/0068-a-delegated-ticket-merges-on-a-session-and-a-reviewer.md),
   #1010). Two lines count beside Artem's own, only when the PR body closes at least one issue and every one it
@@ -152,7 +152,8 @@
   `## Frozen-test exception` section to the PR body: one bullet per file, with why and
   `Approved by Artem <YYYY-MM-DD>: kind <N> <reason>`. `N` is Artem's own kind of change (#600): 1 moved
   word for word, 2 a bug in the test itself, 3 adapted to the code or to another feature, 4 the meaning of
-  the acceptance criterion changed. Artem gives the approval and the number.
+  the acceptance criterion changed. Artem gives the approval and the number,
+  or a reviewer does for kinds 1 to 3 ("Delegated tickets" above).
 - **When Artem is asked** (#724): with the change staged, `pnpm frozen:verdict` judges it.
   - **May wait** (exit 0): each RED line it changes or removes lies outside every `expect` call, read from
     `expect` through its last matcher in the file as the RED commit wrote it. Commit, write
