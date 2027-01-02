@@ -351,10 +351,10 @@ Book 13 has 181 Figures on 8 pages. Haiku 5.5, 2027-01-02, the 5 cases alone:
 
 In deferred mode the model went to `calibre_read_book` for a Book's figures until that description named the tool.
 
-The 176 existing cases ran once each in deferred mode on the branch: 151 passed. Each of the 25 failures ran again, and
-the new ones also on `main`:
+The 176 existing cases ran once each in deferred mode on the branch: 151 passed. Three of
+the 25 failures are known from `main`; the other 22 ran again, here and on `main`:
 
-- `ru-in-book-keyword`, `en-find-then-show` and `ru-book-series-number` failed before this change too.
+- `ru-in-book-keyword`, `en-find-then-show` and `ru-book-series-number` failed before this change too, and were not run again.
 - `ru-in-book-word`, `en-curation-detective-isbns`, `en-find-isbn-in-text`, `ru-holdout-copy-publisher` and
   `uk-remove-publisher` passed both reruns.
 - 16 cases failed at least 2 of 3 runs on the branch and at least 2 of 3 on `main`: `ru-show-book`,
