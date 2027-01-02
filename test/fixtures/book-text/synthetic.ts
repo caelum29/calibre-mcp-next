@@ -1,6 +1,6 @@
 // Lines written by hand for the golden test of the normalisation: each rule of every rule set has one
-// here that it changes, and each kind of code has one it must leave alone. Escapes keep the
-// invisible characters visible.
+// here that it changes, each kind of code has one it must leave alone, and a line that looks like a
+// fence but is none must not stop them. Escapes keep the invisible characters visible.
 
 /** One line or block per rule, appended to every golden sample. */
 export const SYNTHETIC = [

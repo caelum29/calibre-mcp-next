@@ -1,5 +1,5 @@
-// Finds the code in the Markdown Calibre's ebook-convert writes: fenced blocks, `<pre>` blocks
-// (indented by four spaces, never fenced) and code spans. It reads the raw output, because the
+// Finds the code in the Markdown Calibre's ebook-convert writes: `<pre>` blocks (indented by four
+// spaces, never fenced), code spans and backtick fences. It reads the raw output, because the
 // character rules turn the no-break spaces that open a paragraph into the plain ones of a `<pre>`.
 
 import type { CodeRanges, CodeSpan, Range } from "./rules.js";
@@ -122,7 +122,7 @@ function openedFence(line: string, start: number): Fence | undefined {
   return { start, length: run.length };
 }
 
-/** A fence closes only on a line at least as long, with nothing after it. */
+/** A fence closes only on a run of backticks at least as long, with nothing after it. */
 function closes(fence: Fence, line: string): boolean {
   const [, run = "", info = ""] = FENCE.exec(line) ?? [];
   return run.length >= fence.length && info.trim() === "";
