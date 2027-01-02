@@ -70,7 +70,8 @@ function setup({ format = "PDF", extractor = new FakeTextExtractor() } = {}) {
     figures: reader,
     cache,
   });
-  const source = createFigureInventorySource({ clock: new ManualClock(), texts, server, figures: reader, cache });
+  const clock = new ManualClock();
+  const source = createFigureInventorySource({ clock, texts, server, figures: reader, cache });
   const request = { libraryId: shelf.id, bookId: book.id };
   const key = { ...request, format: format.toLowerCase(), madeFrom: SOME_STAMP };
   const inventory = async () => {
@@ -79,7 +80,7 @@ function setup({ format = "PDF", extractor = new FakeTextExtractor() } = {}) {
   };
   /** How often the file was downloaded, converted, and read for Figures. */
   const work = () => [server.downloads.length, extractor.calls.length, reader.reads.length];
-  return { server, reader, cache, texts, source, request, key, inventory, work };
+  return { server, reader, cache, texts, source, clock, request, key, inventory, work };
 }
 
 describe("FigureInventorySource, a PDF", () => {
@@ -186,6 +187,30 @@ describe("FigureInventorySource, other texts", () => {
     reader.failNextWith(TIMEOUT);
     await source.figures({ ...request, figuresMs: 5000 });
     expect(reader.reads.map(({ totalMs }) => totalMs)).toEqual([20_000, 5000]);
+  });
+
+  it("counts the download in the time a caller asks for", async () => {
+    const { reader, source, server, clock, request } = setup();
+    reader.failNextWith(TIMEOUT);
+    await source.figures({ ...request, figuresMs: 5000 });
+    // the download inside the read of the Book keeps its own limit
+    expect(server.downloadLimits.map(({ endsAt = 0 }) => endsAt - clock.now())).toEqual([45_000, 5000]);
+  });
+
+  it("starts no read when the download used up the time a caller asks for", async () => {
+    const { reader, source, server, clock, request, texts } = setup();
+    reader.failNextWith(TIMEOUT);
+    await texts.bookText(request);
+    const download = server.formatFile.bind(server);
+    server.formatFile = (file, limits) => {
+      clock.advance(5000);
+      return download(file, limits);
+    };
+    expect(await source.figures({ ...request, figuresMs: 5000 })).toEqual({
+      ok: false,
+      error: { code: "conversion_timeout", retryable: true, format: "pdf", seconds: 5 },
+    });
+    expect(reader.reads).toHaveLength(1);
   });
 
   it("reads the Figures of a Book text the cache cannot hold, each time", async () => {
