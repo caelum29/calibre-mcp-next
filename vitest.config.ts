@@ -13,7 +13,8 @@ export default defineConfig({
       provider: "v8",
       include: ["src/**/*.ts"],
       // main.ts is exercised by the e2e test in a child process, which v8 coverage cannot see.
-      exclude: ["src/main.ts"],
+      // snowball/ is generated third-party code: our words reach few of its branches (#946, Q9).
+      exclude: ["src/main.ts", "src/adapters/matching/snowball/**"],
       reporter: ["text-summary"],
       // Ratchet: raise as coverage grows, never lower to land a change.
       thresholds: { statements: 97, branches: 94, functions: 98, lines: 99 },

@@ -395,19 +395,24 @@ function openingParen(text: string): number {
 // The last comment is a `/** */` block: its body never holds `*/`, so the match is that comment alone.
 const ENDS_WITH_JSDOC = /\/\*\*(?:[^*]|\*(?!\/))*\*\/$/;
 
+// vendored Snowball code is not edited to please a check, so its classes carry no JSDoc (#985)
+const VENDORED = "src/adapters/matching/snowball/";
+
 /** Every exported class has a JSDoc block directly above it; decorators may sit between. */
 function classDocViolations(files: readonly SourceFile[]): string[] {
-  return files.flatMap((f) =>
-    [...f.source.matchAll(EXPORTED_CLASS)].flatMap((m) => {
-      const above = withoutTrailingDecorators(f.source.slice(0, m.index));
-      const documented = ENDS_WITH_JSDOC.test(above);
-      return documented
-        ? []
-        : [
-            `${f.path}: exported class ${m[1]} has no JSDoc. Add a /** … */ comment right above it (above its decorators): what it is for.`,
-          ];
-    }),
-  );
+  return files
+    .filter((f) => !f.path.startsWith(VENDORED))
+    .flatMap((f) =>
+      [...f.source.matchAll(EXPORTED_CLASS)].flatMap((m) => {
+        const above = withoutTrailingDecorators(f.source.slice(0, m.index));
+        const documented = ENDS_WITH_JSDOC.test(above);
+        return documented
+          ? []
+          : [
+              `${f.path}: exported class ${m[1]} has no JSDoc. Add a /** … */ comment right above it (above its decorators): what it is for.`,
+            ];
+      }),
+    );
 }
 
 // ── parameter counts (#407) ─────────────────────────────────────────────────────────
