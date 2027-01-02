@@ -97,6 +97,17 @@ describe("calibre_find_duplicates in tools/list", () => {
   });
 });
 
+describe("calibre_find_duplicates with an empty book_ids (#866)", () => {
+  it("is refused as invalid_input, and says how to ask for the whole Library", async () => {
+    const client = await connectReplay();
+    const result = await client.callTool({ name: "calibre_find_duplicates", arguments: { book_ids: [] } });
+    expect(result.isError).toBe(true);
+    expect(textOf(result)).toBe(
+      "[invalid_input] The book_ids list names no Book. To run over the whole Library, leave out both book_ids and query.",
+    );
+  });
+});
+
 describe("calibre_find_duplicates over the recorded Test library", () => {
   it("finds the four Duplicate pairs with the verdicts docs/test-library.md gives them, in both channels", async () => {
     const client = await connectReplay();
