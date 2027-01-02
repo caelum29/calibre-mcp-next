@@ -254,22 +254,6 @@ describe("readBook up to until", () => {
       error: { code: "invalid_position", reason: "until_not_after_offset", offset, until },
     });
   });
-
-  it("refuses until with max_chars", async () => {
-    expect(await shelf()({ until: 100, maxChars: 500 })).toEqual({
-      ok: false,
-      error: { code: "invalid_position", reason: "until_and_max_chars" },
-    });
-  });
-
-  it("refuses until with a cursor, which holds it", async () => {
-    const read = shelf();
-    const first = await windowOf(read, { until: 30_000 });
-    expect(await read({ cursor: first.nextCursor ?? "", until: 30_000 })).toEqual({
-      ok: false,
-      error: { code: "invalid_position", reason: "cursor_and_until" },
-    });
-  });
 });
 
 describe("a Cursor issued before until", () => {

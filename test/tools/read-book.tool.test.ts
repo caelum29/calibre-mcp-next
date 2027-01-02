@@ -259,14 +259,17 @@ describe("calibre_read_book up to until", () => {
   });
 
   it.each<[string, Omit<ReadArgs, "book_id">, RegExp]>([
-    ["until at the offset", { offset: 48_000, until: 48_000 }, /Pass an until greater than 48000/],
-    ["max_chars too", { until: 100, max_chars: 500 }, /Drop max_chars/],
-    ["a cursor too", { until: 100, cursor: "x" }, /Drop until/],
+    [
+      "until at the offset",
+      { offset: 48_000, until: 48_000 },
+      /^\[invalid_position\] .*Pass an until greater than 48000/,
+    ],
+    ["max_chars too", { until: 100, max_chars: 500 }, /^\[invalid_input\] .*Drop max_chars/],
+    ["a cursor too", { until: 100, cursor: "x" }, /^\[invalid_input\] .*Drop until/],
   ])("refuses %s, saying what to pass", async (_, args, message) => {
     const client = await connect(places());
     const result = await read(client, { book_id: 1, ...args });
     expect(result.isError).toBe(true);
-    expect(textOf(result)).toMatch(/^\[invalid_position\] /);
     expect(textOf(result)).toMatch(message);
   });
 });
