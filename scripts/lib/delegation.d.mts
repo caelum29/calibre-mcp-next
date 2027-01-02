@@ -5,3 +5,18 @@ export interface ClosedIssues {
   readonly issues: readonly { readonly number: number; readonly labels: readonly { readonly name: string }[] }[];
   readonly failed?: string | undefined;
 }
+
+/** The form of a decision by delegation, as the refusals quote it. */
+export const DECISION_FORM: string;
+
+/** Whether `text`, with its code masked, holds a line that means to decide by delegation. */
+export function meansDelegatedDecision(text: string): boolean;
+
+/** Whether `text`, with its code masked, holds a complete decision by delegation. */
+export function isDelegatedDecision(text: string): boolean;
+
+/** Whether an issue, as `gh` gives it, has the label `delegated`. */
+export function isDelegated(issue: ClosedIssues["issues"][number]): boolean;
+
+/** Why no delegation line counts in a PR that closes the issues `closed`, or undefined when they count. */
+export function delegationRefusal(closed: ClosedIssues): string | undefined;

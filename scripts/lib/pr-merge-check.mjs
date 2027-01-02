@@ -1,7 +1,8 @@
 // What guard-git and the merge-ready CI job hold against a merge (#280, #345, #724, #759): no code review on
-// record, a file other than Markdown changed after it, a Deviation Artem has not decided, a Frozen-test
-// exception they have not approved yet, or no hand check of an `app-check` issue. PR #277 merged a `src/` change made after its review, PR #273 merged eight Deviations
+// record, a file other than Markdown changed after it, an undecided Deviation, a Frozen-test
+// exception Artem has not approved yet, or no hand check of an `app-check` issue. PR #277 merged a `src/` change made after its review, PR #273 merged eight Deviations
 // with no decision recorded, and PRs #752 and #753 merged without the Code tab check their tickets name.
+import { DECISION_FORM, delegationRefusal, isDelegatedDecision, meansDelegatedDecision } from "./delegation.mjs";
 import {
   APPROVAL_FORM,
   DEVIATIONS,
@@ -48,14 +49,34 @@ function reviewProblems(body, changedFiles) {
 const deviationsOf = (body) =>
   sectionListItems(proseOf(body), DEVIATIONS).filter(({ text }) => !NONE.test(text.trim()));
 
-/** The Deviations with no decision from Artem, in one reason; a request to merge is not a decision. */
-function deviationProblems(body) {
-  const undecided = deviationsOf(body).filter(({ unquoted }) => !DECISION.test(unquoted));
-  if (undecided.length === 0) return [];
-  const names = undecided.map(({ bullet }) => `"${bullet}"`).join(", ");
-  return [
-    `\`## Deviations\` has no \`Decided by Artem <YYYY-MM-DD>: …\` line for ${names}: ask Artem for a word on each Deviation and write it into the body first`,
-  ];
+const ASK_ARTEM = "ask Artem for a word on each Deviation and write it into the body first";
+const namesOf = (items) => items.map(({ bullet }) => `"${bullet}"`).join(", ");
+
+/**
+ * What a Deviation's text says of its decision: `decided`, or a key of UNDECIDED. A request to merge is not a
+ * decision. `closed` are the issues the body closes: without them no decision by delegation is read.
+ */
+function decisionState(unquoted, closed) {
+  if (DECISION.test(unquoted)) return "decided";
+  if (closed === undefined || !meansDelegatedDecision(unquoted)) return "missing";
+  if (!isDelegatedDecision(unquoted)) return "incomplete";
+  return delegationRefusal(closed) === undefined ? "decided" : "notDelegated";
+}
+
+const UNDECIDED = {
+  missing: (names) => `\`## Deviations\` has no \`Decided by Artem <YYYY-MM-DD>: …\` line for ${names}: ${ASK_ARTEM}`,
+  incomplete: (names) =>
+    `the delegation line for ${names} is not in the form ${DECISION_FORM}: complete it, or ${ASK_ARTEM}`,
+  notDelegated: (names, closed) =>
+    `\`Decided by delegation\` does not count for ${names}, because ${delegationRefusal(closed)}: ${ASK_ARTEM}`,
+};
+
+/** The undecided Deviations, one problem per state. */
+function deviationProblems(body, closed) {
+  const byState = Object.groupBy(deviationsOf(body), ({ unquoted }) => decisionState(unquoted, closed));
+  return Object.entries(UNDECIDED).flatMap(([state, problem]) =>
+    byState[state] === undefined ? [] : [problem(namesOf(byState[state]), closed)],
+  );
 }
 
 /** The Frozen-test items Artem has not approved yet, in one reason: they let the PR open, not merge. */
@@ -92,10 +113,12 @@ export function handCheckProblems(body, numbers) {
 
 /**
  * Why a PR with `body` must not merge yet, one line per reason, empty when it may. `changedFiles` are the
- * files the branch's own commits changed after the reviewed commit, relative to the repo root.
+ * files the branch's own commits changed after the reviewed commit, relative to the repo root. `closed` are
+ * the issues the body closes, as closedIssues gives them: a decision by delegation counts only when each is
+ * labelled `delegated` (ADR-0068), and never without them.
  */
-export function mergeProblems(body, changedFiles) {
-  return [...reviewProblems(body, changedFiles), ...deviationProblems(body), ...pendingProblems(body)];
+export function mergeProblems(body, changedFiles, closed) {
+  return [...reviewProblems(body, changedFiles), ...deviationProblems(body, closed), ...pendingProblems(body)];
 }
 
 /** What a body that passed mergeProblems was checked on, for a log line: the review and the Deviations. */
