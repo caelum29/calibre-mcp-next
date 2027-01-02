@@ -1,0 +1,28 @@
+test/scripts/delegation-replay/plan.test.ts
+  s_d9eccd801c96fc::t_92b699eb89d506 133-143,146-158,160-162,164-175,177-178
+  s_d9eccd801c96fc::t_d58f80bc52c8db 179-187
+  s_d9eccd801c96fc::t_a3e8368fd041d3 144-145,159,163,176
+scripts/lib/delegation-replay/review.mjs
+  s_d9eccd801c96fc::t_b458045904178a 53,62,76-77,83
+test/scripts/delegation-replay/review.test.ts
+  s_d9eccd801c96fc::t_92b699eb89d506 95-132
+  s_d9eccd801c96fc::t_57f7ea081faddb 133-140
+scripts/lib/delegation-replay/plan.mjs
+  s_d9eccd801c96fc::t_92b699eb89d506 14
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a9d509755c590edb4eff818283672308b538c94e",
+  "prompts": {},
+  "sessions": {
+    "s_d9eccd801c96fc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3a581df8-9263-4155-8f9e-c7c031adc187",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
