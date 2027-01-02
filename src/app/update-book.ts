@@ -4,7 +4,7 @@
 // it reports an Unconfirmed write (ADR-0027). Comments are sanitised first, and what the sanitiser
 // removed, and what markup the old Comments lost, is reported (ADR-0049), for a custom column of
 // datatype comments too (#517). Domain + ports only.
-import type { Book } from "../domain/book/book.js";
+import type { Book, CustomField } from "../domain/book/book.js";
 import type { BookNotFound } from "../domain/book/book-details.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
 import type { LibrarySpelling } from "../domain/library/category-item.js";
@@ -25,7 +25,12 @@ import {
 import { longEnumerationsOf } from "../domain/write/update-fence.js";
 import { normaliseFieldEdits, type FieldRefusal, type NormalisedFieldEdits } from "../domain/write/field-edit-rules.js";
 import type { StoredFields } from "../domain/write/field-values.js";
-import { commentsColumnReports, commentsColumnsToWrite, lostByChange } from "../domain/write/comments-columns.js";
+import {
+  commentsColumnReports,
+  commentsColumnsToWrite,
+  htmlAsSent,
+  lostByChange,
+} from "../domain/write/comments-columns.js";
 import {
   differingSpellings,
   editsInLibrarySpelling,
@@ -98,7 +103,8 @@ async function updateIn(
   const changes = changesFor(before.value, editsInLibrarySpelling(fields, spellings.value));
   if (!changes.ok) return changes;
   const ratingColumns = ratingColumnsOf(before.value.customFields);
-  const after = await fieldsAfterWrite(ports, { libraryId, bookId: id, changes: changes.value, ratingColumns });
+  const call = { libraryId, bookId: id, changes: changes.value, ratingColumns };
+  const after = await fieldsAfterWrite(ports, call, before.value.customFields);
   if (!after.ok) return after;
   const title = after.value.fields["title"];
   const differing = differingSpellings(spellings.value);
@@ -156,16 +162,17 @@ async function librarySpellings(
 }
 
 /**
- * The Book's Fields after the write: its answer, or one read when no answer came. The write is
- * sent once; the read is not a retry (ADR-0027).
+ * The Book's Fields after the write: its answer, with the HTML long texts as sent (`columns` says which
+ * those are), or one read when no answer came. The write is sent once; the read is not a retry (ADR-0027).
  */
 async function fieldsAfterWrite(
   ports: UpdateBookPorts,
   call: SetFieldsCall,
+  columns: readonly CustomField[],
 ): Promise<Result<{ fields: StoredFields; confirmedByReRead: boolean }, ContentServerError>> {
   const { libraryId, bookId, changes } = call;
   const sent = await ports.writes.setFields(call);
-  if (sent.ok) return ok({ fields: sent.value, confirmedByReRead: false });
+  if (sent.ok) return ok({ fields: { ...sent.value, ...htmlAsSent(columns, changes) }, confirmedByReRead: false });
   if (sent.error.code !== "write_unconfirmed") return sent;
   const reread = await ports.server.book(libraryId, bookId);
   // A failed read leaves it an Unconfirmed write, with the text ADR-0025 gives it.

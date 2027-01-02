@@ -4,6 +4,7 @@ import type { CustomField } from "../book/book.js";
 import { err, ok, type Result } from "../kernel/result.js";
 import type { CommentsColumnReport, CustomValue, FieldDiff, FieldEdits } from "./book-update.js";
 import { longTextToWrite, type FieldRefusal } from "./field-edit-rules.js";
+import type { FieldChanges, StoredFields } from "./field-values.js";
 import { lostMarkup } from "./lost-markup.js";
 
 /** What the sanitiser removed from each comments column a call sets, by column key; empty lists included. */
@@ -51,6 +52,23 @@ export function commentsColumnsToWrite<E extends FieldEdits>(
     removed[key] = written.value.removed;
   }
   return ok({ edits: { ...edits, customFields }, removed });
+}
+
+/**
+ * The Comments and the html comments columns `changes` sets, as Calibre stores them: trimmed, null when
+ * cleared. From 9.22 `set-fields` answers them re-written (`&quot;` as `"`, scripts gone) while it stores
+ * what was sent, so this, not its answer, is their value after the write (#1021).
+ */
+export function htmlAsSent(columns: readonly CustomField[], changes: FieldChanges): StoredFields {
+  const html = new Set([
+    "comments",
+    ...columns.flatMap((field) => (field.datatype === "comments" && formOf(field) === "html" ? [field.key] : [])),
+  ]);
+  return Object.fromEntries(
+    Object.entries(changes).flatMap(([field, value]) =>
+      html.has(field) && typeof value === "string" ? [[field, value.trim() || null]] : [],
+    ),
+  );
 }
 
 /** The elements the change of `field` lost, Comments or an html column; none when it did not change. */
