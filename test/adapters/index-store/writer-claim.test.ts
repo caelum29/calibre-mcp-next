@@ -182,6 +182,12 @@ const nearlyFull: IndexFiles["open"] = (libraryId, options) => {
   return connection;
 };
 
+it("a claim that a run forgot does not keep the process alive", () => {
+  const before = process.getActiveResourcesInfo();
+  claimed(open());
+  expect(process.getActiveResourcesInfo()).toEqual(before);
+});
+
 describe("a full disk", () => {
   it("is disk_full at the commit, and the Index keeps what it had", () => {
     const first = claimed(open());

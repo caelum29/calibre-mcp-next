@@ -57,6 +57,22 @@ function change(sql: string): void {
   db.close();
 }
 
+/** A store, and every connection it was given. */
+function watched(own = filesOf()): { store: TestIndexStore; connections: DatabaseSync[] } {
+  const connections: DatabaseSync[] = [];
+  const files: typeof own = {
+    ...own,
+    open: (libraryId, options) => {
+      const connection = own.open(libraryId, options);
+      if (connection.ok) connections.push(connection.value);
+      return connection;
+    },
+  };
+  const store = withWrites(createSqliteIndexStore({ files, clock: { now: () => 1_000_000 } }));
+  opened.push(store);
+  return { store, connections };
+}
+
 beforeEach(() => {
   dataDir = mkdtempSync(join(tmpdir(), "index-file-"));
   file = filesOf().pathOf(LIB);
@@ -189,6 +205,17 @@ describe("damage that a search or a write meets", () => {
     run.release();
     expect(readFileSync(`${file}-wal`).equals(log)).toBe(true);
   });
+
+  it("is not written over by the log, also not when the store that met it ends", () => {
+    build();
+    damageVectors();
+    const before = readFileSync(file);
+    const { store, connections } = watched();
+    expect(valueOf(claim(store)).removeBooks([3])).toMatchObject(damaged);
+    expect(connections.map(({ isOpen }) => isOpen)).toEqual([false]);
+    store.close();
+    expect(readFileSync(file).equals(before)).toBe(true);
+  });
 });
 
 describe("index_incompatible", () => {
@@ -256,6 +283,24 @@ describe("index_busy", () => {
   });
 });
 
+it("a connection that turns out to be no Index is let go", () => {
+  const empty = { ...filesOf(), open: () => ({ ok: true as const, value: new DatabaseSync(":memory:") }) };
+  const { store, connections } = watched(empty);
+  expect(() => search(store)).toThrow(/no such table/);
+  expect(connections.map(({ isOpen }) => isOpen)).toEqual([false]);
+});
+
+it("a search waits for a lock before it answers index_busy", () => {
+  build();
+  const other = raw();
+  other.exec("PRAGMA locking_mode = EXCLUSIVE");
+  other.exec("BEGIN EXCLUSIVE");
+  const start = Date.now();
+  const { store } = watched(createIndexFiles({ dataDir, embedder: hashEmbedder.description, busyTimeoutMs: 300 }));
+  expect(search(store)).toEqual({ ok: false, error: { code: "index_busy", file } });
+  expect(Date.now() - start).toBeGreaterThanOrEqual(250);
+});
+
 it("a diagnosis waits less for a lock than a search does", () => {
   build();
   const other = raw();
@@ -277,6 +322,16 @@ describe("an Index file that goes away under an open store", () => {
     expect(titles(store)).toEqual(["Lamps"]);
     rmSync(file);
     expect(search(store)).toEqual({ ok: false, error: { code: "index_missing", libraryId: LIB } });
+  });
+
+  it("is let go, with no connection left on the old one", () => {
+    build();
+    const { store, connections } = watched();
+    titles(store);
+    rmSync(file);
+    build();
+    expect(titles(store)).toEqual(["Lamps"]);
+    expect(connections.map(({ isOpen }) => isOpen)).toEqual([false, true]);
   });
 
   it("ends the run that was writing into it, which makes no new one", () => {
