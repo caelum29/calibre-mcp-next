@@ -189,3 +189,44 @@ describe("searchInBook", () => {
     expect(texts.requests[0]?.signal).toBe(signal);
   });
 });
+
+describe("searchInBook, a Cursor whose Format left the Book (#867)", () => {
+  it("is refused as a changed text, not as a missing Format", async () => {
+    const { search } = setup();
+    const first = await search({ id: 2, query: "a", limit: 1 });
+    const cursor = first.ok ? (first.value.nextCursor ?? "") : "";
+    // the same Cursor, on a shelf where Book 2 has only an EPUB now
+    const server = new FakeContentServer({ info: { libraries: [myBooks], defaultLibraryId: myBooks.id } });
+    const texts = new FakeBookTextSource({ "My_Books/2": { epub: "a" } });
+    const ports = { libraries: createLibraryResolver({ server }), texts, scanner: createVmRegexScanner() };
+    expect(await searchInBook(ports, { id: 2, query: "a", limit: 1, cursor })).toEqual({
+      ok: false,
+      error: { code: "invalid_cursor", reason: "text_changed" },
+    });
+  });
+});
+
+describe("searchInBook, a Format the Book has (#867)", () => {
+  it("gives page 2 by Cursor when the call repeats the Format", async () => {
+    const { search } = setup();
+    const first = await search({ query: "event", format: "EPUB", limit: 1 });
+    const cursor = first.ok ? (first.value.nextCursor ?? "") : "";
+    expect(await search({ query: "event", format: "EPUB", limit: 1, cursor })).toMatchObject({
+      ok: true,
+      value: { format: "epub", first: 2 },
+    });
+  });
+});
+
+describe("searchInBook, a Cursor whose text could not be had (#867)", () => {
+  it("keeps the failure's own code", async () => {
+    const { texts, search } = setup();
+    const first = await search({ query: "event", limit: 1 });
+    const cursor = first.ok ? (first.value.nextCursor ?? "") : "";
+    texts.failWith({ code: "conversion_timeout", retryable: true, format: "epub", seconds: 60 });
+    expect(await search({ query: "event", limit: 1, cursor })).toMatchObject({
+      ok: false,
+      error: { code: "conversion_timeout" },
+    });
+  });
+});

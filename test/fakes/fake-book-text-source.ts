@@ -42,8 +42,13 @@ export class FakeBookTextSource implements BookTextSource {
     const formats = this.#texts.get(`${libraryId}/${bookId}`);
     if (!formats) return Promise.resolve(err({ code: "book_not_found", id: String(bookId), libraryId }));
     const wanted = request.format?.toLowerCase();
-    // As BookTextSource does: the Format asked for when the Book has it, else the first one.
-    const format = wanted !== undefined && wanted in formats ? wanted : Object.keys(formats)[0];
+    // As BookTextSource does: a Format asked for is that one or a refusal; none or a blank one, the first.
+    const asked = wanted?.trim() ? wanted : undefined;
+    if (asked !== undefined && !(asked in formats)) {
+      const has = Object.keys(formats).map((f) => f.toUpperCase());
+      return Promise.resolve(err({ code: "format_not_found", bookId, format: request.format ?? "", formats: has }));
+    }
+    const format = asked ?? Object.keys(formats)[0];
     const found = format === undefined ? undefined : formats[format];
     if (format === undefined || found === undefined) {
       return Promise.resolve(err({ code: "no_extractable_format", retryable: false, formats: [] }));

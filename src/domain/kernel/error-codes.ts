@@ -30,7 +30,7 @@ export type ErrorCode =
   | "invalid_cursor"
   /** A widget_handle this server did not issue, one changed since, or a Book card's naming more than one Book (#24). */
   | "invalid_handle"
-  /** The Book has no Format to open in the Calibre viewer, or not the one the call named (#24). */
+  /** The Book has no Format to open or read, or not the one the call named (#24, #867). */
   | "format_not_found"
   /** Nothing on this computer opens calibre:// links: the Calibre viewer could not be launched (#24). */
   | "viewer_unavailable"
