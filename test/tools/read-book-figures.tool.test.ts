@@ -108,6 +108,24 @@ describe("calibre_read_book, the Figures of its window", () => {
     expect(result.structuredContent).not.toHaveProperty("figures");
   });
 
+  it("says that the Figures could not be read and which call reads them, in both channels", async () => {
+    const read = await connect({ unread: true });
+    const result = await read({ offset: OFFSET, max_chars: 500 });
+    const { end } = z.object({ end: z.number() }).parse(result.structuredContent);
+    expect(result.text).toContain(
+      `The Figures of this window could not be read here. calibre_list_figures with start ${OFFSET} and end ${end} reads them or says why.\nNext: cursor `,
+    );
+    expect(result.structuredContent).toMatchObject({ figures_unread: true });
+    expect(parityGaps(result.structuredContent, result.text)).toEqual([]);
+  });
+
+  it("does not say so when the Figures were read", async () => {
+    const read = await connect();
+    const result = await read({ max_chars: 500 });
+    expect(result.structuredContent).not.toHaveProperty("figures_unread");
+    expect(result.text).not.toContain("could not be read");
+  });
+
   it("counts those it does not list and says which call lists them", async () => {
     const read = await connect({ figures: CROWDED });
     const result = await read({ offset: OFFSET, max_chars: 500 });

@@ -89,6 +89,24 @@ describe("the Figures of a window", () => {
     expect([window.text, window.figures]).toEqual([TEXT, undefined]);
   });
 
+  it("says that the Figures could not be read, so that the window is not taken for one without any", async () => {
+    const { read, inventories } = setup();
+    inventories.failWith({ code: "extraction_failed", retryable: false, format: "pdf", detail: "broken" });
+    expect(await read()).toMatchObject({ figuresUnread: true });
+  });
+
+  it("says so for an inventory of another Book text too", async () => {
+    const { read, inventories } = setup();
+    inventories.ofAnotherText();
+    expect(await read()).toMatchObject({ figuresUnread: true });
+  });
+
+  it("does not say so of a window that has no Figure, nor of a Format that has no inventory", async () => {
+    const { read } = setup();
+    expect(await read({ until: at("Ferries") })).not.toHaveProperty("figuresUnread");
+    expect(await read({ format: "epub" })).not.toHaveProperty("figuresUnread");
+  });
+
   it("gives a Figure inventory that is not cached 5 seconds to be read, so that reading does not wait for it", async () => {
     const { read, inventories } = setup();
     await read();
