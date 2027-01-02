@@ -1,0 +1,23 @@
+src/domain/ranking/rules/depth.ts
+  s_68ec3e4c18aa29::t_105bd2062ff30f 19-24
+test/domain/ranking/keyword-depth.test.ts
+  s_68ec3e4c18aa29::t_5274979d625833 1-14
+src/domain/ranking/ranking.ts
+  s_68ec3e4c18aa29::t_105bd2062ff30f 6,11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "04a9a428236734e062895d1777ea4738d56b499e",
+  "prompts": {},
+  "sessions": {
+    "s_68ec3e4c18aa29": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b5e24d67-8f7e-427c-8bb4-43863da26265",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
