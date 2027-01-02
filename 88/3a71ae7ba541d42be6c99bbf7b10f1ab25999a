@@ -1,0 +1,19 @@
+test/domain/passages/excerpt-window-edges.test.ts
+  s_7be177c4991c8b::t_d160fc01f795e0 96-98,101-110
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "883a71ae7ba541d42be6c99bbf7b10f1ab25999a",
+  "prompts": {},
+  "sessions": {
+    "s_7be177c4991c8b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "05409393-7c3c-4f5f-88c7-eabcb475926b",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
