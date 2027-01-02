@@ -1,7 +1,7 @@
 // The tables of an Index. Rows of a Book go with its row in `books`, by foreign keys, so a table that refers to it
-// cannot be forgotten when the Book is replaced. There are no migrations (ADR-0060): a change raises the version.
+// cannot be forgotten when the Book is replaced. There are no migrations (ADR-0060).
 
-/** Raise it with every change of a table: an Index of another version is not used. */
+/** The version a new Index stores. Raise it with every change of a table. */
 export const SCHEMA_VERSION = 1;
 
 // The raw column keeps identifiers whole (c++, __init__, api.v2). `detail` stays at its default: with

@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { openIndex } from "../../../src/adapters/index-store/open-index.js";
 import { createSqliteIndexStore, type SqliteIndexStore } from "../../../src/adapters/index-store/sqlite-index-store.js";
 import { bookStems } from "../../../src/domain/index-text/book-stems.js";
-import { hashEmbedder } from "../../fakes/hash-embedder.js";
+import { hashEmbedder, hashVector } from "../../fakes/hash-embedder.js";
 import { indexedBook, stemmer } from "../../fakes/indexed-books.js";
 import { type IndexFile, indexFile, LIB } from "./old-store.js";
 
@@ -159,6 +159,12 @@ describe("the rows of a Book", () => {
     expect(stems()).toEqual(["програм", "мов"]);
     expect(row).toMatchObject({ body: text, blurb_chars: 5, last_modified: "2026-01-02T00:00:00+00:00" });
   });
+});
+
+it("a hit of a Book without a year has none", () => {
+  store.replaceBook(LIB, indexedBook({ bookId: 1, year: null, chunks: ["a fire"] }));
+  const [hit] = store.findByVector(LIB, { scope: { bookId: 1 }, vector: hashVector("fire"), depth: 1 });
+  expect(hit?.book.year).toBeNull();
 });
 
 describe("the word lists", () => {

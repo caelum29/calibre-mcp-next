@@ -1,6 +1,7 @@
 // Two server processes share one Index file: a writer waits for the lock of another, and a reader does not. Ported from
 // the Old server's test/semantic/store-concurrency.test.ts.
-import { existsSync, statSync } from "node:fs";
+import { existsSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { basename, dirname } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { axis, type IndexFile, indexFile, LIB, memoryStore, type OldStore } from "./old-store.js";
 
@@ -59,6 +60,19 @@ describe("an Index file across processes (calibre-mcp #196)", () => {
     const wal = `${index.file}-wal`;
     // Last connection closed: SQLite removes the side files, or TRUNCATE left an empty one.
     expect(!existsSync(wal) || statSync(wal).size === 0).toBe(true);
+  });
+
+  it("close() lets the file go, so that the last one takes the side files away", () => {
+    const s = index.store();
+    s.replaceBook(LIB, { bookId: 1, title: "A", authors: [] }, [chunk("alpha")]);
+    s.close();
+    expect(readdirSync(dirname(index.file))).toEqual([basename(index.file)]);
+  });
+
+  it("a file that is no Index is refused and let go", () => {
+    writeFileSync(index.file, "no database, only text that is longer than a header of SQLite would be".repeat(20));
+    expect(() => bookIds(index.store())).toThrow(/not a database/);
+    expect(readdirSync(dirname(index.file))).toEqual([basename(index.file)]);
   });
 
   it("keeps the configured :memory: index working (WAL is a no-op there)", () => {

@@ -93,7 +93,7 @@ export interface CandidateSearch {
   findByVector(libraryId: string, search: { scope: SearchScope; vector: Float32Array; depth: number }): FoundChunk[];
   /** By the words of a query; nothing when it has none to search for. */
   findByWords(libraryId: string, search: { scope: SearchScope; query: StemmedQuery; depth: number }): FoundChunk[];
-  /** For each word of the query, how many Books in the scope have it in their text, title or authors. */
+  /** For each word of the query, how many Books in the scope have it in their text, title or authors. An identifier (`c++`) is counted in the text only. */
   countWords(libraryId: string, search: { scope: SearchScope; query: StemmedQuery }): WordCount[];
   /** The languages the Books were stemmed in, which decide how a query is; undefined for a Book without one. */
   languages(libraryId: string): Set<LanguageId | undefined>;

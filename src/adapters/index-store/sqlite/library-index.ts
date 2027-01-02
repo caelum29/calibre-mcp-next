@@ -12,7 +12,7 @@ import type { decodeVector } from "../vector-blob.js";
 import { removeBooks, replaceBook } from "./book-rows.js";
 import { createBookVectors } from "./book-vectors.js";
 import { foundChunks } from "./found-chunks.js";
-import { fts5TermStats } from "./term-stats.js";
+import { fts5TermStats, hasTermStats } from "./term-stats.js";
 import { read, write } from "./transaction.js";
 import { countBooks, searchWords } from "./word-search.js";
 
@@ -39,21 +39,15 @@ export function libraryIndex(db: DatabaseSync, decode: typeof decodeVector): Lib
   const info = db.prepare("SELECT dimension, revision FROM index_info");
   const dimension = Number(info.get()?.dimension);
   const vectors = createBookVectors(db, { dimension, decode });
-  let stats: { revision: number; terms: TermStats | undefined } | undefined;
+  const planned = hasTermStats(db);
+  let stats: { revision: number; terms: TermStats } | undefined;
   const revision = (): number => Number(info.get()?.revision);
 
-  /** Undefined when they cannot be read: the keyword half then matches every stem. */
+  /** Undefined when SQLite cannot give them: the keyword half then matches every stem. */
   function termStats(): TermStats | undefined {
+    if (!planned) return undefined;
     const now = revision();
-    if (stats?.revision !== now) {
-      let terms: TermStats | undefined;
-      try {
-        terms = fts5TermStats(db);
-      } catch {
-        // an SQLite without fts5vocab: only the planner needs it
-      }
-      stats = { revision: now, terms };
-    }
+    if (stats?.revision !== now) stats = { revision: now, terms: fts5TermStats(db) };
     return stats.terms;
   }
 

@@ -1,8 +1,9 @@
 // The keyword half in SQL: bm25 and the order a domain constant names, nothing else (ADR-0062).
 import type { DatabaseSync } from "node:sqlite";
+import { matterKindOf } from "../../../domain/outline/matter-kind.js";
 import type { ScoredChunk } from "../../../domain/ranking/hits.js";
 import { BM25_ORDER } from "../../../domain/ranking/tie-order.js";
-import { matterKindOf } from "./book-vectors.js";
+import { IN_IDS, idList } from "./id-list.js";
 
 /**
  * bm25 with a weight per column: stems, raw text, and title with authors. The last one finds a Book that is named in the
@@ -17,7 +18,7 @@ const ORDER = BM25_ORDER.map((key) => COLUMN_OF[key]).join(", ");
 // MATCH for each (1.7 to 250 s on 313,000 Chunks in the Old server).
 const matched = (score: string): string =>
   `WITH matched AS MATERIALIZED (SELECT rowid AS chunk_id, ${score} AS score FROM chunk_fts WHERE chunk_fts MATCH ?)`;
-const IN_BOOKS = "book_id IN (SELECT value FROM json_each(?))";
+const IN_BOOKS = `book_id ${IN_IDS}`;
 
 /** The best `limit` Chunks for a MATCH expression, of the named Books or of all. */
 export function searchWords(
@@ -31,7 +32,7 @@ export function searchWords(
        SELECT chunk_id, book_id, matter_kind, score FROM matched JOIN chunks USING (chunk_id)
        ${bookIds ? `WHERE ${IN_BOOKS}` : ""} ORDER BY ${ORDER} LIMIT ?`,
     )
-    .all(match, ...(bookIds ? [JSON.stringify(bookIds)] : []), Math.max(0, limit));
+    .all(match, ...(bookIds ? [idList(bookIds)] : []), Math.max(0, limit));
   return rows.map((row) => ({
     bookId: Number(row.book_id),
     unitId: Number(row.chunk_id),
@@ -47,6 +48,6 @@ export function countBooks(db: DatabaseSync, match: string, bookIds?: readonly n
       `${matched("0")} SELECT count(DISTINCT book_id) AS books FROM matched JOIN chunks USING (chunk_id)
        ${bookIds ? `WHERE ${IN_BOOKS}` : ""}`,
     )
-    .get(match, ...(bookIds ? [JSON.stringify(bookIds)] : []));
+    .get(match, ...(bookIds ? [idList(bookIds)] : []));
   return Number(row?.books);
 }

@@ -39,5 +39,6 @@ describe("encodeVector / decodeVector", () => {
 
   it("rejects a wrong-size blob on decode", () => {
     expect(() => decodeVector(new Uint8Array(100))).toThrow();
+    expect(() => decodeVector(new Uint8Array(1540))).toThrow("expected a vector of 1536 bytes, got 1540");
   });
 });

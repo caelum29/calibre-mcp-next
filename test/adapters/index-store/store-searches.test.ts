@@ -46,6 +46,7 @@ describe("SqliteIndexStore", () => {
     s.replaceBook(LIB, { bookId: 1, title: "V2", authors: [] }, [chunk("c", 2)]);
     const hits = s.searchLibrary(LIB, axis(2), 5);
     expect(hits[0]!.title).toBe("V2");
+    expect(s.searchBook(LIB, 1, axis(2), 5).map((h) => h.body)).toEqual(["c"]);
   });
 
   it("searchBookFts finds passages by stemmed keyword (EN + RU)", () => {

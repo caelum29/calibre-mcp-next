@@ -1,7 +1,7 @@
 // The Chunk vectors of an Index in memory, one array per Book, so that a search reads none of them from the file and a
 // changed Book costs its own vectors only.
 import type { DatabaseSync } from "node:sqlite";
-import { BODY_KIND, MATTER_KINDS, type MatterKind } from "../../../domain/outline/matter-kind.js";
+import { BODY_KIND, type MatterKind, matterKindOf } from "../../../domain/outline/matter-kind.js";
 import type { ScoredChunk } from "../../../domain/ranking/hits.js";
 import { dotAt } from "../../../domain/ranking/vector.js";
 import type { decodeVector } from "../vector-blob.js";
@@ -15,12 +15,6 @@ interface BookRows {
   /** One vector after the other. */
   vectors: Float32Array;
 }
-
-const KINDS: ReadonlySet<string> = new Set(MATTER_KINDS);
-const isKind = (kind: unknown): kind is MatterKind => typeof kind === "string" && KINDS.has(kind);
-
-/** The Matter kind of a row; one this server does not know counts as body text, so that it is still found. */
-export const matterKindOf = (kind: unknown): MatterKind => (isKind(kind) ? kind : BODY_KIND);
 
 /** The vectors of one Index. */
 export interface BookVectors {
@@ -49,8 +43,8 @@ export function createBookVectors(
     const rows = rowsOf.all(bookId);
     const vectors = new Float32Array(rows.length * dimension);
     for (const [i, { vector }] of rows.entries()) {
-      // STRICT and NOT NULL: always a blob
-      if (typeof vector === "object" && vector !== null) vectors.set(decode(vector, dimension), i * dimension);
+      // always so, as the column is a BLOB NOT NULL of a STRICT table
+      if (ArrayBuffer.isView(vector)) vectors.set(decode(vector, dimension), i * dimension);
     }
     return {
       revision,

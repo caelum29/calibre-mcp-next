@@ -3,8 +3,7 @@ import type { DatabaseSync } from "node:sqlite";
 import type { FoundBook, FoundChunk } from "../../../app/ports/index-store.js";
 import type { BookPlaces } from "../../../domain/outline/place.js";
 import type { ScoredChunk } from "../../../domain/ranking/hits.js";
-
-const idList = (ids: Iterable<number>): string => JSON.stringify([...new Set(ids)]);
+import { IN_IDS, idList } from "./id-list.js";
 
 const isNames = (value: unknown): value is string[] => Array.isArray(value);
 const isPlaces = (value: unknown): value is BookPlaces =>
@@ -25,7 +24,7 @@ function booksOf(db: DatabaseSync, chunks: readonly ScoredChunk[]): Map<number, 
   const rows = db
     .prepare(
       `SELECT book_id, title, authors, year, format, text_rules_version, places FROM books
-       WHERE book_id IN (SELECT value FROM json_each(?))`,
+       WHERE book_id ${IN_IDS}`,
     )
     .all(idList(chunks.map(({ bookId }) => bookId)));
   return new Map(
@@ -49,7 +48,7 @@ export function foundChunks(db: DatabaseSync, chunks: readonly ScoredChunk[]): F
   const rows = db
     .prepare(
       `SELECT chunk_id, char_start, char_end, marked_start, marked_end, body FROM chunks JOIN chunk_texts USING (chunk_id)
-       WHERE chunk_id IN (SELECT value FROM json_each(?))`,
+       WHERE chunk_id ${IN_IDS}`,
     )
     .all(idList(chunks.map(({ unitId }) => unitId)));
   const rowOf = new Map(rows.map((row) => [Number(row.chunk_id), row]));

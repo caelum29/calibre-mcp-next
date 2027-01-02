@@ -2,10 +2,10 @@
 // statistics it matches every word. Ported from the Old server's test/semantic/store-keyword-plan-651.test.ts and
 // store-keyword-plan-fallback-651.test.ts.
 import { constants, type DatabaseSync } from "node:sqlite";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished } from "vitest";
 import { openIndex } from "../../../src/adapters/index-store/open-index.js";
 import { hashEmbedder } from "../../fakes/hash-embedder.js";
-import { LIB, memoryStore, type OldStore, oldStoreOver } from "./old-store.js";
+import { indexFile, LIB, memoryStore, type OldStore, oldStoreOver } from "./old-store.js";
 
 function addBook(s: OldStore, bookId: number, body: string): void {
   s.replaceBook(LIB, { bookId, title: `Book ${bookId}`, authors: ["A"] }, [
@@ -59,6 +59,16 @@ describe("store keyword half with the plan", () => {
     addBook(s, 7, "lock elision");
     expect(s.searchLibraryFts(LIB, "lock zeta", 10).map((h) => h.bookId)).toEqual([1]);
   });
+});
+
+it("recomputes the shares after a write of another process", () => {
+  const index = indexFile();
+  onTestFinished(index.remove);
+  const writer = fill(index.store(), BODIES);
+  const reader = index.store();
+  expect(reader.searchLibraryFts(LIB, "lock zeta", 10).map((h) => h.bookId)).toEqual([1, 4]);
+  for (const bookId of [5, 6, 7]) addBook(writer, bookId, "lock");
+  expect(reader.searchLibraryFts(LIB, "lock zeta", 10).map((h) => h.bookId)).toEqual([1]);
 });
 
 /** A connection of an SQLite that lacks fts5vocab: it is refused when the table is made. */

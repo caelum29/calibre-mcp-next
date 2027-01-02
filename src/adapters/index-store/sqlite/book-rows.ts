@@ -3,6 +3,7 @@ import type { DatabaseSync } from "node:sqlite";
 import type { IndexedBook, IndexedChunk, IndexedMetadata } from "../../../app/ports/index-store.js";
 import { madeFromKey } from "../../../domain/book-text/format-stamp.js";
 import { encodeVector } from "../vector-blob.js";
+import { IN_IDS, idList } from "./id-list.js";
 
 /** Counts a write, for the processes that hold vectors or word counts in memory. */
 function nextRevision(db: DatabaseSync): number {
@@ -11,9 +12,9 @@ function nextRevision(db: DatabaseSync): number {
 
 /** Removes what the Index holds of a Book; the foreign keys take every row that refers to it. */
 function removeRows(db: DatabaseSync, bookIds: readonly number[]): void {
-  const ids = JSON.stringify(bookIds);
+  const ids = idList(bookIds);
   for (const table of ["books", "failures"]) {
-    db.prepare(`DELETE FROM ${table} WHERE book_id IN (SELECT value FROM json_each(?))`).run(ids);
+    db.prepare(`DELETE FROM ${table} WHERE book_id ${IN_IDS}`).run(ids);
   }
 }
 
