@@ -22,6 +22,8 @@ export interface DataFile {
 export interface FormatSize {
   format: string;
   size: number;
+  /** When the file was last changed, as Calibre gives it with the Book's record (#915); absent after an upload. */
+  mtime?: string;
 }
 
 /** The Book's download links: one per Format, and the cover's; null when the Book has no cover. */

@@ -34,6 +34,8 @@ export interface Book {
   authorSort?: string;
   /** Formats in upper case (`EPUB`, `PDF`). */
   formats: string[];
+  /** Each Format's file size and `mtime` (#491, #915), without a Format Calibre gives no size for. */
+  formatSizes?: FormatSize[];
   series?: { name: string; index: number };
   tags: string[];
   /** Stars, 0 to 5 in half steps; 0 when unrated. */
@@ -45,7 +47,7 @@ export interface Book {
   publisher?: string;
   /** Publication date as Calibre gives it (ISO timestamp); absent when Calibre has none. */
   published?: string;
-  /** ISO timestamp of the last change; the text cache is keyed by it (ADR-0019). */
+  /** ISO timestamp of the last change: any metadata edit moves it. */
   lastModified: string;
   /** ISO timestamp of when the Book was added to the Library: Calibre's `timestamp` (#179). */
   added: string;
@@ -77,13 +79,12 @@ export interface BookSnapshot extends BookVersion, SettableFields, Pick<Book, "a
  * What the Book summaries read gives: a snapshot with what only the Metadata checks (#456, #458),
  * calibre_find_duplicates (#490) and calibre_find_books' Comments excerpt (#680) read.
  */
-export interface BookSummaryRecord extends BookSnapshot, Pick<Book, "identifiers" | "comments" | "authorSort"> {
+export interface BookSummaryRecord
+  extends BookSnapshot, Pick<Book, "identifiers" | "comments" | "authorSort" | "formatSizes"> {
   /** Which Book of a uuid search is which (#476); absent when the answer lists none. */
   uuid?: string;
   /** Formats in upper case, as in a Book; absent when the answer lists none. */
   formats?: string[];
-  /** Each Format's file size in bytes (#491); absent when the answer lists none. */
-  formatSizes?: FormatSize[];
 }
 
 /** A Book's cover image as Calibre serves it: the bytes and their media type (`image/jpeg`). */

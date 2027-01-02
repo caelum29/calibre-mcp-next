@@ -20,6 +20,9 @@ Amended by [ADR-0070](0070-a-book-text-is-identified-by-its-text-fingerprint.md)
 Text fingerprint, how it was made (the converter label among it) and the Book's `last_modified`, and the cache
 file version covers the stored fields only: how the text comes out is the Text rules version's.
 
+Amended by [ADR-0071](0071-the-book-text-cache-is-keyed-by-the-format-stamp.md): a text with no Outline sources
+is converted again when its Format stamp changes, no longer when the Book's `last_modified` does.
+
 ## What went wrong
 
 `calibre_get_book_outline` got the Book text through `BookTextSource`, then downloaded the same

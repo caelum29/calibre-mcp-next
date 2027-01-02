@@ -7,14 +7,14 @@ import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { createFileTextCache } from "../../../src/adapters/storage/file-text-cache.js";
 import type { TextCacheKey } from "../../../src/app/ports/storage.js";
-import { SOME_IDENTITY } from "../../fakes/text-identity.js";
+import { SOME_IDENTITY, SOME_STAMP } from "../../fakes/text-identity.js";
 
 const root = mkdtempSync(join(tmpdir(), "text-cache-format-"));
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
-const key: TextCacheKey = { libraryId: "Shelf", bookId: 5, format: "epub", lastModified: "2026-11-01T00:00:00+00:00" };
+const key: TextCacheKey = { libraryId: "Shelf", bookId: 5, format: "epub", madeFrom: SOME_STAMP };
 const stored = {
-  v: 4,
+  v: 5,
   format: "epub",
   converter: "ebook-convert",
   text: "Chapter one.",
