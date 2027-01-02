@@ -1,12 +1,12 @@
 // Use-case: the Book text of one Format (ADR-0004). Picks the Format, serves the cache when the
 // Format file is unchanged (ADR-0071), else downloads the file over the Content Server, converts it locally,
-// normalises it and reads its Outline sources and Figures from the same bytes (ADR-0023, ADR-0058). The request's
-// kind of read limits each step (ADR-0063). A cancelled call stops its own download or conversion and caches
-// nothing (#151). It implements the BookTextSource port, which read, outline and search inside a Book depend on
+// normalises it and reads its Outline sources and Figures from the same bytes (ADR-0023, ADR-0058). A cancelled call stops
+// its own download or conversion and caches nothing (#151). It implements the BookTextSource port, which read, outline and search inside a Book depend on
 // (ADR-0019). Domain + ports only.
 import type { BookNotFound } from "../domain/book/book-details.js";
 import { keepsPageBreaks, recordedConverterVersion } from "../domain/book-text/converter-label.js";
 import {
+  conversionAborted,
   conversionTimeout,
   type ConversionAborted,
   type ConversionTimeout,
@@ -80,7 +80,9 @@ async function convert(
   format: string,
 ): Promise<Result<CachedText, BookTextError>> {
   const { clock } = ports;
-  const outOfTime = (ms: number) => err(conversionTimeout(format, ms / 1000));
+  // a call that was cancelled too was not out of time: a batch run records nothing for it
+  const outOfTime = (ms: number) =>
+    err(signal?.aborted ? conversionAborted(format) : conversionTimeout(format, ms / 1000));
   const pageEnded = () => pageLeftMs(read, clock.now()) === 0;
   // a page that already ended starts nothing
   if (pageEnded()) return outOfTime(0);
@@ -97,13 +99,14 @@ async function convert(
   const limit = read.kind === "call" ? undefined : { timeoutMs: limitMs };
   const raw = await ports.extractor.extract(formatFile, signal, limit);
   if (!raw.ok) return raw;
-  if (pageEnded()) return outOfTime(limitMs);
   // No text layer is not cached: a converter installed later, or OCR'd by the user, should get another go.
   if (!hasTextLayer(format, raw.value.text)) {
     return err({ code: "no_text_layer", retryable: false, format, reason: noTextReason(format) });
   }
   const { converter, converterVersion } = raw.value;
   const { text, map } = normaliseText(raw.value.text, ruleSetsFor(converter));
+  // asked after normalising, which takes a while on a long Book: an ended page starts no reader
+  if (pageEnded()) return outOfTime(limitMs);
   const [outlineSources, figures] = await Promise.all([
     readOutlineSources(ports, { file: formatFile, text, signal, read, conversionSeconds: limitMs / 1000 }),
     readFigures(ports, { file: formatFile, text, signal, read, raw: raw.value }),
@@ -136,8 +139,8 @@ interface SourceRead {
 /**
  * The Outline sources of a PDF or EPUB, read after normalisation: EPUB anchors are offsets into
  * the normalised Book text. Read once: `{}` is cached too, so a failed read is not retried. Only an
- * aborted one fails the call, and one the end of a page cut short fails the Book, naming the seconds
- * its conversion was given.
+ * aborted one fails the call. A page that ended by the time the read is over fails the Book, naming
+ * the seconds its conversion was given.
  */
 async function readOutlineSources(
   { reader, clock }: BookTextPorts,

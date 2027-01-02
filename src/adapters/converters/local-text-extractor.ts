@@ -2,7 +2,7 @@
 // this machine. PDF goes through pdftotext (poppler), which keeps page breaks as `\f`; everything
 // else, and a PDF when poppler is missing, through Calibre's ebook-convert. A TXT in UTF-8 or UTF-16
 // is decoded here (#869). No PyMuPDF. Every run of one extraction shares its time limit (ADR-0063); a
-// bounded one (#233) reads only a PDF's first and last pages.
+// page bound (#233) reads only a PDF's first and last pages.
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -42,7 +42,7 @@ export interface LocalTextExtractorOptions {
   timeoutMs?: number;
   /** The shutdown signal (#150); each call can add its own (#151). */
   signal?: RunLimits["signal"];
-  /** The clock a bound's budget reads, in ms; `Date.now` by default. Converter timers run apart from it. */
+  /** The clock a conversion's budget reads, in ms; `Date.now` by default. Converter timers run apart from it. */
   now?: () => number;
 }
 
@@ -177,16 +177,17 @@ export function createLocalTextExtractor(options: LocalTextExtractorOptions): Te
   const timeoutMs = options.timeoutMs ?? CONVERSION_MS;
   const now = options.now ?? Date.now;
 
-  /** One limit for every run of a conversion: both runs of ebook-convert, the page ranges of a bounded PDF. */
+  /**
+   * One limit for every run of a conversion: both runs of ebook-convert, the page ranges of a bounded PDF. Without
+   * a bound it starts with the first run, which so has the whole of it; a bound's starts with the call.
+   */
   function budgetOf(bound: ExtractBound | undefined): Budget {
     const limitMs = bound?.timeoutMs ?? timeoutMs;
-    const deadline = now() + limitMs;
-    let asked = false;
+    let deadline = bound === undefined ? undefined : now() + limitMs;
     const remainingMs = () => {
-      // the first to ask has the whole limit: nothing ran before it
-      const left = asked ? Math.max(0, deadline - now()) : limitMs;
-      asked = true;
-      return left;
+      if (deadline !== undefined) return Math.max(0, deadline - now());
+      deadline = now() + limitMs;
+      return limitMs;
     };
     return { remainingMs, seconds: limitMs / 1000 };
   }

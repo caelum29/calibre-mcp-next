@@ -9,6 +9,7 @@ import { err, ok } from "../../src/domain/kernel/result.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeContentServer, formatFileKey } from "../fakes/fake-content-server.js";
 import { FakeFigureSourceReader } from "../fakes/fake-figure-source-reader.js";
+import { FakeOutlineSourceReader } from "../fakes/fake-outline-source-reader.js";
 import { FakeTextExtractor } from "../fakes/fake-text-extractor.js";
 import { InMemoryTextCache } from "../fakes/in-memory-text-cache.js";
 import { ManualClock } from "../fakes/manual-clock.js";
@@ -150,6 +151,25 @@ describe("BookTextSource, one Book of a page", () => {
     const { read, stored } = setup({ outline: Promise.resolve(err(cut)) });
     expect(await read(page(15_000))).toEqual(timedOut(15));
     expect(await stored()).toBeUndefined();
+  });
+});
+
+describe("BookTextSource, a cancelled call whose page has ended", () => {
+  it("is aborted, not out of time", async () => {
+    const book = aBook(stamped("PDF"));
+    const source = createBookTextSource({
+      clock: new ManualClock(),
+      server: new FakeContentServer({
+        info: { libraries: [shelf], defaultLibraryId: shelf.id },
+        books: { [shelf.id]: [book] },
+      }),
+      extractor: new FakeTextExtractor(),
+      reader: new FakeOutlineSourceReader(),
+      figures: new FakeFigureSourceReader(),
+      cache: new InMemoryTextCache(),
+    });
+    const request = { libraryId: shelf.id, bookId: book.id, read: page(0), signal: AbortSignal.abort() };
+    expect(await source.bookText(request)).toEqual(err({ code: "conversion_aborted", retryable: true, format: "pdf" }));
   });
 });
 
