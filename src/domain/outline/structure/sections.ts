@@ -236,29 +236,3 @@ function majorityKind(span: ChunkRange, matter: ChunkMatter): MatterKind {
   }
   return best;
 }
-
-/**
- * The section path at `offset`: every span with `charStart <= offset < charEnd`, top level
- * first, ending at the deepest one. [] when no span holds the offset. Spans nest, so the spans
- * that hold an offset are exactly the deepest one's ancestor chain.
- */
-export function sectionPathAt<T extends { charStart: number; charEnd: number; parent: number | null }>(
-  sections: readonly T[],
-  offset: number,
-): T[] {
-  let deepest = -1;
-  for (let i = 0; i < sections.length; i++) {
-    const sec = sections[i];
-    if (!sec || sec.charStart > offset) break;
-    if (offset < sec.charEnd) deepest = i;
-  }
-  const path: T[] = [];
-  let cur: number | null = deepest < 0 ? null : deepest;
-  while (cur !== null) {
-    const sec = sections[cur];
-    if (!sec) break; // unreachable: cur is a valid index
-    path.unshift(sec);
-    cur = sec.parent;
-  }
-  return path;
-}

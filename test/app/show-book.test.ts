@@ -360,17 +360,52 @@ describe("showBook's quote at the offset (#715)", () => {
     { title: "to the end of the sentence", text: "Pi is 3.14 here. Next one.\f", offset: 0, quote: "Pi is 3.14 here." },
     { title: "to the end of the line", text: "A heading\nThe body.\f", offset: 2, quote: "heading" },
     { title: "to the end of the page", text: "no stop here\fNext page.\f", offset: 3, quote: "stop here" },
-    { title: "from a text of one page", text: "no break here", offset: 3, quote: "break here" },
+    { title: "from a text of one page", text: "no break here\f", offset: 3, quote: "break here" },
     { title: "without trailing spaces", text: "word   \fnext", offset: 0, quote: "word" },
     { title: "with an emoji inside it", text: "a \u{1F600} b.\f", offset: 0, quote: "a \u{1F600} b." },
     { title: "past a heading's number", text: "1. Introduction\nBody.\f", offset: 0, quote: "1. Introduction" },
     { title: "past an appendix letter", text: "A. Tables\nBody.\f", offset: 0, quote: "A. Tables" },
     { title: "past the blank lines first", text: "\n\n  Title\nBody.\f", offset: 0, quote: "Title" },
     { title: "none at a page break", text: THREE_PAGES, offset: 3, quote: null },
-    { title: "at most 300 characters", text: "a".repeat(400), offset: 0, quote: "a".repeat(300) },
-    { title: "not half an emoji", text: `${"a".repeat(299)}\u{1F600} tail`, offset: 0, quote: "a".repeat(299) },
+    { title: "at most 300 characters", text: `${"a".repeat(400)}\f`, offset: 0, quote: "a".repeat(300) },
+    { title: "not half an emoji", text: `${"a".repeat(299)}\u{1F600} tail\f`, offset: 0, quote: "a".repeat(299) },
   ])("takes it $title", async ({ text, offset, quote }) => {
     const shown = await showBook(placeShelf({ "My_Books/42": { pdf: text } }).ports, { bookId: 42, offset });
     expect(shown).toMatchObject({ ok: true, value: { quote } });
+  });
+});
+
+describe("showBook on a PDF whose Book text has no page breaks, as ebook-convert writes it (#971)", () => {
+  const prose = "The keeper counted the ships that passed in the night.\n".repeat(20);
+  const unpaged = () => placeShelf({ "My_Books/42": { pdf: `Chapter 1\n${prose}\nChapter 2\n${prose}` } }).ports;
+
+  it("opens the page asked for, the page count unknown and no section named", async () => {
+    const shown = await showBook(unpaged(), { bookId: 42, page: 5 });
+    expect(shown).toMatchObject({
+      ok: true,
+      value: { page: 5, pages: null, section: null, offset: null, quote: null },
+    });
+  });
+
+  it("refuses page 0", async () => {
+    const shown = await showBook(unpaged(), { bookId: 42, page: 0 });
+    expect(shown).toMatchObject({ ok: false, error: { code: "invalid_position", page: 0, pageCount: null } });
+  });
+
+  it.each([{ offset: 30 }, { offset: 999_999 }])(
+    "refuses offset $offset, since its page is not known",
+    async ({ offset }) => {
+      const shown = await showBook(unpaged(), { bookId: 42, offset });
+      expect(shown).toEqual({
+        ok: false,
+        error: { code: "invalid_position", reason: "no_page_breaks", libraryId: "My_Books" },
+      });
+    },
+  );
+
+  it("opens page 1 of 1 for a PDF of one page, whose text ends in its page break", async () => {
+    const { ports } = placeShelf({ "My_Books/42": { pdf: "One page.\f" } });
+    const shown = await showBook(ports, { bookId: 42 });
+    expect(shown).toMatchObject({ ok: true, value: { page: 1, pages: { count: 1, span: { start: 0, end: 9 } } } });
   });
 });

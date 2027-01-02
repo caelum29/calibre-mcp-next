@@ -26,6 +26,10 @@ export { TEST_FILE };
 
 const RED = /^test(?:\([^)]*\))?: failing test for #\d+\b/;
 const HUNK = /^@@ -\S+ \+(\d+)(?:,(\d+))? @@/;
+const BASELINE_DIR = "test/eval/retrieval/baseline/";
+const BASELINE_REFREEZE = /^##[ \t]+Baseline re-freeze\b.*$/im;
+// `none` is how the other sections say that there is nothing to say, so it is no reason
+const NO_REASON = /^(?:[-*][ \t]+)?none\.?$/i;
 /** The PR body section that explains a changed RED line, as the reports quote it. */
 export const HEADING = '"## Frozen-test exception"';
 const FIX = `Restore it, or ask Artem and add a ${HEADING} section to the PR body that names each file, why, and his approval with the kind of change (ADR-0014).`;
@@ -229,12 +233,15 @@ function verdict(missing, total, options) {
 /**
  * Checks that each line a RED commit since `base` added to a test file is still in that file at HEAD,
  * or in the staged index when `against` is `"index"`. `closed` are the issues `body` closes, as closedIssues
- * gives them: without them no approval by delegation counts.
+ * gives them: without them no approval by delegation counts. At HEAD it also fails a changed Baseline file
+ * that `body` gives no reason for; the hook has no body, so it leaves Baselines to the PR.
  */
 export function frozenCheck({ cwd, base, body, against = "HEAD", excepted = [], closed }) {
   try {
+    const git = gitIn(cwd);
     const target = against === "index" ? TARGETS.index : TARGETS.HEAD;
-    return check(gitIn(cwd), base, { target, body, excepted, closed });
+    const red = check(git, base, { target, body, excepted, closed });
+    return target === TARGETS.index ? red : withBaselines(red, changedBaselines(git, base), body);
   } catch (error) {
     if (!isGitFailure(error)) throw error;
     return { code: 2, report: `frozen-check: ${error.message}` };
@@ -249,6 +256,25 @@ function stagedVerdict(missing, total, excepted) {
   }
   const files = [...new Set(missing.map(({ path }) => path))].join(", ");
   return { code: 0, summary: `${counted}, all in excepted files: ${files}` };
+}
+
+/** The Baseline files the branch added, changed or removed since it left `base`. */
+const changedBaselines = (git, base) =>
+  git("diff", "--name-only", "--no-renames", `${base}...HEAD`, "--", BASELINE_DIR).split("\n").filter(Boolean);
+
+/** `result` with the branch's changed Baseline files, which fail it when the body gives no reason for them. */
+function withBaselines(result, files, body) {
+  if (files.length === 0) return result;
+  const counted = `${files.length} Baseline file${files.length === 1 ? "" : "s"} changed`;
+  const section = sectionLines(proseOf(body ?? ""), BASELINE_REFREEZE);
+  const hasReason = section.some((line) => !NO_REASON.test(line.trim()));
+  const lines = hasReason
+    ? [`frozen-check: ${counted}, explained by the PR body's "## Baseline re-freeze" section`]
+    : [
+        ...files,
+        `frozen-check: ${counted}. Add a "## Baseline re-freeze" section to the PR body with the reason (ADR-0057).`,
+      ];
+  return { code: hasReason ? result.code : 1, report: [result.report, ...lines].join("\n") };
 }
 
 const lineId = ({ sha, file, line }) => `${sha}:${file}:${line}`;

@@ -2,7 +2,7 @@
 // Run by the main ContentServer contract.
 import { expect, it } from "vitest";
 import type { ContentServer } from "../../src/app/ports/content-server.js";
-import type { CalibreWrites } from "./content-server.contract.js";
+import type { CalibreState } from "./content-server.contract.js";
 import { withoutCoverQuery } from "../../src/domain/book/book-files.js";
 import { testLibraryColumns } from "../fakes/test-library-columns.js";
 import { TEST_LIBRARY_COMMENTS } from "../fakes/test-library-comments.js";
@@ -17,7 +17,7 @@ async function customOf(server: ContentServer, id: number, key: string) {
 }
 
 /** The Book records cases of the ContentServer contract. */
-export function describeBookRecordsContract(makeServer: (writes?: CalibreWrites) => Promise<ContentServer>): void {
+export function describeBookRecordsContract(makeServer: (state?: CalibreState) => Promise<ContentServer>): void {
   it("finds the Books a Calibre search expression matches, with the total", async () => {
     const result = await (await makeServer()).search("test-library", "tags:detective", { offset: 0, limit: 100 });
     expect(result).toEqual({ ok: true, value: { total: 2, bookIds: [3, 10] } });
@@ -113,6 +113,20 @@ export function describeBookRecordsContract(makeServer: (writes?: CalibreWrites)
     ['vl:"=Leisure reading"', "virtualLibraries", ["Leisure reading"]],
   ])("refuses %s as invalid_query, naming the term and the Library's names", async (query, kind, names) => {
     const result = await (await makeServer()).search("test-library", query, { offset: 0, limit: 20 });
+    expect(result).toMatchObject({
+      ok: false,
+      error: { code: "invalid_query", retryable: false, query, unknownName: { kind, term: query, names } },
+    });
+  });
+
+  // #1020: Calibre 9.22 answers the same names with a 400 and its reason
+  it.each([
+    ['search:"=NoSuchName"', "savedSearches", ["Detective stories"]],
+    ['vl:"NoSuchName"', "virtualLibraries", ["Leisure reading"]],
+    ['vl:"leisure reading"', "virtualLibraries", ["Leisure reading"]],
+    ['vl:"=Leisure reading"', "virtualLibraries", ["Leisure reading"]],
+  ])("refuses %s the same way where Calibre gives a reason", async (query, kind, names) => {
+    const result = await (await makeServer("calibre-9-22")).search("test-library", query, { offset: 0, limit: 20 });
     expect(result).toMatchObject({
       ok: false,
       error: { code: "invalid_query", retryable: false, query, unknownName: { kind, term: query, names } },
