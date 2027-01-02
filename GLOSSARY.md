@@ -220,6 +220,10 @@ The text line anchoring a Figure (`Figure 1-1. …`, `Рис. 1.1 …`).
 The number a Book gives a Figure in its Caption (`3-2`). "3-2", "Fig. 3.2" and "Рис. 3.2" are one label.
 _Avoid_: figure number (it is not a count), figure id
 
+**Figure inventory**:
+The list of the [Figures](#figure) of one Format, made with its Book text from the same file: each with its page, label,
+Caption and place in the Book text, and a count of the images that have no Caption.
+
 **Golden figure**:
 A labelled Figure with its expected Caption and crop box, used to check how Figures are extracted. An EPUB
 Figure has its expected image file in place of the box.

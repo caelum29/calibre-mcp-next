@@ -5,6 +5,7 @@ import type { CachedText, TextCache, TextCacheKey } from "../../src/app/ports/st
 import { madeFromKey } from "../../src/domain/book-text/format-stamp.js";
 import { encodeOffsetMap } from "../../src/domain/book-text/offset-map.js";
 import { TEXT_RULES_VERSION } from "../../src/domain/book-text/text-identity.js";
+import { FIGURE_RULES_VERSION } from "../../src/domain/figures/book-figures.js";
 
 const keyOf = (key: TextCacheKey): string =>
   JSON.stringify([key.libraryId, key.bookId, key.format, madeFromKey(key.madeFrom)]);
@@ -31,7 +32,9 @@ export class InMemoryTextCache implements TextCache {
     }
     // like the adapter: a text another Text rules version made is a miss
     const current = entry?.textRulesVersion === TEXT_RULES_VERSION ? entry : undefined;
-    return Promise.resolve(current && structuredClone(current));
+    // and an inventory of another Figure rules version is left out
+    const figures = current?.figures?.rulesVersion === FIGURE_RULES_VERSION ? current.figures : undefined;
+    return Promise.resolve(current && structuredClone({ ...current, figures }));
   }
 
   put(key: TextCacheKey, entry: CachedText) {

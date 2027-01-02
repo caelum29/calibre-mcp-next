@@ -117,8 +117,17 @@ export function describeExtractionError(error: ExtractionError): string {
     case "conversion_aborted":
       return `Converting the ${format} file to text was stopped: the call was cancelled or the server is shutting down. Try again, once the server is back if it was shutting down.`;
     case "converter_missing":
-      return error.converter === "pdftotext"
-        ? `Reading a ${format} needs pdftotext, which is not installed where this server runs. Ask the user to install poppler (brew install poppler), or try another Format.`
-        : `Reading a ${format} needs ebook-convert, which comes with Calibre and is not on this server's PATH. Ask the user to install Calibre or add its folder to PATH, or try another Format.`;
+      return describeMissing(error.converter, format);
+  }
+}
+
+function describeMissing(converter: ConverterProgram, format: string): string {
+  switch (converter) {
+    case "pdftotext":
+      return `Reading a ${format} needs pdftotext, which is not installed where this server runs. Ask the user to install poppler (brew install poppler), or try another Format.`;
+    case "pdfimages":
+      return `Listing the Figures of a ${format} needs pdfimages, which is not installed where this server runs. Ask the user to install poppler (brew install poppler). The text of the Book can still be read.`;
+    case "ebook-convert":
+      return `Reading a ${format} needs ebook-convert, which comes with Calibre and is not on this server's PATH. Ask the user to install Calibre or add its folder to PATH, or try another Format.`;
   }
 }
