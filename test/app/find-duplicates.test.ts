@@ -432,7 +432,8 @@ describe("findDuplicates: the Search hints of its query (#635)", () => {
     const books = Array.from({ length: MAX_COMPARED_BOOKS + 1 }, (_, i) => aBook({ id: i + 1, title: "Same" }));
     const server = serving(books, { [QUERY]: books.map((book) => book.id) });
     expect(await run(server, { query: QUERY })).toMatchObject({ capped: true, hints: [] });
-    expect(server.searchTermCalls).toEqual([]);
+    // the read is the accepted cost of one Selection service for every caller (#918)
+    expect(server.searchTermCalls).toEqual([myBooks.id]);
   });
 });
 
