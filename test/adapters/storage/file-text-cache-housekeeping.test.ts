@@ -52,7 +52,7 @@ describe.skipIf(process.platform === "win32")("file TextCache housekeeping", () 
     const cache = createFileTextCache({ dataDir: { root: () => root }, maxBytes: 2500, now: ticking() });
     await cache.put(key(1), entry("a".repeat(1000)));
     // listed by readdir, gone for stat: what another process's eviction leaves behind
-    symlinkSync(join(root, "nowhere"), join(root, "text-cache", "vanished.v2.json"));
+    symlinkSync(join(root, "nowhere"), join(root, "text-cache", "vanished.v3.json"));
     await cache.put(key(2), entry("b".repeat(1000)));
     await cache.put(key(3), entry("c".repeat(1000)));
     const kept = await Promise.all([1, 2, 3].map(async (id) => (await cache.get(key(id))) !== undefined));
@@ -63,15 +63,15 @@ describe.skipIf(process.platform === "win32")("file TextCache housekeeping", () 
     const root = tempRoot();
     const cache = createFileTextCache({ dataDir: { root: () => root } });
     await cache.put(key(1), entry("first"));
-    const stale = join(root, "text-cache", "abc.v2.json.1111.tmp");
-    const fresh = join(root, "text-cache", "def.v2.json.2222.tmp");
+    const stale = join(root, "text-cache", "abc.v3.json.1111.tmp");
+    const fresh = join(root, "text-cache", "def.v3.json.2222.tmp");
     writeFileSync(stale, "half");
     writeFileSync(fresh, "half");
     const twoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000);
     utimesSync(stale, twoHoursAgo, twoHoursAgo);
     await cache.put(key(2), entry("second"));
     const temps = readdirSync(join(root, "text-cache")).filter((n) => n.endsWith(".tmp"));
-    expect(temps).toEqual(["def.v2.json.2222.tmp"]);
+    expect(temps).toEqual(["def.v3.json.2222.tmp"]);
   });
 
   it("keeps the cache directory 0700 and its files 0600: they hold whole Book texts", async () => {
