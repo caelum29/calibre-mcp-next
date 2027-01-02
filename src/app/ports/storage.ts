@@ -26,8 +26,8 @@ export interface TextCacheKey {
 }
 
 /**
- * A normalised Book text as the cache keeps it, with what only the cache needs (its Offset map and
- * converter label) and the Outline sources read from the same file at conversion (ADR-0023).
+ * A normalised Book text as the cache keeps it: with its Offset map, which only the cache needs,
+ * the Outline sources read from the same file at conversion (ADR-0023) and how it was made (ADR-0070).
  */
 export interface CachedText {
   format: string;
@@ -42,7 +42,8 @@ export interface CachedText {
 
 /**
  * Book text that survives restarts (ADR-0019), evicted least recently used first above a total
- * size. Best effort: an unreadable entry is a miss, and a failed write loses nothing but time.
+ * size. Best effort: an unreadable entry is a miss, and a failed write loses nothing but time. An
+ * entry written under another Text rules version is a miss (ADR-0070).
  */
 export interface TextCache {
   get(key: TextCacheKey): Promise<CachedText | undefined>;

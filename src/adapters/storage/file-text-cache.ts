@@ -10,14 +10,16 @@ import type { CachedText, DataDir, TextCache, TextCacheKey } from "../../app/por
 import type { JsonObject } from "../../domain/kernel/json.js";
 import { isConverterLabel, type ConverterLabel } from "../../domain/book-text/converter-label.js";
 import { decodeOffsetMap, encodeOffsetMap } from "../../domain/book-text/offset-map.js";
+import { TEXT_RULES_VERSION } from "../../domain/book-text/text-identity.js";
 import type { OutlineSources } from "../../domain/outline/outline-sources.js";
 
 /**
- * Bump when the stored fields or the normalisation change: older files then never match a key.
+ * Bump when the stored fields change: older files then never match a key. A change to how the text
+ * comes out is the Text rules version's, not this one's (ADR-0070).
  * 2: Outline sources stored with the text (ADR-0023).
- * 3: EPUB text without Calibre 9.22's entities and comments, its code not unescaped (#1019).
+ * 4: the Text fingerprint, the Text rules version and the converter's version (#914).
  */
-const VERSION = 3;
+const VERSION = 4;
 const SUFFIX = `.v${VERSION}.json`;
 // an entry file of any version; temp files end in .tmp and never match
 const ANY_VERSION = /\.v\d+\.json$/;
@@ -58,6 +60,9 @@ interface StoredText {
   text: string;
   offsetMap: string;
   outlineSources: OutlineSources;
+  textFingerprint: string;
+  textRulesVersion: number;
+  converterVersion?: string | undefined;
 }
 
 const fileName = (key: TextCacheKey): string =>
@@ -81,7 +86,17 @@ function outlineSourcesOf(value: unknown): OutlineSources | undefined {
   return value;
 }
 
-/** The stored entry's fields, or undefined when the shape, the version or the converter label is wrong. */
+/** How the entry was made, or undefined when a field is wrong or the Text rules version is not ours. */
+function identityOf(
+  value: JsonObject,
+): Pick<StoredText, "textFingerprint" | "textRulesVersion" | "converterVersion"> | undefined {
+  const { textFingerprint, textRulesVersion, converterVersion } = value;
+  if (textRulesVersion !== TEXT_RULES_VERSION || typeof textFingerprint !== "string") return undefined;
+  if (converterVersion !== undefined && typeof converterVersion !== "string") return undefined;
+  return { textFingerprint, textRulesVersion, converterVersion };
+}
+
+/** The stored entry's fields, or undefined when the shape, a version or the converter label is wrong. */
 function storedFields(value: unknown): StoredText | undefined {
   if (!isRecord(value)) return undefined;
   const { v, format, converter, text, offsetMap } = value;
@@ -89,7 +104,8 @@ function storedFields(value: unknown): StoredText | undefined {
   if (!isConverterLabel(converter)) return undefined;
   if (typeof text !== "string" || typeof offsetMap !== "string") return undefined;
   const outlineSources = outlineSourcesOf(value["outlineSources"]);
-  return outlineSources && { v, format, converter, text, offsetMap, outlineSources };
+  const identity = identityOf(value);
+  return outlineSources && identity && { v, format, converter, text, offsetMap, outlineSources, ...identity };
 }
 
 /** The stored entry, or undefined when the JSON is damaged or from another version. */
@@ -97,9 +113,9 @@ function parse(raw: string): CachedText | undefined {
   try {
     const stored = storedFields(JSON.parse(raw));
     if (!stored) return undefined;
-    const { format, converter, text, outlineSources } = stored;
-    const map = decodeOffsetMap(stored.offsetMap);
-    return map && { format, converter, text, offsetMap: map, outlineSources, textFingerprint: "", textRulesVersion: 0 };
+    const { v: _, offsetMap, ...entry } = stored;
+    const map = decodeOffsetMap(offsetMap);
+    return map && { ...entry, offsetMap: map };
   } catch {
     return undefined;
   }
@@ -108,6 +124,7 @@ function parse(raw: string): CachedText | undefined {
 /** The JSON one entry is stored as: exactly the fields of this version. */
 function serialise(entry: CachedText): string {
   const { format, converter, text, offsetMap, outlineSources } = entry;
+  const { textFingerprint, textRulesVersion, converterVersion } = entry;
   const stored: StoredText = {
     v: VERSION,
     format,
@@ -115,6 +132,9 @@ function serialise(entry: CachedText): string {
     text,
     offsetMap: encodeOffsetMap(offsetMap),
     outlineSources,
+    textFingerprint,
+    textRulesVersion,
+    converterVersion,
   };
   return JSON.stringify(stored);
 }

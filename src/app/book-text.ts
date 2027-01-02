@@ -4,9 +4,11 @@
 // its own conversion and caches nothing (#151). It implements the BookTextSource port, which read,
 // outline and search inside a Book depend on (ADR-0019). Domain + ports only.
 import type { BookNotFound } from "../domain/book/book-details.js";
+import { recordedConverterVersion } from "../domain/book-text/converter-label.js";
 import type { ConversionAborted } from "../domain/book-text/extraction-error.js";
 import { chooseExtractFormat, noTextReason } from "../domain/book-text/extract-format.js";
 import { normaliseText, ruleSetsFor } from "../domain/book-text/normalise.js";
+import { TEXT_RULES_VERSION, textFingerprint } from "../domain/book-text/text-identity.js";
 import { hasTextLayer } from "../domain/book-text/text-layer.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
 import { carriesOutlineSources, type OutlineSources } from "../domain/outline/outline-sources.js";
@@ -30,16 +32,12 @@ export function createBookTextSource(ports: BookTextPorts): BookTextSource {
   return { bookText: (request) => bookText(ports, request) };
 }
 
-/** What a use-case sees of a cache entry: the Offset map and converter label stay in the cache. */
-const bookTextOf = ({ format, text, outlineSources, converter }: CachedText): BookText => ({
-  format,
-  text,
-  outlineSources,
-  converter,
-  textFingerprint: "",
-  textRulesVersion: 0,
-  lastModified: "",
-});
+/** What a use-case sees of a cache entry: the Offset map stays in the cache. */
+function bookTextOf(entry: CachedText, lastModified: string): BookText {
+  const { format, text, outlineSources, converter, converterVersion } = entry;
+  const made = { textFingerprint: entry.textFingerprint, textRulesVersion: entry.textRulesVersion, lastModified };
+  return { format, text, outlineSources, converter, converterVersion, ...made };
+}
 
 async function bookText(ports: BookTextPorts, request: BookTextRequest): Promise<Result<BookText, BookTextError>> {
   const { libraryId, bookId } = request;
@@ -52,11 +50,11 @@ async function bookText(ports: BookTextPorts, request: BookTextRequest): Promise
   if (format === undefined) return err({ code: "no_extractable_format", retryable: false, formats });
   const key = { libraryId, bookId, format, lastModified };
   const hit = await ports.cache.get(key);
-  if (hit) return ok(bookTextOf(hit));
+  if (hit) return ok(bookTextOf(hit, lastModified));
   const converted = await convert(ports, request, format);
   if (!converted.ok) return converted;
   await ports.cache.put(key, converted.value);
-  return ok(bookTextOf(converted.value));
+  return ok(bookTextOf(converted.value, lastModified));
 }
 
 /** Download, convert and normalise one Format, then read its Outline sources from the same bytes. */
@@ -74,7 +72,8 @@ async function convert(
   if (!hasTextLayer(format, raw.value.text)) {
     return err({ code: "no_text_layer", retryable: false, format, reason: noTextReason(format) });
   }
-  const { text, map } = normaliseText(raw.value.text, ruleSetsFor(raw.value.converter));
+  const { converter, converterVersion } = raw.value;
+  const { text, map } = normaliseText(raw.value.text, ruleSetsFor(converter));
   const outlineSources = await readOutlineSources(ports.reader, { file: formatFile, text, signal });
   // an aborted read is not "no outline": caching the text with `{}` would never read it again
   if (!outlineSources.ok) return outlineSources;
@@ -82,10 +81,12 @@ async function convert(
     format,
     text,
     offsetMap: map,
-    converter: raw.value.converter,
+    converter,
+    converterVersion: recordedConverterVersion(converter, converterVersion),
     outlineSources: outlineSources.value,
-    textFingerprint: "",
-    textRulesVersion: 0,
+    // computed here only: a cache hit gives back the stored one
+    textFingerprint: await textFingerprint(text),
+    textRulesVersion: TEXT_RULES_VERSION,
   });
 }
 
