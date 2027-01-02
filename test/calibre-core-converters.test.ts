@@ -19,11 +19,13 @@ import { findConverters } from "../src/adapters/converters/local-text-extractor.
 
 const bin = mkdtempSync(join(tmpdir(), "core-converters-"));
 
+const PROGRAMS = ["pdftotext", "pdftohtml", "pdfimages", "pdftoppm", "sips", "ebook-convert"];
+
 const core = () => {
   const runtime = aLoadedRuntime({
     settings: { ...fakeSettings, writeEnabled: true },
     // the stand-ins above, found as the converter lookup finds them on PATH
-    converters: findConverters({ PATH: bin }, { extraDirs: [] }),
+    converters: findConverters({ PATH: bin }, { extraDirs: [], platform: "darwin" }),
   });
   return Test.createTestingModule({ imports: [CalibreCoreModule.forRoot(runtime)] })
     .overrideProvider(SERVER_LOG)
@@ -33,7 +35,7 @@ const core = () => {
 
 describe.skipIf(process.platform === "win32")("CalibreCoreModule, converters", () => {
   beforeAll(() => {
-    for (const name of ["pdftotext", "pdftohtml", "pdfimages", "ebook-convert"]) writeFileSync(join(bin, name), "");
+    for (const name of PROGRAMS) writeFileSync(join(bin, name), "");
     writeFileSync(join(bin, "pdfinfo"), "#!/bin/sh\necho 'Title:          Stub title'\n", { mode: 0o755 });
   });
   afterAll(() => {
@@ -43,7 +45,7 @@ describe.skipIf(process.platform === "win32")("CalibreCoreModule, converters", (
   it("reports the converters found on PATH to calibre_status", async () => {
     const app = await core();
     expect(app.get<ConverterLookup>(CONVERTER_LOOKUP).converters()).toEqual(
-      ["pdftotext", "pdftohtml", "pdfimages", "ebook-convert"].map((name) => ({
+      PROGRAMS.map((name) => ({
         name,
         found: true,
         path: join(bin, name),
