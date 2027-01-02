@@ -162,7 +162,7 @@ async function librarySpellings(
 }
 
 /**
- * The Book's Fields after the write: its answer, with the HTML long texts as sent (`columns` says which
+ * The Book's Fields after the write: its answer, with the HTML long texts as stored (`columns` says which
  * those are), or one read when no answer came. The write is sent once; the read is not a retry (ADR-0027).
  */
 async function fieldsAfterWrite(
