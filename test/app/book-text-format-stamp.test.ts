@@ -6,10 +6,12 @@ import type { FormatSize } from "../../src/domain/book/book-files.js";
 import type { Book } from "../../src/domain/book/book.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
+import { FakeFigureSourceReader } from "../fakes/fake-figure-source-reader.js";
 import { FakeOutlineSourceReader } from "../fakes/fake-outline-source-reader.js";
 import { FakeTextExtractor } from "../fakes/fake-text-extractor.js";
 import { InMemoryTextCache } from "../fakes/in-memory-text-cache.js";
 import { fromLastModified } from "../fakes/text-identity.js";
+import { ManualClock } from "../fakes/manual-clock.js";
 
 const shelf = aLibrary({ id: "Shelf" });
 const MTIME = "2026-11-26T07:39:59.314797+00:00";
@@ -22,7 +24,14 @@ function setup(book: Book, cache = new InMemoryTextCache()) {
     books: { [shelf.id]: [book] },
   });
   const extractor = new FakeTextExtractor();
-  const source = createBookTextSource({ server, extractor, reader: new FakeOutlineSourceReader(), cache });
+  const source = createBookTextSource({
+    clock: new ManualClock(),
+    server,
+    figures: new FakeFigureSourceReader(),
+    extractor,
+    reader: new FakeOutlineSourceReader(),
+    cache,
+  });
   const read = async () => {
     const result = await source.bookText({ libraryId: shelf.id, bookId: book.id });
     if (!result.ok) throw new Error(result.error.code);

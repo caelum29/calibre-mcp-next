@@ -11,13 +11,16 @@ const readOnly = await startReplayServer({ writeServer: "read-only" });
 const bookEdit = await startReplayServer({ writeServer: "book-edit" });
 // the recordings of Calibre 9.22 answer a refused expression with a 400 and its reason (#1020)
 const calibre922 = await startReplayServer({ writeServer: "calibre-9-22" });
-afterAll(() => Promise.all([replay, readOnly, bookEdit, calibre922].map((server) => server.close())));
+// the recordings of the missing-file server are a copy whose file of Book 8's EPUB is deleted (#960)
+const fileGone = await startReplayServer({ writeServer: "missing-file" });
+afterAll(() => Promise.all([replay, readOnly, bookEdit, calibre922, fileGone].map((server) => server.close())));
 
 const SERVERS: Readonly<Record<CalibreState, ReplayServer>> = {
   allowed: replay,
   refused: readOnly,
   "book-10-edited": bookEdit,
   "calibre-9-22": calibre922,
+  "file-gone": fileGone,
 };
 const urlOf = (state: CalibreState = "allowed"): string => SERVERS[state].url;
 

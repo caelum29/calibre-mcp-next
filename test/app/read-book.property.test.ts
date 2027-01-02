@@ -40,3 +40,42 @@ describe("readBook, followed to the end", () => {
     );
   });
 });
+
+describe("readBook, followed to until", () => {
+  it("returns exactly the text between offset and until, in order", async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        fc
+          .string({ unit: "grapheme", minLength: 1, maxLength: 300 })
+          .map((part) => part.repeat(150))
+          .chain((text) =>
+            fc.record({
+              text: fc.constant(text),
+              span: fc
+                .nat({ max: text.length - 1 })
+                .chain((offset) =>
+                  fc.tuple(fc.constant(offset), fc.integer({ min: offset + 1, max: text.length + 10 })),
+                ),
+            }),
+          ),
+        async ({ text, span: [offset, until] }) => {
+          const server = new FakeContentServer({ info: { libraries: [library], defaultLibraryId: library.id } });
+          const texts = new FakeBookTextSource({ "L/1": { epub: text } });
+          const ports = { libraries: createLibraryResolver({ server }), texts };
+          let read = "";
+          let cursor: string | undefined;
+          for (let calls = 0; calls <= 20; calls++) {
+            const request = cursor === undefined ? { id: 1, offset, until } : { id: 1, cursor };
+            const window = await readBook(ports, request);
+            if (!window.ok) throw new Error(JSON.stringify(window.error));
+            read += window.value.text;
+            if (window.value.nextCursor === null) break;
+            cursor = window.value.nextCursor;
+          }
+          expect(read).toBe(text.slice(offset, until));
+        },
+      ),
+      { numRuns: 60 },
+    );
+  });
+});

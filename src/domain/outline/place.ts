@@ -2,6 +2,7 @@
 // which page it stands. The one code that answers this, from one plain value built once per Book text.
 import type { ConverterLabel } from "../book-text/converter-label.js";
 import { scanPageStarts } from "../book-text/page-offsets.js";
+import { oneLine } from "../kernel/one-line.js";
 import { buildOutline, type OutlineSection } from "./book-outline.js";
 import type { OutlineSources } from "./outline-sources.js";
 
@@ -42,6 +43,9 @@ export interface PlacedText {
   outlineSources: OutlineSources;
   converter?: ConverterLabel | undefined;
 }
+
+/** A Section label as one line of text; its titles are Book text, so a result shows it inside a fence. */
+export const sectionLabelLine = (label: readonly string[]): string => label.map(oneLine).join(" › ");
 
 /** Where one page's text lies in a PDF's Book text: `[start, end)`, the page break after it left out. */
 export interface PageSpan {

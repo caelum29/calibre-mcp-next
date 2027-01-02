@@ -135,9 +135,10 @@ another one is made again.
 _Avoid_: cache version (the cache file's own, for its fields), normalisation version
 
 **Cursor**:
-An opaque, server-issued handle that names a position: in one Book text, bound to its Book and Format; in
+An opaque, server-issued handle that names a position: in one Book text, bound to its Book and Format, with the offset a read up to one stops at; in
 the results of one search, bound to its Library, search expression, its [Sort](#sort) and the Fields its [Book lines](#book-line) show; in the Books of one full-text search, bound to its Library, query and `within`; in the Passages of one search inside a Book text, bound to both; in the items of one Category,
-bound to its Library, Category and sort; or in the files of one **Folder import**, bound to its Library and
+bound to its Library, Category and sort; in the [Figures](#figure) of one Book, bound to its Library, Book, Format, the offsets that narrow
+the list and the [Text fingerprint](#text-fingerprint); or in the files of one **Folder import**, bound to its Library and
 folder. A cursor from another Book, Format, search, Category or folder, or from another tool, is refused, never silently restarted at the
 beginning.
 _Avoid_: page token, offset (an offset is the cursor-free jump)
@@ -219,6 +220,15 @@ The text line anchoring a Figure (`Figure 1-1. …`, `Рис. 1.1 …`).
 **Figure label**:
 The number a Book gives a Figure in its Caption (`3-2`). "3-2", "Fig. 3.2" and "Рис. 3.2" are one label.
 _Avoid_: figure number (it is not a count), figure id
+
+**Figure inventory**:
+The list of the [Figures](#figure) of one Format, made with its Book text from the same file: each with its page, label,
+Caption and place in the Book text, and a count of the images that have no Caption.
+
+**Figure handle**:
+The [Handle](#handle) of one Figure: its Library, Book, Format and index in the Figure inventory, with a check value of its
+label, page and Caption, so that it never answers with another Figure once the file changed.
+_Avoid_: Figure label (two Figures can carry one)
 
 **Golden figure**:
 A labelled Figure with its expected Caption and crop box, used to check how Figures are extracted. An EPUB

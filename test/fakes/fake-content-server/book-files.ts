@@ -2,7 +2,8 @@
 // or a byte range of one (ADR-0046, #712). It keeps what a merge's file steps write (#489) for the Writes part.
 import { createHash } from "node:crypto";
 import type { BookCover } from "../../../src/domain/book/book.js";
-import type { AddDataFileCall, AddFormatCall } from "../../../src/app/ports/content-server.js";
+import type { AddDataFileCall, AddFormatCall, DownloadLimits } from "../../../src/app/ports/content-server.js";
+import { conversionAborted, type ConversionAborted } from "../../../src/domain/book-text/extraction-error.js";
 import type { CoverSize, DataFile, FormatSize } from "../../../src/domain/book/book-files.js";
 import type { ByteRange, FormatFile, FormatRange, RangePastEnd } from "../../../src/domain/book/format-range.js";
 import type { ContentServerError } from "../../../src/domain/content-server/content-server-error.js";
@@ -34,9 +35,11 @@ const GENERATED_COVER: BookCover = { bytes: new Uint8Array([0xff, 0xd8, 0xff, 0x
 export interface BookFilesOptions extends LibraryOptions {
   /**
    * File bytes per {@link formatFileKey}. A Format a Book lists but that is not named here is the
-   * UTF-8 of "<FORMAT> of book <id>"; a Format the Book does not list is Calibre's 404.
+   * UTF-8 of "<FORMAT> of book <id>"; a Format the Book does not list is Calibre's 404, as a file gone is (#960).
    */
   files?: Record<string, Uint8Array>;
+  /** {@link formatFileKey}s of Formats a Book lists whose file is gone from the disk (#960). */
+  missingFiles?: readonly string[];
   /** Covers per {@link coverKey}, given as the thumbnail too; a Book not named here has no cover. */
   covers?: Record<string, BookCover>;
   /** Data files per Library ID then book id (#183); a Book not named here has none. */
@@ -48,6 +51,7 @@ export interface BookFilesOptions extends LibraryOptions {
 /** `coverThumbnail`, `cover`, `dataFiles` and `formatFile`. */
 export class BookFilesPart extends BookRecordsPart {
   readonly #files: Map<string, Uint8Array>;
+  readonly #missingFiles: ReadonlySet<string>;
   /** The `mtime` of each file a write stored, per {@link formatFileKey}. */
   readonly #writtenAt = new Map<string, string>();
   readonly #covers: Map<string, BookCover>;
@@ -66,10 +70,13 @@ export class BookFilesPart extends BookRecordsPart {
   readonly dataFileCalls: string[] = [];
   /** Every `formatFile` call, as its {@link formatFileKey}, in order. */
   readonly downloads: string[] = [];
+  /** The limits of every `formatFile` call, in order. */
+  readonly downloadLimits: DownloadLimits[] = [];
 
   constructor(options: BookFilesOptions = {}) {
     super(options);
     this.#files = new Map(Object.entries(options.files ?? {}));
+    this.#missingFiles = new Set(options.missingFiles);
     this.#covers = new Map(Object.entries(options.covers ?? {}));
     this.#dataFiles = mapOf(options.dataFiles);
     this.#dataFileBytes = mapOf(options.dataFileBytes);
@@ -149,12 +156,22 @@ export class BookFilesPart extends BookRecordsPart {
     return Promise.resolve(ok(bytes.slice()));
   }
 
-  formatFile(libraryId: string, id: number, format: string) {
-    this.downloads.push(formatFileKey(libraryId, id, format));
+  /** A cancelled call gives no file, and one cancelled before it starts downloads none; no limit runs out here. */
+  async formatFile(
+    file: FormatFile,
+    limits: DownloadLimits,
+  ): Promise<Result<Uint8Array, ContentServerError | ConversionAborted>> {
+    this.downloadLimits.push(limits);
+    const cancelled = () => limits.signal?.aborted === true;
+    if (cancelled()) return err(conversionAborted(file.format));
+    this.downloads.push(formatFileKey(file.libraryId, file.bookId, file.format));
+    // a turn of the event loop, so that a test can cancel a download on its way
+    await Promise.resolve();
+    if (cancelled()) return err(conversionAborted(file.format));
     const failure = this.failure ?? this.#downloadFailure;
-    if (failure) return Promise.resolve(err(failure));
-    const file = this.#storedFile({ libraryId, bookId: id, format });
-    return Promise.resolve(file.ok ? ok(file.value.slice()) : file);
+    if (failure) return err(failure);
+    const stored = this.#storedFile(file);
+    return stored.ok ? ok(stored.value.slice()) : stored;
   }
 
   /**
@@ -221,11 +238,14 @@ export class BookFilesPart extends BookRecordsPart {
     return this.#dataFiles.get(libraryId)?.[id] ?? [];
   }
 
-  /** The bytes of a Format the Book lists, or Calibre's 404. */
+  /** The bytes of a Format the Book lists, or what Calibre's 404 for a Format file means. */
   #storedFile({ libraryId, bookId, format }: FormatFile): Result<Uint8Array, ContentServerError> {
     const book = this.books.get(libraryId)?.find((b) => b.id === bookId);
-    if (!this.serves(libraryId) || !book?.formats.includes(format.toUpperCase())) return this.notFound();
+    if (!this.serves(libraryId) || !book) return this.notFound();
     const key = formatFileKey(libraryId, bookId, format);
+    if (!book.formats.includes(format.toUpperCase()) || this.#missingFiles.has(key)) {
+      return err({ code: "format_file_missing", retryable: false, url: this.url, bookId, format });
+    }
     return ok(this.#files.get(key) ?? new TextEncoder().encode(`${format.toUpperCase()} of book ${bookId}`));
   }
 }

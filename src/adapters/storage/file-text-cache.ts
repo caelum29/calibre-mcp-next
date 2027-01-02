@@ -1,7 +1,7 @@
 // TextCache adapter (ADR-0019): one JSON file per Book text under <Data directory>/text-cache/, so
 // the cache survives restarts and two server processes share it. A file's mtime is its last use;
 // after each write, files of other versions go, then the least recently used files until the total
-// is under the limit (~500 MB). An entry keeps the Book text with its Outline sources (ADR-0023).
+// is under the limit (~500 MB). An entry keeps the Book text with its Outline sources (ADR-0023) and its Figure inventory (ADR-0058).
 // Best effort throughout: an unreadable entry is a miss, a failed write is skipped.
 import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readdir, readFile, rename, stat, unlink, utimes, writeFile } from "node:fs/promises";
@@ -12,6 +12,7 @@ import { isConverterLabel } from "../../domain/book-text/converter-label.js";
 import { madeFromKey } from "../../domain/book-text/format-stamp.js";
 import { decodeOffsetMap, encodeOffsetMap } from "../../domain/book-text/offset-map.js";
 import { TEXT_RULES_VERSION, type TextIdentity } from "../../domain/book-text/text-identity.js";
+import { FIGURE_RULES_VERSION, type BookFigures } from "../../domain/figures/book-figures.js";
 import type { OutlineSources } from "../../domain/outline/outline-sources.js";
 
 /**
@@ -21,8 +22,9 @@ import type { OutlineSources } from "../../domain/outline/outline-sources.js";
  * 3: EPUB text without Calibre 9.22's entities and comments, its code not unescaped (#1019).
  * 4: the Text fingerprint, the Text rules version and the converter's version (#914).
  * 5: keyed by the Format stamp (ADR-0071): no file of version 4 is asked for again, so eviction deletes them.
+ * 6: the Figure inventory stored with the text (#965).
  */
-const VERSION = 5;
+const VERSION = 6;
 const SUFFIX = `.v${VERSION}.json`;
 // an entry file of any version; temp files end in .tmp and never match
 const ANY_VERSION = /\.v\d+\.json$/;
@@ -62,6 +64,7 @@ interface StoredText extends TextIdentity {
   text: string;
   offsetMap: string;
   outlineSources: OutlineSources;
+  figures: BookFigures | undefined;
 }
 
 const fileName = (key: TextCacheKey): string =>
@@ -85,6 +88,13 @@ function outlineSourcesOf(value: unknown): OutlineSources | undefined {
   return value;
 }
 
+/** Whether our own Figure rules made the stored inventory; its list is as this version wrote it. */
+const isOurInventory = (value: unknown): value is BookFigures =>
+  isRecord(value) &&
+  value["rulesVersion"] === FIGURE_RULES_VERSION &&
+  Array.isArray(value["figures"]) &&
+  typeof value["uncaptioned"] === "number";
+
 /** How the entry was made, or undefined when a field is wrong or the Text rules version is not ours. */
 function identityOf(value: JsonObject): Omit<TextIdentity, "converter"> | undefined {
   const { textFingerprint, textRulesVersion, converterVersion } = value;
@@ -102,7 +112,10 @@ function storedFields(value: unknown): StoredText | undefined {
   if (typeof text !== "string" || typeof offsetMap !== "string") return undefined;
   const outlineSources = outlineSourcesOf(value["outlineSources"]);
   const identity = identityOf(value);
-  return outlineSources && identity && { v, format, converter, text, offsetMap, outlineSources, ...identity };
+  if (!outlineSources || !identity) return undefined;
+  // without an inventory of ours the text is as good as before: only its Figures are read again
+  const figures = isOurInventory(value["figures"]) ? value["figures"] : undefined;
+  return { v, format, converter, text, offsetMap, outlineSources, figures, ...identity };
 }
 
 /** The stored entry, or undefined when the JSON is damaged or from another version. */
@@ -120,7 +133,7 @@ function parse(raw: string): CachedText | undefined {
 
 /** The JSON one entry is stored as: exactly the fields of this version. */
 function serialise(entry: CachedText): string {
-  const { format, converter, text, offsetMap, outlineSources } = entry;
+  const { format, converter, text, offsetMap, outlineSources, figures } = entry;
   const { textFingerprint, textRulesVersion, converterVersion } = entry;
   const stored: StoredText = {
     v: VERSION,
@@ -129,6 +142,7 @@ function serialise(entry: CachedText): string {
     text,
     offsetMap: encodeOffsetMap(offsetMap),
     outlineSources,
+    figures,
     textFingerprint,
     textRulesVersion,
     converterVersion,

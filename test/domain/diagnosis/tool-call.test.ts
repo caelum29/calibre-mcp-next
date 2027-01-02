@@ -133,6 +133,11 @@ describe("summarizeResult", () => {
 });
 
 describe("toolCallLevel", () => {
+  // the Book itself is the cause (ADR-0063): the model reads another Format
+  it("logs a Format whose file is gone as the model's to fix, no Server fault (#960)", () => {
+    expect(toolCallLevel({ isError: true, errorCode: "format_file_missing" })).toBe("warn");
+  });
+
   it.each([
     [false, undefined, "info"],
     [true, "invalid_query", "warn"],

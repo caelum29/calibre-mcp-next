@@ -7,8 +7,10 @@ import { err } from "../../src/domain/kernel/result.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
 import { FakeTextExtractor } from "../fakes/fake-text-extractor.js";
+import { FakeFigureSourceReader } from "../fakes/fake-figure-source-reader.js";
 import { FakeOutlineSourceReader } from "../fakes/fake-outline-source-reader.js";
 import { InMemoryTextCache } from "../fakes/in-memory-text-cache.js";
+import { ManualClock } from "../fakes/manual-clock.js";
 
 describe("BookTextSource, Book lookup", () => {
   it("passes on an unreachable Content Server without converting", async () => {
@@ -19,7 +21,9 @@ describe("BookTextSource, Book lookup", () => {
     server.failWith(unreachable);
     const extractor = new FakeTextExtractor();
     const source = createBookTextSource({
+      clock: new ManualClock(),
       server,
+      figures: new FakeFigureSourceReader(),
       extractor,
       reader: new FakeOutlineSourceReader(),
       cache: new InMemoryTextCache(),

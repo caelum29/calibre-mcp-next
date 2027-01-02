@@ -106,7 +106,7 @@ function salted(server: ContentServer): ContentServer {
     savedSearches: async (l) => saltDefinitions(await server.savedSearches(l)),
     virtualLibraries: async (l) => saltDefinitions(await server.virtualLibraries(l)),
     virtualLibraryCounts: async (l) => saltDefinitions(await server.virtualLibraryCounts(l)),
-    formatFile: (l, id, f) => server.formatFile(l, id, f),
+    formatFile: (file, limits) => server.formatFile(file, limits),
     // #489: no tool reads a Data file's bytes yet
     dataFile: (l, id, n) => server.dataFile(l, id, n),
     formatRange: (file, range) => server.formatRange(file, range),

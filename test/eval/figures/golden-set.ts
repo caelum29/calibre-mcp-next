@@ -46,7 +46,13 @@ const notWorseThanOld = <T extends { old: Verdict; frozen: Verdict }>(figure: T)
   compareVerdicts(figure.old, figure.frozen) !== "worse";
 const WORSE = "the frozen verdict is worse than the Old extraction score";
 
-const pdfFigure = z.strictObject({ ...labelled, page: z.number().int().positive(), box });
+const pdfFigure = z.strictObject({
+  ...labelled,
+  page: z.number().int().positive(),
+  box,
+  /** One raster of the file shows it, so its crop is never left out of the comparison. */
+  raster: z.literal(true).optional(),
+});
 const epubFigure = z.strictObject({ ...labelled, document: z.string(), image: z.string() });
 const negativePage = z.strictObject({
   n: z.number().int(),

@@ -16,6 +16,9 @@ export const isConverterLabel = (value: unknown): value is ConverterLabel => KNO
 export const isMadeByEbookConvert = (label: ConverterLabel | undefined): boolean =>
   label === "ebook-convert" || label === "ebook-convert:plain";
 
+/** Whether the converter's text has a `\f` after each page; only pdftotext writes them. */
+export const keepsPageBreaks = (converter: ConverterLabel): boolean => converter === "pdftotext";
+
 /**
  * The converter binary's version as a Book text records it, a record only: `unknown` when none was
  * read for this text, and none for a `raw` text, which no binary made.

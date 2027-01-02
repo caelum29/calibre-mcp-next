@@ -38,11 +38,20 @@ interface Shelf {
   coverless?: number[];
   /** Serve the Work Library too. */
   two?: boolean;
+  /** Formats whose file is gone from the disk (#960). */
+  missingFiles?: string[];
 }
 
 /** test-library with three copies of Emma: 327 (a PDF), 1429 (a PDF, an EPUB, more Fields) and 1500 (a MOBI). */
-function shelf({ target = {}, source = {}, coverless = [327], two = false }: Shelf = {}): FakeContentServer {
+function shelf({
+  target = {},
+  source = {},
+  coverless = [327],
+  two = false,
+  missingFiles,
+}: Shelf = {}): FakeContentServer {
   return new FakeContentServer({
+    ...(missingFiles && { missingFiles }),
     info: { libraries: two ? [testLibrary, work] : [testLibrary], defaultLibraryId: testLibrary.id },
     books: {
       [testLibrary.id]: [
@@ -242,7 +251,8 @@ describe("mergeBooks: the accepted merge", () => {
       identifiers: { isbn: "9780141439587" },
       comments: "<p>mine</p>\n\n<p>theirs</p>",
     });
-    expect(await server.formatFile(testLibrary.id, 327, "EPUB")).toEqual({ ok: true, value: SOURCE_EPUB });
+    const moved = { libraryId: testLibrary.id, bookId: 327, format: "EPUB" };
+    expect(await server.formatFile(moved, { endsAt: undefined })).toEqual({ ok: true, value: SOURCE_EPUB });
     expect(await server.cover(testLibrary.id, 327)).toEqual({ ok: true, value: SOURCE_COVER });
     expect(await left(server)).toEqual([327]);
     // the Fields and the cover in one write, the trash in another
@@ -356,6 +366,39 @@ describe("mergeBooks: a step that fails", () => {
     expect(written(server)).toEqual(NOTHING_WRITTEN);
   });
 
+  // #960: a read that failed wrote nothing, so no re-read follows it and it is never "may have landed"
+  it("fails with nothing written, naming the Format, when a Source Book's file is gone", async () => {
+    const server = shelf({ missingFiles: [formatFileKey(testLibrary.id, 1429, "EPUB")] });
+    expect(await confirmed(server)).toEqual(
+      err({
+        code: "format_file_missing",
+        retryable: false,
+        url,
+        bookId: 1429,
+        format: "EPUB",
+        libraryId: "test-library",
+      }),
+    );
+    expect(written(server)).toEqual(NOTHING_WRITTEN);
+  });
+
+  it("reports a later Source file that is gone as the failed step, not as an unconfirmed one", async () => {
+    const server = shelf({ missingFiles: [formatFileKey(testLibrary.id, 1500, "MOBI")] });
+    const report = await confirmed(server, { targetId: 327, sourceIds: [1429, 1500] });
+    expect(report).toMatchObject({
+      ok: true,
+      value: {
+        outcome: "stopped",
+        steps: [{ step: "format", format: "EPUB", sourceId: 1429 }],
+        failed: {
+          step: { step: "format", format: "MOBI", sourceId: 1500 },
+          error: { code: "format_file_missing", bookId: 1500, format: "MOBI" },
+        },
+      },
+    });
+    expect(report.ok && "unconfirmed" in report.value).toBe(false);
+  });
+
   it("stops before the Fields and the trash when a later Format fails, and lists the step done", async () => {
     const server = shelf();
     const request = { targetId: 327, sourceIds: [1429, 1500] };
@@ -438,7 +481,8 @@ describe("mergeBooks: a read that fails", () => {
       search,
       cover: () => server.cover(testLibrary.id, 1429),
       annotations: () => server.annotations(testLibrary.id, {}),
-      formatFile: () => server.formatFile(testLibrary.id, 1429, "EPUB"),
+      formatFile: () =>
+        server.formatFile({ libraryId: testLibrary.id, bookId: 1429, format: "EPUB" }, { endsAt: undefined }),
       bookSummaries: (libraryId: string, ids: readonly number[]) => server.bookSummaries(libraryId, ids),
       libraryInfo: () => server.libraryInfo(),
       dataFiles: (libraryId: string, bookId: number) => server.dataFiles(libraryId, bookId),

@@ -1,8 +1,8 @@
 // TextExtractor adapter (ADR-0004): converts a downloaded Format with the converters installed on
 // this machine. PDF goes through pdftotext (poppler), which keeps page breaks as `\f`; everything
 // else, and a PDF when poppler is missing, through Calibre's ebook-convert. A TXT in UTF-8 or UTF-16
-// is decoded here (#869). No PyMuPDF. A bounded call (#233) reads only a PDF's first and last pages,
-// within its own time budget.
+// is decoded here (#869). No PyMuPDF. Every run of one extraction shares its time limit (ADR-0063); a
+// page bound (#233) reads only a PDF's first and last pages.
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -11,10 +11,12 @@ import type { ConverterLabel } from "../../domain/book-text/converter-label.js";
 import {
   classifyConverterFailure,
   conversionAborted,
+  conversionTimeout,
   type Converter,
   type ExtractionError,
 } from "../../domain/book-text/extraction-error.js";
 import { boundedPageRanges, pdfPageCount, type PageBound, type PageRange } from "../../domain/book-text/page-bound.js";
+import { CONVERSION_MS } from "../../domain/book-text/read-limits.js";
 import { txtEncoding } from "../../domain/book-text/txt-encoding.js";
 import { err, ok, type Result } from "../../domain/kernel/result.js";
 import { createConverterVersions } from "./converter-version.js";
@@ -29,16 +31,18 @@ export interface ConverterPaths {
   pdfinfo?: string | undefined;
   /** poppler's outline source (the Outline source reader runs it, not the extractor). */
   pdftohtml?: string | undefined;
+  /** poppler's list of a PDF's images (the Figure source reader runs it, not the extractor). */
+  pdfimages?: string | undefined;
 }
 
 /** The converters to run and how long one conversion may take. */
 export interface LocalTextExtractorOptions {
   converters: ConverterPaths;
-  /** Per conversion; default two minutes. */
+  /** Per conversion, every run of it together; default two minutes. */
   timeoutMs?: number;
   /** The shutdown signal (#150); each call can add its own (#151). */
   signal?: RunLimits["signal"];
-  /** The clock a bound's budget reads, in ms; `Date.now` by default. Converter timers run apart from it. */
+  /** The clock a conversion's budget reads, in ms; `Date.now` by default. Converter timers run apart from it. */
   now?: () => number;
 }
 
@@ -50,6 +54,7 @@ export function findConverters(env: NodeJS.ProcessEnv, options: { extraDirs?: st
     ebookConvert: find("ebook-convert"),
     pdfinfo: find("pdfinfo"),
     pdftohtml: find("pdftohtml"),
+    pdfimages: find("pdfimages"),
   };
 }
 
@@ -85,7 +90,7 @@ interface Job {
 const POPPLER_UTF8 = ["-enc", "UTF-8"];
 
 const timedOut = (format: string, budget: Budget): Result<never, ExtractionError> =>
-  err({ code: "conversion_timeout", retryable: true, format, seconds: budget.seconds });
+  err(conversionTimeout(format, budget.seconds));
 
 async function run(job: Job, { format, output, signal, budget }: Files): Promise<Extracted> {
   const timeoutMs = budget.remainingMs();
@@ -169,14 +174,22 @@ async function boundedPdf(poppler: Poppler, files: Files, bound: PageBound): Pro
 /** A {@link TextExtractor} over the converters installed on this machine; it never throws. */
 export function createLocalTextExtractor(options: LocalTextExtractorOptions): TextExtractor {
   const { converters } = options;
-  const timeoutMs = options.timeoutMs ?? 120_000;
+  const timeoutMs = options.timeoutMs ?? CONVERSION_MS;
   const now = options.now ?? Date.now;
 
-  /** Each conversion its own limit; a bound's budget is shared by every run of the call (#233). */
+  /**
+   * One limit for every run of a conversion: both runs of ebook-convert, the page ranges of a bounded PDF. Without
+   * a bound it starts with the first run, which so has the whole of it; a bound's starts with the call.
+   */
   function budgetOf(bound: ExtractBound | undefined): Budget {
-    if (bound === undefined) return { remainingMs: () => timeoutMs, seconds: timeoutMs / 1000 };
-    const deadline = now() + bound.timeoutMs;
-    return { remainingMs: () => Math.max(0, deadline - now()), seconds: bound.timeoutMs / 1000 };
+    const limitMs = bound?.timeoutMs ?? timeoutMs;
+    let deadline = bound === undefined ? undefined : now() + limitMs;
+    const remainingMs = () => {
+      if (deadline !== undefined) return Math.max(0, deadline - now());
+      deadline = now() + limitMs;
+      return limitMs;
+    };
+    return { remainingMs, seconds: limitMs / 1000 };
   }
 
   const versionOf = createConverterVersions({ timeoutMs, signal: options.signal });
@@ -187,13 +200,12 @@ export function createLocalTextExtractor(options: LocalTextExtractorOptions): Te
    */
   async function versioned(
     { converter, bin }: Pick<Job, "converter" | "bin">,
-    signal: AbortSignal | undefined,
+    { signal, budget }: Files,
     run: () => Promise<Extracted>,
   ): Promise<Extracted> {
-    const deadline = now() + timeoutMs;
     const extracted = await run();
     if (!extracted.ok) return extracted;
-    const converterVersion = await versionOf(converter, bin, { ms: deadline - now(), signal });
+    const converterVersion = await versionOf(converter, bin, { ms: budget.remainingMs(), signal });
     return converterVersion === undefined ? extracted : ok({ ...extracted.value, converterVersion });
   }
 
@@ -201,15 +213,15 @@ export function createLocalTextExtractor(options: LocalTextExtractorOptions): Te
     const { format } = files;
     if (format === "pdf" && converters.pdftotext) {
       const poppler = { pdftotext: converters.pdftotext, pdfinfo: converters.pdfinfo };
-      if (bound !== undefined) return boundedPdf(poppler, files, bound.pages);
+      if (bound?.pages !== undefined) return boundedPdf(poppler, files, bound.pages);
       const job = { converter: "pdftotext", bin: poppler.pdftotext } as const;
-      return versioned(job, files.signal, () => pdftotext(job.bin, files));
+      return versioned(job, files, () => pdftotext(job.bin, files));
     }
     const calibre = converters.ebookConvert;
     if (calibre) {
       const whole = () => ebookConvert(calibre, files);
-      return bound === undefined
-        ? versioned({ converter: "ebook-convert", bin: calibre }, files.signal, whole)
+      return bound?.pages === undefined
+        ? versioned({ converter: "ebook-convert", bin: calibre }, files, whole)
         : whole();
     }
     const converter = format === "pdf" ? "pdftotext" : "ebook-convert";

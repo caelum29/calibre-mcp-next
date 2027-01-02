@@ -6,9 +6,11 @@ import { createBookTextSource } from "../../src/app/book-text.js";
 import { TEXT_RULES_VERSION } from "../../src/domain/book-text/text-identity.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeContentServer, formatFileKey } from "../fakes/fake-content-server.js";
+import { FakeFigureSourceReader } from "../fakes/fake-figure-source-reader.js";
 import { FakeOutlineSourceReader } from "../fakes/fake-outline-source-reader.js";
 import { InMemoryTextCache } from "../fakes/in-memory-text-cache.js";
 import { SOME_IDENTITY, SOME_STAMP, stamped } from "../fakes/text-identity.js";
+import { ManualClock } from "../fakes/manual-clock.js";
 import { RUSSIAN, utf16le, WINDOWS_1251 } from "../fixtures/legacy-txt.js";
 
 const shelf = aLibrary({ id: "Shelf" });
@@ -23,7 +25,14 @@ function setup(bytes: Uint8Array) {
   });
   const cache = new InMemoryTextCache();
   const extractor = createLocalTextExtractor({ converters: {} });
-  const source = createBookTextSource({ server, extractor, reader: new FakeOutlineSourceReader(), cache });
+  const source = createBookTextSource({
+    clock: new ManualClock(),
+    server,
+    figures: new FakeFigureSourceReader(),
+    extractor,
+    reader: new FakeOutlineSourceReader(),
+    cache,
+  });
   return { cache, bookText: () => source.bookText({ libraryId: shelf.id, bookId: book.id }) };
 }
 

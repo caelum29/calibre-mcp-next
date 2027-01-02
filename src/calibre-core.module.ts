@@ -12,6 +12,7 @@ import { createContentServerPorts, type ContentServerPorts } from "./adapters/co
 import { createCryptoNonceSource } from "./adapters/runtime/crypto-nonce.js";
 import { createSystemClock } from "./adapters/runtime/system-clock.js";
 import { createFileTextCache } from "./adapters/storage/file-text-cache.js";
+import { createLocalFigureSourceReader } from "./adapters/converters/local-figure-source-reader.js";
 import { createLocalOutlineSourceReader } from "./adapters/converters/local-outline-source-reader.js";
 import { createLocalTextExtractor, type ConverterPaths } from "./adapters/converters/local-text-extractor.js";
 import { createLocalMetadataReader } from "./adapters/converters/local-metadata-reader.js";
@@ -22,13 +23,21 @@ import { createSnowballStemmer } from "./adapters/matching/snowball-stemmer.js";
 import { createVmRegexScanner } from "./adapters/matching/vm-regex-scanner.js";
 import { createBookTextSource } from "./app/book-text.js";
 import { createCategoryItems } from "./app/category-items.js";
+import { createFigureInventorySource } from "./app/figure-inventory.js";
 import { createLibraryResolver } from "./app/library-resolver.js";
 import { provideOverPorts } from "./provide-over-ports.js";
 import { BOOK_TEXT_SOURCE } from "./app/ports/book-text.js";
 import { CONTENT_SERVER, CONTENT_SERVER_WRITES } from "./app/ports/content-server.js";
 import { CATEGORY_ITEMS } from "./app/ports/category-items.js";
 import { LIBRARY_RESOLVER } from "./app/ports/library-resolver.js";
-import { CONVERTER_LOOKUP, METADATA_READER, OUTLINE_SOURCE_READER, TEXT_EXTRACTOR } from "./app/ports/converters.js";
+import {
+  CONVERTER_LOOKUP,
+  FIGURE_SOURCE_READER,
+  METADATA_READER,
+  OUTLINE_SOURCE_READER,
+  TEXT_EXTRACTOR,
+} from "./app/ports/converters.js";
+import { FIGURE_INVENTORY_SOURCE } from "./app/ports/figure-inventory.js";
 import { LOCAL_FILES } from "./app/ports/local-files.js";
 import { SERVER_LOG, type ServerLog } from "./app/ports/log.js";
 import { STEMMER, REGEX_SCANNER } from "./app/ports/matching.js";
@@ -111,7 +120,17 @@ const coreProviders = ({ settings, log, dataDir, converters, signer }: LoadedRun
     server: CONTENT_SERVER,
     extractor: TEXT_EXTRACTOR,
     reader: OUTLINE_SOURCE_READER,
+    figures: FIGURE_SOURCE_READER,
     cache: TEXT_CACHE,
+    clock: CLOCK,
+  }),
+  // The Figures of a Book text, for every Slice that names them (ADR-0058).
+  provideOverPorts(FIGURE_INVENTORY_SOURCE, createFigureInventorySource, {
+    texts: BOOK_TEXT_SOURCE,
+    server: CONTENT_SERVER,
+    figures: FIGURE_SOURCE_READER,
+    cache: TEXT_CACHE,
+    clock: CLOCK,
   }),
   // Read and Write use-cases decide which Library a call means in one place (ADR-0026).
   provideOverPorts(LIBRARY_RESOLVER, createLibraryResolver, { server: CONTENT_SERVER, settings: SETTINGS }),
@@ -139,6 +158,12 @@ const coreProviders = ({ settings, log, dataDir, converters, signer }: LoadedRun
     provide: OUTLINE_SOURCE_READER,
     useFactory: ({ pdftohtml }: ConverterPaths, { signal }: ConverterShutdown) =>
       createLocalOutlineSourceReader({ pdftohtml, signal }),
+    inject: [CONVERTER_PATHS, ConverterShutdown],
+  },
+  {
+    provide: FIGURE_SOURCE_READER,
+    useFactory: (converters: ConverterPaths, { signal }: ConverterShutdown) =>
+      createLocalFigureSourceReader({ converters, signal }),
     inject: [CONVERTER_PATHS, ConverterShutdown],
   },
   ...writeProviders(settings),
@@ -169,6 +194,7 @@ export class CalibreCoreModule {
         BOOK_VIEWER,
         DATA_DIR,
         BOOK_TEXT_SOURCE,
+        FIGURE_INVENTORY_SOURCE,
         LIBRARY_RESOLVER,
         CATEGORY_ITEMS,
         REGEX_SCANNER,

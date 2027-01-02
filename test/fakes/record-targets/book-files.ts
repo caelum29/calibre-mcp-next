@@ -55,6 +55,28 @@ export const FORMAT_RANGE_TARGETS: readonly WriteTarget[] = [
   { ...pdfRange("bytes=0-1023"), taggedByServer: true },
 ];
 
+/** The file of Book 8's EPUB inside the Library: the `missing-file` server's copy lacks it. */
+export const MISSING_FILE = "Jane Austen/Pride and Prejudice (8)/Pride and Prejudice - Jane Austen.epub";
+
+const onMissingFile = (target: string, range?: string): WriteTarget => ({
+  method: "GET",
+  target,
+  ...(range && { range }),
+  server: "missing-file",
+  taggedByServer: true,
+});
+
+/**
+ * Calibre's 404s of a Format download (#960): a file gone from the disk, whole and as a range, then a Format
+ * the Book does not list and a Book the Library does not have.
+ */
+export const MISSING_FILE_TARGETS: readonly WriteTarget[] = [
+  onMissingFile(`/get/EPUB/8/${LIBRARY}`),
+  onMissingFile(`/get/EPUB/8/${LIBRARY}`, "bytes=0-1023"),
+  onMissingFile(`/get/PDF/3/${LIBRARY}`),
+  onMissingFile(`/get/EPUB/999/${LIBRARY}`),
+];
+
 /** The Data files of Books 12 and 8, read where Calibre refuses writes. */
 export const DATA_FILE_WRITE_TARGETS: readonly WriteTarget[] = [
   // book_as_json: data_files and items_with_notes, which /ajax/book leaves out

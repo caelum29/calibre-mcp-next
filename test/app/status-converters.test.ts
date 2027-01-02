@@ -27,6 +27,7 @@ describe("status use-case, converters", () => {
       [
         { name: "pdftotext", found: true, path: "/opt/homebrew/bin/pdftotext" },
         { name: "pdftohtml", found: true, path: "/opt/homebrew/bin/pdftohtml" },
+        { name: "pdfimages", found: true, path: "/opt/homebrew/bin/pdfimages" },
         { name: "ebook-convert", found: true, path: "/opt/homebrew/bin/ebook-convert" },
       ],
       [],
@@ -39,19 +40,21 @@ describe("status use-case, converters", () => {
     expect(report.warnings).toEqual([expect.stringMatching(/pdftotext.*page breaks.*brew install poppler/)]);
   });
 
-  it("reports all three missing, each with its own warning, when the Content Server is unreachable", async () => {
+  it("reports all four missing, each with its own warning, when the Content Server is unreachable", async () => {
     const server = new FakeContentServer();
     server.failWith({ code: "unreachable", retryable: true, url: fakeSettings.serverUrl });
-    const report = await statusWithout(["pdftotext", "pdftohtml", "ebook-convert"], server);
+    const report = await statusWithout(["pdftotext", "pdftohtml", "pdfimages", "ebook-convert"], server);
     expect(report.contentServer.reachable).toBe(false);
     expect(report.converters).toEqual([
       { name: "pdftotext", found: false },
       { name: "pdftohtml", found: false },
+      { name: "pdfimages", found: false },
       { name: "ebook-convert", found: false },
     ]);
     expect(report.warnings).toEqual([
       expect.stringMatching(/^pdftotext .*poppler/),
       expect.stringMatching(/^pdftohtml .*bookmarks.*Outline.*poppler/),
+      expect.stringMatching(/^pdfimages .*Figures.*poppler/),
       expect.stringMatching(/^ebook-convert .*Install Calibre or add its folder to PATH/),
     ]);
   });

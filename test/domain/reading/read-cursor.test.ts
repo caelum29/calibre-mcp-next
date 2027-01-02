@@ -138,3 +138,38 @@ describe("a read_book call with a Cursor", () => {
     expect(nextReadCursor({ ...position, offset }, shown, 10_000)).toBeNull();
   });
 });
+
+// A Cursor of a read up to an offset (#974).
+describe("Read cursor with until", () => {
+  const bounded: ReadPosition = { ...position, until: 9000 };
+
+  it("round-trips a position with until", () => {
+    expect(decodeReadCursor(encodeReadCursor(bounded))).toEqual(bounded);
+  });
+
+  it("refuses a token whose until was edited or removed after it was issued", () => {
+    const fields = payloadOf(encodeReadCursor(bounded));
+    const edited = Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, v === 9000 ? 9001 : v]));
+    const removed = Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== 9000));
+    expect(edited).not.toEqual(fields);
+    expect(decodeReadCursor(b64(edited))).toEqual(UNREADABLE);
+    expect(decodeReadCursor(b64(removed))).toEqual(UNREADABLE);
+  });
+
+  it.each([7999, 10_001])("refuses until %i, before the offset or past the text", (until) => {
+    expect(decodeReadCursor(encodeReadCursor({ ...position, until }))).toEqual(UNREADABLE);
+  });
+
+  it("gives a next Cursor that keeps until, and none once until is reached", () => {
+    const next = nextReadCursor(bounded, 500, 10_000);
+    expect(next && decodeReadCursor(next)).toEqual({ ...bounded, offset: 8500 });
+    expect(nextReadCursor(bounded, 1000, 10_000)).toBeNull();
+  });
+});
+
+describe("Read cursor with an until at the end of the text", () => {
+  it("round-trips, as a read with an until past the end gives it", () => {
+    const toTheEnd: ReadPosition = { ...position, until: position.textLength };
+    expect(decodeReadCursor(encodeReadCursor(toTheEnd))).toEqual(toTheEnd);
+  });
+});

@@ -3,6 +3,7 @@
 import type { MadeFrom } from "../../domain/book-text/format-stamp.js";
 import type { OffsetMap } from "../../domain/book-text/offset-map.js";
 import type { TextIdentity } from "../../domain/book-text/text-identity.js";
+import type { BookFigures } from "../../domain/figures/book-figures.js";
 import type { OutlineSources } from "../../domain/outline/outline-sources.js";
 
 /**
@@ -35,12 +36,15 @@ export interface CachedText extends TextIdentity {
   text: string;
   offsetMap: OffsetMap;
   outlineSources: OutlineSources;
+  /** The Figure inventory read from the same file; undefined when the Format has none or it was not read. */
+  figures?: BookFigures | undefined;
 }
 
 /**
  * Book text that survives restarts (ADR-0019), evicted least recently used first above a total
  * size. Best effort: an unreadable entry is a miss, and a failed write loses nothing but time. An
- * entry written under another Text rules version is a miss (ADR-0070).
+ * entry written under another Text rules version is a miss (ADR-0070), and one whose Figure inventory was
+ * made under another Figure rules version comes back without it (ADR-0066).
  */
 export interface TextCache {
   get(key: TextCacheKey): Promise<CachedText | undefined>;

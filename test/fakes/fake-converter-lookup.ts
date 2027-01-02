@@ -3,7 +3,7 @@
 import type { ConverterLookup } from "../../src/app/ports/converters.js";
 import type { ConverterStatus, LocalConverter } from "../../src/domain/diagnosis/converters.js";
 
-const ALL: LocalConverter[] = ["pdftotext", "pdftohtml", "ebook-convert"];
+const ALL: LocalConverter[] = ["pdftotext", "pdftohtml", "pdfimages", "ebook-convert"];
 
 export class FakeConverterLookup implements ConverterLookup {
   readonly #missing: readonly LocalConverter[];

@@ -5,6 +5,7 @@ import type { BookSummaryRecord, CustomField } from "../domain/book/book.js";
 import { webUiLink } from "../domain/book/book-details.js";
 import { withoutCoverQuery } from "../domain/book/book-files.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
+import { SIDE_DOWNLOAD_MS } from "../domain/content-server/download-total.js";
 import { readAnnotationCounts } from "../domain/curation/book-facts.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
 import type { InLibrary } from "../domain/library/in-library.js";
@@ -26,6 +27,7 @@ import {
   type MergePreview,
   type MergeReport,
   type MergeStep,
+  type StepError,
   type UnconfirmedStep,
 } from "../domain/write/book-merge.js";
 import { ratingColumnsOf } from "../domain/write/book-update.js";
@@ -80,7 +82,7 @@ export type MergeBooksError =
   | InLibrary<MergeFailure>;
 
 /** Why a merge fails once its Library is resolved. */
-type MergeFailure = ContentServerError | NoBookFound | ConfirmationRefused;
+type MergeFailure = StepError | NoBookFound | ConfirmationRefused;
 
 /** Preview the merge `request` asks for, or apply the one its Confirmation accepted. */
 export async function mergeBooks(
@@ -302,16 +304,20 @@ async function readBack(
 
 /** One step of the merge: what it copies is read from its Source Book, then written once. */
 async function runStep(
-  { server, writes, settings }: MergeBooksPorts,
+  { server, writes, clock, settings }: MergeBooksPorts,
   { libraryId, targetId: bookId, columns }: MergeTarget,
   step: MergeStep,
-): Promise<Result<unknown, ContentServerError>> {
+): Promise<Result<unknown, StepError>> {
   // an answer that shows less than was sent: the one read decides, as for an answer that cannot be read
   const notShown = err({ code: "bad_response", retryable: false, url: settings.serverUrl, status: 200 } as const);
   switch (step.step) {
     case "format": {
       const { format, sourceId } = step;
-      const file = await server.formatFile(libraryId, sourceId, format);
+      // no signal: the merge is a write under way
+      const file = await server.formatFile(
+        { libraryId, bookId: sourceId, format },
+        { endsAt: clock.now() + SIDE_DOWNLOAD_MS },
+      );
       return file.ok ? writes.addFormat({ libraryId, bookId, format, bytes: file.value }) : file;
     }
     case "fields": {

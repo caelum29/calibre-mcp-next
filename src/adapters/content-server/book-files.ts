@@ -2,6 +2,7 @@
 // files and one Data file's bytes (#489), and the bytes of one of its Formats, whole or a byte range of it (#712).
 import type { ContentServer } from "../../app/ports/content-server.js";
 import type { BookCover } from "../../domain/book/book.js";
+import { conversionAborted } from "../../domain/book-text/extraction-error.js";
 import { COVER_SIZES, DATA_FILES_SINCE } from "../../domain/book/book-files.js";
 import type { FormatFile } from "../../domain/book/format-range.js";
 import type { ContentServerError } from "../../domain/content-server/content-server-error.js";
@@ -9,7 +10,7 @@ import { err, ok, type Result } from "../../domain/kernel/result.js";
 import type { AdapterReads } from "./adapter-reads.js";
 import { parseDataFiles } from "./book-metadata-json.js";
 import type { Answer, Transport } from "./http/transport.js";
-import { rangeHeader, readRangeAnswer } from "./format-range-answer.js";
+import { formatRefusal, rangeHeader, readRangeAnswer } from "./format-range-answer.js";
 
 /**
  * A 404 of a Data file route, read or upload: an empty one is a Calibre whose router has no such route
@@ -62,11 +63,13 @@ export function bookFilesOver(
       if (status === 404) return err(dataFileNotFound(base, outcome.value));
       return status === 200 ? ok(bytes) : err({ code: "bad_response", retryable: false, url: base, status });
     },
-    async formatFile(libraryId, id, format) {
-      const outcome = await get(formatTarget({ libraryId, bookId: id, format }));
+    async formatFile(file, limits) {
+      const outcome = await transport.download({ method: "GET", target: formatTarget(file) }, limits);
+      // whatever the cancelled download ended with; fetch sends nothing for a signal already aborted
+      if (limits.signal?.aborted) return err(conversionAborted(file.format));
       if (!outcome.ok) return outcome;
       const { status, bytes } = outcome.value;
-      return status === 200 ? ok(bytes) : err({ code: "bad_response", retryable: false, url: base, status });
+      return status === 200 ? ok(bytes) : err(formatRefusal(base, file, outcome.value));
     },
     async formatRange(file, range) {
       // one request per range: a reader asks for the next chunk, never for the whole file (ADR-0051)
@@ -75,7 +78,7 @@ export function bookFilesOver(
         target: formatTarget(file),
         range: rangeHeader(range),
       });
-      return outcome.ok ? readRangeAnswer(base, range, outcome.value) : outcome;
+      return outcome.ok ? readRangeAnswer(base, { file, range }, outcome.value) : outcome;
     },
   };
 }

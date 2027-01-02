@@ -14,6 +14,8 @@ export type ErrorCode =
   | "server_error"
   /** The Content Server answered something this server cannot read (unexpected status or body). */
   | "bad_response"
+  /** Calibre lists the Format, but its file is gone from the disk (its 404 of a Format download). */
+  | "format_file_missing"
   /** Calibre could not parse the search expression (HTTP 400 from a search). Fix the expression. */
   | "invalid_query"
   /** A write was sent and no answer came, or the answer was 5xx: it may be applied. Check, don't retry. */
@@ -34,7 +36,7 @@ export type ErrorCode =
   | "format_not_found"
   /** Nothing on this computer opens calibre:// links: the Calibre viewer could not be launched (#24). */
   | "viewer_unavailable"
-  /** The place to read a Book text from is not one: outside the text, or both cursor and offset. */
+  /** The place to read a Book text from is not one: outside the text, both cursor and offset, or an until not after it. */
   | "invalid_position"
   /** A regex this server refuses or cannot compile: malformed, too long, or prone to backtracking. */
   | "invalid_pattern"

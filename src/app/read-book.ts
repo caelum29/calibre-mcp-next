@@ -1,9 +1,16 @@
-// Use-case: one window of a Book text (ADR-0004 text, ADR-0010 budget). The text comes from the
-// BookTextSource port; a Cursor continues the window before it and is refused, never restarted
-// at 0, when it is foreign, hand-made or older than the text. Domain + ports only.
+// Use-case: one window of a Book text (ADR-0004, ADR-0010) and the Place it starts at, up to the end or
+// to `until` (ADR-0059). A Cursor continues the window before it and is refused, never restarted at 0,
+// when it is foreign, hand-made or older than the text. Domain + ports only.
 import { numericBookRef } from "../domain/book/book-ref.js";
 import { chunkText } from "../domain/reading/content-chunk.js";
-import type { BookWindow, InvalidPosition, InvalidReadCursor } from "../domain/reading/book-window.js";
+import {
+  WINDOW_CHARS_LIMIT,
+  windowPlace,
+  type BookWindow,
+  type InvalidPosition,
+  type InvalidReadCursor,
+} from "../domain/reading/book-window.js";
+import { calledBook } from "../domain/library/called-book.js";
 import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
 import type { LibraryNotFound } from "../domain/library/library-choice.js";
 import { continueReadCursor, nextReadCursor, type ReadPosition } from "../domain/reading/read-cursor.js";
@@ -26,8 +33,10 @@ export interface ReadBookRequest {
   cursor?: string | undefined;
   /** Where to start without a cursor; omitted = 0. */
   offset?: number | undefined;
-  /** Longest window, in characters. */
-  maxChars: number;
+  /** Where to stop, without a cursor: the read ends there, over as many windows as it takes. */
+  until?: number | undefined;
+  /** Longest window, in characters; omitted = the default, or the largest with an until. */
+  maxChars?: number | undefined;
   /** The tool call's signal: cancelling the call stops its conversion (#151). */
   signal?: AbortSignal | undefined;
 }
@@ -40,8 +49,7 @@ export type ReadBookError =
   | InvalidPosition
   | InLibrary<BookTextError | InvalidPosition>;
 
-const refuse = (reason: Exclude<InvalidReadCursor["reason"], "unreadable" | "other_tool">) =>
-  err<InvalidReadCursor>({ code: "invalid_cursor", reason });
+const TEXT_CHANGED = err<InvalidReadCursor>({ code: "invalid_cursor", reason: "text_changed" });
 
 /** The window of the Book text the request names: from its cursor, its offset, or the start. */
 export async function readBook(
@@ -51,26 +59,21 @@ export async function readBook(
   const cursor = cursorOf(request);
   if (!cursor.ok) return cursor;
   const position = cursor.value;
-  const library = await ports.libraries.resolve({
-    requested: request.library,
-    boundLibraryId: position?.libraryId,
-    purpose: "read",
+  const called = await calledBook(ports.libraries, {
+    library: request.library,
+    id: request.id,
+    boundTo: position,
+    otherReason: "other_book",
   });
-  // The LibraryResolver answers in its own terms; a Cursor bound elsewhere names another Book here.
-  if (!library.ok) return library.error.code === "bound_to_other_library" ? refuse("other_book") : err(library.error);
-  const libraryId = library.value;
-  const found = inLibrary(libraryId, await ports.libraries.bookId(libraryId, request.id));
-  if (!found.ok) return found;
-  const bookId = found.value;
-  // a uuid names its Book only now, so its Cursor is checked here
-  if (position && position.bookId !== bookId) return refuse("other_book");
+  if (!called.ok) return called;
+  const { libraryId, bookId } = called.value;
   const format = position?.format ?? request.format;
   const book = inLibrary(libraryId, await ports.texts.bookText({ libraryId, bookId, format, signal: request.signal }));
   // a Cursor holds its own Format: one that left the Book is a changed text, not a Format the call got wrong
-  if (!book.ok) return position && book.error.code === "format_not_found" ? refuse("text_changed") : book;
+  if (!book.ok) return position && book.error.code === "format_not_found" ? TEXT_CHANGED : book;
   // A re-converted Book has another text: the old offset would point somewhere else in it.
   if (position && book.value.text.length !== position.textLength) {
-    return refuse("text_changed");
+    return TEXT_CHANGED;
   }
   return inLibrary(libraryId, windowOf({ libraryId, bookId, request, position }, book.value));
 }
@@ -105,13 +108,18 @@ function windowOf(
   if (offset < 0 || offset >= text.length) {
     return err({ code: "invalid_position", reason: "out_of_range", offset, totalChars: text.length });
   }
-  const window = chunkText(text, { offset, maxChars: request.maxChars, sentenceAware: true });
+  const until = untilOf(position, request, text.length);
+  // a read up to an offset takes the largest windows, so a section needs as few calls as it can
+  const size = until === undefined ? WINDOW_CHARS_LIMIT.default : WINDOW_CHARS_LIMIT.max;
+  // the text ends at `until` for this read: its last window is not trimmed to a sentence
+  const window = chunkText(text.slice(0, until), { offset, maxChars: request.maxChars ?? size, sentenceAware: true });
   const shownFrom: ReadPosition = {
     libraryId,
     bookId,
     format,
     textLength: text.length,
     offset: window.start,
+    until,
   };
   return ok({
     libraryId,
@@ -121,16 +129,30 @@ function windowOf(
     end: window.end,
     totalChars: text.length,
     text: window.slice,
+    ...windowPlace(book, window),
     nextCursor: nextReadCursor(shownFrom, window.end - window.start, text.length),
   });
 }
 
-/** The request's cursor, when the call continues its text; none without one. */
+/** Where this read stops short of the text's end: the cursor's until, else the request's; none without one. */
+function untilOf(position: ReadPosition | undefined, request: ReadBookRequest, length: number): number | undefined {
+  if (position) return position.until;
+  // an until past the end reads to the end
+  return request.until === undefined ? undefined : Math.min(request.until, length);
+}
+
+/** The request's cursor, when the call continues its text; without one, an until that reads nothing is refused. */
 function cursorOf(request: ReadBookRequest): Result<ReadPosition | undefined, InvalidReadCursor | InvalidPosition> {
-  if (request.cursor === undefined) return ok(undefined);
+  const { cursor, offset, until } = request;
+  if (cursor === undefined) {
+    const from = offset ?? 0;
+    return until === undefined || until > from
+      ? ok(undefined)
+      : err({ code: "invalid_position", reason: "until_not_after_offset", offset: from, until });
+  }
   // Stays here: two places to start is the request's form, not a value the Cursor holds.
-  if (request.offset !== undefined) {
+  if (offset !== undefined) {
     return err({ code: "invalid_position", reason: "cursor_and_offset" });
   }
-  return continueReadCursor(request.cursor, { bookId: numericBookRef(request.id), format: request.format });
+  return continueReadCursor(cursor, { bookId: numericBookRef(request.id), format: request.format });
 }

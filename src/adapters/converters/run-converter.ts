@@ -21,8 +21,10 @@ export interface RunLimits {
   timeoutMs: number;
   /** Aborted on shutdown (#150) or a cancelled call (#151): a run in flight is killed with its group. */
   signal?: AbortSignal | undefined;
-  /** Keep what the program prints (up to 64 KB); the converters write files, so they leave it off. */
+  /** Keep what the program prints; the converters write files, so they leave it off. */
   captureStdout?: boolean;
+  /** How much of it to keep, in characters; 64 K by default. */
+  maxStdoutChars?: number | undefined;
 }
 
 /**
@@ -37,8 +39,8 @@ export function anySignal(shutdown: AbortSignal | undefined, call: AbortSignal |
 
 /** Enough stderr for the last error line of a Python traceback. */
 const MAX_STDERR = 64 * 1024;
-/** A report such as pdfinfo's is a few lines; more is not read. */
-const MAX_STDOUT = 64 * 1024;
+/** A report such as pdfinfo's is a few lines. */
+const DEFAULT_MAX_STDOUT = 64 * 1024;
 
 // The converters still running, so process.exit() can kill them: a detached group outlives us.
 const running = new Set<ChildProcess>();
@@ -68,7 +70,7 @@ export function liveConverterPids(): number[] {
 
 /** Run `bin` with `args`; never rejects. */
 export function runConverter(bin: string, args: readonly string[], limits: RunLimits): Promise<RunOutcome> {
-  const { timeoutMs, signal } = limits;
+  const { timeoutMs, signal, maxStdoutChars = DEFAULT_MAX_STDOUT } = limits;
   if (signal?.aborted) return Promise.resolve({ kind: "aborted" });
   return new Promise((resolve) => {
     let settled = false;
@@ -92,7 +94,7 @@ export function runConverter(bin: string, args: readonly string[], limits: RunLi
     let stdout = "";
     child.stdout?.setEncoding("utf8");
     child.stdout?.on("data", (chunk: string) => {
-      stdout = (stdout + chunk).slice(0, MAX_STDOUT);
+      stdout = (stdout + chunk).slice(0, maxStdoutChars);
     });
     child.stderr?.setEncoding("utf8");
     child.stderr?.on("data", (chunk: string) => {

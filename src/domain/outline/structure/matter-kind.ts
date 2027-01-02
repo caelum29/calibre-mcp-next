@@ -165,6 +165,9 @@ export function classifyChunk(chunk: string, place: ChunkPlace): MatterKind {
   return BODY_KIND;
 }
 
+/** The kind a stored name stands for; one this server does not know is body text, so that its Chunk is still found. */
+export const matterKindOf = (name: unknown): MatterKind => MATTER_KINDS.find((kind) => kind === name) ?? BODY_KIND;
+
 /**
  * Strong kinds are certain enough to keep out of the rerank pool and below body hits: the index,
  * copyright/ads pages, front matter without prose, and front matter holding a contents block

@@ -21,6 +21,7 @@ export const search = (query: string): string =>
  * for the `author_sort` writes of #634, which start from the Test library's own authors and sorts.
  * `calibre-9-22` stands for a version, not for flags: it holds the answers Calibre 9.22 gives to requests
  * that an older version answers otherwise in the untagged recordings (#1020), so record it on 9.22.
+ * `missing-file` starts on a copy with one Format file deleted, which Calibre still lists (#960).
  */
 export type WriteServer =
   | "local-write"
@@ -29,7 +30,8 @@ export type WriteServer =
   | "metadata-download"
   | "book-edit"
   | "author-sort"
-  | "calibre-9-22";
+  | "calibre-9-22"
+  | "missing-file";
 
 /**
  * A request the recorder sends to its own Content Server, on a copy of the Test library (ADR-0025): a

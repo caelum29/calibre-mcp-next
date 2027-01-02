@@ -33,7 +33,7 @@ const core = () => {
 
 describe.skipIf(process.platform === "win32")("CalibreCoreModule, converters", () => {
   beforeAll(() => {
-    for (const name of ["pdftotext", "pdftohtml", "ebook-convert"]) writeFileSync(join(bin, name), "");
+    for (const name of ["pdftotext", "pdftohtml", "pdfimages", "ebook-convert"]) writeFileSync(join(bin, name), "");
     writeFileSync(join(bin, "pdfinfo"), "#!/bin/sh\necho 'Title:          Stub title'\n", { mode: 0o755 });
   });
   afterAll(() => {
@@ -43,7 +43,11 @@ describe.skipIf(process.platform === "win32")("CalibreCoreModule, converters", (
   it("reports the converters found on PATH to calibre_status", async () => {
     const app = await core();
     expect(app.get<ConverterLookup>(CONVERTER_LOOKUP).converters()).toEqual(
-      ["pdftotext", "pdftohtml", "ebook-convert"].map((name) => ({ name, found: true, path: join(bin, name) })),
+      ["pdftotext", "pdftohtml", "pdfimages", "ebook-convert"].map((name) => ({
+        name,
+        found: true,
+        path: join(bin, name),
+      })),
     );
     await app.close();
   });

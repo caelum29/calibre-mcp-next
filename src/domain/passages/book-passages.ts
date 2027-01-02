@@ -3,7 +3,7 @@
 // fence without its nonce. Pure. The tool maps it to its structuredContent.
 import { describeOtherToolCursor, type InvalidCursor } from "../kernel/cursor.js";
 import { oneLine } from "../kernel/one-line.js";
-import type { Place } from "../outline/place.js";
+import { sectionLabelLine, type Place } from "../outline/place.js";
 import type { Passage, PassageMode } from "./passages.js";
 import type { InvalidPattern, PatternTimeout } from "./safe-regex.js";
 import { UNTRUSTED_FENCE_LEGEND, type UntrustedFence } from "../book-text/untrusted-fence.js";
@@ -68,7 +68,7 @@ function lastLine(found: BookPassages): string {
  * the excerpt, as its first line (ADR-0010, ADR-0059).
  */
 export function labelledExcerpt({ excerpt, section }: PlacedPassage): string {
-  return section ? `${section.label.map(oneLine).join(" › ")}\n${excerpt}` : excerpt;
+  return section ? `${sectionLabelLine(section.label)}\n${excerpt}` : excerpt;
 }
 
 /** A Passage's line above its fence: its offset and, of its Place, what is known. */

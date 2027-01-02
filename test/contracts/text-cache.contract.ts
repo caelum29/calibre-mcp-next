@@ -1,10 +1,11 @@
 // What the TextCache port promises (ADR-0019), stated once and run against the in-memory fake and
 // the file adapter: the key is Library ID, book id, Format and what the text was made from (ADR-0071), an entry comes back
-// whole with its Outline sources (ADR-0023), and the least recently used entries go first when the
+// whole with its Outline sources (ADR-0023) and Figure inventory (ADR-0058), and the least recently used entries go first when the
 // total size passes the limit.
 import { describe, expect, it } from "vitest";
 import type { CachedText, TextCache, TextCacheKey } from "../../src/app/ports/storage.js";
 import { TEXT_RULES_VERSION } from "../../src/domain/book-text/text-identity.js";
+import { FIGURE_RULES_VERSION } from "../../src/domain/figures/book-figures.js";
 import type { OutlineSources } from "../../src/domain/outline/outline-sources.js";
 import { fromLastModified, SOME_IDENTITY, SOME_STAMP } from "../fakes/text-identity.js";
 
@@ -51,6 +52,22 @@ const OUTLINE_SOURCES: [string, OutlineSources][] = [
   ["no Outline sources", {}],
 ];
 
+const inventory = (rulesVersion: number) => ({
+  rulesVersion,
+  figures: [
+    {
+      index: 0,
+      page: 2,
+      label: "1.1",
+      caption: "A lantern.",
+      offset: 9,
+      raster: { image: 1, width: 9, height: 8 },
+    },
+    { index: 2, page: 4, label: "1.2", caption: "" },
+  ],
+  uncaptioned: 1,
+});
+
 export function describeTextCacheContract(name: string, make: MakeTextCache): void {
   describe(`TextCache contract: ${name}`, () => {
     it("gives back what was put, Offset map included", async () => {
@@ -79,6 +96,23 @@ export function describeTextCacheContract(name: string, make: MakeTextCache): vo
       const cache = await make(1_000_000);
       await cache.put(key(), { ...entry("Chapter one."), textRulesVersion });
       expect(await cache.get(key())).toBeUndefined();
+    });
+
+    it("gives back the Figure inventory", async () => {
+      const cache = await make(1_000_000);
+      const figures = inventory(FIGURE_RULES_VERSION);
+      await cache.put(key(), { ...entry("Chapter one."), figures });
+      expect(await cache.get(key())).toEqual({ ...entry("Chapter one."), figures });
+    });
+
+    // the Book text is as good as before: only its Figures are read again (#965)
+    it.each([
+      ["older", FIGURE_RULES_VERSION - 1],
+      ["newer", FIGURE_RULES_VERSION + 1],
+    ])("gives back the text without an inventory of an %s Figure rules version", async (_label, rulesVersion) => {
+      const cache = await make(1_000_000);
+      await cache.put(key(), { ...entry("Chapter one."), figures: inventory(rulesVersion) });
+      expect(await cache.get(key())).toEqual(entry("Chapter one."));
     });
 
     it("misses a key never put", async () => {

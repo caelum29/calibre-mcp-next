@@ -16,10 +16,21 @@ export type ExtractionError =
   | { code: Code<"extraction_failed">; retryable: false; format: string; detail: string }
   | { code: Code<"conversion_timeout">; retryable: true; format: string; seconds: number }
   | { code: Code<"conversion_aborted">; retryable: true; format: string }
-  | { code: Code<"converter_missing">; retryable: false; format: string; converter: Converter };
+  | { code: Code<"converter_missing">; retryable: false; format: string; converter: ConverterProgram };
 
 /** A converter run stopped by its signal: the call was cancelled or the server is shutting down (#151). */
 export type ConversionAborted = Extract<ExtractionError, { code: "conversion_aborted" }>;
+
+/** A run that used up the time it was given. */
+export type ConversionTimeout = Extract<ExtractionError, { code: "conversion_timeout" }>;
+
+/** The {@link ConversionTimeout} of a run on this Format that was given `seconds`. */
+export const conversionTimeout = (format: string, seconds: number): ConversionTimeout => ({
+  code: "conversion_timeout",
+  retryable: true,
+  format,
+  seconds,
+});
 
 /** The {@link ConversionAborted} of a run on this Format; the one place that builds it. */
 export const conversionAborted = (format: string): ConversionAborted => ({
@@ -31,9 +42,15 @@ export const conversionAborted = (format: string): ConversionAborted => ({
 /** The local programs that turn a Format into text (ADR-0004). */
 export type Converter = "pdftotext" | "ebook-convert";
 
+/** The programs a read of a Format can miss: the converters, and the one that lists the images of a PDF. */
+export type ConverterProgram = Converter | "pdfimages";
+
+/** The poppler programs the Figures of a PDF are read with. */
+export type FigureProgram = Extract<ConverterProgram, "pdftotext" | "pdfimages">;
+
 /** How a converter process ended, when it did not succeed. */
 export interface ConverterExit {
-  converter: Converter;
+  converter: ConverterProgram;
   /** The Format being converted, lower case. */
   format: string;
   /** Null when the process was killed by a signal. */
@@ -114,8 +131,17 @@ export function describeExtractionError(error: ExtractionError): string {
     case "conversion_aborted":
       return `Converting the ${format} file to text was stopped: the call was cancelled or the server is shutting down. Try again, once the server is back if it was shutting down.`;
     case "converter_missing":
-      return error.converter === "pdftotext"
-        ? `Reading a ${format} needs pdftotext, which is not installed where this server runs. Ask the user to install poppler (brew install poppler), or try another Format.`
-        : `Reading a ${format} needs ebook-convert, which comes with Calibre and is not on this server's PATH. Ask the user to install Calibre or add its folder to PATH, or try another Format.`;
+      return describeMissing(error.converter, format);
+  }
+}
+
+function describeMissing(converter: ConverterProgram, format: string): string {
+  switch (converter) {
+    case "pdftotext":
+      return `Reading a ${format} needs pdftotext, which is not installed where this server runs. Ask the user to install poppler (brew install poppler), or try another Format.`;
+    case "pdfimages":
+      return `Listing the Figures of a ${format} needs pdfimages, which is not installed where this server runs. Ask the user to install poppler (brew install poppler). The text of the Book can still be read.`;
+    case "ebook-convert":
+      return `Reading a ${format} needs ebook-convert, which comes with Calibre and is not on this server's PATH. Ask the user to install Calibre or add its folder to PATH, or try another Format.`;
   }
 }
