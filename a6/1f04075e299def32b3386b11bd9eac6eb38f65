@@ -1,0 +1,41 @@
+src/domain/figures/figure-label.ts
+  s_6f8c8afa61df37::t_827b177690e384 1-6,8-10,17-42
+  s_6f8c8afa61df37::t_e430be69aca629 7,11-16
+src/domain/figures/shown-figures.ts
+  s_6f8c8afa61df37::t_e430be69aca629 3-5,7-8,62-69,72-119
+src/domain/figures/figure-list.ts
+  s_6f8c8afa61df37::t_827b177690e384 74-75,77-82,85-88
+src/domain/figures/figure-handle.ts
+  s_6f8c8afa61df37::t_827b177690e384 5,22-35
+src/domain/figures/placed-figures.ts
+  s_6f8c8afa61df37::t_827b177690e384 1-42
+src/app/get-figures.ts
+  s_6f8c8afa61df37::t_e430be69aca629 3,5-35,37-39,43,79,83-101,103-105,107-149,151-197,200-343
+  s_6f8c8afa61df37::t_c33ac8b399df14 198-199
+src/domain/figures/figure-view.ts
+  s_6f8c8afa61df37::t_827b177690e384 3,14-32
+src/app/list-figures.ts
+  s_6f8c8afa61df37::t_827b177690e384 6,15-16,22,80,86,107,111-112
+src/domain/figures/figure-errors.ts
+  s_6f8c8afa61df37::t_827b177690e384 12-25
+src/domain/figures/band.ts
+  s_6f8c8afa61df37::t_827b177690e384 5-6,28,40,43-52
+src/domain/figures/named-handles.ts
+  s_6f8c8afa61df37::t_e430be69aca629 1-43
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a61f04075e299def32b3386b11bd9eac6eb38f65",
+  "prompts": {},
+  "sessions": {
+    "s_6f8c8afa61df37": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d2e099cc-8dea-405d-9374-cfe0b858d1cf",
+        "model": "unknown"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
