@@ -1,0 +1,58 @@
+src/adapters/index-store/sqlite/found-chunks.ts
+  s_2b8fe19b189d3e::t_92c3c8ef93bff8 6,27,51
+src/adapters/index-store/sqlite/id-list.ts
+  s_2b8fe19b189d3e::t_92c3c8ef93bff8 1-6
+test/adapters/index-store/vector-blob.test.ts
+  s_2b8fe19b189d3e::t_92c3c8ef93bff8 42
+src/adapters/index-store/sqlite/book-rows.ts
+  s_2b8fe19b189d3e::t_92c3c8ef93bff8 6,15,17
+src/adapters/index-store/sqlite/library-index.ts
+  s_2b8fe19b189d3e::t_92c3c8ef93bff8 15,42-43,46,48,50
+src/adapters/index-store/sqlite/schema.ts
+  s_2b8fe19b189d3e::t_92c3c8ef93bff8 2,4
+src/domain/outline/matter-kind.ts
+  s_2b8fe19b189d3e::t_92c3c8ef93bff8 5
+src/adapters/AGENTS.md
+  s_2b8fe19b189d3e::t_92c3c8ef93bff8 4
+src/app/ports/index-store.ts
+  s_2b8fe19b189d3e::t_92c3c8ef93bff8 96
+src/adapters/index-store/sqlite/word-search.ts
+  s_2b8fe19b189d3e::t_92c3c8ef93bff8 3,6,21,35,51
+src/adapters/index-store/sqlite/term-stats.ts
+  s_2b8fe19b189d3e::t_92c3c8ef93bff8 6-19,22,25
+src/adapters/index-store/open-index.ts
+  s_2b8fe19b189d3e::t_92c3c8ef93bff8 21-22,26-45
+src/domain/outline/structure/matter-kind.ts
+  s_2b8fe19b189d3e::t_92c3c8ef93bff8 168-170
+test/adapters/index-store/index-tables.test.ts
+  s_2b8fe19b189d3e::t_92c3c8ef93bff8 9,164-167
+  s_2b8fe19b189d3e::t_13e827b646725d 168-169
+test/adapters/index-store/store-keyword-plan.test.ts
+  s_2b8fe19b189d3e::t_92c3c8ef93bff8 5,8,64-71
+  s_2b8fe19b189d3e::t_126479b212215b 72-73
+test/adapters/index-store/store-searches.test.ts
+  s_2b8fe19b189d3e::t_92c3c8ef93bff8 49
+src/adapters/index-store/sqlite/book-vectors.ts
+  s_2b8fe19b189d3e::t_92c3c8ef93bff8 4,46-47
+test/adapters/index-store/store-concurrency.test.ts
+  s_2b8fe19b189d3e::t_92c3c8ef93bff8 3-4,65-76
+  s_2b8fe19b189d3e::t_9b47e24ecd9d95 77
+test/domain/outline/matter-kind.test.ts
+  s_2b8fe19b189d3e::t_ee9c893e22088e 4,209-214
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f1b326d9dc557fb89a68a97b9ff26417b49afd31",
+  "prompts": {},
+  "sessions": {
+    "s_2b8fe19b189d3e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "55eab1a5-c1d1-4eb8-b521-32f26c45f565",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
