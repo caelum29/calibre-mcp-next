@@ -32,7 +32,8 @@ describe("evaluateListDiff", () => {
   });
 
   it("fails on a shift from rank 2 to rank 3", () => {
-    // per-query nDCG@10 delta of 2→3, averaged over the 59 fixture positives: below 0.005
+    // The shift moves nDCG@10, averaged over the 59 positives of the Old server's corpus, by less than the 0.005 it
+    // tolerated on an average metric: only the list diff sees it.
     expect((at(2) - at(3)) / 59).toBeLessThan(0.005);
 
     const res = evaluateListDiff([row("sp-01", "hybrid", SHIFTED), second, vector], baseline, 10);

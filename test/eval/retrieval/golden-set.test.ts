@@ -76,10 +76,11 @@ describe("the golden set", () => {
   });
 });
 
-const golden = z.array(z.looseObject({ relevant: z.array(z.unknown()) })).parse(JSON.parse(QUERIES));
+const golden = z.array(z.looseObject({ relevant: z.array(z.unknown()) }));
 
-/** queries.json with the first label of the first query swapped for Book 999. */
-const withEditedLabel = JSON.stringify(golden.map((q, i) => (i === 0 ? { ...q, relevant: [999] } : q)));
+/** `queriesJson` with the first label of the first query swapped for Book 999. */
+const withEditedLabel = (queriesJson: string) =>
+  JSON.stringify(golden.parse(JSON.parse(queriesJson)).map((q, i) => (i === 0 ? { ...q, relevant: [999] } : q)));
 
 describe("goldenSetHash", () => {
   it("is a sha256 of the golden set", () => {
@@ -87,11 +88,12 @@ describe("goldenSetHash", () => {
   });
 
   it("changes when one relevance label changes", () => {
-    expect(goldenSetHash(withEditedLabel)).not.toBe(goldenSetHash(QUERIES));
+    expect(goldenSetHash(withEditedLabel(QUERIES))).not.toBe(goldenSetHash(QUERIES));
   });
 
   it("changes when a query is added", () => {
-    expect(goldenSetHash(JSON.stringify([...golden, golden[0]]))).not.toBe(goldenSetHash(QUERIES));
+    const qs = golden.parse(JSON.parse(QUERIES));
+    expect(goldenSetHash(JSON.stringify([...qs, qs[0]]))).not.toBe(goldenSetHash(QUERIES));
   });
 
   it("ignores formatting (a reformat is not a golden-set change)", () => {

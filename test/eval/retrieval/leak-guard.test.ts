@@ -17,13 +17,13 @@ const targetOf = (relevant: readonly (number | { bookId: number })[]) => {
   return typeof first === "number" ? first : first.bookId;
 };
 
-const noOverlap = queries.filter((q) => q.kind === "no-overlap-paraphrase");
-const cases = noOverlap.map((q) => [q.id, q] as const);
+const nop = queries.filter((q) => q.kind === "no-overlap-paraphrase");
+const cases = nop.map((q) => [q.id, q] as const);
 
 describe("no-overlap-paraphrase lexical-leak guard", () => {
   it("covers all 8 queries, at least 5 on the three new books 122-124", () => {
-    expect(noOverlap).toHaveLength(8);
-    expect(noOverlap.filter((q) => [122, 123, 124].includes(targetOf(q.relevant))).length).toBeGreaterThanOrEqual(5);
+    expect(nop).toHaveLength(8);
+    expect(nop.filter((q) => [122, 123, 124].includes(targetOf(q.relevant))).length).toBeGreaterThanOrEqual(5);
   });
 
   it.each(cases)("%s shares no content stem with its target book", (_, q) => {
