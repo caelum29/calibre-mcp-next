@@ -78,7 +78,9 @@ that load skills over MCP. Not showing up in Claude Code? It skips MCP-served sk
 `DO_NOT_TRACK` is set: start it with `env -u DO_NOT_TRACK claude`.
 
 Settings are environment variables, listed with their defaults in [.env.example](.env.example).
-Write tools are listed only when `CALIBRE_MCP_ENABLE_WRITE` is on.
+Write tools are listed only when `CALIBRE_MCP_ENABLE_WRITE` is on. With several Libraries,
+`CALIBRE_MCP_LIBRARY` (a Library ID or display name) says which one a read uses when the call names
+none; a write still has to name its Library.
 
 Until it ships as `calibre-mcp` 1.0 (`docs/adr/0006-next-becomes-calibre-mcp-1-0.md`), it runs
 beside the old server under its own name, `calibre-mcp-next`, with its own data directory, so both

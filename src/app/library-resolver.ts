@@ -32,7 +32,7 @@ export function createLibraryResolver(ports: LibraryResolverPorts): BookResolver
   async function resolve(request: LibraryRequest): Promise<Result<string, LibraryResolutionError>> {
     // No cache: a Library added or removed in Calibre counts from the next call on.
     const info = await ports.server.libraryInfo();
-    if (info.ok) return resolveLibrary(info.value, request);
+    if (info.ok) return resolveLibrary(info.value, request, ports.settings?.library);
     // A call bound to a Library names it even when library info failed, so the `tool call` line can (#120).
     return request.boundLibraryId === undefined ? info : inLibrary(request.boundLibraryId, info);
   }

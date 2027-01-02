@@ -22,6 +22,11 @@ the old `CALIBRE_MCP_` names where the meaning is the same (`SERVER_URL`, `LIBRA
 `ADD_ROOTS`; new: `USERNAME`, `PASSWORD`, [ADR-0007](0007-optional-login-for-remote-content-servers.md)), so switching to 1.0 needs no config edits; `CALIBREDB_PATH` goes away with
 [ADR-0002](0002-writes-over-content-server-http.md).
 
+Note of 2027-01-02 ([#701](https://github.com/caelum29/calibre-mcp-next/issues/701)): `CALIBRE_MCP_LIBRARY` is read, as
+the Default Library of a read. `CALIBRE_MCP_MAX_BOOK_BYTES` is dropped (a download is limited by a stall and a total
+time, and a size limit is [#158](https://github.com/caelum29/calibre-mcp-next/issues/158)), and so is
+`CALIBRE_MCP_BOARD_STYLE` (the Cover board has a switch between its views).
+
 Release machinery (release-please, npm Trusted Publishing, the MCPB bundle, MCP Registry publishing,
 `SECURITY.md`) is set up when the code moves to the public repository, not before. Pull request titles
 are Conventional Commits from the start, so the history is ready for release-please.
