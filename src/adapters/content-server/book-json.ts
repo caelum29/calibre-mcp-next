@@ -175,7 +175,7 @@ type SummaryExtras = Pick<
 
 /**
  * A summary's identifiers (the Metadata checks read its ISBN, #456), its Formats (calibre_find_duplicates
- * ranks a Target Book by them, #490) with each file's size (#491), its author sort (#458) and its Comments (calibre_find_books shows
+ * ranks a Target Book by them, #490) with each file's size (#491) and `mtime`, its author sort (#458) and its Comments (calibre_find_books shows
  * an excerpt, #680); undefined when one is unreadable.
  */
 export function summaryExtras(entry: JsonObject): SummaryExtras | undefined {

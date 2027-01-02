@@ -123,8 +123,8 @@ The SHA-256 of one Book text. The same fingerprint means the same text, so the s
 _Avoid_: checksum (the Cursor's own field), hash, version
 
 **Format stamp**:
-The size and `mtime` of one Format file, as Calibre reports them. A metadata edit leaves it as it is, so a
-Book text is made again only when it changes
+The size and `mtime` of one Format file, as Calibre reports them. Another stamp means the Book text is
+made again; a metadata edit leaves the stamp as it is
 ([ADR-0071](docs/adr/0071-the-book-text-cache-is-keyed-by-the-format-stamp.md)).
 _Avoid_: file version, last modified (that is the Book's), ETag (the served file's, which the Reader uses)
 

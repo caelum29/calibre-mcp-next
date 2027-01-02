@@ -1,5 +1,5 @@
 // What a Book text is made from (GLOSSARY: Format stamp): the one rule for "this Book's text did not change", which
-// needs the Book's record only, no download. The Book text cache is keyed by it, and the Index compares it (ADR-0071).
+// needs the Book's record only, no download. The Book text cache is keyed by it (ADR-0071).
 import type { BookSummaryRecord } from "../book/book.js";
 import { chooseExtractFormat } from "./extract-format.js";
 

@@ -23,7 +23,7 @@ export const fromLastModified = (lastModified: string): MadeFrom => ({ kind: "la
  * What a BookTextSource adds to a text the FakeTextExtractor converted: it names no version, which
  * the Book text records as `unknown`.
  */
-export const madeFrom = (converter: ConverterLabel, from: unknown = expect.anything()) => ({
+export const madeFrom = (converter: ConverterLabel, from: MadeFrom = SOME_STAMP) => ({
   textFingerprint: expect.stringMatching(/^[0-9a-f]{64}$/) as unknown,
   textRulesVersion: TEXT_RULES_VERSION,
   converter,
