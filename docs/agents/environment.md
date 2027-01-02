@@ -64,7 +64,8 @@
   note, unless the body holds a delegation line. The check reads text: it closes forgotten lines, not a forged decision. It is required once Artem adds `merge-ready` and `frozen-red-tests` to the
   required checks of the `protect main` ruleset (the agent's token gets 403 there).
 - **Delegated tickets** ([ADR-0068](../adr/0068-a-delegated-ticket-merges-on-a-session-and-a-reviewer.md),
-  #1010). Two lines count beside Artem's own, only when the PR body closes at least one issue and every one it
+  #1010; the stop-list, the way out and when the brake is set are in
+  [ADR-0069](../adr/0069-a-delegated-pr-waits-only-for-what-cannot-be-left-out.md)). Two lines count beside Artem's own, only when the PR body closes at least one issue and every one it
   closes has the label `delegated`:
   - `Decided by delegation <YYYY-MM-DD>: (<letter>) <choice>; reviewer: <why>` in a Deviation, read by the
     merge check (guard-git and `merge-ready`);

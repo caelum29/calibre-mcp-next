@@ -1,4 +1,4 @@
-// The delegation reviewer's run on past PRs (#1012, ADR-0068). `pnpm delegation-replay` prints the report from the
+// The delegation reviewer's run on past PRs (#1012, ADR-0069). `pnpm delegation-replay` prints the report from the
 // committed plan and answers and exits 0 whatever the numbers: Artem reads them. `plan` reads the PRs from gh;
 // `run` asks the reviewer through `claude -p` on the subscription.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
