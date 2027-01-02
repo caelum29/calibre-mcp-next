@@ -3,6 +3,8 @@
 import { existsSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { openIndex } from "../../../src/adapters/index-store/open-index.js";
+import { hashEmbedder } from "../../fakes/hash-embedder.js";
 import { axis, type IndexFile, indexFile, LIB, memoryStore, type OldStore } from "./old-store.js";
 
 const chunk = (body: string) => ({ body, charStart: 0, charEnd: body.length, vector: axis(0) });
@@ -21,6 +23,13 @@ describe("an Index file across processes (calibre-mcp #196)", () => {
     // journal_mode is persistent in the file, so a fresh connection sees it.
     const raw = index.raw();
     expect(raw.prepare("PRAGMA journal_mode").get()).toMatchObject({ journal_mode: "wal" });
+  });
+
+  it("waits 5 s for a lock unless it is told otherwise", () => {
+    const identity = { libraryId: LIB, embedder: hashEmbedder.description };
+    const db = openIndex(index.file, identity);
+    expect(db.prepare("PRAGMA busy_timeout").get()).toEqual({ timeout: 5000 });
+    db.close();
   });
 
   it("a writer waits out another connection's write lock instead of failing at once", () => {
