@@ -94,7 +94,11 @@ Done when the last reviewer read the body and the code as they are now, and each
 
 ## Step 5: the merge
 
-A line by delegation counts as Artem's does in step 5's conditions. Before the merge, check two more things:
+A line by delegation counts as Artem's does in step 5's conditions. **A required check that fails** does not wait for
+Artem either, because it is not on the stop-list: fix it on the branch, run `code-review` again, let a new reviewer read the
+code as below, and go on to the merge. The PR waits only for what that reviewer stops, as in step 4, or for the brake.
+
+Before the merge, check two more things:
 
 - **The reviewer read this code.** When a file other than Markdown changed after the `Delegation review:` commit, ask
   a new reviewer about the whole body, as in step 4. Its lines replace the ones by delegation. An item it now stops
