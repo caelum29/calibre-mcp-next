@@ -1,0 +1,24 @@
+test/domain/book/calendar-day.test.ts
+  s_2f66cbea747c5e::t_8e0583f8dec5f7 4,39-42
+  s_2f66cbea747c5e::t_de16905662e24e 43-44
+src/app/search-full-text.ts
+  s_2f66cbea747c5e::t_859db357c9693f 5-6
+test/catalog/catalog-lint.ts
+  s_2f66cbea747c5e::t_0385e6786397f5 97
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "86e976ed9d552f61e14e2347c81f3133494ec07a",
+  "prompts": {},
+  "sessions": {
+    "s_2f66cbea747c5e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1f36d773-e6d7-405f-b125-f0357dc6db9b",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
