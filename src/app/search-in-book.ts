@@ -1,7 +1,6 @@
 // Use-case: the Passages of one Book text that match a query (calibre-mcp #637). Calibre's
 // full-text search has no location below the Book, so this searches our own Book text from the
-// BookTextSource port; each Passage's offset is where calibre_read_book reads on from, and its Place
-// (ADR-0059) lets the agent cite it without asking for the Outline. A regex
+// BookTextSource port; each Passage's offset is where calibre_read_book reads on from. A regex
 // goes through compileSafeRegex and runs on the RegexScanner port, under its time limit. A
 // Passage Cursor continues the page before it and is refused, never restarted, when it belongs to
 // another search or an older text (#148). Domain + ports only.
