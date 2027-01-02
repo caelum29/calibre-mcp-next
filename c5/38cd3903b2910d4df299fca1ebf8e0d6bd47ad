@@ -1,0 +1,21 @@
+test/scripts/delegation-brake.test.ts
+  s_3dacee965d288c::t_4e5a36f6c03ca1 1-124
+test/scripts/issue-gh.ts
+  s_3dacee965d288c::t_4e5a36f6c03ca1 3-4,18-22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c538cd3903b2910d4df299fca1ebf8e0d6bd47ad",
+  "prompts": {},
+  "sessions": {
+    "s_3dacee965d288c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "45d407b5-da44-4b20-8fff-c7cf5f953834",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
