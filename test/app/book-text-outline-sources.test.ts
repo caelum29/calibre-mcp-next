@@ -10,6 +10,7 @@ import { FakeContentServer, formatFileKey } from "../fakes/fake-content-server.j
 import { FakeOutlineSourceReader } from "../fakes/fake-outline-source-reader.js";
 import { FakeTextExtractor } from "../fakes/fake-text-extractor.js";
 import { InMemoryTextCache } from "../fakes/in-memory-text-cache.js";
+import { madeFrom } from "../fakes/text-identity.js";
 import { PAGE_OF_PROSE } from "../fixtures/books/text.js";
 
 const shelf = aLibrary({ id: "Shelf" });
@@ -49,7 +50,12 @@ describe("BookTextSource, Outline sources", () => {
     const result = await source.bookText(request);
     expect(result).toEqual({
       ok: true,
-      value: { format: "pdf", text: `first page ${PAGE_OF_PROSE}\fsecond page`, outlineSources: { pdfOutline } },
+      value: {
+        format: "pdf",
+        text: `first page ${PAGE_OF_PROSE}\fsecond page`,
+        outlineSources: { pdfOutline },
+        ...madeFrom("pdftotext", book.lastModified),
+      },
     });
     expect(server.downloads).toEqual([formatFileKey(shelf.id, book.id, "pdf")]);
     expect(reader.reads.map((r) => [r.file.format, new TextDecoder().decode(r.file.bytes), r.text])).toEqual([
@@ -63,7 +69,10 @@ describe("BookTextSource, Outline sources", () => {
     const { server, extractor, reader, source, request } = setup(book, PAGE_OF_PROSE, { pdf: { pdfOutline } });
     await source.bookText(request);
     const second = await source.bookText(request);
-    expect(second).toEqual({ ok: true, value: { format: "pdf", text: PAGE_OF_PROSE, outlineSources: { pdfOutline } } });
+    expect(second).toEqual({
+      ok: true,
+      value: { format: "pdf", text: PAGE_OF_PROSE, outlineSources: { pdfOutline }, ...madeFrom("pdftotext") },
+    });
     expect([server.downloads.length, extractor.calls.length, reader.reads.length]).toEqual([1, 1, 1]);
   });
 
@@ -87,7 +96,10 @@ describe("BookTextSource, Outline sources", () => {
     const { reader, source, request, stored } = setup(book, PAGE_OF_PROSE);
     await source.bookText(request);
     const second = await source.bookText(request);
-    expect(second).toEqual({ ok: true, value: { format: "pdf", text: PAGE_OF_PROSE, outlineSources: {} } });
+    expect(second).toEqual({
+      ok: true,
+      value: { format: "pdf", text: PAGE_OF_PROSE, outlineSources: {}, ...madeFrom("pdftotext") },
+    });
     expect([(await stored("pdf"))?.outlineSources, reader.reads.length]).toEqual([{}, 1]);
   });
 

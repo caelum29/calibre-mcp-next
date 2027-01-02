@@ -17,6 +17,7 @@ import { CONVERTER_LOOKUP } from "../src/app/ports/converters.js";
 import { SERVER_LOG, type ServerLog } from "../src/app/ports/log.js";
 import { createDataDir } from "../src/adapters/storage/data-dir.js";
 import type { LoadedRuntime } from "../src/load-runtime.js";
+import { join } from "node:path";
 import {
   BOOK_VIEWER,
   CLOCK,
@@ -102,6 +103,8 @@ export function aLoadedRuntime(values: Partial<LoadedRuntime> = {}): LoadedRunti
     dataDir: createDataDir(process.env),
     converters: {},
     signer: new FakeSigner(),
+    modelsDir: join(createDataDir(process.env).root(), "models"),
+    command: (name) => `node "/checkout/dist/main.js" ${name}`,
     ...values,
   };
 }

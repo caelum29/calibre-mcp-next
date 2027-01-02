@@ -21,6 +21,15 @@ async function isFile(real: string): Promise<boolean> {
   }
 }
 
+/** Why the read of a file that passed the check failed (#868): the system's error never leaves the adapter. */
+function readRefusal(error: unknown, path: string): PathRefusal {
+  const code = error instanceof Error && "code" in error ? error.code : undefined;
+  if (code === "ENOENT") return { code: "file_not_found", path };
+  if (code === "EACCES" || code === "EPERM") return { code: "file_unreadable", path, reason: "denied" };
+  const reason = code === "ERR_FS_FILE_TOO_LARGE" ? "too_large" : "read_failed";
+  return { code: "file_unreadable", path, reason };
+}
+
 /** LocalFiles over the file system, limited to `roots`. */
 export function createLocalFiles(roots: readonly string[]): LocalFiles {
   return {
@@ -33,7 +42,11 @@ export function createLocalFiles(roots: readonly string[]): LocalFiles {
         return err({ code: "path_not_allowed", path, roots: [...roots] });
       }
       if (real === undefined || !(await isFile(real))) return err({ code: "file_not_found", path });
-      return ok({ path: real, name: basename(real), bytes: new Uint8Array(await readFile(real)) });
+      try {
+        return ok({ path: real, name: basename(real), bytes: new Uint8Array(await readFile(real)) });
+      } catch (error) {
+        return err(readRefusal(error, path));
+      }
     },
     async walk(folder: string): Promise<Result<FolderListing, FolderRefusal>> {
       return walkFolder(folder, { roots, realRoots: await realRootsOf(roots) });

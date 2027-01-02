@@ -16,11 +16,12 @@ src/*.module.ts   composition: calibre-core binds adapters to port tokens; each 
                   binds its use-cases with provide-over-ports.ts and lists its tool providers
                   (ADR-0021); app.module.ts is the root: core and Slice modules, the tool safety
                   net and call interceptor, McpModule config.
+src/cli.ts       the command line (`models download`): boots without McpModule, writes to stderr (ADR-0060).
 src/load-runtime.ts  builds from an env object what both forRoot take: Settings, the one Server log,
-                  DataDir, converter paths, Signer (ADR-0019).
+                  DataDir, converter paths, Signer, the models folder, the whole command (ADR-0019, ADR-0067).
 src/main.ts       process entry: hands process.env to loadRuntime (the only read of the environment in
                   src/), installs the log it returns, Nest application context + McpStdioServer.listen().
-                  Nothing else.
+                  With arguments it hands them to src/cli.ts instead of serving. Nothing else.
 ```
 
 Each layer and `test/` has an `AGENTS.md` with its own rules, loaded when you work there
@@ -71,8 +72,7 @@ read _Code comments_ there.
 
 - **No direct MCP SDK imports in src/**, except in `src/tools/extensions/`. `@nestjs/mcp` is the
   seam: it builds the SDK server and runs `serveStdio` under `McpStdioServer`. The extensions there
-  are the SDK's `ServerExtension`; our patch of the package hands them to its `McpServer` until
-  upstream ships that option
+  are the SDK's `ServerExtension`, handed to its `McpServer` by the module's `extensions` option
   ([ADR-0038](docs/adr/0038-nestjs-mcp-is-patched-with-an-extensions-option-until-upstream-ships-one.md),
   [ADR-0052](docs/adr/0052-mcp-extensions-take-the-sdks-server-extension-shape.md)).
 - **Keep `stdio: { legacy: "serve" }`** in `app.module.ts` until the clients we target (Claude

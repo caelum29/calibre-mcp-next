@@ -1,10 +1,15 @@
 // The MetadataReader adapter (#33): an EPUB's OPF read from its zip in process, a PDF's document
-// info through poppler's pdfinfo. Best effort: anything it cannot read gives `{}`.
-import { describe, expect, it } from "vitest";
+// info through poppler's pdfinfo. Best effort: anything it cannot read gives `{}`. A cancelled call
+// stops pdfinfo (#978).
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, describe, expect, it } from "vitest";
 import { findBinary } from "../../../src/adapters/converters/find-binary.js";
 import { createLocalMetadataReader } from "../../../src/adapters/converters/local-metadata-reader.js";
 import { buildEpub } from "../../fixtures/books/epub.js";
 import { buildPdf } from "../../fixtures/books/pdf.js";
+import { allGone, killStartedConverters, slowConverter } from "../../fakes/slow-converter.js";
 
 const PDFINFO = findBinary(process.env, "pdfinfo");
 const bytesOf = (data: Uint8Array | string) =>
@@ -60,5 +65,29 @@ describe.skipIf(PDFINFO === undefined)("MetadataReader on PDF (needs poppler)", 
 
   it("reads nothing from a damaged PDF", async () => {
     expect(await reader.read({ format: "pdf", bytes: bytesOf("%PDF-1.4 broken") })).toEqual({});
+  });
+});
+
+describe.skipIf(process.platform === "win32")("MetadataReader on a cancelled call", () => {
+  const root = mkdtempSync(join(tmpdir(), "metadata-cancel-"));
+  afterAll(() => {
+    killStartedConverters();
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  // under pdfinfo's own limit of 10 s: only the cancel can stop it in time
+  it("stops the pdfinfo it started and reads nothing", { timeout: 8000 }, async () => {
+    const slow = slowConverter(root, "pdfinfo");
+    const call = new AbortController();
+    const read = createLocalMetadataReader({ pdfinfo: slow.bin }).read(
+      { format: "pdf", bytes: bytesOf("%PDF-1.4") },
+      call.signal,
+    );
+    const pids = await slow.started();
+
+    call.abort();
+
+    expect(await read).toEqual({});
+    expect(await allGone([pids.converter, pids.worker])).toBe(true);
   });
 });
