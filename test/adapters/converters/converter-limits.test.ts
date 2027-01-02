@@ -97,3 +97,15 @@ describe.skipIf(process.platform === "win32")("an Outline read in a page", () =>
     expect(await reader.read(pdf, "", { pageLeftMs: 60_000 })).toEqual(ok({}));
   });
 });
+
+describe.skipIf(process.platform === "win32")("a whole file converted within a given length", () => {
+  it("still says which version of the converter made the text", async () => {
+    const ebookConvert = script(
+      "versioned-convert",
+      `case "$1" in --version) echo 'ebook-convert (calibre 9.22.0)';; *) printf words > "$2";; esac`,
+    );
+    const extractor = createLocalTextExtractor({ converters: { ebookConvert } });
+    const extracted = await extractor.extract(epub, undefined, { timeoutMs: 5000 });
+    expect(extracted.ok && extracted.value.converterVersion).toBe("9.22.0");
+  });
+});

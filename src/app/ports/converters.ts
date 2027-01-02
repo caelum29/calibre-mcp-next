@@ -28,8 +28,9 @@ export interface RawText {
 }
 
 /**
- * How much of a Format file one extraction reads, and how long it may take (#233): the add path's
- * ISBN scan needs only the front and back matter, never the whole file.
+ * How much of a Format file one extraction reads, and how long it may take: the add path's ISBN scan
+ * needs only the front and back matter, never the whole file (#233), and a batch read of a Book text
+ * gives the whole file its own length (ADR-0063).
  */
 export interface ExtractBound {
   /**
@@ -45,7 +46,7 @@ export interface ExtractBound {
 export interface TextExtractor {
   /**
    * `signal` is the call's own: when it aborts (the client cancelled, #151), the run stops.
-   * Without `bound` the whole file is converted, as the Book text cache needs it.
+   * Without `bound.pages` the whole file is converted, as the Book text cache needs it.
    */
   extract(file: FormatFile, signal?: AbortSignal, bound?: ExtractBound): Promise<Result<RawText, ExtractionError>>;
 }
@@ -62,8 +63,9 @@ export type OutlineStop = AbortSignal | { signal?: AbortSignal | undefined; page
 /**
  * Reads the Outline sources inside a Format file (ADR-0004, ADR-0023): a PDF's outline (bookmarks)
  * or an EPUB's table of contents anchored in its normalised Book text. Best effort: a Format
- * without one, or one that cannot be read in time, gives `{}` and the chapter detector takes over.
- * The one failure is a run stopped by a signal (#151): `{}` then would be cached as if real.
+ * without one, or one that cannot be read in its own time, gives `{}` and the chapter detector takes over.
+ * It fails only for a run stopped by a signal (#151) or by the end of a page (ADR-0063): `{}` then would
+ * be cached as if real.
  */
 export interface OutlineSourceReader {
   /** A run that only got what was left of a page, and used it up, fails as `conversion_timeout` (ADR-0063). */

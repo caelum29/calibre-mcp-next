@@ -24,6 +24,14 @@ export type ConversionAborted = Extract<ExtractionError, { code: "conversion_abo
 /** A run that used up the time it was given. */
 export type ConversionTimeout = Extract<ExtractionError, { code: "conversion_timeout" }>;
 
+/** The {@link ConversionTimeout} of a run on this Format that was given `seconds`. */
+export const conversionTimeout = (format: string, seconds: number): ConversionTimeout => ({
+  code: "conversion_timeout",
+  retryable: true,
+  format,
+  seconds,
+});
+
 /** The {@link ConversionAborted} of a run on this Format; the one place that builds it. */
 export const conversionAborted = (format: string): ConversionAborted => ({
   code: "conversion_aborted",
