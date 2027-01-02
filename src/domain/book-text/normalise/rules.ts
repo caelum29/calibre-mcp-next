@@ -12,6 +12,8 @@ export interface Range {
 /** A code span with its delimiters, each `ticks` backticks long. */
 export interface CodeSpan extends Range {
   readonly ticks: number;
+  /** In a row of a table, where Calibre escapes a pipe even in code. */
+  readonly inTable?: boolean;
 }
 
 /** The code of a text, each list in document order with no overlaps; `all` holds the other lists too. */

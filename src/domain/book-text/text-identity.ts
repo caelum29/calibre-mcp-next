@@ -25,7 +25,7 @@ export interface TextIdentity {
  * The Format preference order and the text-layer check decide which text is taken, not how it comes
  * out, so they are no cause.
  */
-export const TEXT_RULES_VERSION = 3;
+export const TEXT_RULES_VERSION = 4;
 
 /** The Text fingerprint of a normalised Book text: the SHA-256 of its UTF-8 bytes. */
 export function textFingerprint(text: string): Promise<string> {

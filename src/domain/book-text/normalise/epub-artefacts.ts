@@ -1,6 +1,6 @@
 // EPUB artefact rule set of the normalisation stage (calibre-mcp #560): removes what ebook-convert's Markdown
 // writer adds to the text (escapes, entities, markers, blank runs). No character in code is decoded or
-// unescaped, and heading markers stay (the Outline reads them).
+// unescaped but a pipe in a table, and heading markers stay (the Outline reads them).
 
 import type { TextEdit } from "../offset-map.js";
 import { findCode } from "./markdown-code.js";
@@ -58,7 +58,25 @@ const em = proseRule("markdown-em", /(?<![\p{L}\p{N}*\\])\*(?=[^\s*])[^\n*]*?[^\
   unwrap(rangeOf(m), 1),
 );
 
-// 3. Code-span delimiters at word boundaries: the code stays, the backticks go, with the space
+// 3. Calibre puts one backslash before every pipe of a table cell, in a code span too (#1047).
+// Elsewhere a backslash in code is the book's own. Prose is left to the literals rule.
+const tablePipes: TextRule = {
+  name: "table-code-pipes",
+  apply: (text, code) =>
+    replaceRanges(
+      text,
+      code.spans.flatMap((span) =>
+        span.inTable
+          ? [...text.slice(span.start, span.end).matchAll(/\\\|/g)].map((m) => {
+              const start = span.start + m.index;
+              return { start, end: start + 1, by: "" };
+            })
+          : [],
+      ),
+    ),
+};
+
+// 4. Code-span delimiters at word boundaries: the code stays, the backticks go, with the space
 // Calibre pads inside them when the code starts or ends with a backtick or has a space at both ends.
 // Runs before the next rule, while the `<!-- -->` between two spans still stands for the boundary.
 const codeSpans: TextRule = {
@@ -88,7 +106,7 @@ const ENTITIES: ReadonlyMap<string, string> = new Map([
 const opensLineWithHash = (m: RegExpExecArray) =>
   m[0] === String.raw`\#` && /(^|\n)[ \t]*$/.test(m.input.slice(Math.max(0, m.index - 64), m.index));
 
-// 4. What Calibre writes for a character Markdown would read as markup: a backslash before ASCII
+// 5. What Calibre writes for a character Markdown would read as markup: a backslash before ASCII
 // punctuation, and since 9.22 three entities; also the empty comment that keeps two blocks or code
 // spans apart. One left-to-right pass, so what one escape leaves never reads as another: `\\\(` becomes
 // `\(`, `&amp;lt;` becomes `&lt;`, and a book's own `<!-- -->`, written `<\!-- -->`, stays. Runs after
@@ -99,7 +117,7 @@ const literals = proseRule("markdown-literals", /\\[!-/:-@[-`{-~]|&(?:lt|amp|#61
   return opensLineWithHash(m) ? [] : [{ start: m.index, end: m.index + 1, by: "" }];
 });
 
-// 5. Token-spaced code (book 715: `np    .    array    (    x`). A line qualifies when, after
+// 6. Token-spaced code (book 715: `np    .    array    (    x`). A line qualifies when, after
 // its indentation, at least three runs of 3+ spaces separate its tokens and at least one token is
 // bare punctuation; a space-aligned table has no bare punctuation token, so it stays. Each run
 // becomes one space, and none next to `.`, `(` or `[`.
@@ -127,7 +145,7 @@ const squeeze: TextRule = {
       for (const run of body.matchAll(/ {3,}/g)) {
         const before = body[run.index - 1] ?? "";
         const after = body[run.index + run[0].length] ?? "";
-        if (after === "") continue; // trailing spaces are rule 6's
+        if (after === "") continue; // trailing spaces are rule 7's
         const by = ".([".includes(before) || ".([".includes(after) ? "" : " ";
         const at = start + run.index;
         parts.push(text.slice(last, at), by);
@@ -142,18 +160,18 @@ const squeeze: TextRule = {
   },
 };
 
-// 6. Trailing spaces and tabs on a line (Markdown hard breaks). An empty ATX heading ("# ") keeps
+// 7. Trailing spaces and tabs on a line (Markdown hard breaks). An empty ATX heading ("# ") keeps
 // its space: it stays a heading marker for the chunker and the chapter detectors. A match starts
 // only at the first blank of a run, so a long interior run is tried once, not once per space.
 const trailing = layoutRule("trailing-spaces", /(?<![ \t])(?<!(?:^|\n)#{1,6})[ \t]+(?=\n|$)/g, "");
 
-// 7. Three or more line breaks (blank-line runs) become one blank line; `\n\n` stays (the chunker
+// 8. Three or more line breaks (blank-line runs) become one blank line; `\n\n` stays (the chunker
 // prefers it). Runs only over plain `\n`, so a `\f` page break is never merged away.
 const blankRuns = layoutRule("blank-runs", /\n{3,}/g, "\n\n");
 
 /** calibre-mcp #560: ebook-convert Markdown artefacts, after the character rules. */
 export const EPUB_ARTEFACT_RULES: RuleSet = {
   name: "epub-artefacts",
-  rules: [strong, em, codeSpans, literals, squeeze, trailing, blankRuns],
+  rules: [strong, em, tablePipes, codeSpans, literals, squeeze, trailing, blankRuns],
   findCode,
 };
