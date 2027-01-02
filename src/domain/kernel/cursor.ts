@@ -23,6 +23,9 @@ export const CURSOR_KINDS = [
 
 export type CursorKind = (typeof CURSOR_KINDS)[number];
 
+/** The kinds whose tool is a write tool, listed only with the Write gate on (ADR-0064). */
+export const WRITE_CURSOR_KINDS: readonly CursorKind[] = [];
+
 /**
  * Why a Cursor was refused: `unreadable` = not one this server issued as it is (an older one
  * included), `other_tool` = issued by `tool`, not by the tool it was given to. Each tool adds its own
