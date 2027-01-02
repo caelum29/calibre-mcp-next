@@ -1,0 +1,24 @@
+test/tools/search-full-text-years.tool.test.ts
+  s_2f66cbea747c5e::t_9014207e16d201 1-72
+src/domain/full-text/full-text-hits.ts
+  s_2f66cbea747c5e::t_9014207e16d201 22-23,50-51
+test/app/search-full-text-years.test.ts
+  s_2f66cbea747c5e::t_9014207e16d201 1-75
+  s_2f66cbea747c5e::t_b99eea17191a34 76-80
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3b32c46b0fcd8577fe7c5f3746a70cb1eceef5b0",
+  "prompts": {},
+  "sessions": {
+    "s_2f66cbea747c5e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1f36d773-e6d7-405f-b125-f0357dc6db9b",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
