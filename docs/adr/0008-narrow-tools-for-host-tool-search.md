@@ -9,6 +9,9 @@ Amended by [ADR-0059](0059-one-passage-search-tool-with-one-hit-shape.md): searc
 tool with one hit shape and no ranking mode.
 Amended by [ADR-0064](0064-the-write-gate-is-the-only-setting-that-changes-the-tool-list.md): Toolsets are removed.
 
+Amended by [ADR-0068](0068-a-delegated-ticket-merges-on-a-session-and-a-reviewer.md):
+in a ticket labelled `delegated`, a raise of `MAX_CATALOG_CHARS` does not wait for Artem.
+
 The old server capped itself at about 20 model-facing tools and folded several jobs into one tool behind a
 `mode` / `scope` / `action` parameter, because selection accuracy drops as confusable tools pile up. Hosts
 now defer tool definitions: Claude Code loads only tool names at session start and finds the rest through
@@ -112,8 +115,7 @@ stable; until then the Untrusted fence protects Book text ([ADR-0001](0001-port-
    - **The only bound on the number of tools.** There is no tool-count cap (_Shape_, above), and the
      per-tool limits do not bound that number.
    - **A raise is a Deviation.** A raise of `MAX_CATALOG_CHARS`, or a per-tool exception, is a
-     Deviation of the PR that crosses the limit, decided by Artem like any other (a raise in a ticket labelled
-     `delegated`: by [ADR-0068](0068-a-delegated-ticket-merges-on-a-session-and-a-reviewer.md)). A new
+     Deviation of the PR that crosses the limit, decided by Artem like any other. A new
      `MAX_CATALOG_CHARS` is rounded up to the next multiple of 5,000. The PR shows the size before and
      after of each tool it changed.
    - **Two PRs that each pass alone** are held apart by the strict required checks of the
