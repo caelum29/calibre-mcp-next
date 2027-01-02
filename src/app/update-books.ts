@@ -93,6 +93,8 @@ export interface UpdateBooksRequest {
   fields?: FieldEdits | undefined;
   /** The Confirmation token of the Preview and whether the human accepted it; absent = make a Preview. */
   confirmation?: ConfirmationAnswer | undefined;
+  /** The tool call's signal: after a cancel no further Book is written (#978). */
+  signal?: AbortSignal | undefined;
 }
 
 /** Every way the call can fail as a whole; after the Library is resolved, a failure names it (#138). */

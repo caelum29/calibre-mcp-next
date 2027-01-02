@@ -94,6 +94,8 @@ export interface AddBooksRequest {
   allowDuplicate?: boolean | undefined;
   /** The Confirmation token of a folder's Preview and whether the human accepted it; absent = none given. */
   confirmation?: FolderAnswer | undefined;
+  /** The tool call's signal: after a cancel no further file is started or uploaded (#978). */
+  signal?: AbortSignal | undefined;
 }
 
 /** Add each file of `request`, and report one outcome per file. */

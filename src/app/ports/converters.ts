@@ -75,7 +75,8 @@ export const CONVERTER_LOOKUP = Symbol("ConverterLookup");
  * it is uploaded (#33). Best effort: a file without them, or one that cannot be read, gives `{}`.
  */
 export interface MetadataReader {
-  read(file: FormatFile): Promise<EmbeddedMetadata>;
+  /** `signal` is the call's own: when it aborts (the client cancelled, #978), the run stops. */
+  read(file: FormatFile, signal?: AbortSignal): Promise<EmbeddedMetadata>;
 }
 
 /** DI token for {@link MetadataReader}. */
