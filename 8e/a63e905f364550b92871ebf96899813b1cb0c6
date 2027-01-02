@@ -1,0 +1,33 @@
+.claude/skills/nestjs-mcp/SKILL.md
+  s_1808591eee6c53::t_ee51784e1e27fd 4,99,184,188
+.github/dependabot.yml
+  s_1808591eee6c53::t_ee51784e1e27fd 32-33
+docs/adr/0052-mcp-extensions-take-the-sdks-server-extension-shape.md
+  s_1808591eee6c53::t_ee51784e1e27fd 31-36
+scripts/lib/tool-eval/path-filter.mts
+  s_1808591eee6c53::t_ee51784e1e27fd 13-15
+docs/adr/0011-full-index-build-runs-from-the-cli.md
+  s_1808591eee6c53::t_ee51784e1e27fd 18
+AGENTS.md
+  s_1808591eee6c53::t_ee51784e1e27fd 74
+docs/adr/0038-nestjs-mcp-is-patched-with-an-extensions-option-until-upstream-ships-one.md
+  s_1808591eee6c53::t_ee51784e1e27fd 12-15
+src/tools/AGENTS.md
+  s_1808591eee6c53::t_ee51784e1e27fd 8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8ea63e905f364550b92871ebf96899813b1cb0c6",
+  "prompts": {},
+  "sessions": {
+    "s_1808591eee6c53": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b3f4af00-bbdc-40ca-b0b7-8614eb4f0556",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
