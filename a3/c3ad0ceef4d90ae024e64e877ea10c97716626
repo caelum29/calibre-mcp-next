@@ -1,0 +1,31 @@
+GLOSSARY.md
+  s_a3e8c7da188542::t_fa7c3118250130 125-130
+docs/adr/0019-use-cases-compose-through-ports-and-modules-follow-slices.md
+  s_a3e8c7da188542::t_bdb063e37ea6c4 18-20
+docs/adr/0023-outline-sources-are-read-at-conversion-and-cached-with-the-book-text.md
+  s_a3e8c7da188542::t_5b0df5686b3675 23-25
+docs/adr/0070-a-book-text-is-identified-by-its-text-fingerprint.md
+  s_a3e8c7da188542::t_2d9b380332c1b2 16-18
+docs/adr/0071-the-book-text-cache-is-keyed-by-the-format-stamp.md
+  s_a3e8c7da188542::t_e5da4a30b2efb0 1-59
+docs/adr/README.md
+  s_a3e8c7da188542::t_b92202220148d9 90
+src/adapters/AGENTS.md
+  s_a3e8c7da188542::t_2fb86e79640abf 18
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a3c3ad0ceef4d90ae024e64e877ea10c97716626",
+  "prompts": {},
+  "sessions": {
+    "s_a3e8c7da188542": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b996b334-d993-45ec-be6b-588a3ae9ba04",
+        "model": "unknown"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
