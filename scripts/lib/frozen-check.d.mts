@@ -1,9 +1,12 @@
 // Types for frozen-check.mjs, so the TypeScript tests can import it without allowJs.
+import type { ClosedIssues } from "./delegation.mjs";
 
 /**
  * Where to look: the repository, the ref the branch is compared to, and the PR body if there is one.
  * `against` picks what the RED lines must still be in: HEAD (the CLI and CI) or the staged index (the
- * pre-commit hook), where `excepted` names the files whose changed RED lines are let through.
+ * pre-commit hook), where `excepted` names the files whose changed RED lines are let through. `closed` are
+ * the issues the body closes: an approval by delegation counts only when each is labelled `delegated`
+ * (ADR-0068), and never without them.
  */
 export interface FrozenCheckInput {
   cwd: string;
@@ -11,6 +14,7 @@ export interface FrozenCheckInput {
   body?: string | undefined;
   against?: "HEAD" | "index" | undefined;
   excepted?: readonly string[] | undefined;
+  closed?: ClosedIssues | undefined;
 }
 
 /** The files whose lines a RED commit freezes. */
