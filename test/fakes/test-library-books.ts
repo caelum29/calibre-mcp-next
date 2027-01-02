@@ -1,6 +1,7 @@
 // The Test library's Books as the fake holds them (docs/test-library.md), for the Test library fake (test-library-fake.ts).
 import { aBook } from "./builders.js";
 import { testLibraryColumns } from "./test-library-columns.js";
+import { TEST_LIBRARY_FORMAT_SIZES } from "./test-library-format-sizes.js";
 
 /**
  * The Test library's Books (docs/test-library.md), in Calibre's default order: by sort title. Each
@@ -192,4 +193,8 @@ export const TEST_LIBRARY_BOOKS = [
     published: "2004-02-29T22:00:00+00:00",
     lastModified: "2026-12-06T21:44:58+00:00",
   }),
-].map((book) => ({ ...book, customFields: testLibraryColumns(book.id, book.title) }));
+].map((book) => ({
+  ...book,
+  formatSizes: TEST_LIBRARY_FORMAT_SIZES.get(book.id) ?? [],
+  customFields: testLibraryColumns(book.id, book.title),
+}));

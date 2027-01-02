@@ -7,6 +7,7 @@ import type { BookNotFound } from "../domain/book/book-details.js";
 import { recordedConverterVersion } from "../domain/book-text/converter-label.js";
 import type { ConversionAborted } from "../domain/book-text/extraction-error.js";
 import { chooseExtractFormat, noTextReason } from "../domain/book-text/extract-format.js";
+import type { MadeFrom } from "../domain/book-text/format-stamp.js";
 import { normaliseText, ruleSetsFor } from "../domain/book-text/normalise.js";
 import { TEXT_RULES_VERSION, textFingerprint } from "../domain/book-text/text-identity.js";
 import { hasTextLayer } from "../domain/book-text/text-layer.js";
@@ -33,8 +34,8 @@ export function createBookTextSource(ports: BookTextPorts): BookTextSource {
 }
 
 /** What a use-case sees of a cache entry: the Offset map stays in the cache. */
-function bookTextOf({ offsetMap: _, ...entry }: CachedText, lastModified: string): BookText {
-  return { ...entry, lastModified };
+function bookTextOf({ offsetMap: _, ...entry }: CachedText, madeFrom: MadeFrom): BookText {
+  return { ...entry, madeFrom };
 }
 
 async function bookText(ports: BookTextPorts, request: BookTextRequest): Promise<Result<BookText, BookTextError>> {
@@ -46,13 +47,14 @@ async function bookText(ports: BookTextPorts, request: BookTextRequest): Promise
   const format = chooseExtractFormat(formats, request.format);
   // nothing to download: spreadsheets, archives and images have no text to convert
   if (format === undefined) return err({ code: "no_extractable_format", retryable: false, formats });
-  const key = { libraryId, bookId, format, lastModified };
+  const madeFrom: MadeFrom = { kind: "last_modified", lastModified };
+  const key = { libraryId, bookId, format, madeFrom };
   const hit = await ports.cache.get(key);
-  if (hit) return ok(bookTextOf(hit, lastModified));
+  if (hit) return ok(bookTextOf(hit, madeFrom));
   const converted = await convert(ports, request, format);
   if (!converted.ok) return converted;
   await ports.cache.put(key, converted.value);
-  return ok(bookTextOf(converted.value, lastModified));
+  return ok(bookTextOf(converted.value, madeFrom));
 }
 
 /** Download, convert and normalise one Format, then read its Outline sources from the same bytes. */

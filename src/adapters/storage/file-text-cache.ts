@@ -64,7 +64,7 @@ interface StoredText extends TextIdentity {
 
 const fileName = (key: TextCacheKey): string =>
   createHash("sha256")
-    .update(JSON.stringify([key.libraryId, key.bookId, key.format, key.lastModified]))
+    .update(JSON.stringify([key.libraryId, key.bookId, key.format, key.madeFrom.kind]))
     .digest("hex") + SUFFIX;
 
 const isRecord = (value: unknown): value is JsonObject =>

@@ -12,6 +12,7 @@ import { FakeContentServer, formatFileKey } from "../fakes/fake-content-server.j
 import { FakeOutlineSourceReader } from "../fakes/fake-outline-source-reader.js";
 import { FakeTextExtractor } from "../fakes/fake-text-extractor.js";
 import { InMemoryTextCache } from "../fakes/in-memory-text-cache.js";
+import { fromLastModified, SOME_STAMP, stamped } from "../fakes/text-identity.js";
 import { PAGE_OF_PROSE } from "../fixtures/books/text.js";
 
 const shelf = aLibrary({ id: "Shelf" });
@@ -48,7 +49,7 @@ function setup(
 
 describe("BookTextSource, the Book text's identity", () => {
   it("carries the fingerprint of the normalised text, how it was made and what from", async () => {
-    const book = aBook({ formats: ["PDF"] });
+    const book = aBook(stamped("PDF"));
     const { text } = setup(book, `ﬁrst page ${PAGE_OF_PROSE}`, {
       made: { converter: "pdftotext", converterVersion: "26.11.0" },
     });
@@ -61,7 +62,7 @@ describe("BookTextSource, the Book text's identity", () => {
       textRulesVersion: TEXT_RULES_VERSION,
       converter: "pdftotext",
       converterVersion: "26.11.0",
-      lastModified: book.lastModified,
+      madeFrom: SOME_STAMP,
     });
   });
 
@@ -82,16 +83,16 @@ describe("BookTextSource, the Book text's identity", () => {
     expect(other.textFingerprint).not.toBe(one.textFingerprint);
   });
 
-  it("keeps the fingerprint when only last_modified changed", async () => {
-    const book = aBook({ formats: ["PDF"] });
+  it("keeps the fingerprint when only the last_modified of a Book without a Format stamp changed", async () => {
+    const book = aBook({ formats: ["PDF"], formatSizes: [] });
     const first = setup(book, PAGE_OF_PROSE);
     const before = await first.text();
     const changed = { ...book, lastModified: "2026-11-26T10:00:00+00:00" };
     const second = setup(changed, PAGE_OF_PROSE, { cache: first.cache });
     const after = await second.text();
-    expect([after.textFingerprint, after.lastModified, second.extractor.calls.length]).toEqual([
+    expect([after.textFingerprint, after.madeFrom, second.extractor.calls.length]).toEqual([
       before.textFingerprint,
-      changed.lastModified,
+      fromLastModified(changed.lastModified),
       1,
     ]);
   });

@@ -3,12 +3,16 @@
 import { expect, it } from "vitest";
 import type { ContentServer } from "../../src/app/ports/content-server.js";
 import type { CalibreState } from "./content-server.contract.js";
-import { withoutCoverQuery } from "../../src/domain/book/book-files.js";
+import { type FormatSize, withoutCoverQuery } from "../../src/domain/book/book-files.js";
+import { chooseFormat } from "../../src/domain/book-text/format-stamp.js";
 import { testLibraryColumns } from "../fakes/test-library-columns.js";
 import { TEST_LIBRARY_COMMENTS } from "../fakes/test-library-comments.js";
 
 /** Every Book of the Test library, as one recorded Book summaries read asks for them. */
 const ALL_IDS = [3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21];
+
+/** A Book's files by Format name: Calibre lists them in no fixed order. */
+const byFormat = (files: readonly FormatSize[] = []) => files.toSorted((a, b) => a.format.localeCompare(b.format));
 
 /** Custom column `key` of Test library Book `id`, as `server` reads it (#398). */
 async function customOf(server: ContentServer, id: number, key: string) {
@@ -288,13 +292,40 @@ export function describeBookRecordsContract(makeServer: (state?: CalibreState) =
       {
         id: 8,
         formatSizes: expect.arrayContaining([
-          { format: "EPUB", size: 609_131 },
-          { format: "PDF", size: 2_087_572 },
+          expect.objectContaining({ format: "EPUB", size: 609_131 }),
+          expect.objectContaining({ format: "PDF", size: 2_087_572 }),
         ]) as unknown,
       },
       { id: 12, formatSizes: [{ format: "PDF", size: 2_899_776 }] },
       { id: 21, formatSizes: [{ format: "PDF", size: 2_401_424 }] },
     ]);
+  });
+
+  // #915: the Format stamp, which a Book text is cached under, is the same string whichever way it is read.
+  it("gives each Format's size and mtime in one Book's record as in its summary", async () => {
+    const server = await makeServer();
+    const one = await server.book("test-library", 8);
+    const many = await server.bookSummaries("test-library", ALL_IDS);
+    const expected = [
+      { format: "EPUB", size: 609_131, mtime: "2026-11-26T07:49:51.583125+00:00" },
+      { format: "PDF", size: 2_087_572, mtime: "2026-11-26T07:50:03.475653+00:00" },
+    ];
+    expect([
+      one.ok && byFormat(one.value?.formatSizes),
+      many.ok && byFormat(many.value.find((book) => book.id === 8)?.formatSizes),
+    ]).toEqual([expected, expected]);
+  });
+
+  it("gives every Book of a list the Format it is read from and what its text is made from, as its own record does", async () => {
+    const server = await makeServer();
+    const many = await server.bookSummaries("test-library", ALL_IDS);
+    const records = await Promise.all(ALL_IDS.map((id) => server.book("test-library", id)));
+    const fromRecords = records.map((read) => read.ok && read.value && chooseFormat(read.value));
+    expect(many.ok && many.value.map((book) => chooseFormat(book))).toEqual(fromRecords);
+    expect(fromRecords[0]).toEqual({
+      format: "epub",
+      madeFrom: { kind: "format_stamp", size: 378_479, mtime: "2026-11-26T07:39:59.314797+00:00" },
+    });
   });
 
   // #243: a bulk tag change reads each Book's tags from its summary, in the order Calibre keeps them.
@@ -397,6 +428,7 @@ export function describeBookRecordsContract(makeServer: (state?: CalibreState) =
         authors: ["Arthur Conan Doyle"],
         authorSort: "Doyle, Arthur Conan",
         formats: ["EPUB"],
+        formatSizes: [{ format: "EPUB", size: 378_479, mtime: "2026-11-26T07:39:59.314797+00:00" }],
         series: { name: "Sherlock Holmes", index: 1 },
         tags: ["Fiction", "Detective", "Short stories", "Classic"],
         rating: 5,

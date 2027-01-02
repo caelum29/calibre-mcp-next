@@ -1,5 +1,6 @@
 // Ports of the storage adapters (src/adapters/storage/): the Data directory and the Book text cache,
 // everything this server persists between runs (ADR-0019).
+import type { MadeFrom } from "../../domain/book-text/format-stamp.js";
 import type { OffsetMap } from "../../domain/book-text/offset-map.js";
 import type { TextIdentity } from "../../domain/book-text/text-identity.js";
 import type { OutlineSources } from "../../domain/outline/outline-sources.js";
@@ -16,13 +17,13 @@ export interface DataDir {
 /** DI token for {@link DataDir}. */
 export const DATA_DIR = Symbol("DataDir");
 
-/** What a cached Book text is keyed by: a changed Book (new `last_modified`) is a miss, never a stale hit. */
+/** What a cached Book text is keyed by: a changed Format file is a miss, a metadata edit is not (ADR-0071). */
 export interface TextCacheKey {
   libraryId: string;
   bookId: number;
   /** Lower case. */
   format: string;
-  lastModified: string;
+  madeFrom: MadeFrom;
 }
 
 /**

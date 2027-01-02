@@ -1,11 +1,13 @@
 // In-memory TextCache with the adapter's contract (ADR-0019): the same key (Library ID, book id,
-// Format, last_modified) and the same least-recently-used eviction by total size. The contract
+// Format, what the text was made from) and the same least-recently-used eviction by total size. The contract
 // suite in test/contracts/text-cache.contract.ts runs against both.
 import type { CachedText, TextCache, TextCacheKey } from "../../src/app/ports/storage.js";
+import { madeFromKey } from "../../src/domain/book-text/format-stamp.js";
 import { encodeOffsetMap } from "../../src/domain/book-text/offset-map.js";
 import { TEXT_RULES_VERSION } from "../../src/domain/book-text/text-identity.js";
 
-const keyOf = (key: TextCacheKey): string => JSON.stringify([key.libraryId, key.bookId, key.format, key.lastModified]);
+const keyOf = (key: TextCacheKey): string =>
+  JSON.stringify([key.libraryId, key.bookId, key.format, madeFromKey(key.madeFrom)]);
 
 /** Bytes an entry costs: its text and its Offset map, as the adapter stores them. */
 const sizeOf = (entry: CachedText): number =>
