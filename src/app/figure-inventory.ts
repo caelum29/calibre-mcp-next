@@ -18,7 +18,7 @@ export interface FigureInventoryPorts {
   server: Pick<ContentServer, "formatFile">;
   figures: FigureSourceReader;
   cache: TextCache;
-  /** Sets the end of a download. */
+  /** Sets the end of a download and times it against a caller's limit. */
   clock: Clock;
 }
 
