@@ -1,4 +1,4 @@
-// RuntimeInfo adapter over this package's package.json.
+// RuntimeInfo adapter over this package's package.json, and the checkout's built entry.
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { RuntimeInfo } from "../../app/ports/runtime.js";

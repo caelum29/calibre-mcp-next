@@ -2,8 +2,8 @@
 // offline, and the download of the pinned files into it (#849, #991). The only code that talks to
 // huggingface.co, and only the command line binds it.
 import { createHash } from "node:crypto";
-import { createReadStream, createWriteStream } from "node:fs";
-import { mkdir, readdir, rename, rm, stat, statfs } from "node:fs/promises";
+import { createReadStream } from "node:fs";
+import { mkdir, open, readdir, rename, rm, stat, statfs, type FileHandle } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 import { pipeline } from "node:stream/promises";
 import type { HeldFile, ModelFiles } from "../../app/ports/models.js";
@@ -59,7 +59,8 @@ async function clearPartsOf(path: string): Promise<void> {
   const left = names.filter(
     (name) => name.startsWith(prefix) && name.endsWith(".part") && !isRunning(Number(name.slice(prefix.length, -5))),
   );
-  await Promise.all(left.map((name) => rm(join(folder, name), { force: true })));
+  // one that cannot be removed stays; the download into this folder then says why it cannot write
+  await Promise.all(left.map((name) => rm(join(folder, name), { force: true }).catch(() => undefined)));
 }
 
 /** Bytes free on the disk of `folder`, asked of its nearest ancestor that exists. */
@@ -73,33 +74,40 @@ async function freeBytesAt(folder: string): Promise<number> {
   }
 }
 
-/** What one fetch has got so far. */
-interface Arrival {
-  bytes: number;
-  sha256: string;
+// the host of the pins, and the hosts its own redirects send a file to
+const HOSTS = /(?:^|\.)(?:huggingface\.co|hf\.co)$/;
+// as many redirects as fetch itself follows
+const MAX_REDIRECTS = 20;
+
+/** The response at `url`, its redirects followed by hand so that no request leaves {@link HOSTS}. */
+async function fetchPinned(url: string, redirects = 0): Promise<Response> {
+  const response = await fetch(url, { redirect: "manual" });
+  const location = response.headers.get("location");
+  if (response.status < 300 || response.status >= 400 || location === null) return response;
+  await response.body?.cancel();
+  const next = new URL(location, url);
+  if (next.protocol !== "https:" || !HOSTS.test(next.hostname)) {
+    throw new Error(`redirected to ${next.origin}, which is not Hugging Face`);
+  }
+  if (redirects === MAX_REDIRECTS) throw new Error("redirected too many times");
+  return fetchPinned(next.href, redirects + 1);
 }
 
-async function fetchInto(
+/** Writes the body into `part`; the file is closed again when this returns or throws. */
+async function writeBody(
   part: string,
-  url: string,
+  body: ReadableStream<Uint8Array>,
   arrived: (chunk: Uint8Array) => void,
-): Promise<{ status: number } | undefined> {
-  const response = await fetch(url);
-  if (!response.ok || response.body === null) {
-    await response.body?.cancel();
-    return { status: response.status };
+): Promise<void> {
+  const handle: FileHandle = await open(part, "w");
+  try {
+    for await (const chunk of body) {
+      arrived(chunk);
+      await handle.writeFile(chunk);
+    }
+  } finally {
+    await handle.close();
   }
-  await pipeline(
-    response.body,
-    async function* counted(chunks: AsyncIterable<Uint8Array>) {
-      for await (const chunk of chunks) {
-        arrived(chunk);
-        yield chunk;
-      }
-    },
-    createWriteStream(part),
-  );
-  return undefined;
 }
 
 const reasonOf = (error: unknown): string => {
@@ -124,13 +132,18 @@ async function download(
   const failed = (reason: string) =>
     err({ code: "download_failed" as const, path, reason, received: bytes, expected: file.bytes });
   try {
-    await rm(path, { force: true });
+    // asked again here: a second run may have put the right file there since, and it stays
+    if ((await heldAt(path, file)) === "wrong") await rm(path, { force: true });
     await mkdir(dirname(path), { recursive: true });
-    const refused = await fetchInto(part, modelFileUrl(file), arrived);
-    if (refused) return failed(`the server answered HTTP ${refused.status}`);
-    const got: Arrival = { bytes, sha256: hash.digest("hex") };
-    if (got.bytes !== file.bytes || got.sha256 !== file.sha256) {
-      return err({ code: "models_unusable", path, received: got.bytes, expected: file.bytes });
+    const response = await fetchPinned(modelFileUrl(file));
+    if (!response.ok || response.body === null) {
+      await response.body?.cancel();
+      return failed(`the server answered HTTP ${response.status}`);
+    }
+    await writeBody(part, response.body, arrived);
+    if (bytes < file.bytes) return failed("the response ended early");
+    if (bytes > file.bytes || hash.digest("hex") !== file.sha256) {
+      return err({ code: "models_unusable", path, received: bytes, expected: file.bytes });
     }
     // the final name appears only now, and in one step
     await rename(part, path);

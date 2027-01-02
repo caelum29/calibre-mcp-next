@@ -1,4 +1,4 @@
-// What the process environment decides, built once and handed to AppModule.forRoot as values
+// What the process environment decides, built once and handed to the server and the command line as values
 // (ADR-0019, #596): only main.ts reads the environment, and the Nest modules get values, never `env`.
 import { findConverters, type ConverterPaths } from "./adapters/converters/local-text-extractor.js";
 import { processLog, type JsonlLog } from "./adapters/log/jsonl-log.js";

@@ -1,6 +1,6 @@
 // Use-case of `models download` (#991): fetch the pinned files that are missing or wrong.
 import type { Downloaded, DownloadStep, ModelDownloadError } from "../domain/models/download.js";
-import type { ModelFile } from "../domain/models/model-file.js";
+import { totalBytes, type ModelFile } from "../domain/models/model-file.js";
 import { PINNED_FILES } from "../domain/models/model-pins.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
 import type { HeldFile, ModelFiles } from "./ports/models.js";
@@ -47,7 +47,7 @@ export function createDownloadModels({ files }: DownloadModelsPorts): DownloadMo
     await files.clearPartials(PINNED_FILES);
     const wanted = await wantedFiles(files);
     if (wanted.length === 0) return ok({ downloaded: 0 });
-    const needed = wanted.reduce((sum, { file }) => sum + file.bytes, 0);
+    const needed = totalBytes(wanted.map(({ file }) => file));
     const free = await files.freeBytes();
     // before the first request, so a full disk does not cost hundreds of megabytes first
     if (free < needed) return err({ code: "disk_full", folder: files.folder(), needed, free });

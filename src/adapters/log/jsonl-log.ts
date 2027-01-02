@@ -167,8 +167,8 @@ export function createJsonlLog(deps: JsonlLogDeps): JsonlLog & ServerLog {
 
 /**
  * The process's own logger: stderr and the daily file under the Data directory's `logs/`, the wall
- * clock, and the level from the environment. Without `file`, stderr only: a command line run writes
- * nothing into the Data directory (#991).
+ * clock, and the level from the environment. Without `file`, stderr only: a command line run opens
+ * no log file (#991).
  */
 export function processLog(env: NodeJS.ProcessEnv, { file = true } = {}): JsonlLog & ServerLog {
   return createJsonlLog({

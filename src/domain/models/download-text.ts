@@ -1,6 +1,6 @@
 // The texts of `models download`: what a human reads in the terminal (#991, ADR-0067).
 import type { Downloaded, DownloadStep, ModelDownloadError } from "./download.js";
-import type { ModelFile } from "./model-file.js";
+import { totalBytes, type ModelFile } from "./model-file.js";
 
 /** What the command works with: a terminal has not the settings of the MCP client (ADR-0067). */
 export interface CommandSetting {
@@ -13,8 +13,6 @@ function size(bytes: number): string {
   return bytes >= 1e6 ? `${Math.round(bytes / 1e6)} MB` : `${Math.ceil(bytes / 1e3)} kB`;
 }
 
-const total = (files: readonly ModelFile[]): number => files.reduce((sum, file) => sum + file.bytes, 0);
-
 /** The first lines of the command: where it works, and the two models with their sizes. */
 export function describeStart(setting: CommandSetting, files: readonly ModelFile[]): string {
   const models = new Map<string, ModelFile[]>();
@@ -23,16 +21,17 @@ export function describeStart(setting: CommandSetting, files: readonly ModelFile
     `Content Server: ${setting.contentServer}`,
     `Data directory: ${setting.dataDir}`,
     `Models folder: ${setting.modelsDir}`,
-    `The two search models, ${size(total(files))} in all:`,
-    ...[...models].map(([repository, own]) => `  ${repository}, ${size(total(own))}`),
+    `The two search models, ${size(totalBytes(files))} in all:`,
+    ...[...models].map(([repository, own]) => `  ${repository}, ${size(totalBytes(own))}`),
   ].join("\n");
 }
 
-export function describeStep(step: DownloadStep): string {
+/** The line of one step; `pathOf` gives a file's full path, which a message about a file names (ADR-0067). */
+export function describeStep(step: DownloadStep, pathOf: (file: ModelFile) => string): string {
   if (step.kind === "replacing") return `${step.path} fails its check and is downloaded again.`;
   if (step.kind === "received") return `  ${size(step.done)} of ${size(step.total)}`;
   const { file, number, of } = step;
-  return `Downloading ${number} of ${of}: ${file.repository}/${file.path} (${size(file.bytes)})`;
+  return `Downloading ${number} of ${of} (${size(file.bytes)}): ${pathOf(file)}`;
 }
 
 export function describeDownloaded({ downloaded }: Downloaded, folder: string): string {
@@ -47,11 +46,11 @@ function whatFailed(error: ModelDownloadError): string {
       ? `The disk is full: ${error.folder} takes no more.`
       : `Not enough room in ${error.folder}: the download needs ${size(error.needed)} and ${size(error.free)} are free.`;
   }
+  if (error.code === "models_unusable") {
+    return `The download of ${error.path} does not match its checksum. Nothing was kept under that name.`;
+  }
   const arrived = `${error.received} of ${error.expected} bytes arrived`;
-  if (error.code === "download_failed") return `Could not download ${error.path}: ${error.reason}; ${arrived}.`;
-  return error.received < error.expected
-    ? `The download of ${error.path} ended early: ${arrived}. Nothing was kept under that name.`
-    : `The download of ${error.path} does not match its checksum. Nothing was kept under that name.`;
+  return `Could not download ${error.path}: ${error.reason}; ${arrived}.`;
 }
 
 /** What failed, and the whole command that goes on with the missing files. */

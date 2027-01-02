@@ -20,7 +20,7 @@ const runtime = loadRuntime(
       process.exit(1);
     });
   },
-  // a command writes for the human at the terminal and leaves the Data directory alone
+  // a command writes for the human at the terminal, so it opens no log file in the Data directory
   { logFile: args.length === 0 },
 );
 

@@ -4,7 +4,7 @@ import { Module, type DynamicModule } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import { createModelFiles } from "./adapters/storage/model-files.js";
 import { createDownloadModels, DOWNLOAD_MODELS, type DownloadModels } from "./app/download-models.js";
-import { MODEL_FILES } from "./app/ports/models.js";
+import { MODEL_FILES, type ModelFiles } from "./app/ports/models.js";
 import {
   describeDownloaded,
   describeDownloadError,
@@ -51,7 +51,10 @@ export async function runCommandLine(
     abortOnError: false,
   });
   try {
-    const result = await app.get<DownloadModels>(DOWNLOAD_MODELS)((step) => write(describeStep(step)));
+    const files = app.get<ModelFiles>(MODEL_FILES);
+    const result = await app.get<DownloadModels>(DOWNLOAD_MODELS)((step) =>
+      write(describeStep(step, (file) => files.pathOf(file))),
+    );
     write(
       result.ok
         ? describeDownloaded(result.value, modelsDir)

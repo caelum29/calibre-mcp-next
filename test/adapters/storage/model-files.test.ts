@@ -108,7 +108,75 @@ describe("model files", () => {
 
     expect(result).toEqual({ ok: true, value: undefined });
     expect([received, files, readFileSync(final, "utf8")]).toEqual([7, ["model.onnx"], CONTENT]);
-    expect(fetched.mock.calls).toEqual([["https://huggingface.co/acme/model/resolve/abc123/onnx/model.onnx"]]);
+    expect(fetched.mock.calls).toEqual([
+      ["https://huggingface.co/acme/model/resolve/abc123/onnx/model.onnx", { redirect: "manual" }],
+    ]);
+  });
+
+  it.each([
+    ["a path of the same host", "/api/resolve-cache/m", "https://huggingface.co/api/resolve-cache/m"],
+    ["a CDN of Hugging Face", "https://us.aws.cdn.hf.co/m?x=1", "https://us.aws.cdn.hf.co/m?x=1"],
+    ["a subdomain of huggingface.co", "https://cdn-lfs.huggingface.co/m", "https://cdn-lfs.huggingface.co/m"],
+  ])("follows a redirect to %s", async (_case, location, next) => {
+    const fetched = vi.fn<typeof fetch>(async (url) =>
+      String(url) === next ? new Response(CONTENT) : new Response(null, { status: 302, headers: { location } }),
+    );
+    vi.stubGlobal("fetch", fetched);
+
+    const { result } = await download();
+
+    expect(result).toEqual({ ok: true, value: undefined });
+    expect(fetched.mock.calls.map(([url]) => url)).toEqual([
+      "https://huggingface.co/acme/model/resolve/abc123/onnx/model.onnx",
+      next,
+    ]);
+  });
+
+  it.each([
+    ["https://example.com/m", "https://example.com"],
+    ["https://evilhf.co/m", "https://evilhf.co"],
+    ["https://hf.co.example.com/m", "https://hf.co.example.com"],
+    ["http://us.aws.cdn.hf.co/m", "http://us.aws.cdn.hf.co"],
+  ])("asks nothing of a redirect to %s", async (location, origin) => {
+    const fetched = answers(() => new Response(null, { status: 302, headers: { location } }));
+
+    const { result } = await download();
+
+    expect(result).toMatchObject({
+      ok: false,
+      error: { code: "download_failed", reason: `redirected to ${origin}, which is not Hugging Face` },
+    });
+    expect(fetched).toHaveBeenCalledTimes(1);
+  });
+
+  it("gives up on redirects that never end", async () => {
+    const fetched = answers(() => new Response(null, { status: 307, headers: { location: "/again" } }));
+
+    const { result } = await download();
+
+    expect(result).toMatchObject({ ok: false, error: { reason: "redirected too many times" } });
+    expect(fetched).toHaveBeenCalledTimes(21);
+  });
+
+  it.each([
+    ["ends early", "wei", { code: "download_failed", reason: "the response ended early", received: 3 }],
+    ["runs on past the file", "weights and more", { code: "models_unusable", received: 16 }],
+  ])("keeps nothing of a response that %s", async (_case, body, error) => {
+    answers(() => new Response(body));
+
+    const { result, files } = await download();
+
+    expect(result).toMatchObject({ ok: false, error });
+    expect(files).toEqual([]);
+  });
+
+  it("leaves a right file that another run put there, also when its own fetch fails", async () => {
+    put(final, CONTENT);
+    answers(() => new Response("gone", { status: 404 }));
+
+    await download();
+
+    expect(readFileSync(final, "utf8")).toBe(CONTENT);
   });
 
   it("keeps nothing when the checksum is wrong, and removes a wrong file that was there", async () => {
