@@ -1,5 +1,6 @@
 // Reads the issues a PR body closes through `gh`, for the checks that need them: the Old code verdicts
-// (#314), the hand check of an `app-check` issue (#759) and the lines of a `delegated` ticket (#1010). A failed read is a value each check answers.
+// (#314), the hand check of an `app-check` issue (#759) and the lines of a `delegated` ticket (#1010). A
+// failed read is a value each check answers.
 import { readFileSync } from "node:fs";
 import { gh } from "./gh-json.mjs";
 import { checkOldCode, closedIssueNumbers } from "./old-code-check.mjs";

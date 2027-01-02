@@ -27,7 +27,8 @@ export const isDelegatedDecision = (text) => DECISION.test(text);
 
 // kinds 1 to 3 and a reason on the same line; a number that goes on (`2-3`, `2.5`) is no kind
 const APPROVAL = /\bApproved by delegation \d{4}-\d{2}-\d{2}:[ \t*]*kind [1-3](?![\w-]|[./,+–—]\d)[^\n]*[\p{L}\p{N}]/u;
-// also a second kind on the line: `kind 2 and 4`, `kind 2; kind 4 too`. A false match costs Artem one question
+// also a second kind on the line: `kind 2 and 4`, `kind 2; kind 4 too`. A false match costs Artem one question.
+// The scan stops at Artem's own approval, whose kind 4 counts
 const KIND_4 =
   /\bApproved by delegation\b(?:(?!Approved by Artem)[^\n])*\bkind[ \t]*(?:[1-3][ \t]*(?:[,/+&]|and|or)[ \t]*)?4\b/i;
 
