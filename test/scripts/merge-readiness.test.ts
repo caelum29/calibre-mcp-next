@@ -216,3 +216,32 @@ describe("mergeReadiness: the brake on delegated tickets (#1010)", () => {
     expect(braked({ ...NONE, ...BRAKE })).toEqual({ ready: { problems: [], gitFailed: false }, calls: [] });
   });
 });
+
+/** The problems of a reviewed body with a decision by delegation that names issue 474 as `closes` writes it. */
+function delegatedDecision(closes: string) {
+  const { root, reviewed } = repo();
+  for (const [name, value] of Object.entries(ghEnv({ 474: { labels: ["delegated"] } }))) {
+    if (name === "PATH" || name.startsWith("FAKE_")) vi.stubEnv(name, value);
+  }
+  const item = "- The cap is 50. Decided by delegation 2027-01-10: (a) 50; reviewer: the ticket says so";
+  const body = `${bodyFor(reviewed).replace("none", item)}\n${closes}\n`;
+  return mergeReadiness({ body, head: "HEAD", base: ORIGIN_MAIN, cwd: root }).problems;
+}
+
+describe("mergeReadiness: which closing line lets a delegation line count (#1010)", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("is one GitHub reads", () => {
+    expect(delegatedDecision("Closes #474.")).toEqual([]);
+  });
+
+  it.each([
+    ["in a comment", "<!-- Closes #474 -->"],
+    ["in a comment never closed", "<!-- Closes #474"],
+    ["in a code span", "`Closes #474`"],
+  ])("is not one %s", (_label, closes) => {
+    expect(delegatedDecision(closes)).toEqual([expect.stringContaining("because the body closes no issue")]);
+  });
+});

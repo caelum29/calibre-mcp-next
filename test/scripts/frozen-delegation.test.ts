@@ -207,12 +207,46 @@ describe("frozenCheck: review findings (#1010 review)", () => {
     ["a comment", "<!-- Closes #983 -->"],
     ["a code span", "Refs #983, the template's `Closes #983`"],
     ["a fenced block", "```\nCloses #983\n```"],
+    ["a fenced block with CRLF ends", "```\r\nCloses #983\r\n```"],
   ])("refuses a body whose only closing line is in %s, which GitHub does not read", (_label, closes) => {
     const result = cli({ 983: { labels: ["delegated"] } }, body(KIND_2).replace("Closes #983.", closes));
     expect(result).toMatchObject({
       status: 1,
       stdout: expect.stringContaining("the body closes no issue of this repository"),
     });
+  });
+
+  it("reads the added lines when git has an external diff tool", () => {
+    const root = branch(CHANGED.replace("it(", "it.skip("));
+    git(root, "config", "diff.external", "true");
+    expect(frozenCheck({ cwd: root, base: "main", body: body(KIND_2), closed: LABELLED }).code).toBe(1);
+  });
+
+  it("still counts Artem's kind 4 on the line of a delegated kind 1", () => {
+    expect(check(`${byDelegation("kind 1 moved.")} ${BY_ARTEM}`, LABELLED).code).toBe(0);
+  });
+
+  it.each([
+    ["labelled", LABELLED, 0],
+    ["not labelled", closing(), 1],
+  ])("needs an approval that counts in each item that names the file, with the issue %s", (_label, closed, code) => {
+    const text = `${body(BY_ARTEM)}- test/a.test.ts: again. ${KIND_2}\n`;
+    expect(frozenCheck({ cwd: branch(CHANGED), base: "main", body: text, closed }).code).toBe(code);
+  });
+
+  it("gives each refused file its own sentence", () => {
+    const root = branch(CHANGED);
+    write(root, "test/b.test.ts", "expect(b).toBe(1);\n");
+    git(root, "add", "-A");
+    git(root, "commit", "-q", "-m", "test(read): failing test for #983");
+    write(root, "test/b.test.ts", "expect(b).toBe(2);\n");
+    git(root, "commit", "-q", "-am", "feat(read): b");
+    const text = `${body(KIND_2)}- test/b.test.ts: the count. ${KIND_2}\n`;
+    const { report } = frozenCheck({ cwd: root, base: "main", body: text, closed: closing() });
+    const why = "does not count: #983 has no label `delegated`.";
+    expect(report).toContain(
+      `The approval by delegation of test/a.test.ts ${why} The approval by delegation of test/b.test.ts ${why}`,
+    );
   });
 
   it("needs the labels when one item of several is approved by delegation", () => {

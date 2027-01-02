@@ -176,7 +176,7 @@ const TURNED_OFF = /\.\s*(?:skip|only|todo)\b|\[\s*["'`](?:skip|only|todo)["'`]\
 
 /** The first line the branch adds to the test file `path` that turns a test off, if any. */
 function turnedOff(path, { git, base }) {
-  const diff = git("diff", "-U0", "-M", "--no-color", `${base}...HEAD`);
+  const diff = git("diff", "-U0", "-M", "--no-color", "--no-ext-diff", `${base}...HEAD`);
   return addedLines(diff).find(({ file, text }) => file === path && TURNED_OFF.test(text))?.text;
 }
 

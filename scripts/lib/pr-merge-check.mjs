@@ -13,13 +13,13 @@ import {
   APPROVAL_FORM,
   DEVIATIONS,
   NONE,
-  maskCode,
   outsideSpans,
   pendingExceptions,
   proseOf,
   removeComments,
   sectionLines,
   sectionListItems,
+  shownText,
   signedByArtem,
 } from "./pr-body-check.mjs";
 
@@ -114,8 +114,6 @@ function pendingProblems(body) {
 // a line of its own, maybe a bullet; `done` says what Artem saw, `skipped` why and which issue owes it
 const HAND_CHECK = /^ {0,3}(?:[-*+][ \t]+)?Hand check by Artem \d{4}-\d{2}-\d{2}:[ \t]*(.*)$/gm;
 const OUTCOME = /^(?:done,[ \t]*\S|skipped,[ \t]*[^ \t;].*;[ \t]*owed in #\d+)/;
-// GitHub hides all below a comment that opens a line and is never closed
-const UNCLOSED_COMMENT = /^ {0,3}<!--[\s\S]*/m;
 const HAND_CHECK_FORMS =
   "`Hand check by Artem <YYYY-MM-DD>: done, <what Artem saw, in his words>` or `Hand check by Artem <YYYY-MM-DD>: skipped, <reason>; owed in #<N>`";
 
@@ -125,8 +123,7 @@ const HAND_CHECK_FORMS =
  */
 export function handCheckProblems(body, numbers) {
   if (numbers.length === 0) return [];
-  const text = maskCode(removeComments(body.replaceAll("\r\n", "\n"))).replace(UNCLOSED_COMMENT, "");
-  const lines = [...text.matchAll(HAND_CHECK)];
+  const lines = [...shownText(body).matchAll(HAND_CHECK)];
   if (lines.length > 0 && lines.every(([, outcome]) => OUTCOME.test(outcome))) return [];
   const closed = numbers.map((number) => `#${number}`).join(", ");
   return [

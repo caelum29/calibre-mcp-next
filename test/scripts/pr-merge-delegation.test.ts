@@ -142,3 +142,23 @@ it("quotes two undecided Deviations of one state apart (#1010)", () => {
     expect.stringContaining(`"One. ${DECIDED}", "Two. ${DECIDED}", because the body closes no issue`),
   ]);
 });
+
+/** Delegated issues, each with whether the body names it only in code or in a comment. */
+const named = (quoted: readonly boolean[]): ClosedIssues => ({
+  issues: quoted.map((only, at) => ({ number: 983 + at, labels: [{ name: "delegated" }], quoted: only })),
+});
+
+// GitHub closes nothing on a keyword in code or in a comment (#1010 review)
+describe("mergeProblems: an issue the body names only in code or in a comment (#1010)", () => {
+  const deviations = `- The cap is 50. ${DECIDED}`;
+
+  it("does not count as a closed issue", () => {
+    expect(mergeProblems(body(deviations), [], named([true]))).toEqual([
+      expect.stringContaining("because the body closes no issue of this repository"),
+    ]);
+  });
+
+  it("does no harm beside one the body closes", () => {
+    expect(mergeProblems(body(deviations), [], named([true, false]))).toEqual([]);
+  });
+});

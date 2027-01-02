@@ -120,6 +120,13 @@ export const removeComments = (text) =>
     return unclosed ? match.replaceAll(WITHIN_BLOCK, (part) => (part.startsWith("<!--") ? "" : part)) : match;
   });
 
+// GitHub hides all below a comment that opens a line and is never closed
+const UNCLOSED_COMMENT = /^ {0,3}<!--[\s\S]*/m;
+
+/** The text of `body` that GitHub shows and reads: no comment, closed or not, and its code as filler. */
+export const shownText = (body) =>
+  maskCode(removeComments(body.replaceAll("\r\n", "\n"))).replace(UNCLOSED_COMMENT, "");
+
 /** `body` as its sections are read: LF line ends (GitHub's web form types CRLF), fenced blocks removed. */
 export const proseOf = (body) => body.replaceAll("\r\n", "\n").replaceAll(FENCE, "");
 

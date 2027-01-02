@@ -1,9 +1,9 @@
 // Reads the issues a PR body closes through `gh`, for the checks that need them: the Old code verdicts
-// (#314) and the hand check of an `app-check` issue (#759). A failed read is a value each check answers.
+// (#314), the hand check of an `app-check` issue (#759) and the lines of a `delegated` ticket (#1010). A failed read is a value each check answers.
 import { readFileSync } from "node:fs";
 import { gh } from "./gh-json.mjs";
 import { checkOldCode, closedIssueNumbers } from "./old-code-check.mjs";
-import { maskCode, removeComments } from "./pr-body-check.mjs";
+import { shownText } from "./pr-body-check.mjs";
 
 const PACKAGE = new URL("../../package.json", import.meta.url);
 
@@ -21,7 +21,7 @@ export function repositoryName() {
 export function closedIssues(body, cwd) {
   const repository = repositoryName();
   const issues = [];
-  const shown = closedIssueNumbers(maskCode(removeComments(body.replaceAll("\r\n", "\n"))), repository);
+  const shown = closedIssueNumbers(shownText(body), repository);
   for (const number of closedIssueNumbers(body, repository)) {
     const found = gh(["api", `repos/${repository}/issues/${number}`], cwd);
     if ("failed" in found) return { issues, failed: `cannot read #${number}: ${found.failed}` };
