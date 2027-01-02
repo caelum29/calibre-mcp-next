@@ -10,7 +10,8 @@ export type ContentServerError =
   | { code: Code<"login_required">; retryable: false; url: string }
   /** `banned`: Calibre refuses this address after too many failed logins (its `ban_for` option). */
   | { code: Code<"login_refused">; retryable: false; url: string; username: string; banned?: true }
-  | { code: Code<"timeout">; retryable: true; url: string; attempts: number }
+  /** `stillReceiving`: a Format download whose bytes were still coming when its total ran out (ADR-0063). */
+  | { code: Code<"timeout">; retryable: true; url: string; attempts: number; stillReceiving?: true }
   | { code: Code<"unreachable">; retryable: true; url: string }
   | { code: Code<"server_error">; retryable: true; url: string; status: number }
   /** Calibre ran the command and refused or failed it (`/cdb/cmd`); `reason` is its own message, shortened. */

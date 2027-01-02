@@ -50,6 +50,7 @@ describe("a TXT that needs ebook-convert, without it", () => {
       server: content,
       libraries: createLibraryResolver({ server: content }),
       extractor: createLocalTextExtractor({ converters: {} }),
+      clock: new ManualClock(),
       settings: { writeEnabled: false },
     };
     const found = await findIsbn(ports, { bookId: 7 });

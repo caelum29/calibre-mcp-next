@@ -13,15 +13,17 @@ import type { LibraryNotFound } from "../domain/library/library-choice.js";
 import type { ContentServer } from "./ports/content-server.js";
 import type { TextExtractor } from "./ports/converters.js";
 import type { BookResolver } from "./ports/library-resolver.js";
-import type { Settings } from "./ports/runtime.js";
+import type { Clock, Settings } from "./ports/runtime.js";
 
 type FindIsbnServer = Pick<ContentServer, "book" | "formatFile">;
 
-/** What findIsbn reads through: the Content Server, the Library choice, the converters and the Write gate. */
+/** What findIsbn reads through: the Content Server, the Library choice, the converters, the clock and the Write gate. */
 export interface FindIsbnPorts {
   server: FindIsbnServer;
   libraries: BookResolver;
   extractor: TextExtractor;
+  /** Sets the end of the download. */
+  clock: Clock;
   settings: Pick<Settings, "writeEnabled">;
 }
 
@@ -78,7 +80,7 @@ export async function findIsbn(
     writesOff: !ports.settings.writeEnabled,
   };
   const scan = await scanBookForIsbns(formats, {
-    download: (format) => ports.server.formatFile(libraryId, bookId, format),
+    download: (format) => ports.server.formatFile({ libraryId, bookId, format }, { endsAt: undefined }),
     extract: (format, bytes) => ports.extractor.extract({ format, bytes }, request.signal, ISBN_SCAN_BOUND),
   });
   if (!scan.ok) return inLibrary(libraryId, scan);

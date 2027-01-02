@@ -116,11 +116,17 @@ function storedIsbn(book: Book): string | undefined {
   return isbn === "" ? undefined : isbn;
 }
 
+/** The time one download gets, as calibre_find_isbn gives it. */
+const DOWNLOAD_MS = 25_000;
+
 /** The raw text the add path scans: the bounded extraction of one Format, failing as no text layer when it has none (#307). */
 async function scanText(ports: IsbnEvalPorts, libraryId: string, book: Book): Promise<Result<string, ErrorCode>> {
   const format = chooseExtractFormat(book.formats);
   if (format === undefined) return err("no_extractable_format");
-  const file = await ports.server.formatFile(libraryId, book.id, format);
+  const file = await ports.server.formatFile(
+    { libraryId, bookId: book.id, format },
+    { endsAt: Date.now() + DOWNLOAD_MS },
+  );
   if (!file.ok) return err(file.error.code);
   const raw = await ports.extractor.extract({ format, bytes: file.value }, undefined, ISBN_SCAN_BOUND);
   if (!raw.ok) return err(raw.error.code);

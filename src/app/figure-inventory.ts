@@ -7,6 +7,7 @@ import type { BookText, BookTextError, BookTextRequest, BookTextSource } from ".
 import type { ContentServer } from "./ports/content-server.js";
 import type { FigureSourceReader } from "./ports/converters.js";
 import type { FigureInventorySource, FormatFigures } from "./ports/figure-inventory.js";
+import type { Clock } from "./ports/runtime.js";
 import type { TextCache, TextCacheKey } from "./ports/storage.js";
 
 /** The ports the Figure inventory use-case composes. */
@@ -15,6 +16,8 @@ export interface FigureInventoryPorts {
   server: Pick<ContentServer, "formatFile">;
   figures: FigureSourceReader;
   cache: TextCache;
+  /** Sets the end of a download. */
+  clock: Clock;
 }
 
 /** A {@link FigureInventorySource} over the given ports. */
@@ -47,7 +50,7 @@ async function inventoryOf(
   const missing = ports.figures.missing();
   // no download for a read that cannot be made
   if (missing) return err(missing);
-  const file = await ports.server.formatFile(libraryId, bookId, format);
+  const file = await ports.server.formatFile({ libraryId, bookId, format }, { endsAt: undefined });
   if (!file.ok) return file;
   const sources = await ports.figures.read({ file: { format, bytes: file.value }, signal });
   if (!sources.ok) return sources;

@@ -18,7 +18,7 @@ type TextBook = Pick<BookSummaryRecord, "id" | "title" | "formats">;
 
 /** How the check reads one Book: a Format's file, and its text within the add path's bound. */
 export interface TextReads {
-  download: (bookId: number, format: string) => Promise<Result<Uint8Array, ContentServerError>>;
+  download: (bookId: number, format: string) => Promise<Result<Uint8Array, ContentServerError | ConversionAborted>>;
   extract: (format: string, bytes: Uint8Array) => Promise<Result<{ text: string }, ExtractionError>>;
 }
 
@@ -114,7 +114,7 @@ async function verdictOn(book: TextBook, reads: TextReads): Promise<Result<Verdi
 }
 
 /** A failure every other Book would meet too. A timeout is not one: one huge file would stop the run for good. */
-const isAboutTheServer = ({ code }: ContentServerError): boolean =>
+const isAboutTheServer = ({ code }: ContentServerError | ConversionAborted): boolean =>
   code === "unreachable" || code === "login_required" || code === "login_refused";
 
 function noTextMessage(format: string): string {

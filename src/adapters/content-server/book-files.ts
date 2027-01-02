@@ -62,8 +62,8 @@ export function bookFilesOver(
       if (status === 404) return err(dataFileNotFound(base, outcome.value));
       return status === 200 ? ok(bytes) : err({ code: "bad_response", retryable: false, url: base, status });
     },
-    async formatFile(libraryId, id, format) {
-      const outcome = await get(formatTarget({ libraryId, bookId: id, format }));
+    async formatFile(file) {
+      const outcome = await get(formatTarget(file));
       if (!outcome.ok) return outcome;
       const { status, bytes } = outcome.value;
       return status === 200 ? ok(bytes) : err({ code: "bad_response", retryable: false, url: base, status });

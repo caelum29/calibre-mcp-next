@@ -23,6 +23,7 @@ import type {
   RawText,
   TextExtractor,
 } from "./ports/converters.js";
+import type { Clock } from "./ports/runtime.js";
 import type { CachedText, TextCache } from "./ports/storage.js";
 
 type BookTextServer = Pick<ContentServer, "book" | "formatFile">;
@@ -34,6 +35,8 @@ export interface BookTextPorts {
   reader: OutlineSourceReader;
   figures: FigureSourceReader;
   cache: TextCache;
+  /** Sets the end of a download. */
+  clock: Clock;
 }
 
 /** A {@link BookTextSource} over the given ports. */
@@ -70,7 +73,7 @@ async function convert(
   { libraryId, bookId, signal }: BookTextRequest,
   format: string,
 ): Promise<Result<CachedText, BookTextError>> {
-  const file = await ports.server.formatFile(libraryId, bookId, format);
+  const file = await ports.server.formatFile({ libraryId, bookId, format }, { endsAt: undefined });
   if (!file.ok) return file;
   const formatFile = { format, bytes: file.value };
   const raw = await ports.extractor.extract(formatFile, signal);

@@ -128,7 +128,7 @@ async function keysOf(
   const stored = storedIsbnKey(book);
   if (stored) return ok({ keys: withTitle([stored]), noIsbn: null });
   const scan = await scanBookForIsbns(book.formats, {
-    download: (format) => server.formatFile(libraryId, book.id, format),
+    download: (format) => server.formatFile({ libraryId, bookId: book.id, format }, { endsAt: undefined }),
     extract: (format, bytes) => extractor.extract({ format, bytes }, signal, ISBN_SCAN_BOUND),
   });
   if (!scan.ok) {

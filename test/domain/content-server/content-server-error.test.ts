@@ -41,6 +41,21 @@ describe("describeContentServerError", () => {
     for (const part of parts) expect(message.toLowerCase()).toContain(part.toLowerCase());
   });
 
+  // #959: a file on its way is not a Calibre that is silent, and trying it again would end the same way.
+  it("tells a download that was still receiving bytes from a Content Server that did not answer", () => {
+    const message = describeContentServerError({
+      code: "timeout",
+      retryable: true,
+      url,
+      attempts: 1,
+      stillReceiving: true,
+    });
+    for (const part of [url, "did not arrive in time", "large", "slow", "another Format", "calibre_get_book"]) {
+      expect(message).toContain(part);
+    }
+    expect(message).not.toMatch(/did not answer|try again/i);
+  });
+
   // The write may already be a Committed write: a blind retry could apply it twice.
   it("tells the model to check the Book, not to retry, after an Unconfirmed write", () => {
     const message = describeContentServerError({ code: "write_unconfirmed", retryable: false, url });

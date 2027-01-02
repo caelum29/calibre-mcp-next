@@ -26,6 +26,7 @@ import {
   type MergePreview,
   type MergeReport,
   type MergeStep,
+  type StepError,
   type UnconfirmedStep,
 } from "../domain/write/book-merge.js";
 import { ratingColumnsOf } from "../domain/write/book-update.js";
@@ -80,7 +81,7 @@ export type MergeBooksError =
   | InLibrary<MergeFailure>;
 
 /** Why a merge fails once its Library is resolved. */
-type MergeFailure = ContentServerError | NoBookFound | ConfirmationRefused;
+type MergeFailure = StepError | NoBookFound | ConfirmationRefused;
 
 /** Preview the merge `request` asks for, or apply the one its Confirmation accepted. */
 export async function mergeBooks(
@@ -305,13 +306,13 @@ async function runStep(
   { server, writes, settings }: MergeBooksPorts,
   { libraryId, targetId: bookId, columns }: MergeTarget,
   step: MergeStep,
-): Promise<Result<unknown, ContentServerError>> {
+): Promise<Result<unknown, StepError>> {
   // an answer that shows less than was sent: the one read decides, as for an answer that cannot be read
   const notShown = err({ code: "bad_response", retryable: false, url: settings.serverUrl, status: 200 } as const);
   switch (step.step) {
     case "format": {
       const { format, sourceId } = step;
-      const file = await server.formatFile(libraryId, sourceId, format);
+      const file = await server.formatFile({ libraryId, bookId: sourceId, format }, { endsAt: undefined });
       return file.ok ? writes.addFormat({ libraryId, bookId, format, bytes: file.value }) : file;
     }
     case "fields": {

@@ -5,14 +5,14 @@ import type { ContentServerError } from "../content-server/content-server-error.
 import { isbnCandidatesInText } from "../book/file-probe.js";
 import type { IsbnCandidate } from "../book/extract-isbn.js";
 import { chooseExtractFormat } from "../book-text/extract-format.js";
-import type { ExtractionError } from "../book-text/extraction-error.js";
+import type { ConversionAborted, ExtractionError } from "../book-text/extraction-error.js";
 import { hasTextLayer } from "../book-text/text-layer.js";
 import { err, ok, type Result } from "../kernel/result.js";
 import type { NoIsbnReason } from "./isbn-finding.js";
 
 /** How the scan reads the Book: one Format's file, and its text within ISBN_SCAN_BOUND. */
 export interface IsbnScanReads {
-  download: (format: string) => Promise<Result<Uint8Array, ContentServerError>>;
+  download: (format: string) => Promise<Result<Uint8Array, ContentServerError | ConversionAborted>>;
   extract: (format: string, bytes: Uint8Array) => Promise<Result<{ text: string }, ExtractionError>>;
 }
 

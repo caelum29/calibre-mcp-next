@@ -12,6 +12,7 @@ import { FakeOutlineSourceReader } from "../fakes/fake-outline-source-reader.js"
 import { FakeTextExtractor } from "../fakes/fake-text-extractor.js";
 import { InMemoryTextCache } from "../fakes/in-memory-text-cache.js";
 import { madeFrom, SOME_STAMP, stamped } from "../fakes/text-identity.js";
+import { ManualClock } from "../fakes/manual-clock.js";
 import { PAGE_OF_PROSE } from "../fixtures/books/text.js";
 
 const shelf = aLibrary({ id: "Shelf" });
@@ -36,7 +37,14 @@ function setup(book: Book, raw: string, byFormat: Record<string, OutlineSources>
   const extractor = new FakeTextExtractor();
   const reader = new FakeOutlineSourceReader(byFormat);
   const cache = new InMemoryTextCache();
-  const source = createBookTextSource({ server, figures: new FakeFigureSourceReader(), extractor, reader, cache });
+  const source = createBookTextSource({
+    clock: new ManualClock(),
+    server,
+    figures: new FakeFigureSourceReader(),
+    extractor,
+    reader,
+    cache,
+  });
   const request = { libraryId: shelf.id, bookId: book.id };
   const stored = (format: string) => cache.get({ ...request, format, madeFrom: SOME_STAMP });
   return { server, extractor, reader, source, request, stored };

@@ -5,6 +5,7 @@ import type { Book, BookCover, BookSummaryRecord } from "../../domain/book/book.
 import type { CoverSize, DataFile, FormatSize } from "../../domain/book/book-files.js";
 import type { ByteRange, FormatFile, FormatRange, RangePastEnd } from "../../domain/book/format-range.js";
 import type { PageRequest, SearchPage } from "../../domain/book/search.js";
+import type { ConversionAborted } from "../../domain/book-text/extraction-error.js";
 import type { ContentServerError } from "../../domain/content-server/content-server-error.js";
 import type { FtsMatches, InvalidWithin } from "../../domain/full-text/full-text-matches.js";
 import type { Result } from "../../domain/kernel/result.js";
@@ -26,14 +27,25 @@ export interface ContentServerSettings {
   /** Login; both set means digest or basic auth, either unset means anonymous (ADR-0007). */
   username?: string;
   password?: string;
-  /** Per-request timeout. */
+  /** Per-request timeout; in a Format download, the longest gap without a byte ({@link DownloadLimits}). */
   requestTimeoutMs: number;
   /** Extra attempts for an idempotent GET after a timeout, connection error or 5xx. */
   maxRetries: number;
   /** Base of the exponential backoff between attempts; jitter is added. */
   retryBaseDelayMs: number;
-  /** Budget for one call including retries; kept below the MCP client's own timeout. */
+  /** Budget for one read including retries; a Format download takes its caller's instead ({@link DownloadLimits}). */
   totalDeadlineMs: number;
+}
+
+/**
+ * How long a Format download may take and what cancels it (ADR-0063). Besides its total, an attempt ends
+ * after `requestTimeoutMs` without a byte, however long the whole file takes.
+ */
+export interface DownloadLimits {
+  /** When the whole download ends, retries included, in milliseconds since the Unix epoch; undefined = no end. */
+  endsAt: number | undefined;
+  /** The tool call's signal: a cancelled call stops its download as `conversion_aborted`. */
+  signal?: AbortSignal | undefined;
 }
 
 /**
@@ -131,8 +143,14 @@ export interface ContentServer {
    * a name the Book does not have is a 404 `bad_response`.
    */
   dataFile(libraryId: string, id: number, name: string): Promise<Result<Uint8Array, ContentServerError>>;
-  /** The bytes of one Format file of a Book (`format` in any case); a missing Format is a 404 `bad_response`. */
-  formatFile(libraryId: string, id: number, format: string): Promise<Result<Uint8Array, ContentServerError>>;
+  /**
+   * The bytes of one Format file of a Book (`format` in any case), within `limits`; a missing Format is a 404
+   * `bad_response`. A download still receiving bytes when its total ran out is a `timeout` with `stillReceiving`.
+   */
+  formatFile(
+    file: FormatFile,
+    limits: DownloadLimits,
+  ): Promise<Result<Uint8Array, ContentServerError | ConversionAborted>>;
   /**
    * One byte range of a Format file, its total size and its version, through one
    * HTTP Range request to `/get/<FORMAT>/<id>` (ADR-0051). As #712 recorded on Calibre 9.20: a 206 with

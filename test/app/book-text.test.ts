@@ -13,6 +13,7 @@ import { FakeFigureSourceReader } from "../fakes/fake-figure-source-reader.js";
 import { FakeOutlineSourceReader } from "../fakes/fake-outline-source-reader.js";
 import { InMemoryTextCache } from "../fakes/in-memory-text-cache.js";
 import { madeFrom, SOME_STAMP, stamped } from "../fakes/text-identity.js";
+import { ManualClock } from "../fakes/manual-clock.js";
 import { PAGE_OF_PROSE } from "../fixtures/books/text.js";
 
 const shelf = aLibrary({ id: "Shelf" });
@@ -32,7 +33,14 @@ function setup(books: Book[], files: Record<string, string> = {}) {
     extractor,
     reader,
     cache,
-    source: createBookTextSource({ server, figures: new FakeFigureSourceReader(), extractor, reader, cache }),
+    source: createBookTextSource({
+      clock: new ManualClock(),
+      server,
+      figures: new FakeFigureSourceReader(),
+      extractor,
+      reader,
+      cache,
+    }),
   };
 }
 
@@ -119,7 +127,12 @@ describe("BookTextSource", () => {
     const first = setup([book]);
     await first.source.bookText({ libraryId: shelf.id, bookId: book.id });
     const changed = setup([{ ...book, lastModified: "2026-11-26T10:00:00+00:00" }]);
-    const source = createBookTextSource({ ...changed, figures: new FakeFigureSourceReader(), cache: first.cache });
+    const source = createBookTextSource({
+      clock: new ManualClock(),
+      ...changed,
+      figures: new FakeFigureSourceReader(),
+      cache: first.cache,
+    });
     await source.bookText({ libraryId: shelf.id, bookId: book.id });
     expect(changed.extractor.calls.length).toBe(1);
   });
@@ -159,7 +172,14 @@ describe("BookTextSource", () => {
     const book = aBook({ formats: ["PDF"] });
     const { server, reader, cache } = setup([book]);
     const extractor = new FakeTextExtractor(() => err({ code: "file_encrypted", retryable: false, format: "pdf" }));
-    const source = createBookTextSource({ server, figures: new FakeFigureSourceReader(), extractor, reader, cache });
+    const source = createBookTextSource({
+      clock: new ManualClock(),
+      server,
+      figures: new FakeFigureSourceReader(),
+      extractor,
+      reader,
+      cache,
+    });
     const first = await source.bookText({ libraryId: shelf.id, bookId: book.id });
     await source.bookText({ libraryId: shelf.id, bookId: book.id });
     expect(first).toEqual(err({ code: "file_encrypted", retryable: false, format: "pdf" }));

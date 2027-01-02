@@ -146,7 +146,8 @@ function textPage(
 ): Promise<Result<TextPage, TextRunStopped>> {
   const batch = { from: start.text, limit, mayStart: () => clock.now() - startedAt < NO_TEXT_START_MS };
   return checkTexts(books, batch, {
-    download: (bookId, format) => server.formatFile(start.libraryId, bookId, format),
+    download: (bookId, format) =>
+      server.formatFile({ libraryId: start.libraryId, bookId, format }, { endsAt: undefined }),
     extract: (format, bytes) => extractor.extract({ format, bytes }, signal, ISBN_SCAN_BOUND),
   });
 }
