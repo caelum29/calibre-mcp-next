@@ -7,6 +7,7 @@ import { detectChapters, type DetectOptions } from "../chapters.js";
 import type { EpubToc } from "../epub-toc.js";
 import { findTitleLine, type OutlineEntry, type TitleLines } from "../pdf-outline.js";
 import { MAX_SECTION_LEVEL } from "../section-depth.js";
+import { endAtUnlistedHeadings } from "./section-ends.js";
 
 /** Where a book's spans came from, by precedence. */
 export type SectionSource = "pdf-outline" | "epub-toc" | "chapters";
@@ -22,7 +23,10 @@ export interface SectionRange {
    * start, or the start of a split heading before it on that page or doc.
    */
   charStart: number;
-  /** Start of the next section at the same or a higher level (text end for the last). */
+  /**
+   * Start of the next section at the same or a higher level (text end for the last); in an EPUB table of
+   * contents, earlier by the rules of `section-ends.ts`.
+   */
   charEnd: number;
   /** Index of the parent span in the same array; null at top level. */
   parent: number | null;
@@ -75,7 +79,9 @@ export function bookSections(text: string, structure: DetectOptions): BookSectio
   };
   const picked = pick();
   if (!picked) return { source: null, sections: [] };
-  return { source: picked.source, sections: nest(text.length, inOrder(picked.placed)) };
+  const nested = nest(text.length, inOrder(picked.placed));
+  const sections = picked.source === "epub-toc" ? endAtUnlistedHeadings(text, nested, structure.converter) : nested;
+  return { source: picked.source, sections };
 }
 
 /** Outline entries → offsets: the entry's page start, snapped to its title line on that page. */

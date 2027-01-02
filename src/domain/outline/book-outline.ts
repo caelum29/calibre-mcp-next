@@ -17,7 +17,7 @@ export type OutlineSection = {
   /** Nesting depth, 1 = top level. */
   level: number;
   charStart: number;
-  /** Start of the next section at the same or a higher level; the text's end for the last. */
+  /** Where the section ends (`SectionRange.charEnd` says how). */
   charEnd: number;
   /** Index of the parent section in the same list; null at the top level. */
   parent: number | null;
