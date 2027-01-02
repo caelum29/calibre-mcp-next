@@ -7,7 +7,7 @@ import { openIndex } from "../../src/adapters/index-store/open-index.js";
 import { createSqliteIndexStore, type SqliteIndexStore } from "../../src/adapters/index-store/sqlite-index-store.js";
 import { createSnowballStemmer } from "../../src/adapters/matching/snowball-stemmer.js";
 import { createSystemClock } from "../../src/adapters/runtime/system-clock.js";
-import type { Embedder } from "../../src/app/ports/embedder.js";
+import type { Embedder, EmbedderDescription } from "../../src/app/ports/embedder.js";
 import type { CandidateSearch, IndexedBook, IndexedVersions, WriterClaim } from "../../src/app/ports/index-store.js";
 import type { IndexError } from "../../src/domain/index-file/index-error.js";
 import { bookStems } from "../../src/domain/index-text/book-stems.js";
@@ -155,11 +155,9 @@ export const connectionFiles = (connect: (libraryId: string) => DatabaseSync): I
   look: () => ok({}),
 });
 
-/** A store whose Indexes live as long as it does. */
-export function memoryIndexStore(): TestIndexStore {
-  const files = connectionFiles((libraryId) =>
-    openIndex(":memory:", { libraryId, embedder: hashEmbedder.description }),
-  );
+/** A store whose Indexes live as long as it does, for the vectors of the model `embedder` describes. */
+export function memoryIndexStore(embedder: EmbedderDescription = hashEmbedder.description): TestIndexStore {
+  const files = connectionFiles((libraryId) => openIndex(":memory:", { libraryId, embedder }));
   return withWrites(createSqliteIndexStore({ files, clock: createSystemClock() }));
 }
 

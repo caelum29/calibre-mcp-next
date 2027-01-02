@@ -110,7 +110,7 @@ async function halvesOf(
   if (!keyword.ok) return keyword;
   if (ranking.mode === "keyword") return ok({ vector: [], keyword: keyword.value });
   const question = await ports.embedder.embedQuery(request.question);
-  if (!question.ok) throw new Error("not implemented");
+  if (!question.ok) return question;
   const vector = ports.index.findByVector(request.libraryId, { ...search, vector: question.value });
   return vector.ok ? ok({ vector: vector.value, keyword: keyword.value }) : vector;
 }
