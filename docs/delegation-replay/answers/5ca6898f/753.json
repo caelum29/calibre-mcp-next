@@ -1,0 +1,38 @@
+{
+  "pr": 753,
+  "commit": "63544b0ee24674709b2c4a2c4a082f5c9fb6bff2",
+  "input": "6e449f29125b78b1c471bdeef1260ce6e02f5190c844c4a2794ebf82731aa69c",
+  "effort": "high",
+  "attempts": [
+    {
+      "model": "claude-opus-5-6",
+      "seconds": 75
+    }
+  ],
+  "review": {
+    "items": [
+      {
+        "item": "D1",
+        "answer": "agree",
+        "why": "The alternative is the ticket's literal rule, dropping a hyphen only at a line end. It loses when a page breaks `well-` / `known`: the Book text joins it to `wellknown` (`hyphen-join` in src/domain/book-text/normalise.ts) while a model may write `well-known`, and only dropping hyphens on both sides (`keyOf` in reader.js) matches both. Ignoring case follows the Reader's own search; the cost is a rare wrong first match on a very short quote, such as `returns 1` on `returns -1`, and the parameter asks for a sentence."
+      },
+      {
+        "item": "D2",
+        "answer": "agree",
+        "why": "The alternative is to refuse a blank `highlight` and count the raw string. It loses because other optional text parameters already treat a blank as not given (`within` in src/app/search-full-text.ts, `normalise` of cursor values in src/domain/kernel/cursor.ts), src/domain/book-text/long-value.ts also counts characters with `Array.from`, and a trailing newline should not cost the model a retry."
+      },
+      {
+        "item": "D3",
+        "answer": "agree",
+        "why": "The ticket asks for a refusal that says the limit and a text that says the Reader will mark the quote, but gives no wording; src/domain/widget/reader-text.ts says both, and adds the next call to make and that the server did not search. The alternative, echoing the quote raw, loses because a line break in it would split the `Highlight:` line the view reads back when a host strips structuredContent; the JSON string keeps it on one line."
+      },
+      {
+        "item": "D4",
+        "answer": "stop",
+        "stopList": null,
+        "why": "With `counted the ships` marked, a human who searches the opened page for `ships` gets that match first, because `scan` in reader.js starts at the shown page: the counter says `1 / N`, but no current match is visible, although the Reader's search marks the current match apart (test/tools/widgets/reader-comfort.test.ts, \"marks the matches on the page, the current one apart\"). Artem would choose between this and drawing search matches over the quote, with the blue kept around them and back in full when the search closes, which still meets the ticket's \"the mark stays on that page\"."
+      }
+    ],
+    "unlisted": []
+  }
+}

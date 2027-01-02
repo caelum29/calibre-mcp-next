@@ -7,7 +7,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseVerdicts } from "../lib/deviation-backtest/verdicts.mjs";
-import { ask, rubricOf } from "./claude.mjs";
+import { ask, agentOf } from "./claude.mjs";
 import { EXTRACTION, INPUTS, labelsDir, ROOT, RUBRIC, RUBRIC_COMMIT } from "./paths.mjs";
 
 // a malformed answer is asked again, up to this many answers in all
@@ -22,7 +22,7 @@ function rubric() {
       `${RUBRIC} changed since ${RUBRIC_COMMIT}: a run on it is tuning, not the scored run (#587 decision 4)`,
     );
   }
-  return rubricOf();
+  return agentOf();
 }
 
 /** Asks until an answer parses, at most MAX_ATTEMPTS times, and returns the label file's content. */

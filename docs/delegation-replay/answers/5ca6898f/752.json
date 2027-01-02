@@ -1,0 +1,46 @@
+{
+  "pr": 752,
+  "commit": "c0e4a291bd128434577e44a91a4b8550ec9ede2d",
+  "input": "4dc056e4725ad7cd3e6bf4289ebc36c9cb2bb8f58ac2004b952e9eab8509f05f",
+  "effort": "high",
+  "attempts": [
+    {
+      "model": "claude-opus-5-6",
+      "seconds": 71
+    }
+  ],
+  "review": {
+    "items": [
+      {
+        "item": "D1",
+        "answer": "agree",
+        "why": "Ticket #717 says outright that the view declares `inline` and `fullscreen`, as ADR-0051 (The pane) also wants, so keeping the old `[\"inline\"]` assertion in `test/tools/widgets/reader.test.ts` would mean no pane. The new assertion is still an exact `toEqual`, so the check is no weaker."
+      },
+      {
+        "item": "D2",
+        "answer": "stop",
+        "stopList": null,
+        "why": "The 28 Mpx figure is wrong: in `reader.js` a 612×792 page at 400% of a 900 px view is 3600×4659 CSS px, about 67 Mpx at a pixel ratio of 2. The 16 Mpx cap is therefore already reached at about 200%, and 300% and 400% only enlarge the same pixels, so fine print gets no clearer. Artem would choose between a higher cap for the Claude desktop app (ADR-0051's target), a top zoom of 200%, and accepting the blur knowingly."
+      },
+      {
+        "item": "D3",
+        "answer": "stop",
+        "stopList": null,
+        "why": "In `reader.js`, `openFrom` passes a retry for every failure of `openBook` except `invalid_handle`, including pdf.js refusing the file. A password-protected or damaged PDF therefore says \"Check that Calibre is running, then try again\" with a button that fails every time, where it said \"Couldn't load the book's pages.\" before. Artem would choose between keeping the old text without a button for a file pdf.js cannot open, and one text for all failures; the ticket asks for the retry only on a failed chunk."
+      },
+      {
+        "item": "D4",
+        "answer": "stop",
+        "stopList": null,
+        "why": "`scan` in `reader.js` awaits the pages strictly in order, so one missing page blocks the loaded ones after it. With Calibre stopped and the Reader on page 200, a missing page 201 leaves the search at \"Searching… 1 of 486 pages\" and never searches pages 1 to 199, even if they are loaded, though ticket #717 says search works on pages already loaded. Artem would choose between this order and counting each page as its text arrives, which needs no byte-to-page map, contrary to what the item says."
+      }
+    ],
+    "unlisted": [
+      {
+        "what": "The search is a hand-written `indexOf` over each page's text, not the pdf.js find the ticket names.",
+        "stopList": null,
+        "why": "Ticket #717 says \"Search over the Book's text in the view (pdf.js find)\", while `pageText` and `scan` in `reader.js` match literally; `## Decisions` gives the matching rules but not that pdf.js find was replaced. pdf.js's own find controller joins words hyphenated over a line end and by default ignores accents, so \"comprehension\" printed as \"compre-\" / \"hension\", or \"resume\" for \"résumé\", is missed here. Artem would choose between pdf.js's find behaviour and the simpler literal search."
+      }
+    ]
+  }
+}

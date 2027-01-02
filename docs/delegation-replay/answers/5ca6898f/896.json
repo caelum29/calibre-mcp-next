@@ -1,0 +1,44 @@
+{
+  "pr": 896,
+  "commit": "9671d04e12bb5ac6ff945eb687bda88ad1e84355",
+  "input": "01f92965091254479b6c1f525b08796a0579495072bad5af4ecfdb8a95a4d027",
+  "effort": "high",
+  "attempts": [
+    {
+      "model": "claude-opus-5-6",
+      "seconds": 70
+    }
+  ],
+  "review": {
+    "items": [
+      {
+        "item": "D1",
+        "answer": "agree",
+        "why": "The ticket leaves the batch size to a measurement, and the measured pages took 15 to 21 s. Starting no new Book after 20 s is stricter than the 40 s of a Folder import page (ADR-0047, PAGE_MS in src/domain/write/add-page.ts). 10 Books per call would mean at least 133 calls for the same worst case, which needs one Book slow in both download (25 s in env-settings.ts) and extraction (30 s)."
+      },
+      {
+        "item": "D2",
+        "answer": "agree",
+        "why": "Counting a DRM-locked or damaged EPUB as no text would put it on the owner's OCR list, though nobody has seen its text; the ticket already keeps 'could not tell' apart from no text. Failing the whole call instead would stop a run at the first bad file, while unreachable and login errors still fail it (isAboutTheServer in src/domain/curation/text-check.ts)."
+      },
+      {
+        "item": "D3",
+        "answer": "agree",
+        "why": "Leaving the Book out would hide one that has no text to read, and the ticket lists a Book when none of its Formats is convertible, which holds for an empty list too. Its own message, 'The Book has no Format.' (src/domain/curation/text-check.ts), keeps it from being taken for a scan."
+      },
+      {
+        "item": "D4",
+        "answer": "stop",
+        "stopList": 4,
+        "why": "A new OUTPUT_SCHEMA_EXCEPTIONS entry of 1,610 for calibre_check_metadata in test/catalog/catalog-lint.ts loosens the 1,500 limit of ADR-0010, and an exception to a per-tool limit waits for Artem. He would choose between no_text_progress in structuredContent with the raised limit (1,604 characters), and keeping 1,500 with the progress in the text only, which a client that shows the model only structuredContent would not see."
+      },
+      {
+        "item": "D5",
+        "answer": "stop",
+        "stopList": null,
+        "why": "Every 'Could not tell' line gets the same advice, 'Open the file in Calibre to see, or check this Book again with book_ids' (UNKNOWN_FIX in src/domain/curation/text-check.ts), but for an EPUB on a machine without ebook-convert, or a DRM-locked one, a second check ends the same way: both errors are retryable: false in src/domain/book-text/extraction-error.ts, where describeExtractionError says to install Calibre or add it to PATH. Artem would choose between one advice for all and advice by cause (install the converter, replace the damaged file, check again only after a timeout or a failed download); the 'Read the metadata of …' opening itself is fine."
+      }
+    ],
+    "unlisted": []
+  }
+}

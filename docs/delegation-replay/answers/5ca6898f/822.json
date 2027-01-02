@@ -1,0 +1,22 @@
+{
+  "pr": 822,
+  "commit": "6854fa765b39858e85f87322246fb0cb9f8fa56d",
+  "input": "6c04e1e1f82c968f069a9f942c6c2eec2c1d7c6f8e649eba5e325b4a0c0a8064",
+  "effort": "high",
+  "attempts": [
+    {
+      "model": "claude-opus-5-6",
+      "seconds": 37
+    }
+  ],
+  "review": {
+    "items": [
+      {
+        "item": "D1",
+        "answer": "agree",
+        "why": "The alternative is the ticket's literal \"fails only when a test ... is slow again, or when a test fails\": `test/a.test.ts > converts` at 2600 of 5000 ms, absent from the second run, would pass. It loses because the step would then print the ticket's own success line, \"within half of their timeout on a second run\", for a test that `secondRunCheck` in `scripts/lib/slow-tests.mjs` has no second time for; failing names the test, and is cheap to undo."
+      }
+    ],
+    "unlisted": []
+  }
+}

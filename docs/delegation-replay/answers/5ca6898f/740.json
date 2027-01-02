@@ -1,0 +1,43 @@
+{
+  "pr": 740,
+  "commit": "4850609c0c8f9bd990a6a4ac33f843c4186b7458",
+  "input": "25ee8f8aac7b124fe89390f5e0a0047cb41e813600f49694dab389bb85679f89",
+  "effort": "high",
+  "attempts": [
+    {
+      "model": "claude-opus-5-6",
+      "seconds": 59
+    }
+  ],
+  "review": {
+    "items": [
+      {
+        "item": "D1",
+        "answer": "agree",
+        "why": "Ticket #738 itself names these entries (the wrapper id as an empty entry plus the SDK's skills entry). Leaving the wrapper id out is not possible, because SkillCatalog has no setup and reusing the SDK's id throws; src/tools/extensions/skills.ts sets no settings of its own, and the tests assert the three ids and `directoryRead: true`."
+      },
+      {
+        "item": "D2",
+        "answer": "agree",
+        "why": "The alternative is to hide skill://calibre/SKILL.md from resources/list, but ticket #738 asks for skill resources \"as the SDK serves them\", including the resource template, and expects resource-list changes. src/tools/extensions/skills.ts passes only `strict` and `onWarning`, so nothing beyond the SDK's own listing was added, and hiding it would need extra code for one more readable entry."
+      },
+      {
+        "item": "D3",
+        "answer": "agree",
+        "why": "Ticket #738 asks for exactly this workflow as a small placeholder that #11 replaces, and each sentence of skills/calibre/SKILL.md matches the descriptions in find-books, search-full-text, search-in-book and read-book.tool.ts. Stopping at the three tools would lose the next step: the text also points to `calibre_read_book`, which the item does not name, but calibre_search_in_book's own description already says to pass it an offset."
+      },
+      {
+        "item": "D4",
+        "answer": "stop",
+        "stopList": 4,
+        "why": "In test/tools/cover-board.tool.test.ts the assertion went from the whole `extensions` map to the `io.modelcontextprotocol/ui` entry alone, so it accepts more than before: if `io.github.caelum29/skills` began to advertise settings instead of `{}`, the old form would fail, while now no test does (mcp-extensions.test.ts compares only the ids). Artem chooses between keeping the whole-map check with all three entries and accepting the narrower one; the mcp-extensions.test.ts change is no weaker."
+      },
+      {
+        "item": "D5",
+        "answer": "agree",
+        "why": "Ticket #738 asks for an `Amended by` line on ADR-0013 with the status kept and no new ADR unless nothing else fits. The line only records that the missing hook is history and leaves the decision intact, since ADR-0013 already says the server serves the skill once a supported hook exists; a separate ADR would record no new choice."
+      }
+    ],
+    "unlisted": []
+  }
+}

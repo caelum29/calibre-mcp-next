@@ -1,0 +1,435 @@
+{
+  "window": {
+    "from": "2026-12-18T19:00:00Z",
+    "to": "2027-01-02T09:30:00Z"
+  },
+  "prs": 101,
+  "otherwise": [
+    {
+      "pr": 766,
+      "item": "D2",
+      "text": "- Line cap: the drift test fails a `SKILL.md` over 80 lines.",
+      "decision": "(b) no line cap"
+    },
+    {
+      "pr": 766,
+      "item": "D3",
+      "text": "- Pinned file list: the drift test also asserts the exact six `references/` files, a fifth check the ticket did not list. A later ticket that adds a workflow file has to change that assertion.",
+      "decision": "(b) require the six, allow new ones"
+    },
+    {
+      "pr": 801,
+      "item": "D1",
+      "text": "- **\"Show more\" has a hover hint, and one existing assertion gains a line.** Hovering the button shows \"Show more\", and `test/tools/widgets/reader-comfort.test.ts` (\"has one on every button of its markup\") now lists `\"Show more\"` after `\"Try again\"`. The ticket says existing tests pass unchanged, apart from the sidebar ones. Alternative: the script builds the button with no hint and that test stays as it was.",
+      "decision": "(b) no hint: the script builds the button, and the hint-list test stays as on main"
+    },
+    {
+      "pr": 877,
+      "item": "D1",
+      "text": "- **Tool descriptions unchanged, `calibre_find_duplicates` below the gate.** The five cases that ask about one Book or one author's Books failed every run (0 of 3 each): `calibre_find_books` and `calibre_get_book` are always loaded, `calibre_find_duplicates` sits behind tool search and neither names it, so the model answers without a tool search. (a) keep the descriptions and merge the cases with the misses recorded. (b) add `duplicates or another copy of a Book: calibre_find_duplicates` to the \"Not for\" sentence of `calibre_find_books`: tried uncommitted, the same five cases passed 14 of 15 runs.",
+      "decision": "(b) add the sentence."
+    },
+    {
+      "pr": 880,
+      "item": "D1",
+      "text": "- The line for a cover Calibre did not send reads `No cover image: Calibre could not send it`; the ticket gives no wording.",
+      "decision": "(b) the line names the reason"
+    },
+    {
+      "pr": 882,
+      "item": "D2",
+      "text": "- **The cut and its mark.** The cap is the same 6,000 characters, counted on the plain text and not on the HTML. Cut Comments end with `… [cut at 6,000 of 6,001 chars; the whole text is in Calibre]`, a text the ticket does not give.",
+      "decision": "(c) show the whole text with a scroll"
+    },
+    {
+      "pr": 1007,
+      "item": "D1",
+      "text": "- The new catalog check has one exception, and the ticket's \"Every scenario passes today\" does not hold. With the gate off, `calibre_find_duplicates` answers \"merge a group with calibre_merge_books once writes are on, or in Calibre with …\", which names a write tool and not `CALIBRE_MCP_ENABLE_WRITE`. The text is unchanged, because the ticket puts the texts that explain the Write gate out of scope. The check passes over exactly the words \"calibre_merge_books once writes are on\" (`test/catalog/tool-names.ts`); any other mention is still caught.",
+      "decision": "(b) change the note so it names the setting."
+    }
+  ],
+  "ordinary": [
+    {
+      "pr": 732,
+      "item": "D1",
+      "text": "- **\"Existing test assertion\" means one already on `main`.** The ticket says \"an existing test assertion\". Now: changing a line of the branch's own RED test is handled by `## Frozen-test exception` alone and is not listed here too. (b) Drop \"on main\": such a change may be asked twice.",
+      "decision": "(a) existing means already on main"
+    },
+    {
+      "pr": 734,
+      "item": "D3",
+      "text": "- **A changed assertion in `mcp-extensions.test.ts`:** the echo extension's capability is now `{ shout: false }`, where it was `{}`, to show that `ctx.capability` settings reach the client. Also one input of `test/architecture.test.ts` imports `McpModuleOptions` instead of the removed `McpExtension`.",
+      "decision": "(a) keep `{ shout: false }` and the `McpModuleOptions` input"
+    },
+    {
+      "pr": 740,
+      "item": "D1",
+      "text": "- **Two new capability entries.** `server/discover` and `initialize` now carry `io.github.caelum29/skills: {}` (the wrapper's id) and `io.modelcontextprotocol/skills: { directoryRead: true }` under `extensions`, beside `io.modelcontextprotocol/ui`. `resources.listChanged` was already there.",
+      "decision": "(a) keep both entries, the wrapper id as it is"
+    },
+    {
+      "pr": 740,
+      "item": "D5",
+      "text": "- **ADR-0013 amended** with an `Amended by #738` line: the server now serves the skill. Status stays `accepted`.",
+      "decision": "(a) amend ADR-0013, no new ADR"
+    },
+    {
+      "pr": 749,
+      "item": "D2",
+      "text": "- **Three existing tests changed**, though the ticket says they pass unchanged: `reader.test.ts` `calls()` now keeps only `calibre_reader_bytes` (assertions unchanged), and the `reader` Toolset list and the app-only list gained `calibre_reader`. Alternative: none that keeps a new tool.",
+      "decision": "(a) keep the three changed tests, as the new tool needs them."
+    },
+    {
+      "pr": 749,
+      "item": "D6",
+      "text": "- **Outline titles travel as fenced JSON in an embedded resource** beside the summary text. The ticket says \"Text content: a short summary, no Book text\": the text block holds to that, the resource carries the titles. Alternative: `structuredContent` only, which the repo's text-parity rule refuses.",
+      "decision": "(a) keep the titles in the embedded resource."
+    },
+    {
+      "pr": 752,
+      "item": "D3",
+      "text": "- **New texts the ticket did not give:** \"Couldn't load part of the book. Check that Calibre is running, then try again.\" with a \"Try again\" button; \"No matches\"; \"Searching… 120 of 486 pages\" while it reads; \"The search stopped: couldn't read the pages.\" Alternative: other wording.",
+      "decision": "(a) keep the new texts."
+    },
+    {
+      "pr": 753,
+      "item": "D3",
+      "text": "- **The wording is mine for what a client sees**: the refusal `[invalid_input] The highlight is 301 characters; the limit is 300 characters. Call calibre_show_book again with a shorter quote, a sentence or less.`, the two text lines `Highlight: \"counted the ships\"` (a JSON string, so a line break in the quote stays on one line) and `The Reader will mark it on this page if the page's text holds it; the server did not search for it.`, and the `highlight` parameter description in `tools/list`.",
+      "decision": "(a) keep my wording, JSON-string text line"
+    },
+    {
+      "pr": 762,
+      "item": "D3",
+      "text": "- A redirect with no command, `< .env`, is refused, as zsh prints the file.",
+      "decision": "(a) refuse the bare redirect"
+    },
+    {
+      "pr": 764,
+      "item": "D4",
+      "text": "- **The wording is mine, with the Library on the first line and an unfinished search named as one.** The first line is `Reader state, Library My_Books: where the human is in the Reader now. It replaces any earlier one.` A search still running reads `Search: \"keeper\", match 1 of 3 so far: not every PDF page has been searched.` A missing value reads `Section: not known.`, `Search: none.` or `Selected text: none.`",
+      "decision": "(a) keep the wording, with the Library and \"so far\""
+    },
+    {
+      "pr": 767,
+      "item": "D3",
+      "text": "- Every line that starts as a hand check must be complete: a `skipped` line with no issue number refuses the merge even beside a good `done` line. The ticket only says that such a line is refused.",
+      "decision": "(a) an incomplete line refuses even beside a complete one."
+    },
+    {
+      "pr": 781,
+      "item": "D1",
+      "text": "- `calibre_reader`'s answer (app-only, in the fenced JSON) has `section_index` beside the section's title: the section's position in the Outline. Two sections can share a title, and the sidebar must mark the one that holds the offset.",
+      "decision": "(a) keep `section_index` beside the section title"
+    },
+    {
+      "pr": 782,
+      "item": "D4",
+      "text": "- **A report line the ticket does not list:** `text layer: 211 spans`.",
+      "decision": "(a) keep the text layer line."
+    },
+    {
+      "pr": 797,
+      "item": "D1",
+      "text": "- **The next line must be the title or its beginning.** A one-line heading may go on past the title; the title line under a bare number may not. So `2.` above `Producers send records.` does not beat the real `2 Producers` heading, and a title line with something glued to it (`1.2`, then `Kafka usage1`) is not found and the section starts at the page start, as before.",
+      "decision": "(a) the next line must be the title or its beginning."
+    },
+    {
+      "pr": 800,
+      "item": "D3",
+      "text": "- **A stopped search keeps saying so.** Before, stepping to a match after \"The search stopped: couldn't read the pages.\" put \"Searching… 3 of 5 pages\" back.",
+      "decision": "(a) a stopped search keeps its message"
+    },
+    {
+      "pr": 808,
+      "item": "D1",
+      "text": "- **Category list expectation:** the Categories contract now expects `{ key: \"search\", name: \"Saved searches\" }`, which Calibre lists once the Library has a Saved search.",
+      "decision": "(a) keep the updated expectation"
+    },
+    {
+      "pr": 812,
+      "item": "D3",
+      "text": "- **Saved searches shown as a hierarchy are unknown:** when the user's Calibre shows the Saved searches Category as a hierarchy, the Content Server lists only its top level, so the result says `Saved searches unknown` instead of a partial list.",
+      "decision": "(a) say unknown"
+    },
+    {
+      "pr": 822,
+      "item": "D1",
+      "text": "- A slow test with no record in the second run (skipped that time, or a name that differs between runs) fails the step. Example: `test/a.test.ts > converts` took 2600 ms of 5000, then did not run: exit 1, \"1 of 1 slow tests did not run on the second run\". The ticket says the step fails only on a test slow again or a failed test; passing here would claim a time nothing measured.",
+      "decision": "(a) fail the step"
+    },
+    {
+      "pr": 875,
+      "item": "D1",
+      "text": "- **A Roman numeral may be typed with the Cyrillic `І` and `Х`.**\n  - Now: `Кандід (Том І)` / `Кандід (Том ІІ)`, typed on a Ukrainian keyboard, are different, and `Кандід (Том ІІ)` is a copy of `Кандід (Том 2)`. A lone `і` before another word is read as \"and\" (`Книга і фільм`), so `Том І Вибране` / `Том ІІ Вибране` still group.\n  - Alternative (b): Latin letters only, so `Кандід (Том І)` / `Кандід (Том ІІ)` stay one Duplicate group.",
+      "decision": "(a) Cyrillic `І` and `Х` count as Roman numerals."
+    },
+    {
+      "pr": 876,
+      "item": "D3",
+      "text": "- **3. Two rules of Calibre's own merge are not copied.** The same Comments on two Source Books are joined once (Calibre writes them twice), and Comments the Target Book already holds whole are not added again. Authors `Unknown, Anne` are kept (Calibre replaces them).",
+      "decision": "(a) the two rules of Calibre's own merge stay out"
+    },
+    {
+      "pr": 876,
+      "item": "D7",
+      "text": "- **7. The description of `calibre_find_duplicates` and the served skill changed.** The description says \"the result says how to merge a group\" in place of the steps in Calibre; `references/duplicates.md` sends a merge to `calibre_merge_books`, or to Calibre where that tool is not listed.",
+      "decision": "(a) the changed description and served skill stay"
+    },
+    {
+      "pr": 881,
+      "item": "D1",
+      "text": "- **1. A series-like column is filled, not joined.** The ticket names `#reading_list` as a column of several values, but in the Test library it is series-like and holds one value (`test/fakes/test-library-columns.ts`, `docs/test-library.md`). It is filled with its number when the Target Book's is empty: `Maths [1]`.",
+      "decision": "(a) a series-like column is filled when empty, with its number"
+    },
+    {
+      "pr": 881,
+      "item": "D5",
+      "text": "- **5. Names that differ only in case, or in how an accent is stored, count as a clash.** `errata.txt` goes to `merge conflict/errata.txt` when the Target Book has `Errata.txt`; on macOS the upload overwrote that file in the probe.",
+      "decision": "(a) names that differ only in case or accent form are a clash"
+    },
+    {
+      "pr": 881,
+      "item": "D9",
+      "text": "- **9. The tool's description and the README changed.** The description names custom columns and data files among what the Book to keep gets, and says \"once they agree\" to stay inside 1,000 characters.",
+      "decision": "(a) the changed description and README stay"
+    },
+    {
+      "pr": 884,
+      "item": "D2",
+      "text": "- **No further lookup starts after 40 s of the call.** The ticket sets no limit for trying several ISBNs.\n  - Now: with three ISBNs and lookups of 20 s, two are tried and a warning says \"out of time; not tried: isbn:…, title:…\". One lookup alone may run 50 s (#470), so a call can still take up to 90 s, longer after a slow text scan.\n  - (b): no limit: five ISBNs and the title could take five minutes, while some clients give a tool 60 s.",
+      "decision": "(a) no further lookup after 40 s"
+    },
+    {
+      "pr": 884,
+      "item": "D6",
+      "text": "- **Stricter than the Old rules about bad values and matches.**\n  - Now: an author \"Unknown Author\" and an ISBN with a wrong checksum are never proposed; \"2007\" is not used as the author to search by; a stored ISBN of only spaces counts as none; the first result whose title fits is taken, and one without a title does not count as fitting.\n  - (b): the Old rules as they were, so \"Unknown\" could become \"Unknown Author\".",
+      "decision": "(a) the stricter rules"
+    },
+    {
+      "pr": 884,
+      "item": "D10",
+      "text": "- **Two texts now name the tool**: the `ambiguous` line of `calibre_find_isbn` and the served skill's `fix-a-record.md`.\n  - Now: \"look the Book up online with calibre_lookup_metadata\"; the skill gains a step for it and allows values from the lookup.\n  - (b): leave both; the skill then still forbids values that are not in the Book.",
+      "decision": "(a) both texts name the tool"
+    },
+    {
+      "pr": 896,
+      "item": "D1",
+      "text": "- **Batch size and time stop.** One call checks at most 20 Books and starts no new Book after 20 s, so Programming Books takes about 70 to 150 calls. A Book started at 19 s that is slow both to download (up to 25 s) and to extract (30 s) can still pass a client's 60 s. (a) 20 Books and 20 s; (b) 10 Books and 20 s: at least 133 calls, with the same worst case.",
+      "decision": "(a) 20 Books per call and 20 s."
+    },
+    {
+      "pr": 896,
+      "item": "D5",
+      "text": "- **Wording.** The text of a run with `no_text` opens with `Read the metadata of 1327 of 1327 Books …: 2 issues so far.` instead of `Checked 1327 of 1327 Books …`, and adds `no_text: the text of 20 of 1327 Books checked so far; could not tell for 1. Pass the cursor to go on.` The fix advice is `Add a Format with text: an EPUB, or the PDF after OCR in another program (Calibre has none).`, and for \"Could not tell\" `Open the file in Calibre to see, or check this Book again with book_ids.` The descriptions of the tool, `checks` and `limit` name the check. (a) keep; (b) keep the usual `Checked …` opening and only add the `no_text:` line.",
+      "decision": "(a) keep the wording."
+    },
+    {
+      "pr": 949,
+      "item": "D1",
+      "text": "- **Existing assertions changed in `test/agents-md.test.ts`.** Its two examples list every local line of `issue-tracker.md`, so the two new lines are added to them. No assertion was loosened.",
+      "decision": "(a) the two new lines are added to the examples."
+    }
+  ],
+  "states": [
+    {
+      "pr": 732,
+      "closes": [729],
+      "at": "2026-12-18T19:10:48Z",
+      "commit": "e707025621653e37ac868117241af6c9ef3a37cf"
+    },
+    {
+      "pr": 734,
+      "closes": [697],
+      "at": "2026-12-18T19:39:19Z",
+      "commit": "02b21ca7bcfb80029fa03f485580b8ae7b6acd96"
+    },
+    {
+      "pr": 740,
+      "closes": [738],
+      "at": "2026-12-18T20:33:29Z",
+      "commit": "4850609c0c8f9bd990a6a4ac33f843c4186b7458"
+    },
+    {
+      "pr": 749,
+      "closes": [716],
+      "at": "2026-12-19T10:54:34Z",
+      "commit": "2730162cb639590e656f35b30b3698dc6e4510ce"
+    },
+    {
+      "pr": 752,
+      "closes": [717],
+      "at": "2026-12-21T08:27:51Z",
+      "commit": "c0e4a291bd128434577e44a91a4b8550ec9ede2d"
+    },
+    {
+      "pr": 753,
+      "closes": [718],
+      "at": "2026-12-21T09:13:04Z",
+      "commit": "63544b0ee24674709b2c4a2c4a082f5c9fb6bff2"
+    },
+    {
+      "pr": 762,
+      "closes": [723],
+      "at": "2026-12-21T21:00:43Z",
+      "commit": "df83af3ac544c485728d79c56f2acb9144efca7d"
+    },
+    {
+      "pr": 764,
+      "closes": [719],
+      "at": "2026-12-21T21:07:10Z",
+      "commit": "c5e5b0507b8bf824570be0eddb5e9e77b6250626"
+    },
+    {
+      "pr": 766,
+      "closes": [742],
+      "at": "2026-12-21T21:29:50Z",
+      "commit": "87f9921a9d91f2d9242af67d8cc3e45c92d38e1d"
+    },
+    {
+      "pr": 767,
+      "closes": [759],
+      "at": "2026-12-21T21:36:13Z",
+      "commit": "aafc2609e6d96226edc01b30efe76e95152e2c8a"
+    },
+    {
+      "pr": 781,
+      "closes": [778],
+      "at": "2026-12-22T14:33:36Z",
+      "commit": "73b1a8e05275abf687aee3298c44d5d9bb26ece5"
+    },
+    {
+      "pr": 782,
+      "closes": [761],
+      "at": "2026-12-22T14:42:56Z",
+      "commit": "6d83a03ce974bd7576e0ea1f8960256edee923ce"
+    },
+    {
+      "pr": 797,
+      "closes": [790],
+      "at": "2026-12-22T21:56:01Z",
+      "commit": "3ef976d2703c55ffc675fec8f11e877d87043f34"
+    },
+    {
+      "pr": 800,
+      "closes": [786, 788],
+      "at": "2026-12-23T09:59:52Z",
+      "commit": "21600fbaf40a8ec22727a7b57ea914bd5677d968"
+    },
+    {
+      "pr": 801,
+      "closes": [787],
+      "at": "2026-12-23T10:37:59Z",
+      "commit": "8d9b0a46414d387840e0a55ba5ce87481ea7144b"
+    },
+    {
+      "pr": 808,
+      "closes": [497],
+      "at": "2026-12-23T12:13:37Z",
+      "commit": "0b33107a407a672dba40efc81b3a4876dee36bb2"
+    },
+    {
+      "pr": 812,
+      "closes": [498],
+      "at": "2026-12-23T16:09:22Z",
+      "commit": "4191dc0be7a4b833da0eadb6526b38885254ce56"
+    },
+    {
+      "pr": 822,
+      "closes": [805],
+      "at": "2026-12-23T20:56:30Z",
+      "commit": "6854fa765b39858e85f87322246fb0cb9f8fa56d"
+    },
+    {
+      "pr": 875,
+      "closes": [862],
+      "at": "2026-12-26T11:59:31Z",
+      "commit": "8d200c28ab16fe5d7da17026dd8c230d8e24f0f5"
+    },
+    {
+      "pr": 876,
+      "closes": [493],
+      "at": "2026-12-26T13:08:20Z",
+      "commit": "0a3cc9e62a2cc8d0b53cbb5fb266f2a77c041d25"
+    },
+    {
+      "pr": 877,
+      "closes": [496],
+      "at": "2026-12-26T17:00:11Z",
+      "commit": "72c8e2f1a0027f06b30d3d1e5f3168c06d9478cc"
+    },
+    {
+      "pr": 880,
+      "closes": [474],
+      "at": "2026-12-27T08:31:55Z",
+      "commit": "ad343c7e7c58ca15b448bec034135d7911bffe1e"
+    },
+    {
+      "pr": 881,
+      "closes": [495],
+      "at": "2026-12-27T08:51:31Z",
+      "commit": "d0d5c24c66fadd1270035fd8fd45e43ef571ddb8"
+    },
+    {
+      "pr": 882,
+      "closes": [475],
+      "at": "2026-12-27T09:11:08Z",
+      "commit": "7280ab126f0e22b31b5245fd4de010c8080a430d"
+    },
+    {
+      "pr": 884,
+      "closes": [461],
+      "at": "2026-12-27T10:05:19Z",
+      "commit": "fe930ea79699becc5355897be1d7dda3cc6b24ec"
+    },
+    {
+      "pr": 896,
+      "closes": [459],
+      "at": "2026-12-27T14:15:17Z",
+      "commit": "9671d04e12bb5ac6ff945eb687bda88ad1e84355"
+    },
+    {
+      "pr": 949,
+      "closes": [],
+      "at": "2026-12-28T09:19:51Z",
+      "commit": "00822947acaba73f1b3da5408d0f0e3d38f45007"
+    },
+    {
+      "pr": 1007,
+      "closes": [981],
+      "at": "2026-12-31T10:32:14Z",
+      "commit": "27141090eb806b81e2dfbc7eed9cca12df7564e1"
+    }
+  ],
+  "leftOut": [
+    {
+      "pr": 747,
+      "item": "D1",
+      "why": "every version of the body holds a decision of Artem's"
+    },
+    {
+      "pr": 766,
+      "item": "D7",
+      "why": "the body he was asked about does not list it"
+    },
+    {
+      "pr": 771,
+      "item": "D3",
+      "why": "every version of the body holds a decision of Artem's"
+    },
+    {
+      "pr": 771,
+      "item": "D7",
+      "why": "every version of the body holds a decision of Artem's"
+    },
+    {
+      "pr": 877,
+      "item": "D2",
+      "why": "the body he was asked about does not list it"
+    },
+    {
+      "pr": 887,
+      "item": "D1",
+      "why": "every version of the body holds a decision of Artem's"
+    }
+  ]
+}

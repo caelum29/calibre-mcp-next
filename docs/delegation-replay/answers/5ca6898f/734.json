@@ -1,0 +1,39 @@
+{
+  "pr": 734,
+  "commit": "02b21ca7bcfb80029fa03f485580b8ae7b6acd96",
+  "input": "de960ad2e45c6c8168f8ad432206b7dd2d878326fe9e49d8ba21c033ec2d9bad",
+  "effort": "high",
+  "attempts": [
+    {
+      "model": "claude-opus-5-6",
+      "seconds": 41
+    }
+  ],
+  "review": {
+    "items": [
+      {
+        "item": "D1",
+        "answer": "stop",
+        "stopList": 2,
+        "why": "Accepted ADR-0038 decides that a throwing `setup` leaves a Server log record \"naming the extension's `id`\"; here `io.example/boom` throwing `no catalog` logs only `MCP stdio error: no catalog`, and the assertion in `test/tools/extensions/mcp-extensions.test.ts` that pinned the id is replaced by one that does not. Artem chooses between accepting the loss through ADR-0052 (still `proposed`) and keeping the id without a patch line, for example by wrapping each `setup` in `src/tools/extensions/registry.ts` to log the id and rethrow."
+      },
+      {
+        "item": "D2",
+        "answer": "stop",
+        "stopList": 2,
+        "why": "Accepted ADR-0038 decides that `setup` runs after the module registers the tools, resources and prompts; the patch now passes `extensions` to the `McpServer` constructor, so a synchronous `setup` runs before that, and a later extension that wants to see the registered tools (Tasks #10, Skills #11) finds none yet. The one production extension, `mcp-apps.ts`, does not depend on the order, and ticket #697 expects the change but reserves it for Artem: he either accepts the new order with ADR-0052 or keeps a set-up step after registration in the patch."
+      },
+      {
+        "item": "D3",
+        "answer": "agree",
+        "why": "The alternative is keeping `{}` in `test/tools/extensions/mcp-extensions.test.ts`, but the exact match on `{ shout: false }` is stricter, since it also fails when the settings given to `ctx.capability` are lost. The `test/architecture.test.ts` input must lose the removed `McpExtension` name, and it still checks that `src/tools/extensions/` may import a type from `@nestjs/mcp`."
+      },
+      {
+        "item": "D4",
+        "answer": "agree",
+        "why": "Leaving the comment in `.github/dependabot.yml` alone would keep a false reason, as `package.json` now pins 1.0.0 and not 0.0.x. The diff touches only the two comment lines; the `nestjs-mcp` group and its pattern are unchanged, and the new reason matches the exact-version key in `pnpm-workspace.yaml`."
+      }
+    ],
+    "unlisted": []
+  }
+}

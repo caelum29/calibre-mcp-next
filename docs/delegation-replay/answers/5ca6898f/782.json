@@ -1,0 +1,38 @@
+{
+  "pr": 782,
+  "commit": "6d83a03ce974bd7576e0ea1f8960256edee923ce",
+  "input": "184e93aaf288d1be6244811a3156ab0d7142dee564e1436928314d74bd111df3",
+  "effort": "high",
+  "attempts": [
+    {
+      "model": "claude-opus-5-6",
+      "seconds": 60
+    }
+  ],
+  "review": {
+    "items": [
+      {
+        "item": "D1",
+        "answer": "agree",
+        "why": "The Agent Brief in #761 names `playwright-core` with `channel: \"chrome\"` as an approved dev dependency, so stop-list 1 does not apply; `package.json` pins it exactly like its neighbours and `reader-browser.mts` launches the installed Chrome. The alternative, full `playwright`, loses because the Brief rules out a browser download."
+      },
+      {
+        "item": "D2",
+        "answer": "stop",
+        "stopList": null,
+        "why": "The 90 s value is fine, but `scripts/lib/reader-browser.mts` does not do what the item says for the outline and the pane. `missing()` never checks `outlineOpen`, and `operate()` skips the press when the toggle is hidden, so `--outline` on a Book without an Outline, or after a change that breaks `calibre_reader`, exits 0 with no word in the report; a pane button that never appears ends at Playwright's own 30 s click limit (no default timeout is set), with no screenshot or report. Artem would choose between making both steps wait under the 90 s limit and report what is missing (with a line for a Book that has no Outline), or keeping the code and correcting the item."
+      },
+      {
+        "item": "D3",
+        "answer": "agree",
+        "why": "The alternative is an inline default under 600 px, where the Reader's sidebar starts closed (`WIDE = 600` in `reader.js`) and `--outline` would change the picture; at 700 px it is already open. It loses because no file in the repo gives a real host width to prefer, `--width` reaches the narrow layout in one option, and the defaults are three constants that are cheap to change."
+      },
+      {
+        "item": "D4",
+        "answer": "agree",
+        "why": "The alternative is to print only the lines the Agent Brief lists, but its first acceptance criterion asks that `page:=40` draws \"with a text layer\", which is transparent in the screenshot (`reader.css`). The span count in `formatReport` is the only place a session can see that criterion met."
+      }
+    ],
+    "unlisted": []
+  }
+}
