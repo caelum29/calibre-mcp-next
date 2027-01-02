@@ -11,5 +11,10 @@ Checks that the ranking answers every list of the Old server's Baseline
   `hash-baseline.json`, the other two its `2026-11-19-f4e97cc8-654` reports), reformatted. A pull request
   that changes a file here needs a `## Baseline re-freeze` section with the reason.
 - `ranking.ts`: the interface a ranking is connected through.
-- `gate.ts`: the gate. It compares 303 lists of Books and Passages; the 36 of Figures are named as not
-  reproduced yet.
+- `gate.ts`: the gate. It compares 303 lists of Books and Passages per tier; the 36 of Figures are named
+  as not reproduced yet. It exits 0 only when all three tiers ran and every list is equal.
+- `connected.ts`: the ranking the gate asks. A porting step connects its tiers there.
+- `thresholds.json`, `metrics.ts`, `leak-guard.ts`: the guards of the golden set and the metrics, read by
+  their tests only.
+
+`pnpm mutate` leaves `test/eval/` out (`vitest.mutation.config.ts`).
