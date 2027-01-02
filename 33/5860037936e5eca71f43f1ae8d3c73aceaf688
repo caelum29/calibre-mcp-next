@@ -1,0 +1,21 @@
+docs/delegation-replay/answers/f8bf93a4/876.json
+  s_bbb8587def7dfb::t_3d295db8e5e1fd 1-58
+docs/delegation-replay/answers/f8bf93a4/884.json
+  s_bbb8587def7dfb::t_aaa0e8348684ff 1-94
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "335860037936e5eca71f43f1ae8d3c73aceaf688",
+  "prompts": {},
+  "sessions": {
+    "s_bbb8587def7dfb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b307998e-8e5c-402d-a488-833822d23d72",
+        "model": "unknown"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
