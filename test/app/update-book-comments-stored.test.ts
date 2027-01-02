@@ -86,3 +86,23 @@ describe.each(["9.21", "9.22"] as const)("updateBook over Calibre %s", (calibre)
     );
   });
 });
+
+describe("updateBook over Calibre 9.22, a column that is not HTML", () => {
+  it("reads another column from the answer: a series column stores the name without its number", async () => {
+    const book = aBook({ id: 7, customFields: [{ key: "#saga", name: "Saga", datatype: "series", value: "Old" }] });
+    const server = new FakeContentServer({
+      info: { libraries: [testLibrary], defaultLibraryId: testLibrary.id },
+      books: { [testLibrary.id]: [book] },
+      calibre: "9.22",
+    });
+    const ports = {
+      server,
+      writes: server,
+      libraries: createLibraryResolver({ server }),
+      items: createCategoryItems({ server }),
+    };
+    const fields = { customFields: { "#saga": "Classics [2]" } };
+    const result = await updateBook(ports, { id: 7, library: testLibrary.id, fields });
+    expect(result.ok && result.value.changed).toEqual([{ field: "#saga", before: "Old", after: "Classics" }]);
+  });
+});

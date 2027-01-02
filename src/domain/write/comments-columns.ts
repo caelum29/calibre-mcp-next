@@ -56,17 +56,16 @@ export function commentsColumnsToWrite<E extends FieldEdits>(
 
 /**
  * The Comments and the html comments columns `changes` sets, as Calibre stores them: trimmed, null when
- * cleared. From 9.22 `set-fields` answers them re-written (`&quot;` as `"`, scripts gone) while it stores
- * what was sent, so this, not its answer, is their value after the write (#1021).
+ * cleared. This, not the `set-fields` answer, is their value after the write (`ContentServerWrites.setFields`).
  */
-export function htmlAsSent(columns: readonly CustomField[], changes: FieldChanges): StoredFields {
-  const html = new Set([
+export function htmlAsStored(columns: readonly CustomField[], changes: FieldChanges): StoredFields {
+  const htmlFields = new Set([
     "comments",
     ...columns.flatMap((field) => (field.datatype === "comments" && formOf(field) === "html" ? [field.key] : [])),
   ]);
   return Object.fromEntries(
     Object.entries(changes).flatMap(([field, value]) =>
-      html.has(field) && typeof value === "string" ? [[field, value.trim() || null]] : [],
+      htmlFields.has(field) && typeof value === "string" ? [[field, value.trim() || null]] : [],
     ),
   );
 }

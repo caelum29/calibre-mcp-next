@@ -28,7 +28,7 @@ import type { StoredFields } from "../domain/write/field-values.js";
 import {
   commentsColumnReports,
   commentsColumnsToWrite,
-  htmlAsSent,
+  htmlAsStored,
   lostByChange,
 } from "../domain/write/comments-columns.js";
 import {
@@ -172,7 +172,7 @@ async function fieldsAfterWrite(
 ): Promise<Result<{ fields: StoredFields; confirmedByReRead: boolean }, ContentServerError>> {
   const { libraryId, bookId, changes } = call;
   const sent = await ports.writes.setFields(call);
-  if (sent.ok) return ok({ fields: { ...sent.value, ...htmlAsSent(columns, changes) }, confirmedByReRead: false });
+  if (sent.ok) return ok({ fields: { ...sent.value, ...htmlAsStored(columns, changes) }, confirmedByReRead: false });
   if (sent.error.code !== "write_unconfirmed") return sent;
   const reread = await ports.server.book(libraryId, bookId);
   // A failed read leaves it an Unconfirmed write, with the text ADR-0025 gives it.
