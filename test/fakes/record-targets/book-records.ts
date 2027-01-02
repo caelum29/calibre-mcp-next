@@ -52,7 +52,7 @@ export const BOOK_RECORD_OPEN_TARGETS: readonly string[] = [
   `/ajax/search/${LIBRARY}?query=${q('series:"=Sherlock Holmes"')}&num=100`,
   `/ajax/search/${LIBRARY}?query=${q("title:nosuchbook")}&num=100`,
   // calibre_find_books (#17): a second page and two malformed expressions. Calibre 9.19 searches an
-  // unmatched quote literally (200, no hits) and answers an unbalanced paren with 500 and no body.
+  // unmatched quote literally (200, no hits) and answers an unbalanced paren with 500 and no body (9.22 with a 400, see refused-expressions.ts).
   `/ajax/search/${LIBRARY}?query=${q("tags:detective")}&num=1&offset=1`,
   `/ajax/search/${LIBRARY}?query=${q('tags:"detective')}&num=20`,
   `/ajax/search/${LIBRARY}?query=${q("(tags:detective")}&num=20`,

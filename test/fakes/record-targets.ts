@@ -21,6 +21,7 @@ import { FULL_TEXT_OPEN_TARGETS } from "./record-targets/full-text.js";
 import { LIBRARY_OPEN_TARGETS, WRITE_ACCESS_TARGETS } from "./record-targets/library.js";
 import { LOOKUP_TARGETS } from "./record-targets/metadata-lookup.js";
 import { NOTE_TARGETS } from "./record-targets/notes.js";
+import { REFUSED_EXPRESSION_TARGETS } from "./record-targets/refused-expressions.js";
 import { SAVED_SEARCH_OPEN_TARGETS, SAVED_SEARCH_TARGETS } from "./record-targets/saved-searches.js";
 import type { WriteServer, WriteTarget } from "./record-targets/shared.js";
 import {
@@ -102,6 +103,7 @@ export const WRITE_SERVER_FLAGS: Readonly<Record<WriteServer, readonly string[]>
   "metadata-download": [...NO_ADDRESS_FALLBACK, "--enable-local-write"],
   "book-edit": [...NO_ADDRESS_FALLBACK, "--enable-local-write"],
   "author-sort": [...NO_ADDRESS_FALLBACK, "--enable-local-write"],
+  "calibre-9-22": [...NO_ADDRESS_FALLBACK, "--enable-local-write"],
 };
 
 /**
@@ -127,8 +129,8 @@ export const ANNOTATION_NOTE_TARGETS: readonly WriteTarget[] = [
  * (#290), the authors renamed with `items` (#360), a day written into a custom date column (#431), and
  * Comments written to one new Book per case and column (#514), then the steps of a Book merge: Formats,
  * Data files and a missing cover (#489). Calibre's metadata lookups (#457) run on their own server, and
- * so do the byte ranges of Book 10's PDF before and after a metadata edit (#712) and the
- * `author_sort` writes of #634.
+ * so do the byte ranges of Book 10's PDF before and after a metadata edit (#712), the
+ * `author_sort` writes of #634 and the expressions Calibre 9.22 refuses with a reason (#1020).
  */
 export const WRITE_TARGETS: readonly WriteTarget[] = [
   ...ANNOTATION_NOTE_TARGETS,
@@ -145,6 +147,7 @@ export const WRITE_TARGETS: readonly WriteTarget[] = [
   ...LOOKUP_TARGETS,
   ...FORMAT_RANGE_TARGETS,
   ...AUTHOR_SORT_TARGETS,
+  ...REFUSED_EXPRESSION_TARGETS,
 ];
 
 /** One server the recorder starts, with the write targets it sends there in order. */

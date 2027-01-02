@@ -63,6 +63,32 @@ describe("formatFoundCategoryItems", () => {
   });
 });
 
+/** The page of one tag, as text. */
+const textFor = (name: string): string =>
+  formatFoundCategoryItems(page({ total: 1, items: [{ name, count: 1, query: `tags:"=${name}"` }] }), fence);
+
+// A query goes inside the fence when it is long, or when it would break its line (#871).
+describe("formatFoundCategoryItems, a query that cannot stand bare (#871)", () => {
+  it("fences a query of 201 characters, whole, after its label", () => {
+    const name = "a".repeat(193);
+    expect(textFor(name)).toContain(`\n- 1 Book, query: ${fence.wrap(`tags:"=${name}"`)}\n${fence.wrap(name)}\n`);
+  });
+
+  it("leaves a query of 200 characters bare", () => {
+    const name = "a".repeat(192);
+    expect(textFor(name)).toContain(`\n- 1 Book, query: tags:"=${name}"\n${fence.wrap(name)}\n`);
+  });
+
+  it.each(["\n", "\r", "\u2028"])("fences a short query whose name holds the line break %j", (lineBreak) => {
+    const name = `one${lineBreak}two`;
+    expect(textFor(name)).toContain(`\n- 1 Book, query: ${fence.wrap(`tags:"=${name}"`)}\n${fence.wrap(name)}\n`);
+  });
+
+  it("leaves a short query bare when its name holds a tab", () => {
+    expect(textFor("one\ttwo")).toContain(`\n- 1 Book, query: tags:"=one\ttwo"\n${fence.wrap("one\ttwo")}\n`);
+  });
+});
+
 describe("CATEGORY_ITEMS_LIMIT (#385)", () => {
   it("allows up to 100 items a page, 50 by default, and 0 for the number alone", () => {
     expect(CATEGORY_ITEMS_LIMIT).toEqual({ max: 100, default: 50, min: 0 });

@@ -24,11 +24,11 @@ export type StatusReport = {
   server: { name: string; version: string };
   protocolEra: ProtocolEra;
   contentServer: { url: string; reachable: boolean; problem: StatusProblem | null };
-  /** `9.19.0`, or `unknown` when the server is unreachable or sent no `Server: calibre X` header. */
+  /** `9.19.0`, or `unknown` when the Content Server could not be used or sent no `Server: calibre X` header. */
   calibreVersion: string;
-  /** `unknown` when the Content Server could not be asked. */
+  /** `unknown` when the Content Server could not be used. */
   libraries: LibraryStatus[] | "unknown";
-  /** The login scheme that worked; `unknown` when the Content Server could not be asked. */
+  /** The login scheme that worked; `unknown` when the Content Server could not be used. */
   login: AuthScheme | "unknown";
   writeGate: "on" | "off";
   /** Whether Calibre accepts writes from this login, whatever the Write gate says (#223). */
@@ -50,14 +50,21 @@ function renderLibrary(library: LibraryStatus): string {
   return `- ${library.name} (Library ID ${library.id}; ${marks.filter(Boolean).join(", ")})`;
 }
 
+/** A problem means the Libraries could not be read, whether or not Calibre answered. */
+function renderContentServer({ contentServer: cs, calibreVersion, login }: StatusReport): string {
+  const at = `Content Server at ${cs.url}:`;
+  if (cs.problem === null) return `${at} reachable. Calibre version ${calibreVersion}. Login: ${login}.`;
+  const unknown = `${cs.problem.message} Calibre version unknown. Libraries unknown.`;
+  if (!cs.reachable) return `${at} unreachable. ${unknown}`;
+  // the message does not name its code, and the text carries every fact (ADR-0010)
+  return `${at} reachable, but this server could not use it. ${unknown} Problem code: ${cs.problem.code}.`;
+}
+
 /** The report as text: every fact of the structured form, in reading order. */
 export function formatStatus(report: StatusReport): string {
-  const { contentServer: cs } = report;
   const lines = [
     `${report.server.name} ${report.server.version}, protocol era ${report.protocolEra}.`,
-    cs.reachable
-      ? `Content Server at ${cs.url}: reachable. Calibre version ${report.calibreVersion}. Login: ${report.login}.`
-      : `Content Server at ${cs.url}: unreachable. ${cs.problem?.message ?? ""} Calibre version unknown. Libraries unknown.`,
+    renderContentServer(report),
     ...renderWriteGate(report),
     renderWriteAccess(report.writeAccess),
     ...renderConfirmation(report),

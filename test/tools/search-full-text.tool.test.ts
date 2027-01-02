@@ -8,7 +8,7 @@ import type { ContentServerError } from "../../src/domain/content-server/content
 import { UNTRUSTED_FENCE_LEGEND, untrustedFence } from "../../src/domain/book-text/untrusted-fence.js";
 import { parityGaps } from "../catalog/channel-parity.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
-import { FakeContentServer } from "../fakes/fake-content-server.js";
+import { FakeContentServer, type FakeContentServerOptions } from "../fakes/fake-content-server.js";
 import { FakeNonceSource, fakeNonce } from "../fakes/fake-nonce-source.js";
 import { connectStdio, type Connected } from "../helpers.js";
 
@@ -43,8 +43,9 @@ const DARCY_SHOWN =
   "…Between him and >>Darcy<< there was a very steady friendship, in spite of a\ngreat opposition of character.…";
 
 /** My_Books has full-text search on and Book 8 matches darcy; Work has it off. */
-function shelf(snippet = DARCY): FakeContentServer {
+function shelf(snippet = DARCY, options: FakeContentServerOptions = {}): FakeContentServer {
   return new FakeContentServer({
+    ...options,
     info: { libraries: [myBooks, work], defaultLibraryId: myBooks.id },
     ftsLibraryIds: [myBooks.id],
     books: { [myBooks.id]: [PRIDE] },
@@ -207,6 +208,17 @@ describe("calibre_search_full_text", () => {
     const text = textOf(result);
     expect(text).toMatch(/^\[invalid_input\] Calibre could not parse `within` "\(tags:romance"/);
     expect(text).not.toContain("darcy");
+  });
+
+  // #1020: Calibre gives a reason from 9.22 on
+  it("shows Calibre's reason for refusing within, when it gives one", async () => {
+    const client = await connect(shelf(DARCY, { parseReason: "Invalid search expression: missing )" }));
+    const result = await client.callTool({
+      name: "calibre_search_full_text",
+      arguments: { query: "darcy", within: "(tags:romance" },
+    });
+    expect(result.isError).toBe(true);
+    expect(textOf(result)).toContain("Invalid search expression: missing )");
   });
 
   it("refuses template: in within as calibre_find_books refuses it", async () => {
