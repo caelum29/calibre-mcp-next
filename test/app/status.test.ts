@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getStatus } from "../../src/app/status.js";
+import type { ContentServerError } from "../../src/domain/content-server/content-server-error.js";
 import type { Settings } from "../../src/app/ports/runtime.js";
 import { formatStatus } from "../../src/domain/diagnosis/status.js";
 import { aCalibreVersion, aLibrary, aLibraryInfo } from "../fakes/builders.js";
@@ -286,5 +287,34 @@ describe("status use-case, Write access", () => {
     const server = new FakeContentServer({ writeAccess: { access: "unknown", reason: "HTTP 500" } });
     const report = await statusOf(server, true);
     expect([report.writeAccess, report.warnings]).toEqual([{ access: "unknown", reason: "HTTP 500" }, []]);
+  });
+});
+
+// #870: "unreachable" only when nothing answered; a refusal is an answer
+describe("status use-case, a Content Server that answered with a refusal", () => {
+  const url = "http://localhost:8080";
+  const NOT_USED = `Content Server at ${url}: reachable, but this server could not use it.`;
+  const DOWN = `Content Server at ${url}: unreachable.`;
+  const NO_LIBRARIES = "the Content Server did not give its Libraries";
+  const SILENT = "the Content Server is unreachable";
+
+  it.each<[ContentServerError, boolean]>([
+    [{ code: "login_required", retryable: false, url }, true],
+    [{ code: "login_refused", retryable: false, url, username: "reader" }, true],
+    [{ code: "bad_response", retryable: false, url, status: 404 }, true],
+    [{ code: "server_error", retryable: true, url, status: 503 }, true],
+    [{ code: "unreachable", retryable: true, url }, false],
+    [{ code: "timeout", retryable: true, url, attempts: 3 }, false],
+  ])("reports $code as reachable: %j", async (error, reachable) => {
+    const server = new FakeContentServer();
+    server.failWith(error);
+    const report = await statusOf(server, true);
+    expect(report.contentServer).toMatchObject({ reachable, problem: { code: error.code } });
+    expect([report.calibreVersion, report.libraries, report.login]).toEqual(["unknown", "unknown", "unknown"]);
+    expect(report.writeAccess).toEqual({ access: "unknown", reason: reachable ? NO_LIBRARIES : SILENT });
+    expect(server.writeAccessProbes).toEqual([]);
+    const line = formatStatus(report).split("\n")[1];
+    expect(line?.startsWith(reachable ? NOT_USED : DOWN)).toBe(true);
+    expect(line).toContain(`${report.contentServer.problem?.message} Calibre version unknown. Libraries unknown.`);
   });
 });
