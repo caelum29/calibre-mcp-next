@@ -102,7 +102,7 @@ export function nextOffset(offset: number, shown: number, total: number): number
 
 /** What the model reads when a tool was given another tool's Cursor: where it belongs, and how to go on here. */
 export function describeOtherToolCursor(issuer: CursorKind, tool: CursorKind): string {
-  // the same with the gate on and off, true in both: a write tool's name comes with what lists it
+  // the gate may hide a write tool, and a bare name would send the model looking for it; true gate on or off
   const note = WRITE_CURSOR_KINDS.includes(issuer) ? ", a write tool, listed only with CALIBRE_MCP_ENABLE_WRITE=1" : "";
   return `This cursor continues ${issuer}${note}: pass it there, or call ${tool} without a cursor.`;
 }
