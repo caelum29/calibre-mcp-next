@@ -1,0 +1,44 @@
+src/domain/write/add-books.ts
+  s_368227fde9bddd::t_03a1727a49e8c9 21-29,157
+  s_368227fde9bddd::t_4a82eb0274d481 158
+test/adapters/local-files/local-files.test.ts
+  s_368227fde9bddd::t_03a1727a49e8c9 3-12,17,29-33,78-86
+  s_368227fde9bddd::t_dc6d863ddd4b00 87-88
+src/domain/kernel/error-codes.ts
+  s_368227fde9bddd::t_03a1727a49e8c9 47-48
+test/app/add-books.test.ts
+  s_368227fde9bddd::t_03a1727a49e8c9 43-44,55,729-745
+  s_368227fde9bddd::t_1fe3790f03875b 746-748
+test/contracts/local-files-open.contract.ts
+  s_368227fde9bddd::t_03a1727a49e8c9 1-19
+test/fakes/fake-local-files.test.ts
+  s_368227fde9bddd::t_03a1727a49e8c9 10,33-39
+  s_368227fde9bddd::t_87ae2a33b2c540 40
+test/domain/write/add-books.test.ts
+  s_368227fde9bddd::t_03a1727a49e8c9 128-139
+test/app/add-books-folder-paging.test.ts
+  s_368227fde9bddd::t_03a1727a49e8c9 130-144
+test/fakes/fake-local-files.ts
+  s_368227fde9bddd::t_03a1727a49e8c9 30-31,48,63,75
+src/domain/diagnosis/tool-call.ts
+  s_368227fde9bddd::t_03a1727a49e8c9 156
+test/adapters/local-files/removed-file.test.ts
+  s_368227fde9bddd::t_03a1727a49e8c9 1-11,13-25,31-33,36-43,45-46
+  s_368227fde9bddd::t_417ddfe820e4f8 12,26-30,34-35,44
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "67ed0d9ee7786f4bae00c561730ef2c43c4301db",
+  "prompts": {},
+  "sessions": {
+    "s_368227fde9bddd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7199f903-6dd4-49e7-bf71-c63fc7be783d",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
