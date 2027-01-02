@@ -1,0 +1,24 @@
+test/app/get-figures-edges.test.ts
+  s_6f8c8afa61df37::t_ec921864d4c757 61-79
+  s_6f8c8afa61df37::t_05a2b4b9ea6e14 80-81
+src/domain/figures/figure-result.ts
+  s_6f8c8afa61df37::t_ec921864d4c757 12
+test/adapters/converters/sips-image-converter.test.ts
+  s_6f8c8afa61df37::t_ec921864d4c757 82-86
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6fc6d14f78c9dc35459fe2ff5d0618fd1fd88858",
+  "prompts": {},
+  "sessions": {
+    "s_6f8c8afa61df37": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d2e099cc-8dea-405d-9374-cfe0b858d1cf",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
