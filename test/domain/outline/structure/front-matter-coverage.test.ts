@@ -4,9 +4,9 @@ import { describe, expect, it } from "vitest";
 import {
   anchorNumber,
   cleanHeading,
-  frontMatterEnd,
   leadingFrontMatter,
 } from "../../../../src/domain/outline/structure/front-matter.js";
+import { frontMatterEnd } from "../front-matter-end.js";
 
 const BIG = "x".repeat(3000);
 const TAIL = "y".repeat(40_000);

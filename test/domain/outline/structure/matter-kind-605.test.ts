@@ -8,8 +8,9 @@ import {
   type ChunkPlace,
   classifyChunk,
   isStrongMatter,
-  matterKinds,
 } from "../../../../src/domain/outline/structure/matter-kind.js";
+import { matterKinds as matterKindsOf } from "../../../../src/domain/outline/matter-kind.js";
+import { bookPlaces } from "../../../../src/domain/outline/place.js";
 import { isBibliographyTitle, isIndexTitle } from "../../../../src/domain/outline/structure/front-matter-titles.js";
 
 const INDEX_PAGE = [
@@ -78,11 +79,18 @@ const PREFACE = [
   "works back to the design decisions that prevent them, with code you can run locally.",
 ].join("\n");
 
-const at = (position: number, inFront = false, heading?: string): ChunkPlace => {
-  const place: ChunkPlace = { position, inFront };
-  if (heading) place.heading = heading;
-  return place;
-};
+const at = (position: number, inFront = false, heading?: string): ChunkPlace => ({
+  position,
+  inFront,
+  titles: heading ? [heading] : [],
+});
+
+/** The kinds of `spans` of a Book text without an Outline source of its own, each read from the text. */
+const matterKinds = (text: string, spans: readonly { charStart: number; charEnd: number }[]) =>
+  matterKindsOf(bookPlaces({ format: "epub", text, outlineSources: {} }), {
+    totalChars: text.length,
+    chunks: spans.map((span) => ({ ...span, text: text.slice(span.charStart, span.charEnd) })),
+  });
 
 const filler = (n: number) =>
   Array.from({ length: n }, (_, i) => `Body sentence ${i} explains retrieval in plain prose for the reader here.`).join(

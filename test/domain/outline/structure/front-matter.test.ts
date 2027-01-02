@@ -5,9 +5,9 @@ import {
   anchorNumber,
   cleanHeading,
   FM_SHORT_SECTION_CHARS,
-  frontMatterEnd,
   leadingFrontMatter,
 } from "../../../../src/domain/outline/structure/front-matter.js";
+import { frontMatterEnd } from "../front-matter-end.js";
 import { isFrontMatterTitle } from "../../../../src/domain/outline/structure/front-matter-titles.js";
 
 const body = (n: number) =>

@@ -268,6 +268,7 @@ export class AddBooksTool {
       tagsFromFolders: input.tags_from_folders,
       library: input.library_id,
       allowDuplicate: input.allow_duplicate,
+      signal: ctx.signal,
     };
     return confirmedWrite(ctx, input.confirmation, {
       run: async (confirmation) => {

@@ -122,6 +122,12 @@ The SHA-256 of one Book text. The same fingerprint means the same text, so the s
 ([ADR-0070](docs/adr/0070-a-book-text-is-identified-by-its-text-fingerprint.md)).
 _Avoid_: checksum (the Cursor's own field), hash, version
 
+**Format stamp**:
+The size and `mtime` of one Format file, as Calibre reports them. Another stamp means the Book text is
+made again; a metadata edit leaves the stamp as it is
+([ADR-0071](docs/adr/0071-the-book-text-cache-is-keyed-by-the-format-stamp.md)).
+_Avoid_: file version, last modified (that is the Book's), ETag (the served file's, which the Reader uses)
+
 **Text rules version**:
 The version of everything that decides how a Book text comes out of a file: the normalisation rules, the
 rule sets chosen per converter, the converters' options and the decoding of a TXT. A text made under
@@ -352,9 +358,10 @@ earlier, so an add with no answer is always reported as an Unconfirmed write for
 _Avoid_: failed write (when no answer came)
 
 **Selection**:
-The Books one bulk Write call changes, named by Book ids or by a Calibre search. A search is run
-when the Preview is made, and the Confirmation covers exactly the Books it found then: if the search
-finds a different set of Books by the time of the Confirmation, nothing is changed.
+The Books one call works on, named by Book ids or by a **Search expression**, never by both. The
+Selection of a bulk Write call is read when the Preview is made, and the Confirmation covers exactly the
+Books found then: if the expression finds a different set of Books by the time of the Confirmation,
+nothing is changed.
 _Avoid_: matched books, targets, book set
 
 **Add root**:
@@ -451,7 +458,7 @@ _Avoid_: viewer (that is Calibre's own desktop app)
 **Reader state**:
 What a Reader tells the model about the human's reading: the Book, the PDF page or section, the search, the
 highlight, and the text the human selected, as Book text inside the Untrusted fence.
-_Avoid_: selection (that is the Books of a bulk Write call), viewer state
+_Avoid_: selection (that is the Books one call works on), viewer state
 
 ### Diagnosis
 

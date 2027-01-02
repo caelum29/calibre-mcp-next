@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { chapterNumber, detectChapters } from "../../../src/domain/outline/chapters.js";
-import { frontMatterEnd } from "../../../src/domain/outline/structure/front-matter.js";
+import { frontMatterEnd } from "./front-matter-end.js";
 
 describe("chapterNumber", () => {
   it("accepts explicit Latin chapter headings", () => {

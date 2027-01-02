@@ -8,7 +8,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { createFileTextCache } from "../../../src/adapters/storage/file-text-cache.js";
 import type { CachedText, TextCacheKey } from "../../../src/app/ports/storage.js";
 import { describeTextCacheLimits } from "../../contracts/text-cache-limits.contract.js";
-import { SOME_IDENTITY } from "../../fakes/text-identity.js";
+import { SOME_IDENTITY, SOME_STAMP } from "../../fakes/text-identity.js";
 
 const dirs: string[] = [];
 afterAll(() => {
@@ -36,7 +36,7 @@ const key = (bookId: number): TextCacheKey => ({
   libraryId: "Shelf",
   bookId,
   format: "pdf",
-  lastModified: "2026-11-01T00:00:00+00:00",
+  madeFrom: SOME_STAMP,
 });
 const mode = (path: string): number => statSync(path).mode & 0o777;
 const entry = (text: string): CachedText => ({

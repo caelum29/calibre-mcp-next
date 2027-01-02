@@ -26,7 +26,10 @@ export class FileWritesPart extends WritesPart {
     if (!book.formats.includes(format)) book.formats = [...book.formats, format];
     this.touch(libraryId, bookId);
     if (after) return Promise.resolve(err(after));
-    return Promise.resolve(ok(this.formatSizes(libraryId, book)));
+    // set-fields answers with the sizes alone
+    return Promise.resolve(
+      ok(this.formatSizes(libraryId, bookId).map(({ format: name, size }) => ({ format: name, size }))),
+    );
   }
 
   addDataFile(call: AddDataFileCall): Promise<Result<DataFile[], ContentServerError>> {
