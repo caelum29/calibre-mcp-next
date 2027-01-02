@@ -2,8 +2,8 @@
 // ranks the matching Books and the page is cut here; a Cursor names where the next one starts. Then
 // snippets are fetched for the page's Books only, one at a time, within a time budget (Calibre holds the
 // Library's lock while it builds them) and their highlights repaired (calibre-mcp #308). The page's
-// publication years come from one summaries read (#976). Years and snippets are niceties on top of the
-// matches: the first snippet failure, or the spent budget, stops the loop and keeps them. `within` goes to
+// publication years come from one summaries read (#976). Both are niceties: a failure or a spent budget
+// keeps the matches. `within` goes to
 // Calibre as the search's restriction (#467), rewritten as every Search expression is (#468,
 // ADR-0042), with its Search hints; only no match costs one count of the Books it selects, and only
 // a word no standard term explains costs a read of the Library's terms. Domain + ports only.

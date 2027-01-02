@@ -94,8 +94,7 @@ export const OUTPUT_SCHEMA_EXCEPTIONS = {
   },
   calibre_search_full_text: {
     max: 1625,
-    reason:
-      "#976 declares each Book's publication year, published; the exception was accepted with Artem on 2026-12-27 in #851",
+    reason: "#976 declares each Book's publication year, published (1625; accepted by Artem on 2026-12-27 in #851)",
   },
 } satisfies Record<string, { max: number; reason: string }>;
 /**
