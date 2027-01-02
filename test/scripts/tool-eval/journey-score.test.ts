@@ -118,3 +118,9 @@ describe("summarizeRuns", () => {
     expect([summary.success, summary.overBudget]).toEqual([false, true]);
   });
 });
+
+describe("scoreJourney: a call that reached the cap", () => {
+  it("says the call was not run, not that it returned nothing", () => {
+    expect(score(aCase()).failure).toBe("calibre_get_figures was not run (calls: calibre_get_figures)");
+  });
+});

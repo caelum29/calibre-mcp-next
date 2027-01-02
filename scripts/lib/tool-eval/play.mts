@@ -27,7 +27,7 @@ export interface Played {
   results: string[];
   /** The same results with the tool that gave each (#660), its structuredContent and error flag (#975). */
   toolResults: (Pick<ToolOutcome, "text" | "isError" | "structured"> & { tool: string })[];
-  /** The calls that ran: not the ones of a turn that held a write, nor one past the budget. */
+  /** The calls that ran: not the ones of a turn that held a write, nor one that reached the cap. */
   ran: RecordedCall[];
 }
 

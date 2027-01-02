@@ -41,7 +41,7 @@ export interface JourneyCaseScore {
 const FIGURES_TOOL = "calibre_get_figures";
 
 /** A figure number as one form: a Book prints "2.2" and the tool also takes "2-2". */
-const sameNumber = (label: string): string => label.trim().replaceAll(/[-–]/g, ".");
+const numberForm = (label: string): string => label.trim().replaceAll(/[-–]/g, ".");
 
 /** One image a calibre_get_figures result holds: a Figure, or a whole page (no label). */
 interface Returned {
@@ -57,7 +57,7 @@ function returnedBy(results: readonly JourneyResult[]): Returned[] {
     if (!Array.isArray(figures)) return [];
     return figures.filter(isObject).map((figure) => {
       const { book_id: book, label, page } = figure;
-      return { book, label: typeof label === "string" ? sameNumber(label) : null, page };
+      return { book, label: typeof label === "string" ? numberForm(label) : null, page };
     });
   });
 }
@@ -65,20 +65,20 @@ function returnedBy(results: readonly JourneyResult[]): Returned[] {
 /** Whether `returned` is what the case asks: a named Figure, or a named page shown whole. */
 function answers(expected: ExpectedFigure, { book, label, page }: Returned): boolean {
   if (book !== expected.book) return false;
-  if (label !== null) return expected.labels.map(sameNumber).includes(label);
+  if (label !== null) return expected.labels.map(numberForm).includes(label);
   return typeof page === "number" && expected.pages.includes(page);
 }
 
 /** The calls in order, a repeated one counted: what the agent did. */
 function callList(calls: readonly RecordedCall[]): string {
   const names = calls.map(({ tool }) => tool);
-  const runs = names.flatMap((tool, at) => {
+  const groups = names.flatMap((tool, at) => {
     if (names[at - 1] === tool) return [];
     const length = names.slice(at).findIndex((next) => next !== tool);
     const times = length === -1 ? names.length - at : length;
     return [times === 1 ? tool : `${tool} ×${times}`];
   });
-  return runs.length === 0 ? "none" : runs.join(", ");
+  return groups.length === 0 ? "none" : groups.join(", ");
 }
 
 /** Why the run did not pass, or undefined when it did. */
@@ -87,6 +87,8 @@ function failureOf(evalCase: JourneyCase, { calls, results }: PlayedJourney): st
   if (returned.some((figure) => answers(evalCase.expect, figure))) return undefined;
   const did = `(calls: ${callList(calls)})`;
   if (!calls.some((call) => call.tool === FIGURES_TOOL)) return `no ${FIGURES_TOOL} call ${did}`;
+  // a call in the turn that reached the cap has no result: it did not run
+  if (!results.some((result) => result.tool === FIGURES_TOOL)) return `${FIGURES_TOOL} was not run ${did}`;
   if (returned.length === 0) return `${FIGURES_TOOL} returned nothing ${did}`;
   const shown = returned.map(({ book, label, page }) =>
     label === null ? `Book ${String(book)} page ${String(page)}` : `Book ${String(book)} Figure ${label}`,

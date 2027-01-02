@@ -1,10 +1,6 @@
-// The case format of the query-accuracy eval (#469): a search task and the Book set that answers it,
-// as a Calibre Search expression run live on the Test library (`reference`), fixed Book ids (`books`),
-// or the Book ids a full-text search must hit (`passages`), plus a call budget. Its files live apart
-// from the tool-selection cases, so they never enter that pass rate or its dataset version. A detail
-// case (#660) asks for Field values of several Books and lists the facts (`facts`) the answer must hold;
-// it lives in detail.json alone, so the Book-set cases' dataset version does not move with it. Journey
-// cases (#975) have their own file, journeys.json, for the same reason.
+// The case formats of the query-accuracy eval: Book-set cases (#469), detail cases (#660, detail.json)
+// and journey cases (#975, journeys.json). Each kind with its own file has its own dataset version, and
+// none enters the tool-selection pass rate.
 import { asJson, type CaseFile, type CaseTags, type JsonObject, type JsonValue, type LintFinding } from "./case.mjs";
 import { isObject, readTags, text } from "./case-shape.mjs";
 import { JOURNEY_FILE, readFigure, type JourneyCase } from "./journey-case.mjs";
