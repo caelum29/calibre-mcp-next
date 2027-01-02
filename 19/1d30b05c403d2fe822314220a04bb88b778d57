@@ -1,0 +1,19 @@
+src/app/update-book.ts
+  s_8c02e548a94dd6::t_e4a05f252d34d4 165
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "191d30b05c403d2fe822314220a04bb88b778d57",
+  "prompts": {},
+  "sessions": {
+    "s_8c02e548a94dd6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ebebc1ab-9b1a-4a8b-a2f6-bbc00c47c90a",
+        "model": "unknown"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
