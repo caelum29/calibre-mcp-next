@@ -34,12 +34,12 @@ describe("dot / topK", () => {
   it("ranks candidates by descending similarity and clamps k", () => {
     const query = l2normalize(vec((i) => (i === 0 ? 1 : 0)));
     const cands: Candidate[] = [
-      { chunkId: 1, bookId: 10, vector: l2normalize(vec((i) => (i === 1 ? 1 : 0))) }, // orthogonal
-      { chunkId: 2, bookId: 20, vector: l2normalize(vec((i) => (i === 0 ? 1 : 0))) }, // identical
-      { chunkId: 3, bookId: 30, vector: l2normalize(vec((i) => (i === 0 ? 1 : 0.5))) }, // close
+      { unitId: 1, bookId: 10, vector: l2normalize(vec((i) => (i === 1 ? 1 : 0))) }, // orthogonal
+      { unitId: 2, bookId: 20, vector: l2normalize(vec((i) => (i === 0 ? 1 : 0))) }, // identical
+      { unitId: 3, bookId: 30, vector: l2normalize(vec((i) => (i === 0 ? 1 : 0.5))) }, // close
     ];
     const hits = topK(query, cands, 2);
-    expect(hits.map((h) => h.chunkId)).toEqual([2, 3]);
+    expect(hits.map((h) => h.unitId)).toEqual([2, 3]);
     expect(hits[0]!.score).toBeGreaterThan(hits[1]!.score);
   });
 });

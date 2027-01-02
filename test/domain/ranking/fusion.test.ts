@@ -62,6 +62,18 @@ describe("rrfFuse", () => {
       expect(fused.map((f) => f.id)).toEqual([2, 1]);
     });
 
+    // the vector half ranks 1, 2, 3 and the keyword half 3, 2, 1: the weights alone pick the winner
+    it.each([
+      { name: "vector-heavy", weights: [2, 1], order: [1, 2, 3] },
+      { name: "keyword-heavy", weights: [1, 2], order: [3, 2, 1] },
+    ])("$name weights put that half's top hit first", ({ weights, order }) => {
+      const halves = [
+        [1, 2, 3],
+        [3, 2, 1],
+      ];
+      expect(rrfFuse(halves, RRF_K, weights).map((f) => f.id)).toEqual(order);
+    });
+
     it("scales each list's contribution by its weight", () => {
       const fused = rrfFuse([[9]], 60, [2]);
       expect(fused[0]!.score).toBeCloseTo(2 / 61, 10);

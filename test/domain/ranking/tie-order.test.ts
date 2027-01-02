@@ -8,12 +8,12 @@ describe("vector topK", () => {
   it("equal cosines order by book id, then chunk id (inserted out of order)", () => {
     const v = l2normalize(Float32Array.from([1, 0, 0]));
     const cands = [
-      { chunkId: 30, bookId: 3, vector: v },
-      { chunkId: 12, bookId: 1, vector: v },
-      { chunkId: 11, bookId: 1, vector: v },
-      { chunkId: 20, bookId: 2, vector: v },
+      { unitId: 30, bookId: 3, vector: v },
+      { unitId: 12, bookId: 1, vector: v },
+      { unitId: 11, bookId: 1, vector: v },
+      { unitId: 20, bookId: 2, vector: v },
     ];
-    expect(topK(v, cands, 4).map((h) => [h.bookId, h.chunkId])).toEqual([
+    expect(topK(v, cands, 4).map((h) => [h.bookId, h.unitId])).toEqual([
       [1, 11],
       [1, 12],
       [2, 20],
@@ -24,8 +24,8 @@ describe("vector topK", () => {
   it("book 10 and book 9 at equal cosine → 9 first: ids compare as numbers", () => {
     const v = l2normalize(Float32Array.from([0, 1, 0]));
     const cands = [
-      { chunkId: 100, bookId: 10, vector: v },
-      { chunkId: 90, bookId: 9, vector: v },
+      { unitId: 100, bookId: 10, vector: v },
+      { unitId: 90, bookId: 9, vector: v },
     ];
     expect(topK(v, cands, 2).map((h) => h.bookId)).toEqual([9, 10]);
   });
