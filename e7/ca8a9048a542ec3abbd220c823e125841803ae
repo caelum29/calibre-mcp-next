@@ -1,0 +1,34 @@
+src/app/list-libraries.ts
+  s_26f4c814672c8e::t_219b146bd8aeaa 11,17-18
+src/calibre-core.module.ts
+  s_26f4c814672c8e::t_219b146bd8aeaa 117
+src/read.module.ts
+  s_26f4c814672c8e::t_219b146bd8aeaa 41
+test/adapters/runtime/env-settings-library.test.ts
+  s_26f4c814672c8e::t_219b146bd8aeaa 1-13
+test/app/default-library-setting.test.ts
+  s_26f4c814672c8e::t_219b146bd8aeaa 1-163
+  s_26f4c814672c8e::t_1650a0f1b89307 164-166
+src/app/ports/runtime.ts
+  s_26f4c814672c8e::t_219b146bd8aeaa 18-19
+src/domain/library/library-choice.ts
+  s_26f4c814672c8e::t_219b146bd8aeaa 13,20-21
+src/app/library-resolver.ts
+  s_26f4c814672c8e::t_219b146bd8aeaa 17,24-25
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e7ca8a9048a542ec3abbd220c823e125841803ae",
+  "prompts": {},
+  "sessions": {
+    "s_26f4c814672c8e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "94282955-bf29-4394-a9e9-fdb0bff65600",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
