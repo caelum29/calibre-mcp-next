@@ -7,9 +7,9 @@ import type { FormatFile } from "../book/format-range.js";
 import { chooseExtractFormat } from "../book-text/extract-format.js";
 import { describeExtractionError, type ExtractionError } from "../book-text/extraction-error.js";
 import type { FenceLongValue } from "../book-text/long-value.js";
-import type { PageSpan } from "../book-text/page-offsets.js";
 import { UNTRUSTED_FENCE_LEGEND, type UntrustedFence } from "../book-text/untrusted-fence.js";
 import type { Limit } from "../kernel/limit.js";
+import type { PageSpan } from "../outline/place.js";
 import { widgetHandleLine } from "./widget-handle.js";
 
 /** The PDF's page count and the opened page's span in its Book text. */
@@ -25,8 +25,10 @@ export interface ShownBook {
   /** Always `PDF` in Reader v1 (ADR-0051). */
   format: string;
   page: number;
-  /** Null when the PDF's Book text could not be had (no text layer, a failed extraction). */
+  /** Null when the PDF's Book text could not be had (no text layer, a failed extraction) or has no page breaks. */
   pages: PdfPages | null;
+  /** Set when `pages` is null for want of page breaks: calibre_read_book reads the Book text all the same. */
+  noPageBreaks?: boolean;
 }
 
 /** What calibre_show_book says of the place besides its page (#715). */
@@ -64,6 +66,12 @@ export interface OffsetOutOfRange {
   code: "invalid_position";
   offset: number;
   totalChars: number;
+}
+
+/** An offset of a Book text without page breaks: it stands on a page nobody knows. */
+export interface OffsetWithoutPage {
+  code: "invalid_position";
+  reason: "no_page_breaks";
 }
 
 /** A place calibre_show_book cannot take: two places at once, a Format but PDF, or an offset of another's text. */
@@ -135,7 +143,13 @@ function formatMarkLines(highlight: string | null, quote: string | null): string
   ];
 }
 
-function pageLine({ format, page, pages }: ShownBook): string {
+function pageLine({ format, page, pages, noPageBreaks }: ShownBook): string {
+  if (noPageBreaks) {
+    return (
+      `${format} page ${page}, page count unknown: the ${format}'s Book text has no page breaks, ` +
+      `so where a page starts in it is not known. calibre_read_book with format=${format} reads the text.`
+    );
+  }
   if (pages === null) {
     return (
       `${format} page ${page}, page count unknown: the ${format}'s Book text could not be had, ` +
@@ -170,6 +184,13 @@ export function describeOffsetOutOfRange({ offset, totalChars }: OffsetOutOfRang
   return (
     `The PDF's Book text has ${totalChars} characters; offset ${offset} is not in it. ` +
     `Call calibre_show_book with an offset from 0 to ${totalChars - 1}, or with a page.`
+  );
+}
+
+export function describeOffsetWithoutPage(): string {
+  return (
+    "This PDF's text has no page breaks, so the page of an offset is not known. " +
+    "Call calibre_show_book with page instead of offset."
   );
 }
 

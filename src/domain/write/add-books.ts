@@ -18,8 +18,15 @@ import type { FieldChanges } from "./field-values.js";
 /** Files per call: each one is read, searched for and uploaded in turn, inside the client's timeout. */
 export const MAX_FILES = 20;
 
-/** Why a path cannot be read: outside every Add root, or no regular file there. */
-export type PathRefusal = PathNotAllowed | { code: "file_not_found"; path: string };
+/** A file inside an Add root whose bytes cannot be read. */
+export interface FileUnreadable {
+  code: "file_unreadable";
+  path: string;
+  reason: "denied" | "too_large" | "read_failed";
+}
+
+/** Why a path cannot be read: outside every Add root, no regular file there, or a read that failed. */
+export type PathRefusal = PathNotAllowed | { code: "file_not_found"; path: string } | FileUnreadable;
 
 /** A file of a folder over Calibre's upload limit, refused by its size before it is read (ADR-0047). */
 export interface OversizeFile {
@@ -135,6 +142,15 @@ const describeOversize = ({ size, limit }: OversizeFile): string =>
   `The file is ${megabytes(size)} MB, over Calibre's upload limit of ${megabytes(limit)} MB, so it was not read or ` +
   "uploaded. Ask the user to add it in Calibre itself.";
 
+const GIVE_ACCESS = "Ask the user to give this server read access to it, or to add it in Calibre itself.";
+
+const UNREADABLE: Record<FileUnreadable["reason"], string> = {
+  denied: `This server may not read the file (no permission). ${GIVE_ACCESS}`,
+  read_failed: `Reading the file failed. ${GIVE_ACCESS}`,
+  // read access would not help: Node reads no file of this size in one piece
+  too_large: "The file is too large for this server to read in one piece. Ask the user to add it in Calibre itself.",
+};
+
 /** What the model reads about one refusal: the cause and the next step. */
 export function describeAddRefusal(error: AddRefusal): string {
   switch (error.code) {
@@ -147,6 +163,8 @@ export function describeAddRefusal(error: AddRefusal): string {
     }
     case "file_not_found":
       return "No file is at this path. Check the path, then call again.";
+    case "file_unreadable":
+      return UNREADABLE[error.reason];
     case "file_corrupted":
       return `The file is damaged or is not the format its name says (${error.detail}), so it was not uploaded.`;
     case "upload_too_large":

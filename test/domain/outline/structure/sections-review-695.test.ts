@@ -2,12 +2,8 @@
 // nested spans (levels 1..3) belongs to the next span only.
 
 import { describe, expect, it } from "vitest";
-import {
-  bookSections,
-  sectionPathAt,
-  withMatterKinds,
-  type SectionSpan,
-} from "../../../../src/domain/outline/structure/sections.js";
+import { bookSections, withMatterKinds, type SectionSpan } from "../../../../src/domain/outline/structure/sections.js";
+import { sectionPathAt } from "../../../../src/domain/outline/place.js";
 
 const prose = (topic: string, n: number) => `The ${topic} section explains one idea in plain words. `.repeat(n);
 

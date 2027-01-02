@@ -16,6 +16,7 @@ import {
   describeInvalidPlace,
   describeNoPdf,
   describeOffsetOutOfRange,
+  describeOffsetWithoutPage,
   describeOffsetWithoutText,
   describePageOutOfRange,
   formatPlaceLines,
@@ -108,6 +109,7 @@ function describeError(error: ShowBookError): string {
     case "format_not_found":
       return describeNoPdf(error);
     case "invalid_position":
+      if ("reason" in error) return describeOffsetWithoutPage();
       return "offset" in error ? describeOffsetOutOfRange(error) : describePageOutOfRange(error);
     case "invalid_input":
       return describeInvalidPlace(error);
