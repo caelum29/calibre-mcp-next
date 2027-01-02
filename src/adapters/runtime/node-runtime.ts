@@ -1,6 +1,13 @@
 // RuntimeInfo adapter over this package's package.json.
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import type { RuntimeInfo } from "../../app/ports/runtime.js";
+
+/**
+ * The built entry of the checkout this server runs from, from src/ or from dist/: what a whole
+ * command names before 1.0 (ADR-0067).
+ */
+export const DIST_ENTRY = fileURLToPath(new URL("../../../dist/main.js", import.meta.url));
 
 interface PackageIdentity {
   name: string;

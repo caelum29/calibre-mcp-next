@@ -13,6 +13,6 @@ export interface ModelFile {
 }
 
 /** The address a file is fetched from: its commit, never a branch. */
-export function modelFileUrl(_file: ModelFile): string {
-  throw new Error("not implemented");
+export function modelFileUrl({ repository, commit, path }: ModelFile): string {
+  return `https://huggingface.co/${repository}/resolve/${commit}/${path}`;
 }

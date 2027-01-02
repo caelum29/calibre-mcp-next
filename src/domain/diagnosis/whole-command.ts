@@ -5,6 +5,6 @@
 export type CommandName = "models download" | "index build";
 
 /** The command `name` for the built entry at `entry`. */
-export function wholeCommand(_entry: string, _name: CommandName): string {
-  throw new Error("not implemented");
+export function wholeCommand(entry: string, name: CommandName): string {
+  return `node "${entry}" ${name}`;
 }
