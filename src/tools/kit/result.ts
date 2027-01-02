@@ -54,6 +54,23 @@ export function toolError(code: ErrorCode, message: string, facts: OutcomeFacts 
   return withOutcome({ content: [{ type: "text", text: `[${code}] ${message}` }], isError: true }, facts, code);
 }
 
+/**
+ * A failure whose code and message `structuredContent` carries too (#960), for the one case a ticket
+ * asked it of: every other failure is the text alone.
+ */
+export function toolErrorInBothChannels(
+  { code, retryable }: { code: ErrorCode; retryable: boolean },
+  message: string,
+  facts: OutcomeFacts,
+): ToolResult {
+  const result: ToolResult = {
+    content: [{ type: "text", text: `[${code}] ${message}` }],
+    structuredContent: { error: { code, message, retryable } },
+    isError: true,
+  };
+  return withOutcome(result, facts, code);
+}
+
 /** A question for the human (ADR-0034), with the call's facts for the Server log. */
 export function inputRequiredWith(result: InputRequiredResult, facts: OutcomeFacts): InputRequiredResult {
   return withOutcome(result, facts);
