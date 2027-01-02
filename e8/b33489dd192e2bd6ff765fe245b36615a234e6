@@ -1,0 +1,26 @@
+src/adapters/converters/local-text-extractor.ts
+  s_4e4e66151fff8b::t_cfb05f3ef6eb7d 5,45,180-183,186,188-190
+test/app/book-text-limits.test.ts
+  s_4e4e66151fff8b::t_e015c819a391a4 12,159-172
+  s_4e4e66151fff8b::t_cfb05f3ef6eb7d 157-158,173-175
+src/app/ports/converters.ts
+  s_4e4e66151fff8b::t_cfb05f3ef6eb7d 25
+src/app/book-text.ts
+  s_4e4e66151fff8b::t_cfb05f3ef6eb7d 3-4,9,83-85,108-109,142-143
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e8b33489dd192e2bd6ff765fe245b36615a234e6",
+  "prompts": {},
+  "sessions": {
+    "s_4e4e66151fff8b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d6c73c19-b0f0-4561-bff2-af25ed9b3883",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
