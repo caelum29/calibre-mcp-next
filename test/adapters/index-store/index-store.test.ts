@@ -1,15 +1,24 @@
-// The two ports of the Index store on node:sqlite (#989): a Book is written, replaced and removed, and both halves find
+// Writing and searching an Index on node:sqlite (#989): a Book is written, replaced and removed, and both halves find
 // its Chunks over every Book, some, one and none.
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { openIndex } from "../../../src/adapters/index-store/open-index.js";
-import { createSqliteIndexStore, type SqliteIndexStore } from "../../../src/adapters/index-store/sqlite-index-store.js";
+import { createSqliteIndexStore } from "../../../src/adapters/index-store/sqlite-index-store.js";
+import { createSystemClock } from "../../../src/adapters/runtime/system-clock.js";
 import { decodeVector } from "../../../src/adapters/index-store/vector-blob.js";
 import type { SearchScope } from "../../../src/app/ports/index-store.js";
 import { hashEmbedder, hashVector } from "../../fakes/hash-embedder.js";
-import { indexedBook, memoryIndexStore, queryFor } from "../../fakes/indexed-books.js";
+import {
+  connectionFiles,
+  indexedBook,
+  memoryIndexStore,
+  queryFor,
+  type TestIndexStore,
+  valueOf,
+  withWrites,
+} from "../../fakes/indexed-books.js";
 
 const LIB = "Test_Lib";
 
@@ -30,7 +39,7 @@ const LAMPS = indexedBook({
 const STORMS = indexedBook({ bookId: 1, title: "Storms", chunks: ["the gale broke a lamp", "the tide fell"] });
 const KNOTS = indexedBook({ bookId: 2, title: "Knots", chunks: ["the bowline holds", "the reef knot slips"] });
 
-let store: SqliteIndexStore;
+let store: TestIndexStore;
 beforeEach(() => {
   store = memoryIndexStore();
   for (const book of [LAMPS, STORMS, KNOTS]) store.replaceBook(LIB, book);
@@ -38,10 +47,11 @@ beforeEach(() => {
 afterEach(() => store.close());
 
 const byVector = (scope: SearchScope, text: string, depth = 10) =>
-  store.findByVector(LIB, { scope, vector: hashVector(text), depth });
+  valueOf(store.findByVector(LIB, { scope, vector: hashVector(text), depth }));
 const byWords = (scope: SearchScope, text: string, depth = 10) =>
-  store.findByWords(LIB, { scope, query: queryFor(store, LIB, text), depth });
-const count = (scope: SearchScope, text: string) => store.countWords(LIB, { scope, query: queryFor(store, LIB, text) });
+  valueOf(store.findByWords(LIB, { scope, query: queryFor(store, LIB, text), depth }));
+const count = (scope: SearchScope, text: string) =>
+  valueOf(store.countWords(LIB, { scope, query: queryFor(store, LIB, text) }));
 const twin = (bookId: number) => indexedBook({ bookId, title: "Twin", chunks: ["kelp kelp", "kelp kelp"] });
 const found = (hits: { bookId: number; text: string }[]) => hits.map(({ bookId, text }) => [bookId, text]);
 
@@ -231,28 +241,29 @@ describe("counts per query word", () => {
 describe("languages", () => {
   it("are those the Books were stemmed in, with undefined for a Book that has none", () => {
     store.replaceBook(LIB, indexedBook({ bookId: 4, language: "uk", chunks: ["програмування"] }));
-    expect(store.languages(LIB)).toEqual(new Set([undefined, "uk"]));
+    expect(valueOf(store.languages(LIB))).toEqual(new Set([undefined, "uk"]));
     expect(byWords("library", "програмуванням").map(({ bookId }) => bookId)).toEqual([4]);
   });
 });
 
 describe("an Index that two processes use", () => {
   let dir: string;
-  let writer: SqliteIndexStore;
-  let reader: SqliteIndexStore;
+  let writer: TestIndexStore;
+  let reader: TestIndexStore;
   let decoded = 0;
-  const connect = (libraryId: string) =>
-    openIndex(join(dir, "test.sqlite"), { libraryId, embedder: hashEmbedder.description });
+  const files = connectionFiles((libraryId) =>
+    openIndex(join(dir, "test.sqlite"), { libraryId, embedder: hashEmbedder.description }),
+  );
+  const open = (decode = decodeVector) =>
+    withWrites(createSqliteIndexStore({ files, clock: createSystemClock(), decode }));
 
   beforeEach(() => {
     dir = mkdtempSync(join(tmpdir(), "index-store-"));
-    writer = createSqliteIndexStore(connect);
+    writer = open();
     for (const book of [LAMPS, STORMS, KNOTS]) writer.replaceBook(LIB, book);
-    reader = createSqliteIndexStore(connect, {
-      decode: (blob, dimension) => {
-        decoded++;
-        return decodeVector(blob, dimension);
-      },
+    reader = open((blob, dimension) => {
+      decoded++;
+      return decodeVector(blob, dimension);
     });
   });
   afterEach(() => {
@@ -264,7 +275,7 @@ describe("an Index that two processes use", () => {
   /** The Books found, and how many vectors the search decoded for it. */
   const search = (text: string) => {
     decoded = 0;
-    const hits = reader.findByVector(LIB, { scope: "library", vector: hashVector(text), depth: 1 });
+    const hits = valueOf(reader.findByVector(LIB, { scope: "library", vector: hashVector(text), depth: 1 }));
     return { first: hits[0]?.text, decoded };
   };
 
