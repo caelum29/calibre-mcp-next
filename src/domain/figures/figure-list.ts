@@ -144,7 +144,7 @@ function figureBlock({ handle, label, caption, offset, section, pageLabel }: Lis
 }
 
 /** How to read the fence and a cut Caption, then where to read on. */
-const LEGEND_AND_HINT = `${UNTRUSTED_FENCE_LEGEND} A Caption that ends in … is cut. See a Figure with calibre_get_figures and its handle; read around it with calibre_read_book at its offset.`;
+const LEGEND_AND_HINT = `${UNTRUSTED_FENCE_LEGEND} A Caption that ends in … is cut. Read around a Figure with calibre_read_book at its offset.`;
 
 /** Which Figures this page shows, and the Cursor for the next one. */
 function pageLines({ first, figures, total, nextCursor }: FigureList): string[] {
