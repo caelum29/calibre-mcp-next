@@ -127,6 +127,7 @@ describe("renderReplay: the whole report (#1012)", () => {
     const report = renderReplay({ ...PLAN, leftOut }, reviews);
     expect(report).toContain("- #4 D1: no version\n- #4 D2: not listed\n");
     expect(report).toContain("2 in 1 of 1 PRs");
+    expect(report).toContain("## PRs that would wait for Artem: 1 of 1\n");
     const line = "- #1: disagreement. a new ADR: not under Deviations";
     expect(report).toContain(`${line}\n${line}\n`);
   });
