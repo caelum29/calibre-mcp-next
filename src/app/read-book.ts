@@ -145,7 +145,7 @@ function untilOf(position: ReadPosition | undefined, request: ReadBookRequest, l
   return request.until === undefined ? undefined : Math.min(request.until, length);
 }
 
-/** The request's cursor, when the call continues its text; none without one. */
+/** The request's cursor, when the call continues its text; without one, an until that reads nothing is refused. */
 function cursorOf(request: ReadBookRequest): Result<ReadPosition | undefined, InvalidReadCursor | InvalidPosition> {
   const { cursor, offset, until } = request;
   if (cursor === undefined) {
