@@ -1,6 +1,7 @@
 // #1047: Calibre puts one backslash before every pipe in a table cell of an EPUB, in a code span too.
 // The Book text keeps the code the book has. The raw lines are what ebook-convert 9.22.0 writes for a
 // small invented EPUB.
+// The rows that only frame one span, the long row and the fence case are written by hand.
 import { describe, expect, it } from "vitest";
 import { normaliseText, ruleSetsFor } from "../../../src/domain/book-text/normalise.js";
 import { toRaw } from "../../../src/domain/book-text/offset-map.js";
@@ -58,6 +59,11 @@ describe("a code span outside a table keeps its backslash (#1047)", () => {
     ],
     ["after the table has ended", "| h |\n| --- |\n\n| `a\\|b` |", "| h |\n| --- |\n\n| a\\|b |"],
     ["in the lines before a table's header", "`a\\|b`\n| h |\n| --- |", "a\\|b\n| h |\n| --- |"],
+    [
+      "in a paragraph with a line break whose last line looks like a delimiter row",
+      "| Use `a\\|b`  \n| --- |",
+      "| Use a\\|b\n| --- |",
+    ],
     // the header row opens with a pipe
     ["under a line that only ends in a pipe", "a |\n| --- |\n`b\\|c`", "a |\n| --- |\nb\\|c"],
   ])("%s", (_where, raw, book) => {

@@ -12,10 +12,7 @@ const CODE_INDENT = 4;
 const FENCE = /^[ \t]*(`{3,})([^\n]*)$/;
 /** The `>` of a quote with its space, or a list marker with its padding. */
 const CONTAINER = /(>) ?|(?:\+|\d+\.)(?: +|$)/y;
-/**
- * The line under a table's header row, as Calibre writes it. A row never ends in spaces, so a
- * paragraph with line breaks that looks like a table does not match.
- */
+/** The line under a table's header row, as Calibre writes it. */
 const DELIMITER_ROW = /^\|(?: -+ \|)+$/;
 
 type LineKind = "blank" | "code" | "prose";
@@ -23,10 +20,10 @@ type LineKind = "blank" | "code" | "prose";
 /** What the lines of the open paragraph have shown so far. */
 interface Paragraph {
   runs: TickRun[];
-  /** Where the line before starts, when it opens with a pipe. */
-  row?: number | undefined;
+  /** Where the line before starts, when it has the form of a row. */
+  rowStart?: number | undefined;
   /** Where the header row of the paragraph's table starts; the table ends with the paragraph. */
-  table?: number | undefined;
+  tableStart?: number | undefined;
 }
 
 interface Fence {
@@ -55,7 +52,7 @@ function skipContainers(line: string, at: number): { at: number; markers: number
 }
 
 /**
- * Tells the lines of a `<pre>` from prose, line after line. Calibre indents the text of a list item
+ * Tells the lines of a `<pre>` from prose, line after line, and says where a line's text begins. Calibre indents the text of a list item
  * by a tab, which sets it apart from the four spaces of code. In a quote it writes four spaces for
  * that tab, so there the open list items are counted. A `<pre>` right after a list in a quote looks the
  * same as a paragraph of the last item, and is read as prose.
@@ -104,11 +101,12 @@ function collectRuns(line: string, start: number, paragraph: TickRun[]): void {
  * Adds a line of prose whose text begins at `at`, after its quote and list markers. A table is told
  * by its delimiter row under a row: a paragraph that only starts with a pipe is none (#1047).
  */
-function addLine(paragraph: Paragraph, line: string, { start, at }: { start: number; at: number }): void {
+function addLine(paragraph: Paragraph, line: string, { start, contentAt }: { start: number; contentAt: number }): void {
   collectRuns(line, start, paragraph.runs);
-  const content = line.slice(at);
-  if (DELIMITER_ROW.test(content)) paragraph.table ??= paragraph.row;
-  paragraph.row = content.startsWith("|") ? start : undefined;
+  const content = line.slice(contentAt);
+  if (DELIMITER_ROW.test(content)) paragraph.tableStart ??= paragraph.rowStart;
+  // a row ends in its pipe; a line of a paragraph with line breaks ends in two spaces
+  paragraph.rowStart = content.startsWith("|") && content.endsWith("|") ? start : undefined;
 }
 
 /**
@@ -163,9 +161,9 @@ export function findCode(raw: string): CodeRanges {
   let paragraph: Paragraph = { runs: [] };
 
   const endParagraph = () => {
-    const table = paragraph.table ?? raw.length;
+    const tableStart = paragraph.tableStart ?? raw.length;
     for (const found of pairRuns(paragraph.runs)) {
-      const span: CodeSpan = found.start > table ? { ...found, inTable: true } : found;
+      const span: CodeSpan = found.start > tableStart ? { ...found, inTable: true } : found;
       spans.push(span);
       all.push(span);
     }
@@ -184,9 +182,9 @@ export function findCode(raw: string): CodeRanges {
     if (fence !== undefined) {
       if (closes(fence, line)) endFence(fence, end);
     } else {
-      const { kind, at } = kindOf(line);
+      const { kind, at: contentAt } = kindOf(line);
       fence = kind === "prose" ? openedFence(line, start) : undefined;
-      if (kind === "prose" && fence === undefined) addLine(paragraph, line, { start, at });
+      if (kind === "prose" && fence === undefined) addLine(paragraph, line, { start, contentAt });
       else endParagraph();
       if (kind === "code") all.push({ start, end });
     }
