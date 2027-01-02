@@ -10,6 +10,8 @@ const LABEL_LEVELS = 3;
 /** What the Place of any offset of one Book text is answered from: data only, so it can be stored as JSON. */
 export interface BookPlaces {
   sections: OutlineSection[];
+  /** Where the body starts, by the Outline; 0 without Front matter. */
+  frontMatterEnd: number;
   /** Where each page starts, page 1 first; null when the pages are not known. */
   pageStarts: number[] | null;
 }
@@ -45,10 +47,12 @@ export interface PageSpan {
   end: number;
 }
 
-/** The sections and page starts of one Book text: built once per call, then asked for any offset. */
+/** The sections, Front matter end and page starts of one Book text: built once per call, then asked for any offset. */
 export function bookPlaces({ format, text, outlineSources }: PlacedText): BookPlaces {
+  const { sections, frontMatterEnd } = buildOutline(text, outlineSources);
   return {
-    sections: buildOutline(text, outlineSources).sections,
+    sections,
+    frontMatterEnd,
     // a form feed in another Format is not a page break
     pageStarts: format === "pdf" ? pdfPageStarts(text) : null,
   };

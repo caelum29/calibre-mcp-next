@@ -120,7 +120,7 @@ const FRONT_MATTER_TITLES = [
   "о рецензент.*",
 ];
 
-const FRONT_MATTER_TITLE = new RegExp(`^(?:${FRONT_MATTER_TITLES.join("|")})$`, "u");
+export const FRONT_MATTER_TITLE = new RegExp(`^(?:${FRONT_MATTER_TITLES.join("|")})$`, "u");
 
 /** NFKC, lowercase, every run of non-letters/digits → one space, trimmed. */
 export function normalizeTitle(s: string): string {
@@ -138,9 +138,9 @@ export function isFrontMatterTitle(title: string): boolean {
 
 // Back-matter heading words (#605), EN + RU/UK in normalised form, whole-title match like the
 // front-matter list. Here until #603's language packs exist.
-const INDEX_TITLE =
+export const INDEX_TITLE =
   /^(?:index|subject index|указатель|предметный указатель|алфавитный указатель|покажчик|предметний покажчик)$/u;
-const BIBLIOGRAPHY_TITLE =
+export const BIBLIOGRAPHY_TITLE =
   /^(?:bibliography|references|литература|список литературы|література|список літератури|список використаних джерел)$/u;
 
 /** True when a heading or chapter title names a back-of-book index ("Index", "Указатель"). */

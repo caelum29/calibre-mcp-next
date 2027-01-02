@@ -117,8 +117,8 @@ function buildTree<T extends LeveledTitle>(entries: T[]): OutlineNode<T>[] {
 // A leading entry that reads like a chapter, never a book title: a number ("1 Introduction",
 // "1.", "IV."), a "Chapter/Глава/Розділ/Раздел N" label, or a name books open their body with.
 const CHAPTER_NUMBER = /^\s*(?:\d+(?:[.:)]|\s|$)|[ivxlc]+[.:)](?:\s|$))/i;
-const CHAPTER_LABEL = /^\s*(?:chapter|глава|розділ|раздел)\s*(?:\d+|[ivxlc]+)(?:\P{L}|$)/iu;
-const CHAPTER_NAME = /^(?:introduction|intro|prologue|overview|getting started|вступ|введение|пролог)(?: |$)/u;
+export const CHAPTER_LABEL = /^\s*(?:chapter|глава|розділ|раздел)\s*(?:\d+|[ivxlc]+)(?:\P{L}|$)/iu;
+export const CHAPTER_NAME = /^(?:introduction|intro|prologue|overview|getting started|вступ|введение|пролог)(?: |$)/u;
 
 /** True when a title could be a body chapter, so it is never dropped as a book-title entry. */
 function isChapterLike(title: string): boolean {
