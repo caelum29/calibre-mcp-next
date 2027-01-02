@@ -1,7 +1,7 @@
 // The Matter kind of each Chunk of a Book text (#986, ADR-0065): Front matter by the Outline's own end, an
 // index or a bibliography by any title on the way down to the Chunk, the rest by the Chunk's words and place.
 import { describe, expect, it } from "vitest";
-import { MATTER_KINDS, matterKinds, type PlacedChunk } from "../../../src/domain/outline/matter-kind.js";
+import { MATTER_KINDS, matterKindOf, matterKinds, type PlacedChunk } from "../../../src/domain/outline/matter-kind.js";
 import { bookPlaces, type BookPlaces } from "../../../src/domain/outline/place.js";
 
 const prose = (topic: string, n: number) => `The ${topic} chapter explains one idea in plain words. `.repeat(n);
@@ -204,5 +204,11 @@ describe("matterKinds over a whole Book", () => {
 describe("MATTER_KINDS", () => {
   it("lists every kind in the order a stored code counts on, body first", () => {
     expect(MATTER_KINDS).toEqual(["body", "front", "back_index", "back_biblio", "back_other"]);
+  });
+});
+
+describe("matterKindOf", () => {
+  it("reads a stored kind back, and takes one it does not know for body text", () => {
+    expect([...MATTER_KINDS, "glossary", null].map(matterKindOf)).toEqual([...MATTER_KINDS, "body", "body"]);
   });
 });
