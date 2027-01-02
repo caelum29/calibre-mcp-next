@@ -15,9 +15,9 @@ const POPPLER = "Install poppler (brew install poppler, or the platform's popple
 const MISSING: Record<LocalConverter, string> = {
   pdftotext: `pdftotext is missing: PDFs are converted by ebook-convert instead, when that is installed, without page breaks. ${POPPLER}`,
   pdftohtml: `pdftohtml is missing: PDF bookmarks are not used for the Outline. ${POPPLER}`,
-  // TXT is read as it is, so it needs no converter
+  // a TXT in UTF-8 or UTF-16 is decoded by the server, so only another encoding needs it (#869)
   "ebook-convert":
-    "ebook-convert is missing: Books in formats other than PDF and TXT cannot be read, and a PDF too when poppler is missing. Install Calibre or add its folder to PATH, then restart this server.",
+    "ebook-convert is missing: Books in formats other than PDF and TXT cannot be read, nor a TXT that is neither UTF-8 nor UTF-16, and a PDF too when poppler is missing. Install Calibre or add its folder to PATH, then restart this server.",
 };
 
 /** One warning per missing converter, in the report's order. */

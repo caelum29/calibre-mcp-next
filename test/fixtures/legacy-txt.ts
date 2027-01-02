@@ -4,7 +4,7 @@
 /** Russian prose, long enough for its UTF-16 form to carry a fair share of NUL bytes. */
 export const RUSSIAN = "Привет, мир. Маяк стоял на краю земли.\n";
 
-/** `RUSSIAN` is UTF-16 LE bytes below 0x80 only, so a strict UTF-8 decode accepts them. */
+/** Every byte of `RUSSIAN` in UTF-16 is below 0x80, so a strict UTF-8 decode accepts it. */
 export const utf16le = (text: string): Uint8Array => new Uint8Array(Buffer.from(text, "utf16le"));
 
 export const utf16be = (text: string): Uint8Array => new Uint8Array(Buffer.from(text, "utf16le").swap16());

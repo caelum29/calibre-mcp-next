@@ -1,7 +1,8 @@
 // TextExtractor adapter (ADR-0004): converts a downloaded Format with the converters installed on
 // this machine. PDF goes through pdftotext (poppler), which keeps page breaks as `\f`; everything
-// else, and a PDF when poppler is missing, through Calibre's ebook-convert. No PyMuPDF. A bounded
-// call (#233) reads only a PDF's first and last pages, within its own time budget.
+// else, and a PDF when poppler is missing, through Calibre's ebook-convert. A TXT in UTF-8 or UTF-16
+// is decoded here (#869). No PyMuPDF. A bounded call (#233) reads only a PDF's first and last pages,
+// within its own time budget.
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";

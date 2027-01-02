@@ -13,16 +13,16 @@ const MARKS: readonly (readonly [readonly number[], TxtDecoding])[] = [
 /** UTF-16 without a mark: a strict UTF-8 decode accepts it when it holds no byte above 0x7F. */
 function unmarkedUtf16(bytes: Uint8Array): TxtDecoding | undefined {
   let nuls = 0;
-  let odd = 0;
+  let oddNuls = 0;
   for (let at = bytes.indexOf(0); at !== -1; at = bytes.indexOf(0, at + 1)) {
     nuls += 1;
-    odd += at % 2;
+    oddNuls += at % 2;
   }
   // a stray NUL in a UTF-8 text is under 1% of its bytes
   if (nuls === 0 || nuls * 100 < bytes.length) return undefined;
   // nine in ten at one parity: every ASCII character of UTF-16 puts its NUL on the same side
-  if (odd * 10 >= nuls * 9) return "utf-16le";
-  return (nuls - odd) * 10 >= nuls * 9 ? "utf-16be" : undefined;
+  if (oddNuls * 10 >= nuls * 9) return "utf-16le";
+  return (nuls - oddNuls) * 10 >= nuls * 9 ? "utf-16be" : undefined;
 }
 
 function isUtf8(bytes: Uint8Array): boolean {
