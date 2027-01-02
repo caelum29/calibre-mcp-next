@@ -1,0 +1,19 @@
+test/domain/book-text/extract-format.test.ts
+  s_f8b16fc915fa29::t_a723dddaac6efe 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4115329ded8558663fb15b9e143c8eea44b2ef44",
+  "prompts": {},
+  "sessions": {
+    "s_f8b16fc915fa29": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "dbd19629-212f-40e8-9705-5221fe55d5b3",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
