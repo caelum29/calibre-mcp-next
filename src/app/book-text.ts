@@ -31,7 +31,15 @@ export function createBookTextSource(ports: BookTextPorts): BookTextSource {
 }
 
 /** What a use-case sees of a cache entry: the Offset map and converter label stay in the cache. */
-const bookTextOf = ({ format, text, outlineSources }: CachedText): BookText => ({ format, text, outlineSources });
+const bookTextOf = ({ format, text, outlineSources, converter }: CachedText): BookText => ({
+  format,
+  text,
+  outlineSources,
+  converter,
+  textFingerprint: "",
+  textRulesVersion: 0,
+  lastModified: "",
+});
 
 async function bookText(ports: BookTextPorts, request: BookTextRequest): Promise<Result<BookText, BookTextError>> {
   const { libraryId, bookId } = request;
@@ -70,7 +78,15 @@ async function convert(
   const outlineSources = await readOutlineSources(ports.reader, { file: formatFile, text, signal });
   // an aborted read is not "no outline": caching the text with `{}` would never read it again
   if (!outlineSources.ok) return outlineSources;
-  return ok({ format, text, offsetMap: map, converter: raw.value.converter, outlineSources: outlineSources.value });
+  return ok({
+    format,
+    text,
+    offsetMap: map,
+    converter: raw.value.converter,
+    outlineSources: outlineSources.value,
+    textFingerprint: "",
+    textRulesVersion: 0,
+  });
 }
 
 /** What the Outline source reader reads: the downloaded file, its normalised text, the call's signal. */

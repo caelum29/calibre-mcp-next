@@ -99,7 +99,7 @@ function parse(raw: string): CachedText | undefined {
     if (!stored) return undefined;
     const { format, converter, text, outlineSources } = stored;
     const map = decodeOffsetMap(stored.offsetMap);
-    return map && { format, converter, text, offsetMap: map, outlineSources };
+    return map && { format, converter, text, offsetMap: map, outlineSources, textFingerprint: "", textRulesVersion: 0 };
   } catch {
     return undefined;
   }

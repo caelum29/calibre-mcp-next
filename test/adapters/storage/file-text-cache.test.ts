@@ -7,6 +7,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { createFileTextCache } from "../../../src/adapters/storage/file-text-cache.js";
 import type { CachedText, TextCacheKey } from "../../../src/app/ports/storage.js";
 import { describeTextCacheContract } from "../../contracts/text-cache.contract.js";
+import { SOME_IDENTITY } from "../../fakes/text-identity.js";
 
 const dirs: string[] = [];
 afterAll(() => {
@@ -37,6 +38,7 @@ const entry: CachedText = {
   offsetMap: { edits: [] },
   converter: "pdftotext",
   outlineSources: {},
+  ...SOME_IDENTITY,
 };
 
 describe("file TextCache", () => {

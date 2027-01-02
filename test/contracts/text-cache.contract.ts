@@ -4,7 +4,9 @@
 // total size passes the limit.
 import { describe, expect, it } from "vitest";
 import type { CachedText, TextCache, TextCacheKey } from "../../src/app/ports/storage.js";
+import { TEXT_RULES_VERSION } from "../../src/domain/book-text/text-identity.js";
 import type { OutlineSources } from "../../src/domain/outline/outline-sources.js";
+import { SOME_IDENTITY } from "../fakes/text-identity.js";
 
 /** Makes an empty cache that holds at most `maxBytes`. */
 export type MakeTextCache = (maxBytes: number) => Promise<TextCache>;
@@ -23,6 +25,7 @@ const entry = (text: string, outlineSources: OutlineSources = {}): CachedText =>
   offsetMap: { edits: [{ inStart: 0, inEnd: 1, outStart: 0, outEnd: 2 }] },
   converter: "ebook-convert",
   outlineSources,
+  ...SOME_IDENTITY,
 });
 
 // what a reader gives: a PDF outline, an EPUB table of contents anchored in the text, or nothing
@@ -60,6 +63,22 @@ export function describeTextCacheContract(name: string, make: MakeTextCache): vo
       const cache = await make(1_000_000);
       await cache.put(key(), entry("Chapter one.", sources));
       expect((await cache.get(key()))?.outlineSources).toEqual(sources);
+    });
+
+    it("gives back the Text fingerprint, the Text rules version and the converter's version", async () => {
+      const cache = await make(1_000_000);
+      const made = { ...entry("Chapter one."), textFingerprint: "ab".repeat(32), converterVersion: "9.22.0" };
+      await cache.put(key(), made);
+      expect(await cache.get(key())).toEqual(made);
+    });
+
+    it.each([
+      ["older", TEXT_RULES_VERSION - 1],
+      ["newer", TEXT_RULES_VERSION + 1],
+    ])("misses an entry written under an %s Text rules version", async (_label, textRulesVersion) => {
+      const cache = await make(1_000_000);
+      await cache.put(key(), { ...entry("Chapter one."), textRulesVersion });
+      expect(await cache.get(key())).toBeUndefined();
     });
 
     it("misses a key never put", async () => {

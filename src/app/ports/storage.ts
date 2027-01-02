@@ -35,6 +35,9 @@ export interface CachedText {
   offsetMap: OffsetMap;
   converter: ConverterLabel;
   outlineSources: OutlineSources;
+  textFingerprint: string;
+  textRulesVersion: number;
+  converterVersion?: string | undefined;
 }
 
 /**
