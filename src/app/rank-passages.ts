@@ -1,5 +1,6 @@
 // Use-case: the Passages that answer a question, in the order of the ranking rules (src/domain/ranking/). One Book is
 // ranked by its Passages, several by the best Passage of each (ADR-0059).
+import type { Result } from "../domain/kernel/result.js";
 import type { MatterKind } from "../domain/outline/matter-kind.js";
 import type { RankingMode } from "../domain/ranking/hits.js";
 import type { Embedder } from "./ports/embedder.js";
@@ -66,6 +67,9 @@ export interface RankedPassages {
 }
 
 /** Ranks the Passages of the Selection by how well they answer the question. */
-export function rankPassages(ports: RankPassagesPorts, request: RankPassagesRequest): Promise<RankedPassages> {
+export function rankPassages(
+  ports: RankPassagesPorts,
+  request: RankPassagesRequest,
+): Promise<Result<RankedPassages, never>> {
   return Promise.reject(new Error(`not implemented: ${request.question} over ${ports.embedder.description.model}`));
 }

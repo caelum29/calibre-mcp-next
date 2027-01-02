@@ -112,6 +112,7 @@ describe("a hit", () => {
       chunks: [
         {
           text,
+          cleanText: "the wick",
           charStart: 40,
           charEnd: 48,
           marked: { start: 40, end: 77 },
@@ -139,6 +140,15 @@ describe("a hit", () => {
     };
     expect(byVector({ bookId: 3 }, "wick")).toEqual([expect.objectContaining(hit)]);
     expect(byWords({ bookIds: [3] }, "wick")).toEqual([expect.objectContaining(hit)]);
+  });
+
+  it("has the text of its Chunk without the Figure markers beside the one with them", () => {
+    const [plain, marked] = indexedBook({ bookId: 3, chunks: ["the wick", '[image #0: "A lamp"]\nthe lens'] }).chunks;
+    store.replaceBook(LIB, { ...LAMPS, chunks: [plain!, { ...marked!, cleanText: "the lens" }] });
+    const textsOf = (hits: ReturnType<typeof byWords>) => hits.map(({ text, cleanText }) => [text, cleanText]);
+    expect(textsOf(byWords({ bookId: 3 }, "wick"))).toEqual([["the wick", "the wick"]]);
+    expect(textsOf(byWords({ bookId: 3 }, "lens"))).toEqual([['[image #0: "A lamp"]\nthe lens', "the lens"]]);
+    expect(textsOf(byVector({ bookIds: [3] }, "the lens"))).toEqual([['[image #0: "A lamp"]\nthe lens', "the lens"]]);
   });
 
   it("is the same unit in both halves", () => {

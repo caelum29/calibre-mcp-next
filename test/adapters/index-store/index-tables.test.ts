@@ -180,7 +180,7 @@ describe("the word lists", () => {
 describe("the Index", () => {
   it("says which Library it is of, which model made its vectors, and how long they are", () => {
     expect(raw.prepare("SELECT * FROM index_info").get()).toMatchObject({
-      schema_version: 1,
+      schema_version: 2,
       library_id: LIB,
       model: "hash",
       dimension: 384,

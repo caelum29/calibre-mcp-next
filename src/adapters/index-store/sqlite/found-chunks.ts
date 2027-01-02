@@ -61,6 +61,7 @@ export function foundChunks(db: DatabaseSync, chunks: readonly ScoredChunk[]): F
       {
         ...chunk,
         text: String(row.body),
+        cleanText: "not implemented",
         charStart: Number(row.char_start),
         charEnd: Number(row.char_end),
         marked: { start: Number(row.marked_start), end: Number(row.marked_end) },
