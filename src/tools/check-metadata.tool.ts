@@ -16,8 +16,7 @@ import {
   type MetadataCheckRun,
 } from "../domain/curation/check-run.js";
 import {
-  describeSelectionBoth,
-  describeSelectionEmpty,
+  describeSelectionRefusal,
   fenceCheckRun,
   formatCheckRun,
   WRITES_OFF_NOTE,
@@ -170,7 +169,7 @@ function describeError(error: CheckMetadataError): string {
     case "invalid_cursor":
       return describeInvalidCheckCursor(error);
     case "invalid_input":
-      return error.reason === "selection_empty" ? describeSelectionEmpty() : describeSelectionBoth();
+      return describeSelectionRefusal(error.reason);
     default:
       return describeSharedError(error);
   }

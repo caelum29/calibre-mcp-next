@@ -4,7 +4,12 @@
 // Annotation counts of that page's Books. Read-only.
 import type { BookSummaryRecord } from "../domain/book/book.js";
 import { bookIdsOf, type ResolvedBookRef } from "../domain/book/book-ref.js";
-import { namedSelection, type SelectionBoth, type SelectionEmpty } from "../domain/book/named-selection.js";
+import {
+  namedSelection,
+  refuseEmptySelection,
+  type SelectionBoth,
+  type SelectionEmpty,
+} from "../domain/book/named-selection.js";
 import { selectByQuery, type QuerySelection } from "../domain/book/query-selection.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
 import { readAnnotationCounts } from "../domain/curation/book-facts.js";
@@ -18,7 +23,7 @@ import {
   type InvalidDuplicateCursor,
 } from "../domain/curation/duplicate-run.js";
 import { startRun } from "../domain/curation/run-start.js";
-import { err, ok, type Result } from "../domain/kernel/result.js";
+import { ok, type Result } from "../domain/kernel/result.js";
 import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
 import type { LibraryNotFound } from "../domain/library/library-choice.js";
 import { missingFrom } from "../domain/write/report-lines.js";
@@ -66,10 +71,8 @@ export async function findDuplicates(
   if (!named.ok) return named;
   const query = named.value.by === "query" ? named.value.query : undefined;
   const refs = named.value.by === "book_ids" ? named.value.refs : [];
-  // ids that name no Book, say from a search that found nothing, must not run over every Book (#866)
-  if (named.value.by === "book_ids" && refs.length === 0 && request.cursor === undefined) {
-    return err({ code: "invalid_input", reason: "selection_empty" });
-  }
+  const empty = refuseEmptySelection(named.value, request.cursor);
+  if (!empty.ok) return empty;
   const started = await startRun(ports.libraries, {
     library: request.library,
     refs,

@@ -6,7 +6,7 @@ import { Tool } from "@nestjs/mcp";
 import { z } from "zod";
 import { NONCE_SOURCE, type NonceSource } from "../app/ports/runtime.js";
 import { FIND_DUPLICATES, type FindDuplicates, type FindDuplicatesError } from "../app/find-duplicates.js";
-import { describeSelectionBoth, describeSelectionEmpty } from "../domain/curation/check-run-text.js";
+import { describeSelectionRefusal } from "../domain/curation/check-run-text.js";
 import { describeInvalidDuplicateCursor } from "../domain/curation/duplicate-cursor.js";
 import {
   DUPLICATE_GROUPS_LIMIT,
@@ -146,7 +146,7 @@ function describeError(error: FindDuplicatesError): string {
     case "invalid_cursor":
       return describeInvalidDuplicateCursor(error);
     case "invalid_input":
-      return error.reason === "selection_empty" ? describeSelectionEmpty() : describeSelectionBoth();
+      return describeSelectionRefusal(error.reason);
     default:
       return describeSharedError(error);
   }
