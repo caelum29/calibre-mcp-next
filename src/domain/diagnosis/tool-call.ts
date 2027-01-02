@@ -16,6 +16,8 @@ export interface ToolCallRecord {
   structuredChars?: number;
   libraryId?: string;
   bookIds?: JsonValue[];
+  /** Why a successful calibre_search_full_text gave no publication years: the failed read's code. */
+  yearsFailure?: ErrorCode;
   /** The JSON-RPC id, to join this line with the client's own MCP log. */
   rpcId?: string | number;
   traceId?: string;
@@ -71,6 +73,7 @@ export interface ToolOutcome {
   errorCode?: ErrorCode;
   libraryId?: string;
   bookIds?: readonly number[];
+  yearsFailure?: ErrorCode | undefined;
 }
 
 /**
@@ -96,13 +99,14 @@ export function summarizeResult(result: unknown, outcome: ToolOutcome = {}): Res
 function withFacts(out: ResultSummary, outcome: ToolOutcome): ResultSummary {
   if (outcome.libraryId !== undefined) out.libraryId = outcome.libraryId;
   if (outcome.bookIds !== undefined && outcome.bookIds.length > 0) out.bookIds = [...outcome.bookIds];
+  if (outcome.yearsFailure !== undefined) out.yearsFailure = outcome.yearsFailure;
   return out;
 }
 
 /** What a result contributes to the line: everything but the timing and the call's context. */
 export type ResultSummary = Pick<
   ToolCallRecord,
-  "isError" | "errorCode" | "error" | "textChars" | "structuredChars" | "libraryId" | "bookIds"
+  "isError" | "errorCode" | "error" | "textChars" | "structuredChars" | "libraryId" | "bookIds" | "yearsFailure"
 >;
 
 function addStructuredSize(out: ResultSummary, sc: Fields): void {

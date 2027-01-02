@@ -92,6 +92,11 @@ export const OUTPUT_SCHEMA_EXCEPTIONS = {
     reason:
       "1490 chars before #574 declared a large folder's Preview (bytes, formats, sub_folders, first_paths) with its confirmation, expires_at and declined, as the other Write tools give their Previews in structuredContent (2192; decided with Artem on 2026-12-13, #633); #575 asks for the closing line's query in structuredContent too, check_query (2224; decided with Artem on 2026-12-14)",
   },
+  calibre_search_full_text: {
+    max: 1625,
+    reason:
+      "#976 declares each Book's publication year, published; the exception was accepted with Artem on 2026-12-27 in #851",
+  },
 } satisfies Record<string, { max: number; reason: string }>;
 /**
  * The model-facing `tools/list` result, as JSON. About 25 tools at the ~2,500 characters per tool

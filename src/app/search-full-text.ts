@@ -1,8 +1,9 @@
 // Use-case: Calibre full-text search over one Library, a page at a time (#447). One `/fts/search`
 // ranks the matching Books and the page is cut here; a Cursor names where the next one starts. Then
-// snippets are fetched for the page's Books only, one at a time, within a time budget (Calibre holds the Library's lock while it
-// builds them) and their highlights repaired (calibre-mcp #308). Snippets are a nicety on top of
-// the matches: the first snippet failure, or the spent budget, stops the loop and keeps the matches. `within` goes to
+// snippets are fetched for the page's Books only, one at a time, within a time budget (Calibre holds the
+// Library's lock while it builds them) and their highlights repaired (calibre-mcp #308). The page's
+// publication years come from one summaries read (#976). Years and snippets are niceties on top of the
+// matches: the first snippet failure, or the spent budget, stops the loop and keeps them. `within` goes to
 // Calibre as the search's restriction (#467), rewritten as every Search expression is (#468,
 // ADR-0042), with its Search hints; only no match costs one count of the Books it selects, and only
 // a word no standard term explains costs a read of the Library's terms. Domain + ports only.
@@ -17,6 +18,7 @@ import {
   type FullTextHit,
   type FullTextHits,
   type SnippetsStop,
+  withYears,
 } from "../domain/full-text/full-text-hits.js";
 import { CALIBRE_HIGHLIGHT, type InvalidWithin, type NoFullTextQuery } from "../domain/full-text/full-text-matches.js";
 import type { BookSummary } from "../domain/book/book.js";
@@ -28,7 +30,10 @@ import type { LibraryResolver } from "./ports/library-resolver.js";
 import type { Stemmer } from "./ports/matching.js";
 import type { Clock } from "./ports/runtime.js";
 
-type SearchFullTextServer = Pick<ContentServer, "ftsSearch" | "ftsSnippets" | "search" | "searchTerms">;
+type SearchFullTextServer = Pick<
+  ContentServer,
+  "bookSummaries" | "ftsSearch" | "ftsSnippets" | "search" | "searchTerms"
+>;
 
 export interface SearchFullTextPorts {
   server: SearchFullTextServer;
@@ -137,7 +142,10 @@ async function hitsIn(
   const { books, indexing } = matches.value;
   const { limit, offset, previousTotal } = asked;
   // Calibre ranks every Book in one request; the page is cut here, and only its Books get snippets.
-  const hits = await withSnippets(ports, search, books.slice(offset, offset + limit));
+  const shown = books.slice(offset, offset + limit);
+  // Before the snippets: Calibre holds the Library's lock while it builds them, also after a timeout.
+  const records = await summariesOf(ports.server, search.libraryId, shown);
+  const hits = await withSnippets(ports, search, shown);
   if (!hits.ok) return hits;
   const withinSelects = books.length === 0 ? await selectedByWithin(ports.server, search) : undefined;
   // The hints judge `within` by the Books it selects: any match means it selected some.
@@ -152,11 +160,19 @@ async function hitsIn(
     // a count (limit 0) has no page, so no offset to show
     ...(offset > 0 && limit > 0 && { offset }),
     ...(previousTotal !== undefined && previousTotal !== total && { previousTotal }),
-    books: hits.value.books,
+    books: records.ok ? withYears(hits.value.books, records.value) : hits.value.books,
+    ...(!records.ok && { yearsFailure: records.error.code }),
     ...(nextCursor !== null && { nextCursor }),
     indexing,
     snippetsStoppedBy: hits.value.stop,
   });
+}
+
+/** The records of the page's Books, for their publication years; no request for an empty page. */
+async function summariesOf(server: SearchFullTextServer, libraryId: string, books: readonly BookSummary[]) {
+  if (books.length === 0) return ok([]);
+  const ids = books.map((book) => book.id);
+  return server.bookSummaries(libraryId, ids);
 }
 
 /**

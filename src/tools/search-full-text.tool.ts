@@ -67,6 +67,7 @@ const searchFullTextOutput = z.object({
       book_id: z.number().int(),
       title: z.string(),
       authors: z.array(z.string()),
+      published: z.number().int().nullable(),
       snippets: z
         .array(z.string())
         .nullable()
@@ -95,6 +96,7 @@ function wireOf(hits: FullTextHits, wrap: WrapBookText): z.infer<typeof searchFu
       book_id: b.id,
       title: fenceLong(b.title),
       authors: b.authors.map((author) => fenceLong(author)),
+      published: b.publishedYear ?? null,
       snippets: b.snippets?.map((snippet) => wrap(snippet)) ?? null,
     })),
     indexing: { left: hits.indexing.left, total: hits.indexing.total },
@@ -155,7 +157,11 @@ export class SearchFullTextTool {
       text: (fence) => formatFullTextHits(found.value, fence),
       data: found.value,
       fenceData: wireOf,
-      facts: { libraryId: found.value.libraryId, bookIds: found.value.books.map((b) => b.id) },
+      facts: {
+        libraryId: found.value.libraryId,
+        bookIds: found.value.books.map((b) => b.id),
+        yearsFailure: found.value.yearsFailure,
+      },
     });
   }
 }

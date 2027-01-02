@@ -5,7 +5,9 @@
 import type { ErrorCode } from "../kernel/error-codes.js";
 import type { FtsIndexing } from "./full-text-matches.js";
 import { describeUnknownNamedSearch, type UnknownNamedSearch } from "../library/named-searches.js";
+import type { Book } from "../book/book.js";
 import { bookLine } from "../book/book-line.js";
+import { publicationYear } from "../book/calendar-day.js";
 import { oneLine } from "../kernel/one-line.js";
 import { sentExpressionLine } from "../book/sent-expression.js";
 import { fenceLongWithLegend, type FenceLongValue } from "../book-text/long-value.js";
@@ -51,6 +53,15 @@ export type FullTextHits = {
   yearsFailure?: ErrorCode;
 };
 
+/** Each Book with the year from its record in `records`; one without a record or a date gets none. */
+export function withYears(books: FullTextHit[], records: readonly Pick<Book, "id" | "published">[]): FullTextHit[] {
+  const years = new Map(records.map((record) => [record.id, publicationYear(record.published)]));
+  return books.map((book) => {
+    const year = years.get(book.id);
+    return year === undefined ? book : { ...book, publishedYear: year };
+  });
+}
+
 /** Why snippets stopped: Calibre's failure, or the time budget of a page (#447). */
 export type SnippetsStop = ErrorCode | "time_budget";
 
@@ -71,7 +82,8 @@ const plural = (n: number): string => `${n} ${n === 1 ? "Book" : "Books"}`;
 
 /** The Book's line, then its snippets inside the fence, blank-line separated. */
 function hitText(book: FullTextHit, fence: UntrustedFence, fenceLong: FenceLongValue): string {
-  const line = bookLine(book, fenceLong);
+  const year = book.publishedYear === undefined ? "" : ` (${book.publishedYear})`;
+  const line = `${bookLine(book, fenceLong)}${year}`;
   if (book.snippets === null) return `${line}\n  (no snippets: fetching stopped before this Book)`;
   if (book.snippets.length === 0) return `${line}\n  (no snippet)`;
   return `${line}\n${fence.wrap(book.snippets.join("\n\n"))}`;
