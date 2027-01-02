@@ -75,7 +75,7 @@ const RESULTS = new Map<number, Record<string, string>>([
       "placing a PDF outline": "73d0c1fc3b3cabec",
       "nesting a PDF outline": "e1de578a7cecaf43",
       "nesting an EPUB table of contents": "66d03fa787a42f4f",
-      "the end of an EPUB section": "2a2c272e50ed8876",
+      "the end of an EPUB section": "d765f971f692495b",
       "reading and placing an EPUB table of contents": "459b31a4e191067c",
       "chapter headings in a text": "fe6bb9f09e9b227a",
       "Front matter in a text": "6a579c2349ed9491",
