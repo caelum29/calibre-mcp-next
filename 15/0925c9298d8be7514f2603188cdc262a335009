@@ -1,0 +1,19 @@
+test/adapters/content-server/format-download.test.ts
+  s_b8cc7d44605b69::t_dc693ac870a37d 212
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "150925c9298d8be7514f2603188cdc262a335009",
+  "prompts": {},
+  "sessions": {
+    "s_b8cc7d44605b69": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f7875c50-a14a-4fd5-8833-3db5469a85da",
+        "model": "unknown"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
