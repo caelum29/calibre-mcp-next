@@ -2,7 +2,7 @@
 // (ADR-0019, #596): only main.ts reads the environment, and the Nest modules get values, never `env`.
 import { findConverters, type ConverterPaths } from "./adapters/converters/local-text-extractor.js";
 import { processLog, type JsonlLog } from "./adapters/log/jsonl-log.js";
-import { loadSettings } from "./adapters/runtime/env-settings.js";
+import { loadSettings, textCacheBytes } from "./adapters/runtime/env-settings.js";
 import { createHmacSigner } from "./adapters/runtime/hmac-signer.js";
 import { DIST_ENTRY } from "./adapters/runtime/node-runtime.js";
 import { createDataDir } from "./adapters/storage/data-dir.js";
@@ -17,6 +17,8 @@ export interface LoadedRuntime {
   settings: Settings;
   log: JsonlLog & ServerLog;
   dataDir: DataDir;
+  /** How big the Book text cache may grow (CALIBRE_MCP_TEXT_CACHE_MB); undefined = its default. */
+  textCacheBytes?: number | undefined;
   converters: ConverterPaths;
   signer: Signer;
   /** Where the two search models lie (CALIBRE_MCP_MODELS_DIR, ADR-0067). */
@@ -42,6 +44,7 @@ export function loadRuntime(
     settings: loadSettings(env),
     log,
     dataDir,
+    textCacheBytes: textCacheBytes(env),
     converters: findConverters(env),
     signer: createHmacSigner({ env, dataDir }),
     modelsDir: modelsDirPath(env, dataDir),

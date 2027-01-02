@@ -15,7 +15,13 @@ import { whyNoFormat } from "../domain/book-text/extract-format.js";
 import { chooseFormat, type MadeFrom } from "../domain/book-text/format-stamp.js";
 import { readFormatText } from "../domain/book-text/format-text.js";
 import { normaliseText, ruleSetsFor } from "../domain/book-text/normalise.js";
-import { conversionLimitMs, downloadEndsAt, pageLeftMs, type BookTextRead } from "../domain/book-text/read-limits.js";
+import {
+  conversionLimitMs,
+  downloadEndsAt,
+  isBatchRead,
+  pageLeftMs,
+  type BookTextRead,
+} from "../domain/book-text/read-limits.js";
 import { TEXT_RULES_VERSION, textFingerprint } from "../domain/book-text/text-identity.js";
 import { bookFigures, carriesFigures, type BookFigures } from "../domain/figures/book-figures.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
@@ -65,11 +71,12 @@ async function bookText(ports: BookTextPorts, request: BookTextRequest): Promise
   if (!chosen) return err(whyNoFormat({ bookId, formats: book.value.formats }, request.format));
   const { format, madeFrom } = chosen;
   const key = { libraryId, bookId, format, madeFrom };
-  const hit = await ports.cache.get(key);
+  const use = { cold: isBatchRead(request.read) };
+  const hit = await ports.cache.get(key, use);
   if (hit) return ok(bookTextOf(hit, madeFrom));
   const converted = await convert(ports, request, format);
   if (!converted.ok) return converted;
-  await ports.cache.put(key, converted.value);
+  await ports.cache.put(key, converted.value, use);
   return ok(bookTextOf(converted.value, madeFrom));
 }
 

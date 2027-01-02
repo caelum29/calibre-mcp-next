@@ -40,15 +40,20 @@ export interface CachedText extends TextIdentity {
   figures?: BookFigures | undefined;
 }
 
+/** How an entry is used: `cold` by a batch read, such as an Index build (ADR-0060), which counts as no use. */
+export interface TextCacheUse {
+  cold?: boolean | undefined;
+}
+
 /**
  * Book text that survives restarts (ADR-0019), evicted least recently used first above a total
- * size. Best effort: an unreadable entry is a miss, and a failed write loses nothing but time. An
+ * size. What only batch reads stored goes before everything else, and evicts nothing but its like. Best effort: an unreadable entry is a miss, and a failed write loses nothing but time. An
  * entry written under another Text rules version is a miss (ADR-0070), and one whose Figure inventory was
  * made under another Figure rules version comes back without it (ADR-0066).
  */
 export interface TextCache {
-  get(key: TextCacheKey): Promise<CachedText | undefined>;
-  put(key: TextCacheKey, entry: CachedText): Promise<void>;
+  get(key: TextCacheKey, use?: TextCacheUse): Promise<CachedText | undefined>;
+  put(key: TextCacheKey, entry: CachedText, use?: TextCacheUse): Promise<void>;
 }
 
 /** DI token for {@link TextCache}. */

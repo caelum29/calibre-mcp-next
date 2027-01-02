@@ -35,6 +35,19 @@ describe("loadRuntime", () => {
     expect(load({ CALIBRE_MCP_MODELS_DIR: join(root, "elsewhere") }).modelsDir).toBe(join(root, "elsewhere"));
   });
 
+  it("lets the Book text cache grow as far as CALIBRE_MCP_TEXT_CACHE_MB says, else to its default", () => {
+    expect(load({ CALIBRE_MCP_TEXT_CACHE_MB: " 300 " }).textCacheBytes).toBe(314_572_800);
+    expect(load({ CALIBRE_MCP_TEXT_CACHE_MB: "0" }).textCacheBytes).toBe(0);
+    expect(load({ CALIBRE_MCP_TEXT_CACHE_MB: " " }).textCacheBytes).toBeUndefined();
+    expect(load().textCacheBytes).toBeUndefined();
+  });
+
+  it.each(["2 GB", "-1", "1.5", "much"])("refuses CALIBRE_MCP_TEXT_CACHE_MB=%s", (value) => {
+    expect(() => load({ CALIBRE_MCP_TEXT_CACHE_MB: value })).toThrow(
+      `CALIBRE_MCP_TEXT_CACHE_MB must be a whole number of megabytes, got "${value}".`,
+    );
+  });
+
   it("gives a command as the built entry of this checkout (ADR-0067)", () => {
     const entry = join(import.meta.dirname, "..", "dist", "main.js");
     expect(load().command("models download")).toBe(`node "${entry}" models download`);

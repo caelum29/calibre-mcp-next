@@ -99,12 +99,16 @@ const writeProviders = (settings: Settings): Provider[] =>
 const WRITE_TOKENS = [CONTENT_SERVER_WRITES, LOCAL_FILES, METADATA_READER];
 
 /** Every port of the core, bound to its adapter for these values. */
-const coreProviders = ({ settings, log, dataDir, converters, signer }: LoadedRuntime): Provider[] => [
+const coreProviders = ({ settings, log, dataDir, textCacheBytes, converters, signer }: LoadedRuntime): Provider[] => [
   { provide: RUNTIME_INFO, useValue: createNodeRuntime() },
   // Read once, before the module graph is built: it decides whether the Write module joins (ADR-0009).
   { provide: SETTINGS, useValue: settings },
   { provide: DATA_DIR, useValue: dataDir },
-  { provide: TEXT_CACHE, useFactory: (dataDir: DataDir) => createFileTextCache({ dataDir }), inject: [DATA_DIR] },
+  {
+    provide: TEXT_CACHE,
+    useFactory: (dataDir: DataDir) => createFileTextCache({ dataDir, maxBytes: textCacheBytes }),
+    inject: [DATA_DIR],
+  },
   ConverterShutdown,
   {
     provide: TEXT_EXTRACTOR,

@@ -10,6 +10,9 @@ export type BookTextRead =
   | { kind: "page"; endsAt: number }
   | { kind: "build"; conversionMs: number };
 
+/** Whether nobody waits to read this text: a batch read, of a build or a page, is no use of a cached text (ADR-0060). */
+export const isBatchRead = (read: BookTextRead | undefined): boolean => read !== undefined && read.kind !== "call";
+
 /** How long the conversion of one Format may take, both runs of ebook-convert together. */
 export const CONVERSION_MS = 120_000;
 

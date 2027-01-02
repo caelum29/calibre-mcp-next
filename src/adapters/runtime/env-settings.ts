@@ -50,6 +50,19 @@ function addRoots(raw: string | undefined): string[] {
     .map((root) => resolve(root));
 }
 
+/**
+ * CALIBRE_MCP_TEXT_CACHE_MB: how big the Book text cache may grow, in bytes; undefined when unset. 0 keeps no text.
+ * Not a Setting: only the cache adapter reads it.
+ */
+export function textCacheBytes(env: NodeJS.ProcessEnv): number | undefined {
+  const value = text(env["CALIBRE_MCP_TEXT_CACHE_MB"]);
+  if (value === undefined) return undefined;
+  if (!/^\d+$/.test(value)) {
+    throw new Error(`CALIBRE_MCP_TEXT_CACHE_MB must be a whole number of megabytes, got "${value}".`);
+  }
+  return Number(value) * 1024 * 1024;
+}
+
 export function loadSettings(env: NodeJS.ProcessEnv): Settings {
   const settings: Settings = {
     serverUrl: serverUrl(env["CALIBRE_MCP_SERVER_URL"]),
