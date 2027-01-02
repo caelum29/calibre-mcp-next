@@ -1,0 +1,111 @@
+src/adapters/content-server/book-files.ts
+  s_b8cc7d44605b69::t_1e199dd8066852 65-66
+src/domain/content-server/content-server-error.ts
+  s_b8cc7d44605b69::t_1e199dd8066852 13-14
+test/app/book-text-identity.test.ts
+  s_b8cc7d44605b69::t_b191b9ab91c4f8 17,44
+test/fakes/manual-clock.ts
+  s_b8cc7d44605b69::t_041143cd2818fa 4-5,24-29,32-33,37-38,40,45-66,75,81,92-107
+src/adapters/content-server/http/clock.ts
+  s_b8cc7d44605b69::t_1e199dd8066852 10-11
+test/app/reader-data.test.ts
+  s_b8cc7d44605b69::t_b191b9ab91c4f8 18,137
+test/catalog/secrets.test.ts
+  s_b8cc7d44605b69::t_b191b9ab91c4f8 109
+src/app/find-isbn.ts
+  s_b8cc7d44605b69::t_1e199dd8066852 16,20,25-26,83
+test/adapters/content-server/book-files.test.ts
+  s_b8cc7d44605b69::t_851d67e352757d 6-9,16-19,26,37,138
+test/app/book-text-converters.test.ts
+  s_b8cc7d44605b69::t_b191b9ab91c4f8 13,30
+src/app/book-text.ts
+  s_b8cc7d44605b69::t_1e199dd8066852 26,38-39,76
+test/app/book-text-outline-sources.test.ts
+  s_b8cc7d44605b69::t_b191b9ab91c4f8 15,40-47
+test/app/cover-board.test.ts
+  s_b8cc7d44605b69::t_b191b9ab91c4f8 129
+test/app/find-isbn.survivors.test.ts
+  s_b8cc7d44605b69::t_b191b9ab91c4f8 12,27-33
+src/app/lookup-metadata.ts
+  s_b8cc7d44605b69::t_1e199dd8066852 131
+test/adapters/content-server/format-download.test.ts
+  s_b8cc7d44605b69::t_041143cd2818fa 1-187
+  s_b8cc7d44605b69::t_c055a04d783a82 188-190
+test/adapters/content-server/http/clock.test.ts
+  s_b8cc7d44605b69::t_041143cd2818fa 14-25
+scripts/lib/isbn-eval.mts
+  s_b8cc7d44605b69::t_851d67e352757d 119-121,126-129
+test/app/merge-books.test.ts
+  s_b8cc7d44605b69::t_b191b9ab91c4f8 245-246,442-443
+test/app/book-text-cancel.test.ts
+  s_b8cc7d44605b69::t_b191b9ab91c4f8 14,30-37
+test/app/format-download-limits.test.ts
+  s_b8cc7d44605b69::t_041143cd2818fa 1-157
+test/app/txt-isbn-scan.test.ts
+  s_b8cc7d44605b69::t_041143cd2818fa 53
+test/fakes/fake-content-server/book-files.ts
+  s_b8cc7d44605b69::t_041143cd2818fa 155-156,161-162,164-166,168,170
+  s_b8cc7d44605b69::t_b191b9ab91c4f8 5-6,70-71,157-160,163,169
+test/contracts/content-server-book-files.contract.ts
+  s_b8cc7d44605b69::t_041143cd2818fa 69-86
+src/app/merge-books.ts
+  s_b8cc7d44605b69::t_9ea8e0cfde5d1a 29,84,309
+  s_b8cc7d44605b69::t_1e199dd8066852 315
+test/app/book-text-txt.test.ts
+  s_b8cc7d44605b69::t_b191b9ab91c4f8 13,29
+test/domain/content-server/content-server-error.test.ts
+  s_b8cc7d44605b69::t_041143cd2818fa 44-58
+src/curation.module.ts
+  s_b8cc7d44605b69::t_1e199dd8066852 29
+src/calibre-core.module.ts
+  s_b8cc7d44605b69::t_1e199dd8066852 125,133
+src/app/ports/content-server.ts
+  s_b8cc7d44605b69::t_1e199dd8066852 8,30,36,40-50,146-153
+test/app/figure-inventory.test.ts
+  s_b8cc7d44605b69::t_b191b9ab91c4f8 17,66,73,186-192
+src/domain/write/book-merge-text.ts
+  s_b8cc7d44605b69::t_9ea8e0cfde5d1a 9,238
+src/domain/write/book-merge.ts
+  s_b8cc7d44605b69::t_9ea8e0cfde5d1a 5,52-54,129,255
+test/eval/figures/our-extraction.ts
+  s_b8cc7d44605b69::t_b191b9ab91c4f8 17,41-49
+src/app/figure-inventory.ts
+  s_b8cc7d44605b69::t_1e199dd8066852 10,19-20,53
+test/fakes/replay-server.ts
+  s_b8cc7d44605b69::t_041143cd2818fa 24-25,184-195
+src/domain/curation/text-check.ts
+  s_b8cc7d44605b69::t_1e199dd8066852 21
+  s_b8cc7d44605b69::t_9ea8e0cfde5d1a 117
+src/app/check-metadata.ts
+  s_b8cc7d44605b69::t_b191b9ab91c4f8 149-150
+test/app/book-outline-converters.test.ts
+  s_b8cc7d44605b69::t_b191b9ab91c4f8 16,38
+test/app/find-isbn.test.ts
+  s_b8cc7d44605b69::t_b191b9ab91c4f8 12,33-39
+test/app/book-text.test.ts
+  s_b8cc7d44605b69::t_b191b9ab91c4f8 16,36-43,130-135,175-182
+src/domain/curation/isbn-scan.ts
+  s_b8cc7d44605b69::t_1e199dd8066852 8,15
+test/app/book-text-format-stamp.test.ts
+  s_b8cc7d44605b69::t_b191b9ab91c4f8 14,28
+test/app/book-text-lookup.test.ts
+  s_b8cc7d44605b69::t_b191b9ab91c4f8 13,24
+test/tools/format-download-timeout.tool.test.ts
+  s_b8cc7d44605b69::t_041143cd2818fa 1-45
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "96100a6921065a0764ee9a0be094f7aa453c2a5e",
+  "prompts": {},
+  "sessions": {
+    "s_b8cc7d44605b69": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f7875c50-a14a-4fd5-8833-3db5469a85da",
+        "model": "unknown"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
