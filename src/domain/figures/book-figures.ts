@@ -10,8 +10,8 @@ import { placeFigures } from "./markers.js";
 
 /**
  * The Figure rules version. Raise it when a file comes out with other Figures, Captions or offsets: the Caption
- * scan, the layout recovery, the pairing with rasters, or the placement in the Book text. A cached inventory of
- * another version is read again, and the Index repairs its Figures.
+ * scan, the layout recovery, the pairing with rasters, or the placement in the Book text; and when a Figure marker
+ * has another wording or place. A cached inventory of another version is read again, and the Index repairs its Figures.
  */
 export const FIGURE_RULES_VERSION = 1;
 
@@ -63,11 +63,16 @@ export interface BookFigures {
 /** Which Formats have a Figure inventory (lower case). */
 export const carriesFigures = (format: string): boolean => format === "pdf";
 
+/**
+ * The Format a text is searched for Captions as. Without page breaks a Figure whose Caption the text does not show has
+ * no place in it, also in the text of a PDF.
+ */
+export const placingFormat = (converter: ConverterLabel): string => (keepsPageBreaks(converter) ? "pdf" : "markdown");
+
 /** The Figures `sources` give, placed in the Book text that `converter` made of the same file. */
 export function bookFigures(text: string, converter: ConverterLabel, sources: FigureSources): BookFigures {
   const { entries, counts } = buildInventory(sources.pageText, sources.rasters, sources.layout);
-  // without page breaks a Figure whose Caption the text does not show has no place in it
-  const placements = placeFigures(text, entries, keepsPageBreaks(converter) ? "pdf" : "markdown");
+  const placements = placeFigures(text, entries, placingFormat(converter));
   const places = new Map(placements.map(({ entry, at }) => [entry.index, pastPageBreaks(text, at)]));
   const firstImages = firstImageOfPages(sources.rasters);
   const figures = entries.flatMap((entry) => {

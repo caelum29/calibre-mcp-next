@@ -23,7 +23,8 @@ export function matterKinds(places: BookPlaces, { totalChars, chunks }: BookChun
   return chunks.map((chunk) =>
     classifyChunk(chunk.text, {
       position: chunk.charStart / totalChars,
-      inFront: isFrontMatterSpan(chunk, places.frontMatterEnd),
+      // a Chunk that is only a Figure marker has an empty span: at the very end of the Front matter it is body
+      inFront: chunk.charStart < places.frontMatterEnd && isFrontMatterSpan(chunk, places.frontMatterEnd),
       titles: sectionPathAt(places.sections, chunk.charStart).map((section) => section.title),
     }),
   );
