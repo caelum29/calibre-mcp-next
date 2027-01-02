@@ -10,6 +10,7 @@
 // A PDF's own outline (bookmarks) or an EPUB's authored TOC outranks all text heuristics
 // when it is usable (#134, #135).
 
+import type { ConverterLabel } from "../book-text/converter-label.js";
 import { pastPageBreaks } from "../book-text/page-offsets.js";
 import { EXPLICIT_CHAPTER, chapterNumber } from "./structure/chapter-numbers.js";
 import { type EpubToc, epubTocChapters } from "./epub-toc.js";
@@ -47,6 +48,8 @@ export interface DetectOptions {
   outline?: OutlineEntry[];
   /** EPUB TOC + spine anchors (from the extractor); used when they yield a plausible chapter list. */
   epubToc?: EpubToc;
+  /** Which converter made the text: it decides what is code. */
+  converter?: ConverterLabel | undefined;
 }
 
 // Table-of-contents header lines, whole-line anchored so an inline "the contents of this

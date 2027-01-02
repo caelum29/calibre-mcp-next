@@ -3,6 +3,7 @@
 // praise and TOC as Markdown headings, so the detector sees a "chapter" at char 0: the leading-heading
 // rules below cover those (#102).
 
+import type { ConverterLabel } from "../../book-text/converter-label.js";
 import { pastPageBreaks } from "../../book-text/page-offsets.js";
 import { chapterNumber, isNumberedChapterTitle } from "../chapters.js";
 import { isTocPart } from "../epub-toc.js";
@@ -120,7 +121,7 @@ export function anchorNumber(title: string): number | null {
  *
  * Either boundary deeper than min(FM_MAX_FRACTION, FM_MAX_CHARS) is rejected (returns 0).
  */
-export function leadingFrontMatter(text: string): LeadingFrontMatter {
+export function leadingFrontMatter(text: string, _converter?: ConverterLabel): LeadingFrontMatter {
   const cap = frontMatterCap(text);
   const hs = scanHeadings(text);
   if (hs.length === 0) return { end: 0, rule: "none" };
