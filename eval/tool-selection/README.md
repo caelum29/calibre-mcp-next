@@ -349,10 +349,26 @@ Book 13 has 181 Figures on 8 pages. Haiku 5.5, 2027-01-02, the 5 cases alone:
 | its description sends figures to `calibre_list_figures` | deferred | 5, 5, 5     |
 | its description sends figures to `calibre_list_figures` | all      | 5, 5        |
 
-In deferred mode the model went to `calibre_read_book` for a Book's figures until that description named the tool. Of
-the existing cases only the text, read, reader and book files were run (deferred, 24 of 29 passed), not all 176. Two
-failures were new. `ru-in-book-word` passed 2 of 2 reruns. `ru-show-book` failed every rerun, and 3 of 3 on `main`
-without the tool too, where the model calls `calibre_get_book`. So neither is a regression.
+In deferred mode the model went to `calibre_read_book` for a Book's figures until that description named the tool.
+
+The 176 existing cases ran once each in deferred mode on the branch: 151 passed. Each of the 25 failures ran again, and
+the new ones also on `main`:
+
+- `ru-in-book-keyword`, `en-find-then-show` and `ru-book-series-number` failed before this change too.
+- `ru-in-book-word`, `en-curation-detective-isbns`, `en-find-isbn-in-text`, `ru-holdout-copy-publisher` and
+  `uk-remove-publisher` passed both reruns.
+- 16 cases failed at least 2 of 3 runs on the branch and at least 2 of 3 on `main`: `ru-show-book`,
+  `en-curation-series-gaps`, `en-find-isbn-copyright-page`, `en-find-isbn-not-online`, `ru-find-isbn-in-text`,
+  `uk-find-isbn-in-text`, `en-lookup-metadata-missing`, `ru-lookup-metadata-isbn-online`, `ru-lookup-metadata-sources`,
+  `uk-lookup-metadata-missing`, `uk-lookup-metadata-publisher`, `en-notes-rust-intro`, `ru-merge-books`, `uk-add-file`,
+  `uk-annotations-habits` and `uk-curation-file-name-titles`.
+- `uk-merge-books` failed 2 of 3 on the branch and 0 of 3 on `main`, a regression by the rule below. Ten more runs each
+  gave 4 passes on the branch and 8 on `main`. So 20 new runs were made on each of four servers: `main` 9 of 20, the
+  branch without the sentence 8, with a shorter sentence 7, as merged 11. In all it passed 16 of 33 on the branch and 20
+  of 33 on `main`. The case passes about half the time on any of them: the model often reads both Books first, which
+  passes its budget of 2 calls. The sentence stays.
+
+All runs for this ticket cost about $0.55.
 
 ## Gate in deferred mode
 
