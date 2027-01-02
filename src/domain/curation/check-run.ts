@@ -84,9 +84,3 @@ export interface MetadataCheckRun {
 
 /** A Cursor this run cannot continue: another tool's, unreadable, or another selection or checks. */
 export type InvalidCheckCursor = InvalidCursor<"other_run">;
-
-/** The call names Books both by query and by book_ids. */
-export interface SelectionBoth {
-  code: "invalid_input";
-  reason: "selection_both";
-}

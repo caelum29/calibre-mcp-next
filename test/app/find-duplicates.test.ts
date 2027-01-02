@@ -267,6 +267,12 @@ describe("findDuplicates: the selection", () => {
     expect(result).toMatchObject({ notFound: [99_999], selected: 1, total: 1 });
   });
 
+  it("reads the whole Library with one search, and names no book_ids as not found", async () => {
+    const server = serving(pair());
+    expect(await run(server)).toMatchObject({ selected: 2, notFound: [] });
+    expect(server.searches).toHaveLength(1);
+  });
+
   it("refuses a call that names Books both by query and by book_ids", async () => {
     const result = await findDuplicates(over(serving(pair())), { query: "tags:x", bookIds: [327], limit: 20 });
     expect(result).toEqual({ ok: false, error: { code: "invalid_input", reason: "selection_both" } });
@@ -432,7 +438,8 @@ describe("findDuplicates: the Search hints of its query (#635)", () => {
     const books = Array.from({ length: MAX_COMPARED_BOOKS + 1 }, (_, i) => aBook({ id: i + 1, title: "Same" }));
     const server = serving(books, { [QUERY]: books.map((book) => book.id) });
     expect(await run(server, { query: QUERY })).toMatchObject({ capped: true, hints: [] });
-    expect(server.searchTermCalls).toEqual([]);
+    // the read is the accepted cost of one Selection service for every caller (#918)
+    expect(server.searchTermCalls).toEqual([myBooks.id]);
   });
 });
 
