@@ -4,8 +4,7 @@
 import { bookLine } from "../book/book-line.js";
 import type { BookCover, BookSummary } from "../book/book.js";
 import type { FenceLongValue } from "../book-text/long-value.js";
-import { pdfPageAt, pdfPageSpans } from "../book-text/page-offsets.js";
-import { sectionIndexAt, type Outline } from "../outline/book-outline.js";
+import { pageLabelAt, placeAt, type BookPlaces } from "../outline/place.js";
 import type { ReaderQuote } from "./reader-quote.js";
 
 /** One Outline section as the Reader's sidebar lists it. */
@@ -34,7 +33,7 @@ export interface ReaderData extends ReaderPlace {
   libraryId: string;
   book: BookSummary;
   format: string;
-  /** Null, and `pageStarts` and `sections` empty, when the PDF's Book text could not be had. */
+  /** Null, and `pageStarts` and `sections` empty, when the PDF's Book text could not be had or has no page breaks. */
   pageCount: number | null;
   /** Where each page starts in the PDF's Book text, page 1 first: what the Reader state gives as an offset (#719). */
   pageStarts: number[];
@@ -44,19 +43,28 @@ export interface ReaderData extends ReaderPlace {
   cover: BookCover | null;
 }
 
-/** The sections of the Outline of a PDF's Book text, each with the page it starts on. */
-export function sectionPages(text: string, outline: Outline): ReaderSection[] {
-  const spans = pdfPageSpans(text);
-  return outline.sections.map(({ title, level, charStart }) => ({ title, level, page: pdfPageAt(spans, charStart) }));
-}
+/** What the Reader draws of its PDF's Book text: the pages, and the Outline with the place on it. */
+export type ReaderOutline = Pick<ReaderData, "pageCount" | "pageStarts" | "sections" | "section" | "sectionIndex">;
 
-/** The section holding the character at `offset`; none without an offset. */
-export function sectionHolding(
-  outline: Outline,
-  offset: number | undefined,
-): Pick<ReaderPlace, "section" | "sectionIndex"> {
-  const index = offset === undefined ? null : sectionIndexAt(outline, offset);
-  return { section: index === null ? null : (outline.sections[index]?.title ?? null), sectionIndex: index };
+/**
+ * The {@link ReaderOutline} of a Book text opened at `offset`, if at one. All of it is empty without the
+ * places or their pages: the sidebar opens a section at its page, so it cannot list one without it.
+ */
+export function readerOutline(places: BookPlaces | null, offset: number | undefined): ReaderOutline {
+  if (!places?.pageStarts) return { pageCount: null, pageStarts: [], sections: [], section: null, sectionIndex: null };
+  const { sections, pageStarts } = places;
+  const held = offset === undefined ? null : placeAt(places, offset).section;
+  return {
+    pageCount: pageStarts.length,
+    pageStarts,
+    sections: sections.map(({ title, level, charStart }) => ({
+      title,
+      level,
+      page: pageLabelAt(pageStarts, charStart),
+    })),
+    section: held?.label.at(-1) ?? null,
+    sectionIndex: held?.index ?? null,
+  };
 }
 
 /** calibre_reader's text: the Library, the Book, the file and what the header and sidebar have. */

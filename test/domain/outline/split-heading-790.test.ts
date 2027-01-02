@@ -4,7 +4,8 @@
 import { describe, expect, it } from "vitest";
 import { epubTocChapters, type EpubToc } from "../../../src/domain/outline/epub-toc.js";
 import { findTitleLine, outlineChapters, type OutlineEntry } from "../../../src/domain/outline/pdf-outline.js";
-import { bookSections, sectionPathAt } from "../../../src/domain/outline/structure/sections.js";
+import { sectionPathAt } from "../../../src/domain/outline/place.js";
+import { bookSections } from "../../../src/domain/outline/structure/sections.js";
 
 const find = (text: string, title: string) => findTitleLine(text, { start: 0, end: text.length }, title);
 

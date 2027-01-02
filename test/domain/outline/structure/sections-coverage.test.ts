@@ -2,7 +2,8 @@
 // cleaning, ordering drops and the majority matter kind. Pins current behaviour.
 import { describe, expect, it } from "vitest";
 import type { TocEntry } from "../../../../src/domain/outline/epub-toc.js";
-import { bookSections, sectionPathAt, withMatterKinds } from "../../../../src/domain/outline/structure/sections.js";
+import { sectionPathAt } from "../../../../src/domain/outline/place.js";
+import { bookSections, withMatterKinds } from "../../../../src/domain/outline/structure/sections.js";
 
 const EMPTY_MATTER = { chunks: [], kinds: [] };
 const PDF = "Intro page\f# One\nbody\fTwo\nbody\fThree\nbody";
