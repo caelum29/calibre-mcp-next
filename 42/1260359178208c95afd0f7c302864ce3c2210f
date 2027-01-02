@@ -1,0 +1,19 @@
+src/domain/kernel/cursor.ts
+  s_e2045e3b3640d0::t_b40694223a4c6b 105
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "421260359178208c95afd0f7c302864ce3c2210f",
+  "prompts": {},
+  "sessions": {
+    "s_e2045e3b3640d0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "330e801c-8d53-42c3-95b0-9a4acd4cae12",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
