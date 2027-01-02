@@ -1,0 +1,38 @@
+test/index-build.test.ts
+  s_3bd51e62e7528c::t_6a7bc57d6cec4b 3,93-98
+  s_3bd51e62e7528c::t_b6ce900588ee2f 99-100
+src/domain/index-run/index-run-text.ts
+  s_3bd51e62e7528c::t_87cf6ea2587dcc 112,115-116
+src/domain/AGENTS.md
+  s_3bd51e62e7528c::t_87cf6ea2587dcc 4
+README.md
+  s_3bd51e62e7528c::t_87cf6ea2587dcc 66-67,78-87
+  s_3bd51e62e7528c::t_280c23935e112c 88
+test/e2e/index-build.test.ts
+  s_3bd51e62e7528c::t_a56eec5eb15a24 8,17-18
+test/domain/index-run/index-run-text.test.ts
+  s_3bd51e62e7528c::t_87cf6ea2587dcc 80,82,118
+  s_3bd51e62e7528c::t_b7df482136611e 1-79,81,83-117,119-166
+AGENTS.md
+  s_3bd51e62e7528c::t_87cf6ea2587dcc 15,20,99,101
+test/domain/index-run/build-args.test.ts
+  s_3bd51e62e7528c::t_b7df482136611e 1-39
+test/adapters/index-store/store-book-ids.test.ts
+  s_3bd51e62e7528c::t_6a7bc57d6cec4b 1-41
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3120087a08b3f05d85ff49c28c2ce90dad6e3c64",
+  "prompts": {},
+  "sessions": {
+    "s_3bd51e62e7528c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8bd2952a-f26f-4751-9e8e-de17603005d1",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
