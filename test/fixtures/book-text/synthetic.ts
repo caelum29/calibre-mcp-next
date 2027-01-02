@@ -23,6 +23,8 @@ export const SYNTHETIC = [
   "np    .    array    (    x    )",
   // trailing-spaces and blank-runs; an empty heading keeps its space
   "trailing blanks  \t\n# \n\n\n\nafter the blank run",
+  // table-code-pipes: Calibre's backslash before a pipe goes from code in a table
+  "| `x\\|\\|y` |\n| --- |\n| `a\\\\\\|b` |",
   // code the rules leave alone: a fence, an indented block, one in a list inside a quote
   "```text\n**kept** &lt; \\# kept\n```",
   "prose\n\n    **kept** &amp; `kept`\n\n",
