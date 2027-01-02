@@ -45,6 +45,21 @@ export interface Question {
  */
 export type Hit = { bookId: number } | { start: number; end: number } | { bookId: number; figure: number };
 
+/** A hit as the Baseline's lists write it: `101`, `@379-799`, `fig-103#2`. */
+export function hitKey(hit: Hit): string {
+  if ("start" in hit) return `@${hit.start}-${hit.end}`;
+  return "figure" in hit ? `fig-${hit.bookId}#${hit.figure}` : String(hit.bookId);
+}
+
+/** The hit a Baseline list entry stands for. */
+export function hitOfKey(key: string): Hit {
+  const span = /^@(\d+)-(\d+)$/.exec(key);
+  if (span) return { start: Number(span[1]), end: Number(span[2]) };
+  const figure = /^fig-(\d+)#(\d+)$/.exec(key);
+  if (figure) return { bookId: Number(figure[1]), figure: Number(figure[2]) };
+  return { bookId: Number(key) };
+}
+
 /** What the eval needs of a ranking. */
 export interface Ranking {
   indexBook(book: CorpusBook): Promise<void>;

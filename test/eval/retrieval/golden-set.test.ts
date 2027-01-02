@@ -7,6 +7,8 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
 import { normaliseText, ruleSetsFor } from "../../../src/domain/book-text/normalise.js";
+import { detectChapters } from "../../../src/domain/outline/chapters.js";
+import { frontMatterEnd, leadingFrontMatter } from "../../../src/domain/outline/structure/front-matter.js";
 import { goldenSetHash, loadCorpus, loadQueries } from "./golden-set.js";
 
 const HERE = import.meta.dirname;
@@ -29,6 +31,16 @@ describe("the retrieval corpus", () => {
     const changed = books.filter((b) => normaliseText(b.text, ruleSetsFor("raw")).map.edits.length > 0);
     expect(changed.map((b) => b.bookId)).toEqual([]);
   });
+
+  // Book 117 must keep testing the leading front matter rule: were the chapter detector to find the
+  // boundary on its own, the front matter queries would stop measuring that rule.
+  it("keeps Book 117 one whose front matter only the leading rule finds", () => {
+    const text = books.find((b) => b.bookId === 117)?.text ?? "";
+    const lead = leadingFrontMatter(text);
+    expect(lead.end).toBeGreaterThan(0);
+    expect(detectChapters(text).chapters[0]?.startChar ?? 0).toBe(0);
+    expect(frontMatterEnd(text)).toBe(lead.end);
+  });
 });
 
 describe("the golden set", () => {
@@ -49,6 +61,7 @@ describe("the golden set", () => {
     const captions = queries.filter((q) => q.kind === "figure-caption" && q.diagnostic !== true);
     expect(captions.length).toBeGreaterThanOrEqual(thresholds.figureCaption.queryCount.min);
     expect(captions.length).toBeLessThanOrEqual(thresholds.figureCaption.queryCount.max);
+    expect(captions.filter((q) => q.ru === true).length).toBeGreaterThanOrEqual(2);
     const negatives = queries.filter((q) => q.kind === "figure-negative");
     expect(negatives.length).toBeGreaterThanOrEqual(thresholds.figureNegative.queryCount.min);
     expect(negatives.length).toBeLessThanOrEqual(thresholds.figureNegative.queryCount.max);

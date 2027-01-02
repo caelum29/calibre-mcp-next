@@ -266,14 +266,15 @@ const changedBaselines = (git, base) =>
 function withBaselines(result, files, body) {
   if (files.length === 0) return result;
   const counted = `${files.length} Baseline file${files.length === 1 ? "" : "s"} changed`;
-  const reason = sectionLines(proseOf(body ?? ""), BASELINE_REFREEZE).some((line) => !NO_REASON.test(line.trim()));
-  const added = reason
+  const section = sectionLines(proseOf(body ?? ""), BASELINE_REFREEZE);
+  const hasReason = section.some((line) => !NO_REASON.test(line.trim()));
+  const lines = hasReason
     ? [`frozen-check: ${counted}, explained by the PR body's "## Baseline re-freeze" section`]
     : [
         ...files,
         `frozen-check: ${counted}. Add a "## Baseline re-freeze" section to the PR body with the reason (ADR-0057).`,
       ];
-  return { code: reason ? result.code : 1, report: [result.report, ...added].join("\n") };
+  return { code: hasReason ? result.code : 1, report: [result.report, ...lines].join("\n") };
 }
 
 const lineId = ({ sha, file, line }) => `${sha}:${file}:${line}`;

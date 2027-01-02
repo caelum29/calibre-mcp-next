@@ -42,11 +42,9 @@ export function hitAt1(r: RankedRelevance): number {
  * Fraction of labeled items found anywhere in the top k (distinct labels, no double count),
  * against the most that k slots COULD hold: the denominator is `min(relevantCount, k)`.
  *
- * The cap is what makes this metric survive a real library. The fixture corpus has ~1 relevant
- * book per query, so capped and uncapped recall agree there. The live library has 64 Rust books
- * that all genuinely answer "two references that must never alias" — uncapped, a perfect top-5
- * (five Rust books) would score 5/64 = 0.08 and read as a failure. Capped, it scores 5/5 = 1.0,
- * which is what "we filled every slot with a relevant book" should mean.
+ * The cap keeps the metric meaningful where a query has more relevant Books than slots: a top-5 of five
+ * relevant Books out of 64 scores 5/5 = 1.0, not 5/64 = 0.08. The corpus has about one relevant Book per
+ * query, so capped and uncapped recall agree there.
  */
 export function recallAtK(r: RankedRelevance, k: number): number {
   if (r.relevantCount <= 0) return 0;
@@ -65,9 +63,7 @@ export function reciprocalRank(r: RankedRelevance): number {
  * Binary-gain nDCG@k: DCG sums 1/log2(pos+1) over relevant positions in the top k; the
  * ideal DCG assumes all min(relevantCount, k) labels ranked first. 0 when nothing labeled.
  * A label earns gain only at its FIRST matching rank (same dedupe rule as recallAtK) — at
- * most relevantCount positions can score, which keeps nDCG in [0, 1]. (Fixed 2026-07-09:
- * duplicate-label positions used to add gain, letting nDCG exceed 1; reports before the fix
- * carry the old quirk — see reports/README.md.)
+ * most relevantCount positions can score, which keeps nDCG in [0, 1].
  */
 export function ndcgAtK(r: RankedRelevance, k: number): number {
   if (r.relevantCount <= 0) return 0;
@@ -106,7 +102,7 @@ export function aggregate(rows: QueryMetrics[]): AggregateMetrics {
   };
 }
 
-/** Stable 4-decimal rounding so committed reports diff cleanly. */
+/** Stable 4-decimal rounding, so two runs print the same numbers. */
 export function round4(x: number): number {
   return Math.round(x * 10_000) / 10_000;
 }

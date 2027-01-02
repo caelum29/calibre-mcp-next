@@ -3,7 +3,7 @@
   "tsconfigFile_comment": "Names no file on purpose: Stryker rewrites tsconfig with a TypeScript JS API that TypeScript 7 lacks. Ours has no extends or references, so the sandbox needs no rewrite.",
   "tsconfigFile": "tsconfig.not-rewritten.json",
   "testRunner": "vitest",
-  "vitest_comment": "The suite without test/eval/: the gate stays out of mutation runs (ADR-0057).",
+  "vitest_comment": "The suite without the eval gate tests: the gate stays out of mutation runs (ADR-0057).",
   "vitest": { "configFile": "vitest.mutation.config.ts" },
   "plugins": ["@stryker-mutator/vitest-runner"],
   "mutate": ["src/**/*.ts", "scripts/lib/**/*.mjs"],

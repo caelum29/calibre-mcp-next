@@ -1,5 +1,5 @@
 // Unit tests for the eval metrics — including the "shuffle degrades the numbers" proof
-// that the harness actually measures ranking quality (prompt 04 validation step).
+// that the metrics measure ranking quality.
 
 import { describe, expect, it } from "vitest";
 import {
@@ -52,7 +52,7 @@ describe("retrieval metrics", () => {
 
   it("ndcgAtK never exceeds 1 when several positions match the same label", () => {
     // Two book-scope chunks each covering the same labeled span (relevantCount=1):
-    // the second position adds no gain — pre-fix this scored ~1.63.
+    // the second position adds no gain, or this would score about 1.63.
     const twoChunksOneSpan: RankedRelevance = { matches: [["a"], ["a"]], relevantCount: 1 };
     expect(ndcgAtK(twoChunksOneSpan, 10)).toBe(1);
   });

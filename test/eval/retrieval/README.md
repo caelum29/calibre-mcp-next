@@ -17,4 +17,4 @@ Checks that the ranking answers every list of the Old server's Baseline
 - `thresholds.json`, `metrics.ts`, `leak-guard.ts`: the guards of the golden set and the metrics, read by
   their tests only.
 
-`pnpm mutate` leaves `test/eval/` out (`vitest.mutation.config.ts`).
+`pnpm mutate` leaves the gate's tests out (`vitest.mutation.config.ts`).

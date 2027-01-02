@@ -7,7 +7,7 @@ import { z } from "zod";
 
 import { goldenSetHash, loadCorpus, loadQueries, type GoldenQuery } from "./golden-set.js";
 import { evaluateListDiff, listKey, type RankedList } from "./list-diff.js";
-import { MODES, TIERS, type Connect, type CorpusBook, type Hit, type Ranking, type Tier } from "./ranking.js";
+import { hitKey, MODES, TIERS, type Connect, type CorpusBook, type Ranking, type Tier } from "./ranking.js";
 
 // what the Baseline of one tier holds: 113 Golden queries in three modes
 const BASELINE_LISTS = 339;
@@ -15,7 +15,8 @@ const BASELINE_LISTS = 339;
 const COMPARED_LISTS = 303;
 const TOP_K = 10;
 
-const baselineFile = z.object({
+/** A Baseline file: its lists and the hash of the golden set they were frozen on. */
+export const baselineFile = z.object({
   goldenSetHash: z.string().optional(),
   meta: z.object({ goldenSetHash: z.string().optional() }).optional(),
   perQuery: z.array(
@@ -58,11 +59,6 @@ function readBaseline(golden: GoldenSet, tier: Tier): RankedList[] | string {
   return lost === undefined ? lists : `the Baseline has no list of ${lost}`;
 }
 
-function keyOf(hit: Hit): string {
-  if ("start" in hit) return `@${hit.start}-${hit.end}`;
-  return "figure" in hit ? `fig-${hit.bookId}#${hit.figure}` : String(hit.bookId);
-}
-
 /** Asks the ranking for each list of `baseline`, after it indexed the whole corpus. */
 async function rank(ranking: Ranking, golden: GoldenSet, baseline: readonly RankedList[]): Promise<RankedList[]> {
   for (const book of golden.books) await ranking.indexBook(book);
@@ -74,7 +70,7 @@ async function rank(ranking: Ranking, golden: GoldenSet, baseline: readonly Rank
     if (asked === undefined) continue;
     const { query, bookId } = asked;
     const hits = await ranking.ask({ query, mode, figures: false, ...(bookId === undefined ? null : { bookId }) });
-    current.push({ id, kind, mode, retrieved: hits.map(keyOf) });
+    current.push({ id, kind, mode, retrieved: hits.map(hitKey) });
   }
   return current;
 }

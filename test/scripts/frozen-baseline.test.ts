@@ -99,3 +99,33 @@ describe("pnpm frozen:check on a changed Baseline file", () => {
     expect(result.report).toContain("test/a.test.ts:1 (RED ");
   });
 });
+
+describe("the report on changed Baseline files", () => {
+  it("lists each file and says how many there are", () => {
+    const root = refrozen();
+    write(root, "test/eval/retrieval/baseline/new.json", "[]\n");
+    commit(root);
+    expect(check(root).report?.split("\n").slice(-3)).toEqual([
+      BASELINE,
+      "test/eval/retrieval/baseline/new.json",
+      `frozen-check: 2 Baseline files changed. ${ASK}`,
+    ]);
+  });
+
+  it("says that the section explains the change", () => {
+    const { report } = check(refrozen(), "## Baseline re-freeze\n\nThe stems changed.\n");
+    expect(report?.split("\n").at(-1)).toBe(
+      `frozen-check: 1 Baseline file changed, explained by the PR body's "## Baseline re-freeze" section`,
+    );
+  });
+
+  it("does not take an indented none for a reason", () => {
+    expect(check(refrozen(), "## Baseline re-freeze\n\n  none  \n").code).toBe(1);
+  });
+
+  it("leaves the Baselines to the PR in the hook's check of the staged files", () => {
+    const result = frozenCheck({ cwd: refrozen(), base: "main", against: "index" });
+    expect(result.code).toBe(0);
+    expect(result.report).not.toContain("Baseline");
+  });
+});

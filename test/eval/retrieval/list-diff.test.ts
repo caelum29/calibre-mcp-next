@@ -31,7 +31,7 @@ describe("evaluateListDiff", () => {
     expect(res.drops).toEqual([]);
   });
 
-  it("the rank 2→3 shift passes the old ε but fails the list diff", () => {
+  it("fails on a shift from rank 2 to rank 3", () => {
     // per-query nDCG@10 delta of 2→3, averaged over the 59 fixture positives: below 0.005
     expect((at(2) - at(3)) / 59).toBeLessThan(0.005);
 
