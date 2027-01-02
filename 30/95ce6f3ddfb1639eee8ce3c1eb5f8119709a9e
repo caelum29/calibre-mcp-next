@@ -1,0 +1,19 @@
+test/adapters/log/jsonl-log.test.ts
+  s_6f4290eb68ce48::t_7fbd418a3174c8 165-173
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3095ce6f3ddfb1639eee8ce3c1eb5f8119709a9e",
+  "prompts": {},
+  "sessions": {
+    "s_6f4290eb68ce48": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "426525c7-50ba-4f2e-aa2f-322068a5c059",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
