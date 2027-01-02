@@ -91,7 +91,7 @@ async function rank(ranking: Ranking, golden: GoldenSet, baseline: readonly Base
   return { current, moved };
 }
 
-/** One tier's report: its verdict line, and under it the lists that changed. */
+/** One tier's report: its verdict line, and under it the lists and confidence signals that differ. */
 async function runTier(connect: Connect, golden: GoldenSet, tier: Tier): Promise<GateResult> {
   const notRun = (why: string) => ({ pass: false, lines: [`${tier}: not run: ${why}`] });
   const baseline = readBaseline(golden, tier);
