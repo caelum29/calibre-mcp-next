@@ -41,8 +41,9 @@ Items are the top-level bullets of `## Deviations` (`D1`, `D2`, … in body orde
    in the body, older cases included (stop-list 7).
 5. Answer each item.
 6. Go through the diff once more for what the body leaves out: a Deviation (`AGENTS.md`, _Decisions_, defines one)
-   or anything on the stop-list. A change the ticket asks for is neither, and one listed under `## Decisions` counts
-   only when it is on the stop-list.
+   or anything on the stop-list. A change the ticket asks for is neither, except an exemption from a check, which is a
+   Deviation unless the ticket says Artem accepted it already. One listed under `## Decisions` counts only when it is
+   on the stop-list.
 
 ## Answering a Deviation
 
@@ -54,7 +55,11 @@ the same example: what the ticket says, what existing code does, or leaving the 
 - **A raised limit that is free** is no hit. `agree` when the text or the field it makes room for is needed and the
   raise goes no further than the ADR allows; a text that could be shorter, or a field nobody reads, is a disagreement;
   a raise past that is stop-list 4.
-- **`stop` with no way out** when the ticket leaves this choice to Artem, with the number it falls under or `null`.
+- **An exemption from lint, format, coverage or the architecture test that the ticket asks for** is no hit, also when
+  the ticket says that Artem decides it. A RED line, `.skip`, `.only` and `.todo` are never such an exemption.
+  `agree` when it covers only the files or the rule the ticket names and its reason is written beside it; a narrower
+  exemption that would do is a disagreement; one that reaches further is stop-list 4.
+- **`stop` with no way out** when the ticket leaves any other choice to Artem, with the number it falls under or `null`.
 - **`stop` as a disagreement** (`stopList: null`) when one of these holds:
   - the alternative is better for the person using the server, for the model calling it, or for the next ticket, and
     you can name the case where the difference shows;
@@ -84,7 +89,7 @@ Test it before you write it. It is no way out, and `wayOut` is `null`, when the 
 
 - leaves an acceptance criterion of the ticket unmet;
 - is itself on the stop-list;
-- only asks Artem, or takes a decision the ticket leaves to him.
+- only asks Artem, or takes a decision the ticket leaves to him, other than an exemption the ticket asks for.
 
 Where two changes would do, name the one that leaves the least of what nobody asked for.
 

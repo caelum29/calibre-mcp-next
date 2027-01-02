@@ -14,7 +14,10 @@ _Before the start_. The rest of it holds, the paragraph on RED lines too. Also a
 [ADR-0010](0010-results-readable-in-both-channels.md), on who decides an exception to a per-tool limit.
 
 It takes effect when [#1017](https://github.com/caelum29/calibre-mcp-next/issues/1017) has changed the reviewer and
-`run-ticket`. Delegated work still starts only when Artem says so.
+`run-ticket`. Delegated work still starts only when Artem says so; both happened on 2027-01-02.
+
+Changed by Artem on 2027-01-02, after the trial: an exemption from a check that the ticket asks for no longer waits
+for him.
 
 ## Context
 
@@ -31,8 +34,12 @@ per-tool limit wait too, though Artem raised the limit in all four of these PRs 
 ## Decision
 
 **What is no hit.** What the ticket or its spec names, under rules 1 to 5; where the ticket leaves the choice to
-Artem, the PR waits. A field in the answer of an app-only tool, which only the Widget's view reads, is no change of a
-tool.
+Artem, the PR waits. One such choice does not wait: an exemption from a check (lint, format, coverage, the
+architecture test) that the ticket itself asks for, also when the ticket says that Artem decides it. The session and
+the reviewer decide it, and it stays a Deviation, closed by the delegation line. It reaches no further than the files
+or the rule the ticket names, and the paragraph on RED lines in ADR-0068 still holds.
+
+A field in the answer of an app-only tool, which only the Widget's view reads, is no change of a tool.
 
 **The stop-list.** The PR waits for Artem when it:
 
@@ -40,7 +47,7 @@ tool.
 2. contradicts, changes or replaces the decision of an accepted ADR. A new ADR that records a choice does not
    stop the PR, and stays `proposed` until Artem accepts it;
 3. writes to or deletes from a Library in a way the ticket did not ask for;
-4. loosens a test, a Baseline, a lint rule, a hook or CI;
+4. loosens a test, a Baseline, a lint rule, a hook or CI in a way the ticket did not ask for;
 5. changes an existing tool in a way the ticket did not ask for;
 6. would spend more on evals than agreed: $5 of API for all delegated tickets together, on Haiku only. A session
    names the expected cost before a run, and one that would pass the sum waits before the run, not after it;
@@ -78,7 +85,8 @@ the session took and each addition it left out, with what the PR had before. Art
 **Before the start**, the reviewer runs again on the same 28 PRs with these rules, on the subscription, and the
 report also counts the PRs with a stop that has no way out. Artem reads the numbers and says whether to begin. #984
 and #985 stay the trial.
-#985 will probably wait, since its ticket leaves some lint exemptions to him, so the trial shows both paths.
+The trial showed both paths: #984 merged without him, and #985 waited on the exemptions its ticket left to him, which
+by _What is no hit_ would not wait now.
 
 ## Consequences
 
