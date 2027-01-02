@@ -1,5 +1,5 @@
-// What the model reads when poppler was killed or did not start while it read the Figures of a PDF (#962): unlike a PDF
-// whose Figures cannot be listed, another call may work.
+// What the model reads when the conversion a list of Figures starts with was killed or did not start (#962): unlike a
+// PDF whose Figures cannot be listed, another call may work.
 import { expect, it } from "vitest";
 import { describeUnreadFigures } from "../../../src/domain/figures/figure-errors.js";
 
