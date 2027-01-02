@@ -1,0 +1,39 @@
+test/adapters/converters/converter-limits.test.ts
+  s_4e4e66151fff8b::t_b9d30973f88971 1-99
+src/app/ports/converters.ts
+  s_4e4e66151fff8b::t_b9d30973f88971 5,35-39,56-61,69-74
+test/fakes/fake-outline-source-reader.ts
+  s_4e4e66151fff8b::t_b9d30973f88971 5,11-12,25
+src/adapters/converters/local-text-extractor.ts
+  s_4e4e66151fff8b::t_b9d30973f88971 207
+src/app/ports/book-text.ts
+  s_4e4e66151fff8b::t_b9d30973f88971 7,19-20
+test/app/book-text-limits.test.ts
+  s_4e4e66151fff8b::t_b9d30973f88971 1-179
+-v
+  s_4e4e66151fff8b::t_b9d30973f88971 1
+src/domain/book-text/extraction-error.ts
+  s_4e4e66151fff8b::t_b9d30973f88971 24-26
+src/domain/book-text/read-limits.ts
+  s_4e4e66151fff8b::t_b9d30973f88971 1-10
+src/adapters/converters/local-outline-source-reader.ts
+  s_4e4e66151fff8b::t_b9d30973f88971 126-129
+src/app/book-text.ts
+  s_4e4e66151fff8b::t_db992f9d798882 8,127
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9ceba6caf0a0921f2c2413f3f1f310f848f24579",
+  "prompts": {},
+  "sessions": {
+    "s_4e4e66151fff8b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d6c73c19-b0f0-4561-bff2-af25ed9b3883",
+        "model": "unknown"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
