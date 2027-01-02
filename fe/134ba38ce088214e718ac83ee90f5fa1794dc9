@@ -1,0 +1,21 @@
+test/eval/retrieval/leak-guard.ts
+  s_7b4a33b61d4d0a::t_84dae1200ffd20 1-59
+test/eval/retrieval/leak-guard.test.ts
+  s_7b4a33b61d4d0a::t_84dae1200ffd20 1-72
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "fe134ba38ce088214e718ac83ee90f5fa1794dc9",
+  "prompts": {},
+  "sessions": {
+    "s_7b4a33b61d4d0a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8149891f-8dfc-40d3-a65c-ebe8d0783595",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
