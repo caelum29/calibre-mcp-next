@@ -87,3 +87,17 @@ export function keywordMatch(query: StemmedQuery, stats?: TermStats): KeywordMat
     dropped: [...plan.dropped, ...leftOut.map(({ raw }) => ({ term: raw, reason: "too-common" as const }))],
   };
 }
+
+/**
+ * For each word of the query and then each identifier, once, what matches it alone: where the keyword half looks for it,
+ * with no stem left out for being common.
+ */
+export function wordMatches({ text, words, identifiers }: StemmedQuery): { word: string; match: string }[] {
+  const ofWords = words.map(({ index, length, stems }) => ({
+    word: text.slice(index, index + length).toLowerCase(),
+    match: `${STEM_COLUMNS} : (${anyOf(stems)})`,
+  }));
+  const ofIdentifiers = identifiers.map(({ raw }) => ({ word: raw, match: anyOf(rawForms(raw)) }));
+  const all = [...ofWords, ...ofIdentifiers];
+  return all.filter(({ word }, i) => all.findIndex((other) => other.word === word) === i);
+}
