@@ -5,6 +5,7 @@ import { createVmRegexScanner } from "../../src/adapters/matching/vm-regex-scann
 import { createLibraryResolver } from "../../src/app/library-resolver.js";
 import type { BookTextSource } from "../../src/app/ports/book-text.js";
 import { searchInBook, type SearchInBookRequest } from "../../src/app/search-in-book.js";
+import { TEXT_RULES_VERSION } from "../../src/domain/book-text/text-identity.js";
 import { aLibrary } from "../fakes/builders.js";
 import { FakeBookTextSource } from "../fakes/fake-book-text-source.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
@@ -116,6 +117,10 @@ describe("searchInBook: the Place of each Passage", () => {
           value: {
             format: "epub",
             text: "lamp ".repeat(40),
+            textFingerprint: "forty lamps",
+            textRulesVersion: TEXT_RULES_VERSION,
+            converter: "ebook-convert",
+            lastModified: "2026-11-01T00:00:00+00:00",
             // the Outline is built from these sources, so each build reads them
             get outlineSources() {
               read += 1;
