@@ -13,6 +13,7 @@ import { CurationModule } from "./curation.module.js";
 import type { LoadedRuntime } from "./load-runtime.js";
 import { FiguresModule } from "./figures.module.js";
 import { ReadModule } from "./read.module.js";
+import { SemanticModule } from "./semantic.module.js";
 import { WriteModule } from "./write.module.js";
 import { MCP_EXTENSIONS, mcpExtensions } from "./tools/extensions/registry.js";
 import { InternalErrorFilter } from "./tools/pipeline/internal-error.filter.js";
@@ -66,6 +67,7 @@ export class AppModule {
         CalibreCoreModule.forRoot(loaded),
         ReadModule,
         FiguresModule,
+        SemanticModule,
         // read-only proposals: registered whatever the Write gate says (ADR-0041)
         CurationModule,
         ...(settings.writeEnabled ? [WriteModule] : []),

@@ -69,7 +69,7 @@ async function clearPartsOf(path: string): Promise<void> {
 }
 
 /** Bytes free on the disk of `folder`, asked of its nearest ancestor that exists. */
-async function freeBytesAt(folder: string): Promise<number> {
+export async function freeBytesAt(folder: string): Promise<number> {
   try {
     const disk = await statfs(folder);
     return disk.bavail * disk.bsize;

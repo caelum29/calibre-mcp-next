@@ -23,6 +23,9 @@ export interface Embedder {
   forPassages(): Promise<Result<PassageEmbedder, ModelError>>;
 }
 
+/** DI token for {@link Embedder}. */
+export const EMBEDDER = Symbol("Embedder");
+
 /** What cuts and embeds the texts of the Index. */
 export interface PassageEmbedder {
   /** The versions of the library that runs the model, as loaded; the Index records them per Book (ADR-0066). */

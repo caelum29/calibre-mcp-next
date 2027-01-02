@@ -5,7 +5,9 @@ import {
   Injectable,
   Module,
   type BeforeApplicationShutdown,
+  Inject,
   type DynamicModule,
+  type OnApplicationShutdown,
   type Provider,
 } from "@nestjs/common";
 import { createContentServerPorts, type ContentServerPorts } from "./adapters/content-server/content-server-writes.js";
@@ -17,6 +19,8 @@ import { createLocalOutlineSourceReader } from "./adapters/converters/local-outl
 import { createLocalTextExtractor, type ConverterPaths } from "./adapters/converters/local-text-extractor.js";
 import { createLocalMetadataReader } from "./adapters/converters/local-metadata-reader.js";
 import { createConverterLookup } from "./adapters/converters/converter-lookup.js";
+import { createIndexFiles } from "./adapters/index-store/index-files.js";
+import { createSqliteIndexStore, type SqliteIndexStore } from "./adapters/index-store/sqlite-index-store.js";
 import { createLocalFiles } from "./adapters/local-files/local-files.js";
 import { createNodeRuntime } from "./adapters/runtime/node-runtime.js";
 import { createSnowballStemmer } from "./adapters/matching/snowball-stemmer.js";
@@ -37,7 +41,9 @@ import {
   OUTLINE_SOURCE_READER,
   TEXT_EXTRACTOR,
 } from "./app/ports/converters.js";
+import { EMBEDDER } from "./app/ports/embedder.js";
 import { FIGURE_INVENTORY_SOURCE } from "./app/ports/figure-inventory.js";
+import { BOOK_WRITER, INDEXED_BOOKS } from "./app/ports/index-store.js";
 import { LOCAL_FILES } from "./app/ports/local-files.js";
 import { SERVER_LOG, type ServerLog } from "./app/ports/log.js";
 import { STEMMER, REGEX_SCANNER } from "./app/ports/matching.js";
@@ -48,6 +54,7 @@ import {
   RUNTIME_INFO,
   SETTINGS,
   SIGNER,
+  type Clock,
   type Settings,
 } from "./app/ports/runtime.js";
 import type { LoadedRuntime } from "./load-runtime.js";
@@ -65,6 +72,19 @@ class ConverterShutdown implements BeforeApplicationShutdown {
 
   beforeApplicationShutdown(): void {
     this.controller.abort();
+  }
+}
+
+/** The Index store, private to this module: the ports over it are what others inject. */
+const INDEX_STORE = Symbol("IndexStore");
+
+/** Closes the Indexes when the application shuts down, which also frees a Writer's claim of this process. */
+@Injectable()
+class IndexStoreShutdown implements OnApplicationShutdown {
+  constructor(@Inject(INDEX_STORE) private readonly store: SqliteIndexStore) {}
+
+  onApplicationShutdown(): void {
+    this.store.close();
   }
 }
 
@@ -99,7 +119,15 @@ const writeProviders = (settings: Settings): Provider[] =>
 const WRITE_TOKENS = [CONTENT_SERVER_WRITES, LOCAL_FILES, METADATA_READER];
 
 /** Every port of the core, bound to its adapter for these values. */
-const coreProviders = ({ settings, log, dataDir, textCacheBytes, converters, signer }: LoadedRuntime): Provider[] => [
+const coreProviders = ({
+  settings,
+  log,
+  dataDir,
+  textCacheBytes,
+  converters,
+  signer,
+  embedder,
+}: LoadedRuntime): Provider[] => [
   { provide: RUNTIME_INFO, useValue: createNodeRuntime() },
   // Read once, before the module graph is built: it decides whether the Write module joins (ADR-0009).
   { provide: SETTINGS, useValue: settings },
@@ -136,6 +164,20 @@ const coreProviders = ({ settings, log, dataDir, textCacheBytes, converters, sig
     cache: TEXT_CACHE,
     clock: CLOCK,
   }),
+  { provide: EMBEDDER, useValue: embedder },
+  // One store for every port over the Indexes: they share its connections and vectors (ADR-0062).
+  {
+    provide: INDEX_STORE,
+    useFactory: (dataDir: DataDir, clock: Clock) =>
+      createSqliteIndexStore({
+        files: createIndexFiles({ dataDir: dataDir.root(), embedder: embedder.description }),
+        clock,
+      }),
+    inject: [DATA_DIR, CLOCK],
+  },
+  IndexStoreShutdown,
+  { provide: BOOK_WRITER, useExisting: INDEX_STORE },
+  { provide: INDEXED_BOOKS, useExisting: INDEX_STORE },
   // Read and Write use-cases decide which Library a call means in one place (ADR-0026).
   provideOverPorts(LIBRARY_RESOLVER, createLibraryResolver, { server: CONTENT_SERVER, settings: SETTINGS }),
   // Both update tools and the Category item tools find an item's Library spelling in one place (ADR-0039).
@@ -204,6 +246,9 @@ export class CalibreCoreModule {
         REGEX_SCANNER,
         TEXT_EXTRACTOR,
         CONVERTER_LOOKUP,
+        EMBEDDER,
+        BOOK_WRITER,
+        INDEXED_BOOKS,
         ...(runtime.settings.writeEnabled ? WRITE_TOKENS : []),
       ],
     };

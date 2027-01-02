@@ -180,7 +180,7 @@ describe("models download", () => {
     expect(stderr).toContain(COMMAND);
   });
 
-  it.each([[["models"]], [["index", "build"]], [["models", "download", "--force"]]])(
+  it.each([[["models"]], [["index"]], [["models", "download", "--force"]]])(
     "prints the two commands for %j and exits non-zero",
     E2E_OPTIONS,
     async (args) => {

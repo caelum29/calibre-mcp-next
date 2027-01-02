@@ -123,6 +123,9 @@ Events (the ServerLog port): ${events.map((e) => `"${e}"`).join(", ")}. Other ms
   retryable, path (without its query string), libraryId?}. They carry the tool and call that caused them.
 - "unknown datatype" (warn, once per Library and column): a custom column has a datatype this server does not
   know, and reads as text: meta = {libraryId, column (its #lookup name), datatype (Calibre's name for it)}.
+- A run over the Index of one Library: "index run started" (info) {libraryId, books (it takes), selected, again};
+  "index book failed" (warn, one per skipped Book) {libraryId, bookId, errorCode, cause}; "index run ended" (info)
+  {libraryId, added, skipped, remaining, durationMs, stopped? (the code of what ended it early)}.
 - What the SDK refuses before or after the tool runs:
   "arguments rejected" (warn: the model sent a shape the schema refuses), "result rejected" (error: our
   structuredContent broke our output schema; it also enters Recent errors as internal), meta = {tool,

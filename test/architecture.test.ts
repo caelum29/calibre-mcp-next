@@ -48,11 +48,13 @@ const LAYER_OF: [RegExp, Layer][] = [
   [/^src\/app\//, "app"],
   [/^src\/tools\//, "tools"],
   [/^src\/adapters\//, "adapters"],
-  [/^src\/(?:app|calibre-core|read|figures|write|curation)\.module\.ts$/, "root"],
+  [/^src\/(?:app|calibre-core|read|figures|write|curation|semantic)\.module\.ts$/, "root"],
   // what the environment decides, built from the adapters once for AppModule.forRoot (#596)
   [/^src\/load-runtime\.ts$/, "root"],
   // the command line's own composition, without McpModule (ADR-0060, #991)
   [/^src\/cli\.ts$/, "root"],
+  // `index build` of it: its own composition too, over the core and the Semantic Slice (#994)
+  [/^src\/index-build\.ts$/, "root"],
   // the binding helper of the Slice modules (ADR-0021): root, so app/ and tools/ never see a Nest provider
   [/^src\/provide-over-ports\.ts$/, "root"],
   [/^src\/main\.ts$/, "entry"],
@@ -172,7 +174,7 @@ function contentServerViolations(files: readonly SourceFile[]): string[] {
 
 /** ADR-0019, ADR-0041: the Slice modules never import each other; shared things are ports in the core module. */
 function sliceViolations(files: readonly SourceFile[]): string[] {
-  const slices = ["read", "figures", "write", "curation"];
+  const slices = ["read", "figures", "write", "curation", "semantic"];
   return files.flatMap((f) => {
     const own = slices.find((slice) => f.path === `src/${slice}.module.ts`);
     if (!own) return [];
@@ -181,7 +183,7 @@ function sliceViolations(files: readonly SourceFile[]): string[] {
       .filter((target) => others.has(target))
       .map(
         (target) =>
-          `${f.path} → ${target}: the Slice modules (Read, Write, Curation) never import each other (ADR-0019). Put what they share behind a port in src/calibre-core.module.ts.`,
+          `${f.path} → ${target}: the Slice modules (Read, Figures, Write, Curation, Semantic) never import each other (ADR-0019). Put what they share behind a port in src/calibre-core.module.ts.`,
       );
   });
 }
@@ -238,7 +240,7 @@ function splitParams(list: string): string[] {
 // ── use-cases in tools (ADR-0021) ──────────────────────────────────────────────────
 
 const USE_CASE_PATTERN =
-  "Bind the use-case over its ports with provideOverPorts (src/provide-over-ports.ts) in its Slice module (ReadModule in src/read.module.ts, FiguresModule, WriteModule or CurationModule), and inject the bound use-case into the tool's field `run` (ADR-0021).";
+  "Bind the use-case over its ports with provideOverPorts (src/provide-over-ports.ts) in its Slice module (ReadModule in src/read.module.ts, FiguresModule, WriteModule, CurationModule or SemanticModule), and inject the bound use-case into the tool's field `run` (ADR-0021).";
 
 /** A tool never wires providers: a use-case is bound over its ports in its Slice module. */
 function toolProviderViolations(files: readonly SourceFile[]): string[] {

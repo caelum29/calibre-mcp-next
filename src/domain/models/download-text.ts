@@ -1,13 +1,8 @@
 // The texts of `models download`: what a human reads in the terminal (#991, ADR-0067).
+import { describeSetting, type CommandSetting } from "../diagnosis/command-setting.js";
+import { BUILD_FLAGS } from "../index-run/index-run-text.js";
 import type { Downloaded, DownloadStep, ModelDownloadError } from "./download.js";
 import { totalBytes, type ModelFile } from "./model-file.js";
-
-/** What the command works with: a terminal has not the settings of the MCP client (ADR-0067). */
-export interface CommandSetting {
-  contentServer: string;
-  dataDir: string;
-  modelsDir: string;
-}
 
 function size(bytes: number): string {
   return bytes >= 1e6 ? `${Math.round(bytes / 1e6)} MB` : `${Math.ceil(bytes / 1e3)} kB`;
@@ -18,9 +13,7 @@ export function describeStart(setting: CommandSetting, files: readonly ModelFile
   const models = new Map<string, ModelFile[]>();
   for (const file of files) models.set(file.repository, [...(models.get(file.repository) ?? []), file]);
   return [
-    `Content Server: ${setting.contentServer}`,
-    `Data directory: ${setting.dataDir}`,
-    `Models folder: ${setting.modelsDir}`,
+    describeSetting(setting),
     `The two search models, ${size(totalBytes(files))} in all:`,
     ...[...models].map(([repository, own]) => `  ${repository}, ${size(totalBytes(own))}`),
   ].join("\n");
@@ -66,6 +59,7 @@ export function describeUsage(commands: { download: string; build: string }): st
     `  ${commands.download}`,
     "    downloads the two search models and checks them",
     `  ${commands.build}`,
-    "    builds the Index; not there yet",
+    "    indexes the Books of a Library for the search by meaning; run it again to go on",
+    ...BUILD_FLAGS.map((flag) => `      ${flag}`),
   ].join("\n");
 }

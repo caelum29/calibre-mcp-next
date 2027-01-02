@@ -33,6 +33,9 @@ export interface IndexFilesSetting {
 const FOLDER = "library-indexes";
 /** `calibre_status` must not stand still for a lock (calibre-mcp #442). */
 const LOOK_TIMEOUT_MS = 200;
+/** Where the Index files lie below `dataDir`. */
+export const indexFolder = (dataDir: string): string => join(dataDir, FOLDER);
+
 // with 4 bytes for a character the name stays below the 255 of a file system
 const READABLE_CHARS = 48;
 
@@ -51,7 +54,7 @@ export function createIndexFiles({
   embedder,
   busyTimeoutMs = BUSY_TIMEOUT_MS,
 }: IndexFilesSetting): IndexFiles {
-  const pathOf = (libraryId: string) => join(dataDir, FOLDER, fileName(libraryId));
+  const pathOf = (libraryId: string) => join(indexFolder(dataDir), fileName(libraryId));
   const identity = (libraryId: string, waitMs = busyTimeoutMs) => ({ libraryId, embedder, busyTimeoutMs: waitMs });
 
   function open(libraryId: string): Result<DatabaseSync, IndexError> {
