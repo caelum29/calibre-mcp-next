@@ -167,12 +167,12 @@ describe("the status report and the Library listing with the setting", () => {
     expect(listed.ok && marked(listed.value.libraries)).toEqual([false, false]);
   });
 
-  it("do not warn of the Content Server's unlisted default, which no read uses", async () => {
+  it("still warn of the Content Server's unlisted default, whatever the setting says", async () => {
     const listed = await listLibraries({
       server: server([myBooks, work], "Old_Library"),
       settings: { library: "Work_Books" },
     });
-    expect(listed.ok && listed.value.unlistedDefault).toBeNull();
+    expect(listed.ok && listed.value.unlistedDefault).toBe("Old_Library");
   });
 });
 
