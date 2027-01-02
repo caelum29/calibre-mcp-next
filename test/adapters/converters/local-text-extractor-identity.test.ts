@@ -123,6 +123,13 @@ describe.skipIf(process.platform === "win32")("the converter's version", () => {
     expect(asked()).toEqual([]);
   });
 
+  it("is not asked of ebook-convert for a bounded extraction either", async () => {
+    const { bin, asked } = ebookConvert();
+    const extractor = createLocalTextExtractor({ converters: { ebookConvert: bin } });
+    await extractor.extract({ format: "epub", bytes }, undefined, { pages: { first: 1, last: 1 }, timeoutMs: 30_000 });
+    expect(asked()).toEqual([]);
+  });
+
   it("is left out when the binary gives none, and the file still converts", async () => {
     const { bin } = ebookConvert("echo 'no such option' >&2; exit 2");
     const extractor = createLocalTextExtractor({ converters: { ebookConvert: bin } });
