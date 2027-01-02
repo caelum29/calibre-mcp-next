@@ -28,6 +28,27 @@ export default defineConfig({
   },
   overrides: [
     {
+      // Snowball 3.2.0's generated JavaScript, vendored and never edited, so an update stays a copy (#985).
+      files: ["src/adapters/matching/snowball/**/*.ts"],
+      rules: {
+        // one generated file of deep functions: splitting it would end the copy-only update (#946, Q9)
+        "max-lines": "off",
+        complexity: "off",
+        // the generator's own style
+        curly: "off",
+        "prefer-const": "off",
+        // console.assert writes to stderr, so the JSON-RPC stream on stdout stays clean
+        "no-console": "off",
+        // untyped JavaScript under @ts-nocheck
+        "typescript/ban-ts-comment": "off",
+        "typescript/no-unsafe-assignment": "off",
+        "typescript/no-unsafe-call": "off",
+        "typescript/no-unsafe-member-access": "off",
+        "typescript/no-unsafe-return": "off",
+        "typescript/unbound-method": "off",
+      },
+    },
+    {
       files: ["test/**/*.ts", "vitest.config.ts"],
       rules: {
         "max-lines": "off",
