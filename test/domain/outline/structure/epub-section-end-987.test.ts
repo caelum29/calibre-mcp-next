@@ -117,11 +117,6 @@ describe("the end of an EPUB section (#987)", () => {
     expect(ends(book)["1. Types"]).toBe(book.text.indexOf("## Unlisted"));
   });
 
-  it("takes the level of the heading that says its title, not of one above it", () => {
-    const book = epub([{ entry: "Alpha", body: `# Part one\n\n${part("## Alpha")}${part("## Summary")}` }, NEXT]);
-    expect(ends(book).Alpha).toBe(book.text.indexOf("## Summary"));
-  });
-
   it("takes the level of its heading also where its document was found after it", () => {
     const first = part("## Preface") + part("# Routing");
     const found = part("## Basics") + part("## Advanced");
@@ -146,6 +141,34 @@ describe("the end of an EPUB section (#987)", () => {
     const found = part("## All about wicks") + part("### Cotton");
     const book = epub([{ entry: "Preface", body: first }, { entry: "Wicks", body: found }, NEXT]);
     expect(ends(book).Wicks).toBe(book.text.indexOf("## Beta"));
+  });
+
+  it("takes no level from a heading above its start that does not say its title", () => {
+    const first = part("## Preface") + part("# Afterthought");
+    const found = part("## All about wicks") + part("## Summary");
+    const book = epub([{ entry: "Preface", body: first }, { entry: "Wicks", body: found }, NEXT]);
+    expect(ends(book).Wicks).toBe(book.text.indexOf("## Summary"));
+  });
+
+  it("does not end the second part before an entry under it", () => {
+    const book = epub([
+      { entry: "Alpha", body: part("# Alpha") },
+      { entry: "Beta two", body: part("# Beta two") + part("# Interlude") },
+      { entry: "Oil", level: 2, body: part("## Oil") },
+      NEXT,
+    ]);
+    expect(ends(book)["Beta two"]).toBe(book.text.indexOf("## Beta\n"));
+  });
+
+  it("takes the level of the opening heading of the first of two entries at one start", () => {
+    const body = `# Part one\n\n${part("## Alpha")}${part("## Summary")}`;
+    const book = epub([{ entry: "Part one", body }, NEXT]);
+    const toc = { ...book.epubToc, entries: [...book.epubToc.entries] };
+    toc.entries.splice(1, 0, { title: "Alpha", level: 2, href: "d0.xhtml" });
+    expect(ends({ text: book.text, epubToc: toc })).toMatchObject({
+      "Part one": book.text.indexOf("## Beta"),
+      Alpha: book.text.indexOf("## Summary"),
+    });
   });
 
   it("reads a text of very many headings", () => {

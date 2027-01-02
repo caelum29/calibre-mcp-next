@@ -17,13 +17,13 @@ const unnumbered = (title: string): string => normalizeTitle(title.replace(NUMBE
 /** Whether a heading says the entry's title, whatever number either of them leads with. */
 const saysTitle = (heading: Heading, title: string): boolean => unnumbered(heading.title) === unnumbered(title);
 
-/** The index of the first heading at or after `offset`. */
-function firstFrom(headings: readonly Heading[], offset: number): number {
+/** The index of the first of `items`, sorted by where they start, that starts at or after `offset`. */
+function firstFrom(items: readonly { start: number }[], offset: number): number {
   let from = 0;
-  let to = headings.length;
+  let to = items.length;
   while (from < to) {
     const middle = Math.floor((from + to) / 2);
-    if ((headings[middle]?.start ?? offset) < offset) from = middle + 1;
+    if ((items[middle]?.start ?? offset) < offset) from = middle + 1;
     else to = middle;
   }
   return from;
@@ -84,28 +84,6 @@ function ownHeadings(text: string, headings: readonly Heading[], { title, before
   return { headings: own, depth: shallowest([...own, ...early]) };
 }
 
-/** For each section, where the next one that starts further down starts. */
-function laterStarts(sections: readonly SectionRange[], textLength: number): number[] {
-  const out = sections.map(() => textLength);
-  for (let i = sections.length - 2; i >= 0; i--) {
-    const next = sections[i + 1];
-    const here = sections[i];
-    if (!next || !here) continue; // unreachable: i + 1 < sections.length
-    out[i] = next.charStart > here.charStart ? next.charStart : (out[i + 1] ?? textLength);
-  }
-  return out;
-}
-
-/** For each section, where the one before it that starts higher up starts, or 0. */
-function earlierStarts(sections: readonly SectionRange[]): number[] {
-  const out = sections.map(() => 0);
-  for (const [i, here] of sections.entries()) {
-    const previous = sections[i - 1];
-    if (previous) out[i] = previous.charStart < here.charStart ? previous.charStart : (out[i - 1] ?? 0);
-  }
-  return out;
-}
-
 /** For each section, where the last entry under it starts, or itself when it has none. */
 function lastStartsUnder(sections: readonly SectionRange[]): number[] {
   const out = sections.map((s) => s.charStart);
@@ -143,14 +121,14 @@ export function endAtUnlistedHeadings(
   converter: ConverterLabel | undefined,
 ): SectionRange[] {
   const headings = scanHeadings(text, converter);
-  const later = laterStarts(sections, text.length);
-  const earlier = earlierStarts(sections);
-  const own = sections.map((s, i) =>
+  const starts = sections.map((s) => ({ start: s.charStart }));
+  const own = sections.map((s) =>
     ownHeadings(text, headings, {
       title: s.title,
-      before: earlier[i] ?? 0,
+      // where the entries that start above it and below it do; two may share one start
+      before: starts[firstFrom(starts, s.charStart) - 1]?.start ?? 0,
       from: s.charStart,
-      to: later[i] ?? text.length,
+      to: starts[firstFrom(starts, s.charStart + 1)]?.start ?? text.length,
     }),
   );
   const listed = new Set(own.flatMap((entry) => entry?.headings ?? []));
