@@ -1,7 +1,6 @@
-// Where Front matter and back matter stand (calibre-mcp #605): strong kinds (index, copyright, contents)
-// take no rerank pair and follow the reranked hits; weak kinds (bibliography, prose front) are reranked,
-// then placed after the body Books when several Books are searched; without a rerank every other kind
-// follows the body hits.
+// Where Front matter and back matter stand (calibre-mcp #605). Strong kinds (index, copyright, contents) take
+// no rerank pair and come last; weak kinds (bibliography, prose front) are reranked, then follow the body Books
+// when several Books are searched. Without a rerank both follow the body hits.
 import { describe, expect, it } from "vitest";
 import type { MatterKind } from "../../../src/domain/outline/matter-kind.js";
 import { bestPerBook } from "../../../src/domain/ranking/best-per-book.js";
