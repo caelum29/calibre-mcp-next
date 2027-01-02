@@ -358,9 +358,10 @@ earlier, so an add with no answer is always reported as an Unconfirmed write for
 _Avoid_: failed write (when no answer came)
 
 **Selection**:
-The Books one bulk Write call changes, named by Book ids or by a Calibre search. A search is run
-when the Preview is made, and the Confirmation covers exactly the Books it found then: if the search
-finds a different set of Books by the time of the Confirmation, nothing is changed.
+The Books one call works on, named by Book ids or by a **Search expression**, never by both. The
+Selection of a bulk Write call is read when the Preview is made, and the Confirmation covers exactly the
+Books found then: if the expression finds a different set of Books by the time of the Confirmation,
+nothing is changed.
 _Avoid_: matched books, targets, book set
 
 **Add root**:
@@ -457,7 +458,7 @@ _Avoid_: viewer (that is Calibre's own desktop app)
 **Reader state**:
 What a Reader tells the model about the human's reading: the Book, the PDF page or section, the search, the
 highlight, and the text the human selected, as Book text inside the Untrusted fence.
-_Avoid_: selection (that is the Books of a bulk Write call), viewer state
+_Avoid_: selection (that is the Books one call works on), viewer state
 
 ### Diagnosis
 
