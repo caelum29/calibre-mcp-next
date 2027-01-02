@@ -1,0 +1,19 @@
+src/app/read-book.ts
+  s_8cdcf3cbe1d1e1::t_c1001c1157fc14 148
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "094ddc111b427116886c40895eeef17aa9e89612",
+  "prompts": {},
+  "sessions": {
+    "s_8cdcf3cbe1d1e1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1301bd98-7d08-46c5-a02f-e0b9529cb84f",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
