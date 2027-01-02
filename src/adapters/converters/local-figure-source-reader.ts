@@ -86,7 +86,7 @@ async function run(job: Job, { signal, timeoutMs: perRun, end, limitMs }: OneRea
   }
   if (outcome.exitCode !== 0) {
     const error = classifyConverterFailure({ ...outcome, converter, format: FORMAT });
-    // never retryable, a killed program included: the tool then tells the user that the Figures cannot be listed
+    // not retryable for a killed program either: what this failure tells the user is that the Figures cannot be listed
     return error.code === "extraction_failed" ? failed(error.detail) : err(error);
   }
   return ok(outcome.stdout ?? "");
