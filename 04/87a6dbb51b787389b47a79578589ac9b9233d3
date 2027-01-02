@@ -1,0 +1,25 @@
+src/domain/figures/book-figures.ts
+  s_485f8cbd687233::t_77dd996d1ebec2 13-14
+src/domain/figures/markers.ts
+  s_485f8cbd687233::t_92ed33e61d41f5 9,43-45,48,60,85-89,190,235
+src/domain/index-text/chunks.ts
+  s_485f8cbd687233::t_1bec0ff729a701 3,5-6,35-36,38-68
+src/domain/index-text/marked-text.ts
+  s_485f8cbd687233::t_c4dac5584b64c1 3-4,6,27-31
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0487a6dbb51b787389b47a79578589ac9b9233d3",
+  "prompts": {},
+  "sessions": {
+    "s_485f8cbd687233": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e18caf20-a22b-4321-b1a8-4cd118f15a4a",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
