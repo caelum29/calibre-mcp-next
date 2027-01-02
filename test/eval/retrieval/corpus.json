@@ -1,0 +1,260 @@
+{
+  "comment": "Fixture corpus manifest for the retrieval eval. bookId is the fake Calibre id; file lives in corpus/. Titles/authors feed the real '[title › authors]' embedding context prefix, so keep them descriptive of the topic — except the calibre-mcp #359 raw-title books 125-127, whose title is a raw filename on purpose (authors 'Unknown'; 'realTitle' is for the calibre-mcp #363 title-prefix ablation and is never read by the eval). All texts are self-authored for this repo (MIT, deterministic — never regenerate casually: queries.json labels char spans into them), except books 133-134 (calibre-mcp #654): public-domain stories by Mykhailo Kotsiubynsky (d. 1913), original Ukrainian, taken from uk.wikisource.org's text of the spelling-modernised 1955 printing (Твори в 2 т., Нью-Йорк: Книгоспілка), with no editorial matter; 'source' and 'edition' name each page and are never read by the eval. Books with a 'figures' field carry a synthetic figure inventory (figures/*.json, calibre-mcp #85 and #86): the ranking places a marker for each at eval time, by the page-1 fallback, and the .txt files stay untouched.",
+  "libraryId": "eval_fixture",
+  "books": [
+    {
+      "bookId": 101,
+      "file": "101-rust-ownership.txt",
+      "title": "Ownership and Borrowing in Rust",
+      "authors": ["Eval Fixture"],
+      "language": "en"
+    },
+    {
+      "bookId": 102,
+      "file": "102-js-event-loop.txt",
+      "title": "The JavaScript Event Loop and async/await",
+      "authors": ["Eval Fixture"],
+      "language": "en"
+    },
+    {
+      "bookId": 103,
+      "file": "103-sql-btree-index.txt",
+      "title": "SQL Performance: B-tree Indexes and the Query Planner",
+      "authors": ["Eval Fixture"],
+      "language": "en",
+      "figures": "figures/103-figures.json"
+    },
+    {
+      "bookId": 104,
+      "file": "104-neural-backprop.txt",
+      "title": "How Neural Networks Learn: Gradient Descent and Backpropagation",
+      "authors": ["Eval Fixture"],
+      "language": "en"
+    },
+    {
+      "bookId": 105,
+      "file": "105-docker-containers.txt",
+      "title": "Containers from First Principles: Namespaces, cgroups, Images",
+      "authors": ["Eval Fixture"],
+      "language": "en",
+      "figures": "figures/105-figures.json"
+    },
+    {
+      "bookId": 106,
+      "file": "106-git-internals.txt",
+      "title": "Git Internals: Objects, Refs, Merges",
+      "authors": ["Eval Fixture"],
+      "language": "en",
+      "figures": "figures/106-figures.json"
+    },
+    {
+      "bookId": 107,
+      "file": "107-http-caching.txt",
+      "title": "HTTP Caching: Cache-Control, ETag, CDNs",
+      "authors": ["Eval Fixture"],
+      "language": "en"
+    },
+    {
+      "bookId": 108,
+      "file": "108-beekeeping.txt",
+      "title": "A Beekeeper's Year: Hive Management from Spring to Winter",
+      "authors": ["Eval Fixture"],
+      "language": "en",
+      "figures": "figures/108-figures.json"
+    },
+    {
+      "bookId": 109,
+      "file": "109-quicksort-code.txt",
+      "title": "Quicksort in Practice (annotated TypeScript)",
+      "authors": ["Eval Fixture"],
+      "language": "en",
+      "codeHeavy": true
+    },
+    {
+      "bookId": 110,
+      "file": "110-regex-tokenizer-code.txt",
+      "title": "Build a Tokenizer and Recursive-Descent Parser (annotated TypeScript)",
+      "authors": ["Eval Fixture"],
+      "language": "en",
+      "codeHeavy": true
+    },
+    {
+      "bookId": 111,
+      "file": "111-ru-cosmonautics.txt",
+      "title": "История ранней космонавтики",
+      "authors": ["Eval Fixture"],
+      "language": "ru"
+    },
+    {
+      "bookId": 112,
+      "file": "112-ru-borscht.txt",
+      "title": "Настоящий борщ: пошаговый рецепт",
+      "authors": ["Eval Fixture"],
+      "language": "ru",
+      "figures": "figures/112-figures.json"
+    },
+    {
+      "bookId": 113,
+      "file": "113-ru-chess.txt",
+      "title": "Шахматные дебюты: открытые начала и гамбиты",
+      "authors": ["Eval Fixture"],
+      "language": "ru",
+      "figures": "figures/113-figures.json"
+    },
+    {
+      "bookId": 114,
+      "file": "114-ru-morphology.txt",
+      "title": "Морфология русского языка: падежи, склонение, вид глагола",
+      "authors": ["Eval Fixture"],
+      "language": "ru"
+    },
+    {
+      "bookId": 115,
+      "file": "115-ru-cryptography.txt",
+      "title": "Криптография: симметричные шифры, открытый ключ, подпись",
+      "authors": ["Eval Fixture"],
+      "language": "ru"
+    },
+    {
+      "bookId": 116,
+      "file": "116-ddd-front-matter.txt",
+      "title": "Strategic Software Design: Bounded Contexts and the Ubiquitous Language",
+      "authors": ["Eval Fixture"],
+      "language": "en"
+    },
+    {
+      "bookId": 117,
+      "file": "117-observability-epub.txt",
+      "title": "Observability in Practice: Events, Traces, and SLOs",
+      "authors": ["Eval Fixture"],
+      "language": "en",
+      "headingStructured": true
+    },
+    {
+      "bookId": 118,
+      "file": "118-rust-traits-dispatch.txt",
+      "title": "Traits and Generics: Static and Dynamic Dispatch",
+      "authors": ["Eval Fixture"],
+      "language": "en"
+    },
+    {
+      "bookId": 119,
+      "file": "119-lsm-tree-storage.txt",
+      "title": "Log-Structured Merge Trees: Memtables, SSTables, Compaction",
+      "authors": ["Eval Fixture"],
+      "language": "en"
+    },
+    {
+      "bookId": 120,
+      "file": "120-git-history-rewriting.txt",
+      "title": "Shaping a Commit Series: Interactive Rebase, Fixups, Force Pushes",
+      "authors": ["Eval Fixture"],
+      "language": "en"
+    },
+    {
+      "bookId": 121,
+      "file": "121-ru-service-worker-cache.txt",
+      "title": "Service Worker и Cache Storage: кэш на стороне клиента",
+      "authors": ["Eval Fixture"],
+      "language": "ru"
+    },
+    {
+      "bookId": 122,
+      "file": "122-memoization.txt",
+      "title": "Memoization: Caching Function Results",
+      "authors": ["Eval Fixture"],
+      "language": "en"
+    },
+    {
+      "bookId": 123,
+      "file": "123-tcp-congestion-window.txt",
+      "title": "TCP Congestion Control: The Congestion Window",
+      "authors": ["Eval Fixture"],
+      "language": "en"
+    },
+    {
+      "bookId": 124,
+      "file": "124-content-security-policy.txt",
+      "title": "Content Security Policy: Restricting Script Sources",
+      "authors": ["Eval Fixture"],
+      "language": "en"
+    },
+    {
+      "bookId": 125,
+      "file": "125-sourdough-baking.txt",
+      "title": "B07XQ4K2LM.pdf",
+      "authors": ["Unknown"],
+      "language": "en",
+      "realTitle": "Sourdough at Home: Starter, Levain and the Bake"
+    },
+    {
+      "bookId": 126,
+      "file": "126-espresso-brewing.txt",
+      "title": "main.dvi",
+      "authors": ["Unknown"],
+      "language": "en",
+      "realTitle": "Espresso at Home: Dialing In, Puck Prep, Milk"
+    },
+    {
+      "bookId": 127,
+      "file": "127-ru-amateur-telescope.txt",
+      "title": "614289377",
+      "authors": ["Unknown"],
+      "language": "ru",
+      "realTitle": "Любительский телескоп: выбор и первые наблюдения"
+    },
+    {
+      "bookId": 128,
+      "file": "128-garden-birds-index.txt",
+      "title": "A Field Guide to Garden Birds",
+      "authors": ["Eval Fixture"],
+      "language": "en"
+    },
+    {
+      "bookId": 129,
+      "file": "129-cartography-references.txt",
+      "title": "Maps Before Satellites: A Short History of Cartography",
+      "authors": ["Eval Fixture"],
+      "language": "en"
+    },
+    {
+      "bookId": 130,
+      "file": "130-fermenting-ads.txt",
+      "title": "Fermenting at Home",
+      "authors": ["Eval Fixture"],
+      "language": "en"
+    },
+    {
+      "bookId": 131,
+      "file": "131-field-statistics.txt",
+      "title": "Field Statistics for Ecologists",
+      "authors": ["Eval Fixture"],
+      "language": "en"
+    },
+    {
+      "bookId": 132,
+      "file": "132-ru-houseplants-index.txt",
+      "title": "Комнатные растения: уход и размножение",
+      "authors": ["Eval Fixture"],
+      "language": "ru"
+    },
+    {
+      "bookId": 133,
+      "file": "133-uk-intermezzo.txt",
+      "title": "Intermezzo",
+      "authors": ["Михайло Коцюбинський"],
+      "language": "uk",
+      "source": "https://uk.wikisource.org/wiki/Твори_(Коцюбинський,_1955)/2/Intermezzo",
+      "edition": "Твори в 2 т., т. 2. Нью-Йорк: Книгоспілка, 1955 (spelling-modernised printing of the 1909 story; each … written as ..., the form #655 normalisation indexes)"
+    },
+    {
+      "bookId": 134,
+      "file": "134-uk-v-putakh-shaitana.txt",
+      "title": "В путах шайтана",
+      "authors": ["Михайло Коцюбинський"],
+      "language": "uk",
+      "source": "https://uk.wikisource.org/wiki/Твори_(Коцюбинський,_1955)/1/В_путах_шайтана",
+      "edition": "Твори в 2 т., т. 1. Нью-Йорк: Книгоспілка, 1955 (spelling-modernised printing of the 1899 sketch; each … written as ..., the form #655 normalisation indexes)"
+    }
+  ]
+}
