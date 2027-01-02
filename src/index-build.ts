@@ -92,10 +92,14 @@ export async function runIndexBuild(
     return 1;
   }
   return withApp(runtime, async (app) => {
+    terminal.write(describeWhere(runtime));
     terminal.write(describeAgainAlone(await indexOf(app, runtime, error.library)));
     return 1;
   });
 }
+
+const describeWhere = ({ settings, dataDir, modelsDir }: LoadedRuntime): string =>
+  describeSetting({ contentServer: settings.serverUrl, dataDir: dataDir.root(), modelsDir });
 
 /** Runs `run` on a booted application, whose converters end and whose claim is freed when it is over. */
 async function withApp(
@@ -136,10 +140,9 @@ interface RunContext {
 
 /** Says where the build works and looks at the disk, then makes one run. */
 async function startBuild(app: INestApplicationContext, args: BuildArgs, context: RunContext): Promise<number> {
-  const { settings, dataDir, modelsDir } = context.runtime;
   const { write, freeBytes = freeBytesAt } = context.terminal;
-  const folder = dataDir.root();
-  write(describeSetting({ contentServer: settings.serverUrl, dataDir: folder, modelsDir }));
+  const folder = context.runtime.dataDir.root();
+  write(describeWhere(context.runtime));
   const free = await freeBytes(folder);
   if (free < BUILD_FREE_BYTES) {
     write(describeLackOfRoom(folder, free));

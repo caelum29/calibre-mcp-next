@@ -51,14 +51,14 @@ function addRoots(raw: string | undefined): string[] {
 }
 
 /**
- * CALIBRE_MCP_TEXT_CACHE_MB: how big the Book text cache may grow, in bytes; undefined when unset. 0 keeps no text.
- * Not a Setting: only the cache adapter reads it.
+ * CALIBRE_MCP_TEXT_CACHE_MB: how big the Book text cache may grow, in bytes; undefined when unset. 0 is refused: without
+ * a cache `index build` converts a Book twice, for its text and for its Figures. Not a Setting: only the cache adapter reads it.
  */
 export function textCacheBytes(env: NodeJS.ProcessEnv): number | undefined {
   const value = text(env["CALIBRE_MCP_TEXT_CACHE_MB"]);
   if (value === undefined) return undefined;
-  if (!/^\d+$/.test(value)) {
-    throw new Error(`CALIBRE_MCP_TEXT_CACHE_MB must be a whole number of megabytes, got "${value}".`);
+  if (!/^[1-9]\d*$/.test(value)) {
+    throw new Error(`CALIBRE_MCP_TEXT_CACHE_MB must be a whole number of megabytes, 1 or more, got "${value}".`);
   }
   return Number(value) * 1024 * 1024;
 }

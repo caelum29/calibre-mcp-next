@@ -37,14 +37,13 @@ describe("loadRuntime", () => {
 
   it("lets the Book text cache grow as far as CALIBRE_MCP_TEXT_CACHE_MB says, else to its default", () => {
     expect(load({ CALIBRE_MCP_TEXT_CACHE_MB: " 300 " }).textCacheBytes).toBe(314_572_800);
-    expect(load({ CALIBRE_MCP_TEXT_CACHE_MB: "0" }).textCacheBytes).toBe(0);
     expect(load({ CALIBRE_MCP_TEXT_CACHE_MB: " " }).textCacheBytes).toBeUndefined();
     expect(load().textCacheBytes).toBeUndefined();
   });
 
-  it.each(["2 GB", "-1", "1.5", "much"])("refuses CALIBRE_MCP_TEXT_CACHE_MB=%s", (value) => {
+  it.each(["2 GB", "-1", "1.5", "much", "0"])("refuses CALIBRE_MCP_TEXT_CACHE_MB=%s", (value) => {
     expect(() => load({ CALIBRE_MCP_TEXT_CACHE_MB: value })).toThrow(
-      `CALIBRE_MCP_TEXT_CACHE_MB must be a whole number of megabytes, got "${value}".`,
+      `CALIBRE_MCP_TEXT_CACHE_MB must be a whole number of megabytes, 1 or more, got "${value}".`,
     );
   });
 

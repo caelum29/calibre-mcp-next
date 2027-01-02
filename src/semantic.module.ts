@@ -1,5 +1,6 @@
-// The Semantic slice: search by meaning over an Index, and what brings the Index on. Over the ports of the global
-// CalibreCoreModule; never imports another Slice module (ADR-0019). Registered whatever the Write gate says.
+// The Semantic slice: what brings an Index on (ADR-0060). Over the ports of the global CalibreCoreModule; never imports
+// another Slice module (ADR-0019). Registered whatever the Write gate says, since an Index is this server's own file and
+// nothing in the Library changes.
 import { Module, type Provider } from "@nestjs/common";
 import { ADVANCE_INDEX, createAdvanceIndex } from "./app/advance-index.js";
 import { BOOK_TEXT_SOURCE } from "./app/ports/book-text.js";

@@ -4,6 +4,10 @@ import { mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { createIndexFiles } from "../src/adapters/index-store/index-files.js";
+import { createSqliteIndexStore } from "../src/adapters/index-store/sqlite-index-store.js";
+import { createSystemClock } from "../src/adapters/runtime/system-clock.js";
+import { hashEmbedder } from "./fakes/hash-embedder.js";
 import { createTransformersEmbedder } from "../src/adapters/models/transformers-embedder.js";
 import { createModelFiles } from "../src/adapters/storage/model-files.js";
 import { runCommandLine } from "../src/cli.js";
@@ -150,6 +154,23 @@ describe.skipIf(process.platform === "win32")("index build", () => {
     expect(runs).not.toHaveProperty("2.meta.stopped");
   });
 
+  it("refuses while another run writes, and logs no start of a run that did not begin", async () => {
+    await serve();
+    const other = createSqliteIndexStore({
+      files: createIndexFiles({ dataDir: join(temp, "data"), embedder: hashEmbedder.description }),
+      clock: createSystemClock(),
+    });
+    const claim = other.claim("test-library", { writer: "index build", booksTotal: 9 });
+    const { code, written } = await build([]);
+    if (claim.ok) claim.value.release();
+    other.close();
+    expect({ code, started: logged.some((line) => line.includes("index run started")) }).toEqual({
+      code: 1,
+      started: false,
+    });
+    expect(written.slice(3).join("\n")).toContain(`index build (process ${process.pid})`);
+  });
+
   it("says that an expression selects no Book", async () => {
     await serve();
     const { code, written } = await build(["--within", "title:nothing"]);
@@ -211,6 +232,7 @@ describe.skipIf(process.platform === "win32")("index build", () => {
     const { code, written } = await build(["--again"]);
     expect(code).toBe(1);
     expect(written).toEqual([
+      ...start(),
       "--again makes the Books of a Selection again, so it needs --within <expression>.",
       "To make the whole Library again, delete its Index, then run index build without --again:",
       expect.stringMatching(INDEX_FILE),
@@ -221,9 +243,9 @@ describe.skipIf(process.platform === "win32")("index build", () => {
   it("names the folder of the Indexes when --again does not say which of several Libraries", async () => {
     await serve({ libraries: ["novels", "manuals"] });
     const { written } = await build(["--again"]);
-    expect(written[2]).toBe(`  ${join(temp, "data", "library-indexes")}`);
+    expect(written[5]).toBe(`  ${join(temp, "data", "library-indexes")}`);
     const named = await build(["--again", "--library", "manuals"]);
-    expect(named.written[2]).toMatch(/library-indexes\/manuals-[\da-f]{12}\.sqlite$/);
+    expect(named.written[5]).toMatch(/library-indexes\/manuals-[\da-f]{12}\.sqlite$/);
   });
 
   it("names an Index that cannot be used, and the command that builds it anew", async () => {

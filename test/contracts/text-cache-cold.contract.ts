@@ -46,12 +46,16 @@ export function describeColdTextCache(name: string, make: MakeTextCache): void {
       expect(await held(cache, [1, 2, 3])).toEqual([2, 3]);
     });
 
-    it("never evicts an entry that was read for a new cold one", async () => {
+    it("keeps one cold entry over its limit, and never evicts one that was read for it", async () => {
       const cache = await make(LIMIT);
       await cache.put(key(1), entry());
       await cache.put(key(2), entry());
       await cache.put(key(3), entry(), COLD);
-      expect(await held(cache, [1, 2, 3])).toEqual([1, 2]);
+      expect(await held(cache, [1, 2, 3])).toEqual([1, 2, 3]);
+      await cache.put(key(4), entry(), COLD);
+      expect(await held(cache, [1, 2, 3, 4])).toEqual([1, 2, 4]);
+      await cache.put(key(5), entry());
+      expect(await held(cache, [1, 2, 3, 4, 5])).toEqual([2, 5]);
     });
 
     it("counts a cold read as no use", async () => {
@@ -78,7 +82,7 @@ export function describeColdTextCache(name: string, make: MakeTextCache): void {
       await cache.put(key(2), entry());
       await cache.put(key(1), entry("b"), COLD);
       await cache.put(key(3), entry(), COLD);
-      expect(await held(cache, [1, 2, 3])).toEqual([1, 2]);
+      expect(await held(cache, [1, 2, 3])).toEqual([1, 2, 3]);
       expect((await cache.get(key(1)))?.text).toBe(entry("b").text);
     });
   });

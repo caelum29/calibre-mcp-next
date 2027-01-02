@@ -1,5 +1,6 @@
 // `index build` as a process (#994). The real entry where no model is needed; a run that embeds starts from
-// test/fakes/index-build-entry.ts, with the hash embedder. Each way to stop it leaves no converter and frees the claim.
+// test/fakes/index-build-entry.ts, with the hash embedder. Each way to stop it leaves no converter; only a
+// second signal leaves the claim, which counts as abandoned after a minute.
 import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";

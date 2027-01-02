@@ -174,9 +174,10 @@ export function createFileTextCache(options: FileTextCacheOptions): TextCache {
   /**
    * Delete crash-leftover temp files and entries of other versions (outside the budget, they would
    * stay forever), then the least recently used entries until the total fits. `kept` (the entry
-   * just written, unless it is cold) never goes. A file another process removed first is skipped.
+   * just written) never goes, and a cold one takes the place of other cold entries only: the total may then be over by
+   * it, since the batch read asks for it again at once, for its Figures. A file another process removed first is skipped.
    */
-  async function evict(kept: string | undefined): Promise<void> {
+  async function evict(kept: string, { cold }: TextCacheUse): Promise<void> {
     const names = await readdir(dir());
     const at = (n: string) => join(dir(), n);
     const otherVersions = names.filter((n) => ANY_VERSION.test(n) && !n.endsWith(SUFFIX));
@@ -192,6 +193,7 @@ export function createFileTextCache(options: FileTextCacheOptions): TextCache {
     for (const file of entries.toSorted((a, b) => a.used - b.used)) {
       if (total <= maxBytes) break;
       if (file.path === kept) continue;
+      if (cold && file.used > coldStamp(now())) break;
       await removeQuietly(file.path);
       total -= file.size;
     }
@@ -217,7 +219,7 @@ export function createFileTextCache(options: FileTextCacheOptions): TextCache {
         const usedAt = await lastUse(path, use);
         await rename(temp, path);
         await touch(path, usedAt);
-        await evict(use.cold ? undefined : path);
+        await evict(path, use);
       } catch {
         await removeQuietly(temp);
       }

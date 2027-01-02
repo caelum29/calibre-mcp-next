@@ -2,7 +2,7 @@
 import { describeContentServerError } from "../content-server/content-server-error.js";
 import { isExtractionError, type ExtractionError } from "../book-text/extraction-error.js";
 import { describeIndexError } from "../index-file/index-error-text.js";
-import type { LibraryNotFound } from "../library/library-choice.js";
+import { listedIds, type LibraryNotFound } from "../library/library-choice.js";
 import type { ModelError } from "../models/model-error.js";
 import type { RefusedFlag } from "./build-args.js";
 import type { BookFailure, IndexRun, IndexRunEvent, IndexRunRefusal, IndexRunStop } from "./index-run.js";
@@ -110,7 +110,7 @@ export function describeRefusal(error: IndexRunRefusal, commands: BuildCommands)
 }
 
 function describeNoLibrary({ reason, libraryId, known }: LibraryNotFound): string {
-  const served = `Library IDs: ${known.length > 0 ? known.join(", ") : "none"}`;
+  const served = `Library IDs: ${listedIds(known)}`;
   if (libraryId !== null) return `The Content Server serves no Library "${libraryId}". ${served}.`;
   const why = reason === "write_needs_library" ? "serves several Libraries" : "has no default Library";
   return `The Content Server ${why}: name one with --library. ${served}.`;

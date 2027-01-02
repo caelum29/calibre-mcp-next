@@ -19,7 +19,8 @@ src/*.module.ts   composition: calibre-core binds adapters to port tokens; each 
 src/cli.ts       the command line (`models download`): boots without McpModule, writes to stderr (ADR-0060).
 src/index-build.ts  `index build` of it: the core and the Semantic Slice, one run, its signals and its exit code.
 src/load-runtime.ts  builds from an env object what both forRoot take: Settings, the one Server log,
-                  DataDir, converter paths, Signer, the models folder, the whole command (ADR-0019, ADR-0067).
+                  DataDir, converter paths, Signer, the models folder, the embedder, the text cache's limit, the whole command
+                  (ADR-0019, ADR-0067).
 src/main.ts       process entry: hands process.env to loadRuntime (the only read of the environment in
                   src/), installs the log it returns, Nest application context + McpStdioServer.listen().
                   With arguments it hands them to src/cli.ts instead of serving. Nothing else.

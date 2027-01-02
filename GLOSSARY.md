@@ -288,6 +288,12 @@ when and how far its run is. The holder renews it with a heartbeat; a claim with
 and the next writer takes it over. Searches need none.
 _Avoid_: lock (SQLite's, held for one transaction), lease, session
 
+**Index run**:
+One go at bringing the [Index](#index) of a Library on, under one [Writer's claim](#writers-claim): the Books it takes, one
+at a time, each finished one kept when the run stops. `index build` makes one. What is left is read from the Index, so
+a later run goes on where this one ended.
+_Avoid_: job, session, resume log
+
 **Search models**:
 The two models that search by meaning runs on this computer: the embedder, which turns a text into a
 vector, and the reranker, which orders what was found. Their files are pinned, and `models download`

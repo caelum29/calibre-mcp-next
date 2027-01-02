@@ -21,7 +21,7 @@ export class InMemoryTextCache implements TextCache {
   readonly #cold = new Set<string>();
   readonly #maxBytes: number;
 
-  constructor(maxBytes = 500 * 1024 * 1024) {
+  constructor(maxBytes = 2048 * 1024 * 1024) {
     this.#maxBytes = maxBytes;
   }
 
@@ -55,7 +55,9 @@ export class InMemoryTextCache implements TextCache {
     const byUse = [...this.#entries].toSorted(([a], [b]) => Number(this.#cold.has(b)) - Number(this.#cold.has(a)));
     for (const [oldest, e] of byUse) {
       if (total <= this.#maxBytes) break;
-      if (oldest === id && !cold) continue;
+      if (oldest === id) continue;
+      // like the adapter: a cold entry takes the place of other cold ones only
+      if (cold && !this.#cold.has(oldest)) break;
       this.#entries.delete(oldest);
       this.#cold.delete(oldest);
       total -= sizeOf(e);

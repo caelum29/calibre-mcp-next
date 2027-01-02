@@ -84,12 +84,16 @@ export async function advanceIndex(
   const books = await booksToTake(ports, libraryId, request.selection);
   if (!books.ok) return books;
   const { waiting, ...chosen } = books.value;
-  request.report?.({ kind: "started", libraryId, ...chosen, waiting: waiting.length });
+  const started = { kind: "started", libraryId, ...chosen, waiting: waiting.length } as const;
   // no claim, so that a run with nothing to do makes no Index
-  if (waiting.length === 0) return ok({ libraryId, added: 0, skipped: [], remaining: 0 });
+  if (waiting.length === 0) {
+    request.report?.(started);
+    return ok({ libraryId, added: 0, skipped: [], remaining: 0 });
+  }
   const claim = ports.writer.claim(libraryId, { writer: request.writer, booksTotal: waiting.length });
   if (!claim.ok) return claim;
   try {
+    request.report?.(started);
     return ok(await takeBooks(ports, { request, libraryId, waiting, claim: claim.value, passages: passages.value }));
   } finally {
     claim.value.release();
@@ -141,6 +145,7 @@ async function takeBooks(ports: AdvanceIndexPorts, run: ClaimedRun): Promise<Ind
     const made = await madeBook(ports, run, bookId);
     claim.report(place.number);
     if (made.ok) {
+      // also after a cancel that came meanwhile: the Book is ready, and a stop keeps every finished one
       const stored = claim.replaceBook(made.value);
       if (!stored.ok) return { ...soFar(), stopped: stored.error };
       added += 1;
