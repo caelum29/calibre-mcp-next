@@ -4,11 +4,12 @@
 import { onTestFinished, describe, expect, it } from "vitest";
 import { openIndex } from "../../../src/adapters/index-store/open-index.js";
 import { createSqliteIndexStore } from "../../../src/adapters/index-store/sqlite-index-store.js";
+import { createSystemClock } from "../../../src/adapters/runtime/system-clock.js";
 import { encodeVector } from "../../../src/adapters/index-store/vector-blob.js";
 import type { SearchScope } from "../../../src/app/ports/index-store.js";
 import type { Candidate } from "../../../src/domain/ranking/vector.js";
 import { hashEmbedder } from "../../fakes/hash-embedder.js";
-import { indexedBook } from "../../fakes/indexed-books.js";
+import { connectionFiles, indexedBook, valueOf, withWrites } from "../../fakes/indexed-books.js";
 import { axis, EMBED_DIM, LIB } from "./old-store.js";
 import { oracleBook, oracleLibrary, type SeededBook, seededLibrary, seededQueries } from "./vector-oracle.js";
 
@@ -17,7 +18,8 @@ type Scan = (scope: SearchScope, vector: Float32Array, depth: number) => ReturnT
 /** An Index that holds the candidates under their own Chunk ids, which the store itself never lets a caller choose. */
 function matrixOf(cands: (Omit<Candidate, "unitId"> & { chunkId: number })[]): Scan {
   const db = openIndex(":memory:", { libraryId: LIB, embedder: hashEmbedder.description });
-  const store = createSqliteIndexStore(() => db);
+  const files = connectionFiles(() => db);
+  const store = withWrites(createSqliteIndexStore({ files, clock: createSystemClock() }));
   onTestFinished(store.close);
   for (const bookId of new Set(cands.map((c) => c.bookId))) {
     store.replaceBook(LIB, indexedBook({ bookId, chunks: [] }));
@@ -31,9 +33,11 @@ function matrixOf(cands: (Omit<Candidate, "unitId"> & { chunkId: number })[]): S
     vector.run(c.chunkId, encodeVector(c.vector, EMBED_DIM));
   }
   return (scope, query, depth) =>
-    store
-      .findByVector(LIB, { scope, vector: query, depth })
-      .map(({ bookId, unitId, score }) => ({ bookId, chunkId: unitId, score }));
+    valueOf(store.findByVector(LIB, { scope, vector: query, depth })).map(({ bookId, unitId, score }) => ({
+      bookId,
+      chunkId: unitId,
+      score,
+    }));
 }
 
 // One list of arguments each, as more than three parameters are an error here and the ported calls have four.

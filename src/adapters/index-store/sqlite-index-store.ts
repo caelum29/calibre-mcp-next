@@ -1,37 +1,49 @@
 // The Index store over node:sqlite (ADR-0062): one Index per Library, its vectors in memory once a search needs them.
-import type { DatabaseSync } from "node:sqlite";
-import type { BookWriter, CandidateSearch } from "../../app/ports/index-store.js";
+import type { BookWriter, CandidateSearch, IndexStates } from "../../app/ports/index-store.js";
+import type { Clock } from "../../app/ports/runtime.js";
+import type { IndexError } from "../../domain/index-file/index-error.js";
+import { ok, type Result } from "../../domain/kernel/result.js";
+import type { IndexFiles } from "./index-files.js";
 import { type LibraryIndex, libraryIndex } from "./sqlite/library-index.js";
 import { decodeVector } from "./vector-blob.js";
 
-/** What a test may replace. */
 export interface IndexStoreParts {
+  files: IndexFiles;
+  clock: Clock;
+  /** Only a test replaces it. */
   decode?: typeof decodeVector;
 }
 
-/** Both ports over connections that are opened on first use and kept until `close`. */
-export interface SqliteIndexStore extends BookWriter, CandidateSearch {
+/** The ports over connections that are opened on first use and kept until `close`. */
+export interface SqliteIndexStore extends BookWriter, CandidateSearch, IndexStates {
   close(): void;
 }
 
-/** A store that asks `connect` for the Index of a Library (`openIndex`). */
-export function createSqliteIndexStore(
-  connect: (libraryId: string) => DatabaseSync,
-  { decode = decodeVector }: IndexStoreParts = {},
-): SqliteIndexStore {
+export function createSqliteIndexStore({ files, decode = decodeVector }: IndexStoreParts): SqliteIndexStore {
   const open = new Map<string, LibraryIndex>();
-  const indexOf = (libraryId: string): LibraryIndex => {
-    const index = open.get(libraryId) ?? libraryIndex(connect(libraryId), decode);
-    open.set(libraryId, index);
-    return index;
+  const onIndex = <T>(libraryId: string, fn: (index: LibraryIndex) => T): Result<T, IndexError> => {
+    let index = open.get(libraryId);
+    if (!index) {
+      const connection = files.open(libraryId, { create: true });
+      if (!connection.ok) return connection;
+      index = libraryIndex(connection.value, decode);
+      open.set(libraryId, index);
+    }
+    return ok(fn(index));
   };
   return {
-    replaceBook: (libraryId, book) => indexOf(libraryId).replaceBook(book),
-    removeBooks: (libraryId, bookIds) => indexOf(libraryId).removeBooks(bookIds),
-    findByVector: (libraryId, search) => indexOf(libraryId).findByVector(search),
-    findByWords: (libraryId, search) => indexOf(libraryId).findByWords(search),
-    countWords: (libraryId, search) => indexOf(libraryId).countWords(search),
-    languages: (libraryId) => indexOf(libraryId).languages(),
+    claim: (libraryId) =>
+      ok({
+        replaceBook: (book) => onIndex(libraryId, (index) => index.replaceBook(book)),
+        removeBooks: (bookIds) => onIndex(libraryId, (index) => index.removeBooks(bookIds)),
+        report: () => open.size,
+        release: () => open.size,
+      }),
+    stateOf: (libraryId) => onIndex(libraryId, () => ({})),
+    findByVector: (libraryId, search) => onIndex(libraryId, (index) => index.findByVector(search)),
+    findByWords: (libraryId, search) => onIndex(libraryId, (index) => index.findByWords(search)),
+    countWords: (libraryId, search) => onIndex(libraryId, (index) => index.countWords(search)),
+    languages: (libraryId) => onIndex(libraryId, (index) => index.languages()),
     close: () => {
       for (const index of open.values()) index.close();
       open.clear();
