@@ -24,6 +24,8 @@ function world(extractor = new FakeTextExtractor()) {
   const server = new FakeContentServer({
     info: { libraries: [testLibrary], defaultLibraryId: testLibrary.id },
     books: { [testLibrary.id]: [] },
+    // Calibre takes the file name as the title of the first file, so its Book needs the metadata fix
+    uploads: { "alpha.epub": { title: "alpha.epub", authors: ["Unknown"] } },
     // the ids the three files get, so a Book added by an earlier call is found by its title
     matches: { [testLibrary.id]: { 'title:"Alpha"': [1], 'title:"Beta"': [2], 'title:"Gamma"': [3] } },
   });

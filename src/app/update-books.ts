@@ -3,7 +3,8 @@
 // the Library's spelling (ADR-0039). A call without a Confirmation reads the Selection (by ids, or
 // every hit of a query up to its cap) and makes the Preview and its signed Confirmation (ADR-0003); a
 // call with an accepted one reads the Selection again, writes each changed Book with its own set-fields
-// in id order (ADR-0035), and stops at the first failed or Unconfirmed write (ADR-0027). Domain + ports only.
+// in id order (ADR-0035), and stops at the first failed or Unconfirmed write (ADR-0027), or when the
+// client cancels (#978). Domain + ports only.
 import type { BookSnapshot, BookVersion } from "../domain/book/book.js";
 import { bookIdsOf } from "../domain/book/book-ref.js";
 import { searchHintsOf } from "../domain/book/search-hints-of.js";
@@ -130,7 +131,7 @@ export async function updateBooks(
         steps: {
           preview: (scope) => preview(ports, scope, named),
           declined: (libraryId, binding) => declinedOf(libraryId, binding, named),
-          confirm: ({ libraryId }, binding) => apply({ ports, libraryId }, binding, named),
+          confirm: ({ libraryId }, binding) => apply({ ports, libraryId, signal: request.signal }, binding, named),
         },
       });
     },
@@ -141,6 +142,8 @@ export async function updateBooks(
 interface Scope {
   ports: UpdateBooksPorts;
   libraryId: string;
+  /** The tool call's signal, which the writes heed (#978). */
+  signal?: AbortSignal | undefined;
 }
 
 /** The Preview of the change, with its signed Confirmation unless no Book changes. */
@@ -257,7 +260,8 @@ async function apply(
 
 /**
  * One set-fields write per changed Book, in id order (the Preview's, which its Confirmation keeps). A failed or Unconfirmed write stops the
- * loop, so a systemic refusal fails once; the Books written before it stay applied (old #213).
+ * loop, so a systemic refusal fails once; the Books written before it stay applied (old #213). A
+ * cancelled call writes no further Book; the write already sent is still settled (#978).
  */
 async function writeEach(scope: Scope, planned: readonly PlannedBook[]): Promise<BookOutcome[]> {
   const outcomes: BookOutcome[] = [];
@@ -265,8 +269,9 @@ async function writeEach(scope: Scope, planned: readonly PlannedBook[]): Promise
   for (const plan of planned) {
     const base = bulkBook(scope, plan.book);
     if (!plan.changes) outcomes.push({ ...base, outcome: "unchanged" });
-    else if (stopped) outcomes.push({ ...changedBookOf(base, plan), outcome: "not_attempted" });
-    else {
+    else if (stopped || scope.signal?.aborted) {
+      outcomes.push({ ...changedBookOf(base, plan), outcome: "not_attempted" });
+    } else {
       // Sequential on purpose: each outcome decides whether the next Book is written.
       const ratingColumns = ratingColumnsOf(plan.book.customFields);
       const outcome = await writeOne(scope, changedBookOf(base, plan), { changes: plan.writes, ratingColumns });
