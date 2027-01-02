@@ -83,6 +83,12 @@ describe("the Figures of a window", () => {
     expect([window.text, window.figures]).toEqual([TEXT, undefined]);
   });
 
+  it("gives a Figure inventory that is not cached 5 seconds to be read, so that reading does not wait for it", async () => {
+    const { read, inventories } = setup();
+    await read();
+    expect(inventories.requests.at(-1)?.figuresMs).toBe(5000);
+  });
+
   it("names none of an inventory of another Book text, whose offsets point elsewhere", async () => {
     const { read, inventories } = setup();
     inventories.ofAnotherText();

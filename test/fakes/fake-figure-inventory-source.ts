@@ -1,8 +1,12 @@
 // An in-memory FigureInventorySource for use-case tests: the Figure inventories a test sets per Library and Book,
 // beside the texts of a FakeBookTextSource, whose Format choice and errors it passes on as the real source does.
 // A test can make the next call fail, or have the Book's file replaced before the inventory is read.
-import type { BookTextError, BookTextRequest } from "../../src/app/ports/book-text.js";
-import type { FigureInventorySource, FormatFigures } from "../../src/app/ports/figure-inventory.js";
+import type { BookTextError } from "../../src/app/ports/book-text.js";
+import type {
+  FigureInventoryRequest,
+  FigureInventorySource,
+  FormatFigures,
+} from "../../src/app/ports/figure-inventory.js";
 import { carriesFigures, FIGURE_RULES_VERSION, type Figure } from "../../src/domain/figures/book-figures.js";
 import { err, ok, type Result } from "../../src/domain/kernel/result.js";
 import type { FakeBookTextSource } from "./fake-book-text-source.js";
@@ -18,6 +22,8 @@ export class FakeFigureInventorySource implements FigureInventorySource {
   readonly #inventories: Record<string, FakeInventory>;
   #failure: BookTextError | undefined;
   #fingerprint: string | undefined;
+  /** Every request, in order. */
+  readonly requests: FigureInventoryRequest[] = [];
 
   /** `inventories` per `"<libraryId>/<bookId>"`, as the texts are; a PDF without one has no Figures. */
   constructor(texts: FakeBookTextSource, inventories: Record<string, FakeInventory> = {}) {
@@ -35,8 +41,11 @@ export class FakeFigureInventorySource implements FigureInventorySource {
     this.#fingerprint = "f".repeat(64);
   }
 
-  async figures(request: BookTextRequest): Promise<Result<FormatFigures, BookTextError>> {
-    const text = await this.#texts.bookText(request);
+  async figures(request: FigureInventoryRequest): Promise<Result<FormatFigures, BookTextError>> {
+    this.requests.push({ ...request });
+    // the time for a read of the file is nothing the Book text is asked for
+    const { figuresMs: _, ...asked } = request;
+    const text = await this.#texts.bookText(asked);
     if (!text.ok) return text;
     const { format, textFingerprint } = text.value;
     if (this.#failure) return err(this.#failure);

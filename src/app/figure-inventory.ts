@@ -4,10 +4,10 @@
 import { BOOK_TEXT_DOWNLOAD_MS } from "../domain/content-server/download-total.js";
 import { bookFigures, carriesFigures, type BookFigures } from "../domain/figures/book-figures.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
-import type { BookText, BookTextError, BookTextRequest, BookTextSource } from "./ports/book-text.js";
+import type { BookText, BookTextError, BookTextSource } from "./ports/book-text.js";
 import type { ContentServer } from "./ports/content-server.js";
 import type { FigureSourceReader } from "./ports/converters.js";
-import type { FigureInventorySource, FormatFigures } from "./ports/figure-inventory.js";
+import type { FigureInventoryRequest, FigureInventorySource, FormatFigures } from "./ports/figure-inventory.js";
 import type { Clock } from "./ports/runtime.js";
 import type { TextCache, TextCacheKey } from "./ports/storage.js";
 
@@ -28,7 +28,7 @@ export function createFigureInventorySource(ports: FigureInventoryPorts): Figure
 
 async function figures(
   ports: FigureInventoryPorts,
-  request: BookTextRequest,
+  request: FigureInventoryRequest,
 ): Promise<Result<FormatFigures, BookTextError>> {
   // converts the Book when it is not cached yet, and reads its Figures from the same download
   const text = await ports.texts.bookText(request);
@@ -42,7 +42,7 @@ async function figures(
 /** The cached inventory of this Book text, or a new one, cached beside it. */
 async function inventoryOf(
   ports: FigureInventoryPorts,
-  { libraryId, bookId, signal }: BookTextRequest,
+  { libraryId, bookId, signal, figuresMs }: FigureInventoryRequest,
   { format, text, converter, madeFrom }: BookText,
 ): Promise<Result<BookFigures, BookTextError>> {
   const key: TextCacheKey = { libraryId, bookId, format, madeFrom };
@@ -56,7 +56,7 @@ async function inventoryOf(
     { endsAt: ports.clock.now() + BOOK_TEXT_DOWNLOAD_MS, signal },
   );
   if (!file.ok) return file;
-  const sources = await ports.figures.read({ file: { format, bytes: file.value }, signal });
+  const sources = await ports.figures.read({ file: { format, bytes: file.value }, signal, totalMs: figuresMs });
   if (!sources.ok) return sources;
   const inventory = bookFigures(text, converter, sources.value);
   if (entry) await ports.cache.put(key, { ...entry, figures: inventory });

@@ -109,8 +109,9 @@ function figureFields({ listed, unlisted }: WindowFigures, wrap: WrapBookText): 
     label,
     // a Figure the Book prints a label alone for has nothing to fence
     caption: caption === "" ? "" : wrap(caption),
-  }));
-  return unlisted === 0 ? { figures } : { figures, unlisted_figures: unlisted };
+  })) satisfies z.infer<typeof readBookOutput>["figures"];
+  if (unlisted === 0) return { figures };
+  return { figures, ...({ unlisted_figures: unlisted } satisfies Partial<z.infer<typeof readBookOutput>>) };
 }
 
 function describeError(error: ReadBookError): string {

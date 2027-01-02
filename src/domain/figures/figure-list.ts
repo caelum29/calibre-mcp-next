@@ -45,7 +45,7 @@ export const LIST_FIGURES_LIMIT = { max: 100, default: 30, min: 1 } as const sat
 const LINE_CHARS = 200;
 
 // What the Figures of one page may add up to in both channels together: with the lines around them a result stays
-// under 24,000 characters, as the largest window of calibre_read_book does (ADR-0010).
+// under 24,000 characters, as the text of the largest window of calibre_read_book does (ADR-0010).
 const PAGE_CHARS = 22_500;
 
 // The names and punctuation of one Figure's fields in structuredContent, and the second fence there.

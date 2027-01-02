@@ -181,6 +181,13 @@ describe("FigureInventorySource, other texts", () => {
     expect(reader.reads.map(({ totalMs }) => totalMs)).toEqual([20_000, undefined]);
   });
 
+  it("gives a read for a caller no more than the time it asks for", async () => {
+    const { reader, source, request } = setup();
+    reader.failNextWith(TIMEOUT);
+    await source.figures({ ...request, figuresMs: 5000 });
+    expect(reader.reads.map(({ totalMs }) => totalMs)).toEqual([20_000, 5000]);
+  });
+
   it("reads the Figures of a Book text the cache cannot hold, each time", async () => {
     const { texts, server, reader, request } = setup();
     const source = createFigureInventorySource({

@@ -10,6 +10,12 @@ import { figuresInRange } from "./figure-list.js";
 const WINDOW_FIGURES = 10;
 const CAPTION_CHARS = 100;
 
+/**
+ * The longest a window waits for an inventory that is not cached: a Book whose Figures cannot be read is tried again
+ * at each window, and its text must not wait for that.
+ */
+export const WINDOW_FIGURES_MS = 5000;
+
 /** One Figure of a window. */
 export interface WindowFigure {
   /** The Handle calibre_list_figures gives it. */

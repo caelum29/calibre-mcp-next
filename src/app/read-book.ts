@@ -3,7 +3,7 @@
 // restarted at 0, when it is foreign, hand-made or older than the text. Domain + ports only.
 import { numericBookRef } from "../domain/book/book-ref.js";
 import { carriesFigures } from "../domain/figures/book-figures.js";
-import { windowFigures } from "../domain/figures/window-figures.js";
+import { WINDOW_FIGURES_MS, windowFigures } from "../domain/figures/window-figures.js";
 import { chunkText } from "../domain/reading/content-chunk.js";
 import {
   WINDOW_CHARS_LIMIT,
@@ -97,7 +97,7 @@ async function withFigures(
   const { libraryId, bookId, format } = window;
   // such a Format has no inventory: nothing to ask for
   if (!carriesFigures(format)) return window;
-  const found = await inventories.figures({ libraryId, bookId, format, signal });
+  const found = await inventories.figures({ libraryId, bookId, format, signal, figuresMs: WINDOW_FIGURES_MS });
   // a file replaced between the two reads: the offsets point into another text
   if (!found.ok || !found.value.inventory || found.value.textFingerprint !== textFingerprint) return window;
   const figures = windowFigures(window, found.value.inventory.figures, window);
