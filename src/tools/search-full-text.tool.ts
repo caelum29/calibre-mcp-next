@@ -111,7 +111,7 @@ function describeError(error: SearchFullTextError): string {
     case "invalid_input":
       return error.reason === "no_query"
         ? DESCRIBE_NO_FULL_TEXT_QUERY
-        : describeInvalidWithin(error.within, error.unknownName);
+        : describeInvalidWithin(error.within, error.unknownName, error.calibreReason);
     case "invalid_cursor":
       return describeFullTextCursor(error);
     default:
