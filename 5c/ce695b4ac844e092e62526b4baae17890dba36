@@ -1,0 +1,19 @@
+test/app/search-in-book-place.test.ts
+  s_5c4f75fa905b7f::t_87a002b89df079 12,124
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5cce695b4ac844e092e62526b4baae17890dba36",
+  "prompts": {},
+  "sessions": {
+    "s_5c4f75fa905b7f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b1a88ee3-ad18-407f-b241-9230d594be25",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
