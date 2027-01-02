@@ -1,6 +1,6 @@
 // Format preference and the empty-text reason, ported unchanged from calibre-mcp (ADR-0017).
 import { describe, it, expect } from "vitest";
-import { chooseExtractFormat, noTextReason } from "../../../src/domain/book-text/extract-format.js";
+import { chooseExtractFormat, noTextReason, whyNoFormat } from "../../../src/domain/book-text/extract-format.js";
 
 describe("chooseExtractFormat", () => {
   it("prefers epub over pdf when both exist", () => {
@@ -51,5 +51,16 @@ describe("noTextReason", () => {
   });
   it("blames the text layer for an empty epub", () => {
     expect(noTextReason("epub")).toContain("no extractable text layer");
+  });
+});
+
+describe("whyNoFormat", () => {
+  const book = { bookId: 5, formats: ["CBZ"] };
+
+  it("names the asked Format as asked (#867)", () => {
+    expect(whyNoFormat(book, "Pdf")).toEqual({ code: "format_not_found", bookId: 5, format: "Pdf", formats: ["CBZ"] });
+  });
+  it.each([undefined, "", "  "])("says no Format has a text when none was named (%j)", (blank) => {
+    expect(whyNoFormat(book, blank)).toEqual({ code: "no_extractable_format", retryable: false, formats: ["CBZ"] });
   });
 });

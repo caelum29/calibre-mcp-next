@@ -198,3 +198,28 @@ describe("searchInBook, a Cursor whose Format left the Book (#867)", () => {
     });
   });
 });
+
+describe("searchInBook, a Format the Book has (#867)", () => {
+  it("gives page 2 by Cursor when the call repeats the Format", async () => {
+    const { search } = setup();
+    const first = await search({ query: "event", format: "EPUB", limit: 1 });
+    const cursor = first.ok ? (first.value.nextCursor ?? "") : "";
+    expect(await search({ query: "event", format: "EPUB", limit: 1, cursor })).toMatchObject({
+      ok: true,
+      value: { format: "epub", first: 2 },
+    });
+  });
+});
+
+describe("searchInBook, a Cursor whose text could not be had (#867)", () => {
+  it("keeps the failure's own code", async () => {
+    const { texts, search } = setup();
+    const first = await search({ query: "event", limit: 1 });
+    const cursor = first.ok ? (first.value.nextCursor ?? "") : "";
+    texts.failWith({ code: "conversion_timeout", retryable: true, format: "epub", seconds: 60 });
+    expect(await search({ query: "event", limit: 1, cursor })).toMatchObject({
+      ok: false,
+      error: { code: "conversion_timeout" },
+    });
+  });
+});

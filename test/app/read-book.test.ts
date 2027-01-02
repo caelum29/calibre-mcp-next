@@ -165,3 +165,13 @@ describe("readBook, a Cursor whose Format left the Book (#867)", () => {
     });
   });
 });
+
+describe("readBook, a Cursor whose text could not be had (#867)", () => {
+  it("keeps the failure's own code", async () => {
+    const { texts, read } = setup();
+    const first = await read({});
+    const cursor = first.ok ? (first.value.nextCursor ?? "") : "";
+    texts.failWith({ code: "conversion_timeout", retryable: true, format: "pdf", seconds: 60 });
+    expect(await read({ cursor })).toMatchObject({ ok: false, error: { code: "conversion_timeout" } });
+  });
+});

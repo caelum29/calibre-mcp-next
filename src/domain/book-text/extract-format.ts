@@ -59,13 +59,12 @@ export function chooseExtractFormat(formats: string[], asked?: string): string |
   return FORMAT_PREFERENCE.find((f) => have.has(f));
 }
 
-/** Why {@link chooseExtractFormat} chose none: the asked Format is not the Book's, or no Format has a text. */
+/** Why {@link chooseExtractFormat} chose none: a named Format it did not choose is not the Book's. */
 export function whyNoFormat(
   { bookId, formats }: { bookId: number; formats: string[] },
   asked: string | undefined,
 ): AskedFormatNotFound | Extract<ExtractionError, { code: "no_extractable_format" }> {
-  const named = namedFormat(asked);
-  if (asked !== undefined && named !== undefined && !formats.some((f) => f.toLowerCase() === named)) {
+  if (asked !== undefined && namedFormat(asked) !== undefined) {
     return { code: "format_not_found", bookId, format: asked, formats };
   }
   return { code: "no_extractable_format", retryable: false, formats };
