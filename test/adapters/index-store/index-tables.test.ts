@@ -5,8 +5,9 @@ import type { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { openIndex } from "../../../src/adapters/index-store/open-index.js";
 import { createSqliteIndexStore, type SqliteIndexStore } from "../../../src/adapters/index-store/sqlite-index-store.js";
+import { bookStems } from "../../../src/domain/index-text/book-stems.js";
 import { hashEmbedder } from "../../fakes/hash-embedder.js";
-import { indexedBook } from "../../fakes/indexed-books.js";
+import { indexedBook, stemmer } from "../../fakes/indexed-books.js";
 import { type IndexFile, indexFile, LIB } from "./old-store.js";
 
 const SECTION = { title: "One", level: 1, charStart: 0, charEnd: 9, parent: null, frontMatter: false };
@@ -137,15 +138,26 @@ describe("the rows of a Book", () => {
     ]);
   });
 
-  it("hold its metadata and the stems of it", () => {
-    const metadata = { ...FULL(1).metadata, text: "програмування мовою", stems: "програм мов", blurbChars: 5 };
-    store.replaceBook(LIB, indexedBook({ bookId: 1, language: "uk", chunks: [], metadata }));
-    expect(raw.prepare("SELECT * FROM book_metadata WHERE book_id = 1").get()).toMatchObject({
-      body: "програмування мовою",
-      body_stem: "програм мов",
-      blurb_chars: 5,
-      last_modified: "2026-01-02T00:00:00+00:00",
-    });
+  it("hold the kind of each Chunk", () => {
+    const kinds = ["front", "body", "back_index", "back_biblio", "back_other"] as const;
+    const chunks = kinds.map((matterKind) => ({ text: matterKind, matterKind }));
+    store.replaceBook(LIB, indexedBook({ bookId: 1, chunks }));
+    const stored = raw.prepare("SELECT matter_kind FROM chunks WHERE book_id = 1 ORDER BY chunk_id").all();
+    const rows = () => stored.map((r) => String(r.matter_kind));
+    expect(rows()).toEqual(["front", "body", "back_index", "back_biblio", "back_other"]);
+  });
+
+  it("hold its metadata, stemmed in the language of the Book", () => {
+    // no і, ї, є or ґ in "програмування": only the language of the Book picks the Ukrainian stemmer for it
+    const text = "програмування мовою";
+    const given = { title: "Книга", authors: ["Автор"], language: "uk" as const };
+    const ofBook = bookStems({ ...given, metadataText: text, chunks: [] }, stemmer);
+    const metadata = { ...FULL(1).metadata, text, stems: ofBook.metadata, blurbChars: 5 };
+    store.replaceBook(LIB, indexedBook({ ...given, bookId: 1, chunks: [], metadata }));
+    const row = raw.prepare("SELECT * FROM book_metadata WHERE book_id = 1").get();
+    const stems = () => String(row?.body_stem).split(/\s+/);
+    expect(stems()).toEqual(["програм", "мов"]);
+    expect(row).toMatchObject({ body: text, blurb_chars: 5, last_modified: "2026-01-02T00:00:00+00:00" });
   });
 });
 
