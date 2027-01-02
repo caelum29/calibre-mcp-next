@@ -1,4 +1,4 @@
-// Format preference and the empty-text reason, ported unchanged from calibre-mcp (ADR-0017).
+// Format preference and the empty-text reason, from calibre-mcp (ADR-0017); a missing asked Format is refused (#867).
 import { describe, it, expect } from "vitest";
 import { chooseExtractFormat, noTextReason, whyNoFormat } from "../../../src/domain/book-text/extract-format.js";
 
