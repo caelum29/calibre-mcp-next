@@ -5,7 +5,12 @@
 // page (#459). A Cursor continues the run it came from, and nothing else. Read-only. Domain + ports only.
 import type { BookSummaryRecord } from "../domain/book/book.js";
 import { bookIdsOf, type ResolvedBookRef } from "../domain/book/book-ref.js";
-import { namedSelection, type SelectionBoth } from "../domain/book/named-selection.js";
+import {
+  namedSelection,
+  refuseEmptySelection,
+  type SelectionBoth,
+  type SelectionEmpty,
+} from "../domain/book/named-selection.js";
 import { selectByQuery, type QuerySelection } from "../domain/book/query-selection.js";
 import { ISBN_SCAN_BOUND } from "../domain/book/file-probe.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
@@ -73,6 +78,7 @@ export type CheckMetadataError =
   | LibraryNotFound
   | InvalidCheckCursor
   | SelectionBoth
+  | SelectionEmpty
   | InLibrary<TextRunStopped>;
 
 /** One page of a check run over the Books the request selects, or why the call is refused. */
@@ -85,6 +91,8 @@ export async function checkMetadata(
   if (!named.ok) return named;
   const query = named.value.by === "query" ? named.value.query : undefined;
   const refs = named.value.by === "book_ids" ? named.value.refs : [];
+  const empty = refuseEmptySelection(named.value, request.cursor);
+  if (!empty.ok) return empty;
   const run = await startRun(ports.libraries, {
     library: request.library,
     refs,
