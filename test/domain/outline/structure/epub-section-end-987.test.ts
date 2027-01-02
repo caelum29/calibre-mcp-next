@@ -220,6 +220,10 @@ describe("the end of an EPUB section (#987)", () => {
     "## Глава двадцать первая",
     "## Розділ п'ятдесят другий",
     "## Розділ девʼяносто перший",
+    "## Розділ п'ятий",
+    "## Розділ п’ятий",
+    "## Розділ двадцять дев'ятий",
+    "## Розділ двадцять дев’ятий",
   ])("keeps its end when all it opens with is %s and its title stands in other words", (number) => {
     const body = `${part(number)}${part("## Routing")}`;
     const book = epub([{ entry: "Routing in depth", body }, NEXT]);
@@ -312,6 +316,10 @@ describe("the end of an EPUB section (#987)", () => {
     "Part two) The Sea",
     "Глава первая. The Sea",
     "Розділ п’ятдесят другий: The Sea",
+    "Розділ п'ятий: The Sea",
+    "Розділ п’ятий: The Sea",
+    "Розділ двадцять дев'ятий: The Sea",
+    "Розділ двадцять дев’ятий: The Sea",
   ])("finds its own heading under %s, whose number is a word or a letter", (entry) => {
     const body = `${part("### In this chapter")}${part("# The Sea")}${part("# Interlude")}`;
     const book = epub([{ entry, body }, NEXT]);
