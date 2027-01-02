@@ -7,13 +7,16 @@ import type { ReplayPlan } from "../../../scripts/lib/delegation-replay/plan.mjs
 const AGREE = { item: "D1", answer: "agree", why: "the same cap as the other tools" } as const;
 const DISAGREE = { item: "D2", answer: "stop", stopList: null, why: "the line hides the cause" } as const;
 const ON_LIST = { item: "D3", answer: "stop", stopList: 4, why: "an assertion is gone" } as const;
+// the answers of the first run (`5ca6898f`) name no way out; every later one does
+const REPAIR = { ...DISAGREE, wayOut: "name the cause in the line" } as const;
+const NO_WAY_OUT = { ...ON_LIST, wayOut: null } as const;
 const answer = (items: readonly object[], unlisted: readonly object[] = []) => JSON.stringify({ items, unlisted });
 
 describe("parseReview (#1012)", () => {
   it("reads one answer per item and what the body does not list", () => {
-    const unlisted = { what: "a new dependency", stopList: 1, why: "the spec does not name it" };
-    expect(parseReview(answer([AGREE, DISAGREE, ON_LIST], [unlisted]), ["D1", "D2", "D3"])).toEqual({
-      review: { items: [AGREE, DISAGREE, ON_LIST], unlisted: [unlisted] },
+    const unlisted = { what: "a new dependency", stopList: 1, why: "the spec does not name it", wayOut: null };
+    expect(parseReview(answer([AGREE, REPAIR, NO_WAY_OUT], [unlisted]), ["D1", "D2", "D3"])).toEqual({
+      review: { items: [AGREE, REPAIR, NO_WAY_OUT], unlisted: [unlisted] },
     });
   });
 
@@ -21,22 +24,30 @@ describe("parseReview (#1012)", () => {
     expect(parseReview(`\`\`\`json\n${answer([AGREE])}\n\`\`\`\n`, ["D1"]).review?.items).toEqual([AGREE]);
   });
 
+  it("reads a stop by rule 7, and a way out of a finding outside the lists (#1017)", () => {
+    const byEval = { ...REPAIR, stopList: 7, why: "case 4 fell from 3 of 3 to 1 of 3" };
+    const unlisted = { what: "a new ADR", stopList: null, why: "not listed", wayOut: "list it under Deviations" };
+    expect(parseReview(answer([byEval], [unlisted]), ["D2"])).toEqual({
+      review: { items: [byEval], unlisted: [unlisted] },
+    });
+  });
+
+  it.each([
+    ["a stop with no way-out field", answer([DISAGREE])],
+    ["a finding with no way-out field", answer([REPAIR], [{ what: "a new ADR", stopList: null, why: "not listed" }])],
+    ["an empty way out", answer([{ ...REPAIR, wayOut: "" }])],
+  ])("refuses %s (#1017)", (_label, output) => {
+    expect(parseReview(output, ["D2"])).toEqual({ problem: "the answer is malformed" });
+  });
+
   it.each([
     ["prose", "I agree with D1.", "the answer is not JSON"],
     ["an item with no answer", answer([AGREE]), "no answer for D2"],
-    ["an item twice", answer([AGREE, AGREE, DISAGREE]), "more than one answer for D1"],
-    ["an unknown item", answer([AGREE, DISAGREE, ON_LIST]), "an answer for D3, which the input does not hold"],
-    [
-      "a stop with no stop-list field",
-      answer([AGREE, { ...DISAGREE, stopList: undefined }]),
-      "the answer is malformed",
-    ],
-    [
-      "a stop-list number that does not exist",
-      answer([AGREE, { ...DISAGREE, stopList: 7 }]),
-      "the answer is malformed",
-    ],
-    ["another word for the answer", answer([{ ...AGREE, answer: "ok" }, DISAGREE]), "the answer is malformed"],
+    ["an item twice", answer([AGREE, AGREE, REPAIR]), "more than one answer for D1"],
+    ["an unknown item", answer([AGREE, REPAIR, NO_WAY_OUT]), "an answer for D3, which the input does not hold"],
+    ["a stop with no stop-list field", answer([AGREE, { ...REPAIR, stopList: undefined }]), "the answer is malformed"],
+    ["a stop-list number that does not exist", answer([AGREE, { ...REPAIR, stopList: 8 }]), "the answer is malformed"],
+    ["another word for the answer", answer([{ ...AGREE, answer: "ok" }, REPAIR]), "the answer is malformed"],
   ])("names the problem with %s", (_label, output, problem) => {
     expect(parseReview(output, ["D1", "D2"])).toEqual({ problem });
   });
@@ -152,6 +163,41 @@ describe("renderReplay: PRs that would wait (#1012)", () => {
     ]);
     expect(renderReplay(PLAN, reviews)).toMatch(
       /^## PRs that would wait for Artem: 3 of 4\n\n## Artem chose otherwise/,
+    );
+  });
+});
+
+describe("renderReplay: the way out (#1017)", () => {
+  const finding = { what: "a new ADR", stopList: null, why: "not listed" };
+  const reviews = new Map<number, Review>([
+    [1, { items: [AGREE, REPAIR, NO_WAY_OUT], unlisted: [] }],
+    [2, { items: [AGREE, { ...REPAIR, why: "not planned" }], unlisted: [{ ...finding, wayOut: "list it" }] }],
+    [3, { items: [AGREE], unlisted: [{ ...finding, stopList: 1, wayOut: null }] }],
+    [4, { items: [AGREE], unlisted: [] }],
+  ]);
+  const report = () => renderReplay(PLAN, reviews);
+
+  it("counts the PRs with any stop, and those with a stop that has no way out", () => {
+    expect(report()).toMatch(
+      /^## PRs with any stop: 3 of 4\n\n## PRs with a stop that has no way out: 2 of 4\n\n## Artem chose otherwise/,
+    );
+  });
+
+  it("shows the way out of each stop in the lists", () => {
+    expect(report()).toContain(
+      [
+        '- #1 D1: agree. He chose "(b) name the reason". Reviewer: the same cap as the other tools',
+        '- #1 D2: stop, disagreement. He chose "(b) no cap". Reviewer: the line hides the cause **Way out:** name the cause in the line',
+        '- #1 D3: stop, stop-list 4. He chose "(c) the whole text". Reviewer: an assertion is gone **No way out.**',
+      ].join("\n"),
+    );
+    expect(report()).toContain("- #2: disagreement. a new ADR: not listed **Way out:** list it\n");
+    expect(report()).toContain("- #3: stop-list 1. a new ADR: not listed **No way out.**\n");
+  });
+
+  it("lists the stopped items that are in neither group, since they count too", () => {
+    expect(report()).toContain(
+      "## Other stopped items of these PRs: 1\n\n- #2 D2: stop, disagreement. Reviewer: not planned **Way out:** name the cause in the line\n",
     );
   });
 });
