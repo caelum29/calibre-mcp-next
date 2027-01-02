@@ -30,7 +30,10 @@ export type ErrorCode =
   | "library_not_found"
   /** A cursor this server did not issue, one of another tool, or one for a different search, Book, Format or text. */
   | "invalid_cursor"
-  /** A widget_handle this server did not issue, one changed since, or a Book card's naming more than one Book (#24). */
+  /**
+   * A widget_handle this server did not issue, one changed since, or a Book card's naming more than one Book (#24); or
+   * a Figure handle that is none, or that names another Figure since the PDF changed.
+   */
   | "invalid_handle"
   /** The Book has no Format to open or read, or not the one the call named (#24, #867). */
   | "format_not_found"
@@ -79,6 +82,8 @@ export type ErrorCode =
   | "conversion_aborted"
   /** The converter for this Format (pdftotext, ebook-convert) is not installed. */
   | "converter_missing"
+  /** The images of Figures are made on macOS only, and this server runs elsewhere. Listing them still works. */
+  | "image_conversion_unavailable"
   /** A model file could not be fetched: no connection, a cut one, or a folder that takes no file. */
   | "download_failed"
   /** A file of a search model is not in the models folder. */

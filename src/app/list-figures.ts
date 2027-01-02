@@ -3,7 +3,7 @@
 // another list or the Book text changed. Domain + ports only.
 import { numericBookRef } from "../domain/book/book-ref.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
-import { carriesFigures, type BookFigures } from "../domain/figures/book-figures.js";
+import { carriesFigures } from "../domain/figures/book-figures.js";
 import { continueFigureCursor, nextFigureCursor, type FigurePosition } from "../domain/figures/figure-cursor.js";
 import {
   figuresInRange,
@@ -12,14 +12,14 @@ import {
   type FigureList,
   type InvalidFigureCursor,
 } from "../domain/figures/figure-list.js";
-import type { NoFigureFormat } from "../domain/figures/figure-errors.js";
+import { bookWithoutPdf, noFiguresIn, type NoFigureFormat } from "../domain/figures/figure-errors.js";
+import { placedFigures, type PlacedFigures } from "../domain/figures/placed-figures.js";
 import { givenText } from "../domain/kernel/cursor.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
 import { calledBook } from "../domain/library/called-book.js";
 import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
 import type { LibraryNotFound } from "../domain/library/library-choice.js";
-import { bookPlaces, type BookPlaces } from "../domain/outline/place.js";
-import type { BookTextError, BookTextRequest, BookTextSource } from "./ports/book-text.js";
+import type { BookTextError, BookTextSource } from "./ports/book-text.js";
 import type { FigureInventorySource } from "./ports/figure-inventory.js";
 import type { BookResolver } from "./ports/library-resolver.js";
 
@@ -77,13 +77,13 @@ export async function listFigures(
   });
   if (!called.ok) return called;
   const { libraryId, bookId } = called.value;
-  const book = await figuresOf(ports, { libraryId, bookId, format, signal: request.signal });
+  const book = await placedFigures(ports, { libraryId, bookId, format, signal: request.signal });
   if (!book.ok) {
     // a Cursor holds its own Format: one that left the Book is a changed text, not a Format the call got wrong
     if (position && book.error.code === "format_not_found") return TEXT_CHANGED;
     return inLibrary(libraryId, err(figuresError(book.error)));
   }
-  if (!book.value) return noFiguresIn(format);
+  if (!book.value) return err(noFiguresIn(format));
   const { textFingerprint } = book.value;
   // in another text the cursor's index would name another Figure
   if (position && position.textFingerprint !== textFingerprint) return TEXT_CHANGED;
@@ -104,40 +104,12 @@ function askedList(
   // an omitted Format is the PDF, also of a Book whose text is best read from another one
   const format = cursor.value?.format ?? named?.toLowerCase() ?? "pdf";
   // such a Format needs no Book text: refuse it before a possible conversion
-  return carriesFigures(format) ? ok({ position: cursor.value, format }) : noFiguresIn(named ?? format);
+  return carriesFigures(format) ? ok({ position: cursor.value, format }) : err(noFiguresIn(named ?? format));
 }
 
 /** A Book text error in the terms of this list, where the Format the Book lacks is the one with Figures. */
-function figuresError(error: BookTextError): FiguresError {
-  if (error.code !== "format_not_found") return error;
-  return { code: "format_not_found", reason: "book_without_pdf", bookId: error.bookId, formats: error.formats };
-}
-
-const noFiguresIn = (format: string) =>
-  err<NoFigureFormat>({ code: "format_not_found", reason: "format_without_figures", format });
-
-/** The Figures of one Format, and what the Place of each is found from. */
-interface PlacedFigures {
-  inventory: BookFigures;
-  textFingerprint: string;
-  places: BookPlaces | undefined;
-}
-
-/** The Figures of the Book's `format` and the Places of its text, both from the cache after the first read. */
-async function figuresOf(
-  { inventories, texts }: ListFiguresPorts,
-  request: BookTextRequest & { format: string },
-): Promise<Result<PlacedFigures | undefined, BookTextError>> {
-  const found = await inventories.figures(request);
-  if (!found.ok) return found;
-  const { inventory, textFingerprint } = found.value;
-  if (!inventory) return ok(undefined);
-  const text = await texts.bookText(request);
-  if (!text.ok) return text;
-  // the file was replaced between the two reads: the offsets point into the text before it
-  const sameText = text.value.textFingerprint === textFingerprint;
-  return ok({ inventory, textFingerprint, places: sameText ? bookPlaces(text.value) : undefined });
-}
+const figuresError = (error: BookTextError): FiguresError =>
+  error.code === "format_not_found" ? bookWithoutPdf(error) : error;
 
 /** The page of the list that starts at `position`, and the Cursor that continues it. */
 function pageFrom(

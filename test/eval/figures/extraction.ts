@@ -5,13 +5,12 @@ import { existsSync, readFileSync } from "node:fs";
 import { z } from "zod";
 
 import { box, type GoldenBook } from "./golden-set.js";
-import { NOT_COMPUTED } from "./score.js";
 
 // an answer is recorded as it came, so its Caption may hold what the golden set refuses
 const answer = { label: z.string(), caption: z.string() };
 const extractedFigure = z.union([
-  // no box: the extraction placed no crop
-  z.strictObject({ ...answer, page: z.number().int(), box: z.union([box, z.literal(NOT_COMPUTED)]).optional() }),
+  // no box: the extraction placed no crop; tokens: what its image costs at the standard size
+  z.strictObject({ ...answer, page: z.number().int(), box: box.optional(), tokens: z.number().int().optional() }),
   z.strictObject({ ...answer, document: z.string(), image: z.string() }),
 ]);
 const recorded = z.object({

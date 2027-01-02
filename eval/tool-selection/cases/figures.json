@@ -108,5 +108,164 @@
         }
       ]
     }
+  },
+  {
+    "id": "en-get-figure-label",
+    "request": "Show me Figure 2.2 of book 13",
+    "tags": {
+      "intent": "get-figures",
+      "difficulty": "easy",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_get_figures",
+          "arguments": {
+            "book_id": 13,
+            "labels": {
+              "$contains": ["2.2", "2-2"]
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "uk-get-figure-label",
+    "request": "Покажи рисунок 2.3 з книги 14",
+    "tags": {
+      "intent": "get-figures",
+      "difficulty": "easy",
+      "language": "uk",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_get_figures",
+          "arguments": {
+            "book_id": 14,
+            "labels": {
+              "$contains": ["2.3", "2-3"]
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "ru-explain-figure",
+    "request": "Объясни, что изображено на рисунке 5.13 в книге 13",
+    "tags": {
+      "intent": "get-figures",
+      "difficulty": "medium",
+      "language": "ru",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_get_figures",
+          "arguments": {
+            "book_id": 13,
+            "labels": {
+              "$contains": ["5.13", "5-13"]
+            }
+          }
+        }
+      ],
+      "budget": 6
+    }
+  },
+  {
+    "id": "en-get-page-as-printed",
+    "request": "Show me page 204 of book 14 as it is printed",
+    "tags": {
+      "intent": "get-figures",
+      "difficulty": "hard",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_get_figures",
+          "arguments": {
+            "book_id": 14,
+            "pages": [204]
+          }
+        }
+      ],
+      "budget": 3
+    }
+  },
+  {
+    "id": "en-explain-figure-on-page",
+    "request": "Explain the figure on PDF page 204 of book 14",
+    "tags": {
+      "intent": "get-figures",
+      "difficulty": "medium",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_get_figures",
+          "arguments": {
+            "book_id": 14,
+            "pages": [204]
+          }
+        }
+      ],
+      "budget": 6
+    }
+  },
+  {
+    "id": "uk-first-figure-of-book",
+    "request": "Покажи перший рисунок книги 14",
+    "tags": {
+      "intent": "get-figures",
+      "difficulty": "hard",
+      "language": "uk",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_list_figures",
+          "arguments": {
+            "book_id": 14
+          }
+        },
+        {
+          "tool": "calibre_get_figures"
+        }
+      ]
+    }
+  },
+  {
+    "id": "uk-look-at-page",
+    "request": "Подивись на сторінку 41 книги 14 і скажи, що на ній намальовано",
+    "tags": {
+      "intent": "get-figures",
+      "difficulty": "medium",
+      "language": "uk",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_get_figures",
+          "arguments": {
+            "book_id": 14,
+            "pages": [41]
+          }
+        }
+      ],
+      "budget": 3
+    }
   }
 ]

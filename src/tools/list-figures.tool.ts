@@ -98,9 +98,9 @@ function describeError(error: ListFiguresError): string {
     case "invalid_cursor":
       return describeInvalidFigureCursor(error);
     case "format_not_found":
-      return describeNoFigureFormat(error);
+      return describeNoFigureFormat(error, "list");
     default:
-      return isExtractionError(error) ? describeUnreadFigures(error) : describeSharedError(error);
+      return isExtractionError(error) ? describeUnreadFigures(error, "list") : describeSharedError(error);
   }
 }
 

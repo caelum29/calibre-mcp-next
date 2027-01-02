@@ -14,6 +14,7 @@ import { findDuplicatesScenarios } from "./scenarios/find-duplicates.js";
 import { findIsbnScenarios } from "./scenarios/find-isbn.js";
 import { getBookOutlineScenarios } from "./scenarios/get-book-outline.js";
 import { getBookScenarios } from "./scenarios/get-book.js";
+import { getFiguresScenarios } from "./scenarios/get-figures.js";
 import { listCategoryItemsScenarios } from "./scenarios/list-category-items.js";
 import { listFiguresScenarios } from "./scenarios/list-figures.js";
 import { listLibrariesScenarios } from "./scenarios/list-libraries.js";
@@ -49,6 +50,7 @@ export const SCENARIOS: Scenario[] = [
   ...findIsbnScenarios,
   ...getBookOutlineScenarios,
   ...getBookScenarios,
+  ...getFiguresScenarios,
   ...listCategoryItemsScenarios,
   ...listFiguresScenarios,
   ...listLibrariesScenarios,

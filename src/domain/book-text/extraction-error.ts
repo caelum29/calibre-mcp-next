@@ -46,11 +46,14 @@ export const conversionAborted = (format: string): ConversionAborted => ({
 /** The local programs that turn a Format into text (ADR-0004). */
 export type Converter = "pdftotext" | "ebook-convert";
 
-/** The programs a read of a Format can miss: the converters, and the one that lists the images of a PDF. */
-export type ConverterProgram = Converter | "pdfimages";
+/** The programs a read of a Format can miss: the converters, and those that read and draw the images of a PDF. */
+export type ConverterProgram = Converter | "pdfimages" | "pdftoppm";
 
-/** The poppler programs the Figures of a PDF are read with. */
-export type FigureProgram = Extract<ConverterProgram, "pdftotext" | "pdfimages">;
+/** The poppler programs the image of a Figure or a page is drawn with. */
+export type DrawProgram = Exclude<ConverterProgram, "ebook-convert">;
+
+/** The ones the Figures of a PDF are read with. */
+export type FigureProgram = Exclude<DrawProgram, "pdftoppm">;
 
 /** How a converter process ended, when it did not succeed. */
 export interface ConverterExit {
@@ -62,7 +65,7 @@ export interface ConverterExit {
   stderr: string;
 }
 
-// pdftotext: exit 3 is poppler's "permissions error"; a user password gives this line.
+// Both pdftotext and pdftoppm: exit 3 is its "permissions error"; a user password gives this line.
 const PDF_ENCRYPTED = /Incorrect password/i;
 // ebook-convert raises calibre.ebooks.DRMError for a DRM-locked book.
 const CALIBRE_DRM = /DRMError/;
@@ -84,7 +87,7 @@ function lastLine({ converter, exitCode, stderr }: ConverterExit): string {
 /** The {@link ExtractionError} a failed converter run means. */
 export function classifyConverterFailure(exit: ConverterExit): ExtractionError {
   const { converter, format, exitCode, stderr } = exit;
-  if (converter === "pdftotext") {
+  if (converter === "pdftotext" || converter === "pdftoppm") {
     if (exitCode === 3 || PDF_ENCRYPTED.test(stderr)) return { code: "file_encrypted", retryable: false, format };
     // exit 1 is "error opening the PDF": everything else poppler cannot open is a damaged file
     if (exitCode === 1) return { code: "file_corrupted", retryable: false, format, detail: lastLine(exit) };
@@ -148,6 +151,8 @@ function describeMissing(converter: ConverterProgram, format: string): string {
       return `Reading a ${format} needs pdftotext, which is not installed where this server runs. Ask the user to install poppler (brew install poppler), or try another Format.`;
     case "pdfimages":
       return `Listing the Figures of a ${format} needs pdfimages, which is not installed where this server runs. Ask the user to install poppler (brew install poppler). The text of the Book can still be read.`;
+    case "pdftoppm":
+      return `Showing a page of a ${format} needs pdftoppm, which is not installed where this server runs. Ask the user to install poppler (brew install poppler). The text of the Book can still be read.`;
     case "ebook-convert":
       return `Reading a ${format} needs ebook-convert, which comes with Calibre and is not on this server's PATH. Ask the user to install Calibre or add its folder to PATH, or try another Format.`;
   }

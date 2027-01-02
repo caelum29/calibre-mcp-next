@@ -24,14 +24,18 @@ export interface ResourceBlock {
   resource: { uri: string; mimeType: string } & ({ blob: string } | { text: string });
 }
 
+/** What may follow the first text block of a result. */
+export type AfterBlock = TextBlock | ImageBlock | ResourceBlock;
+
 /** Structural match of the SDK CallToolResult. */
 export interface ToolResult {
   /**
    * Always non-empty, and always starts with the text block that carries what the model must act on:
    * clients may drop structuredContent. A Widget's app-only tool adds images or a file's bytes after it,
-   * and calibre_get_book the cover image asked for (#474).
+   * calibre_get_book the cover image asked for (#474), and calibre_get_figures its images, each after a
+   * text block with its name.
    */
-  content: [TextBlock, ...(ImageBlock | ResourceBlock)[]];
+  content: [TextBlock, ...AfterBlock[]];
   structuredContent?: JsonObject;
   isError?: boolean;
 }
