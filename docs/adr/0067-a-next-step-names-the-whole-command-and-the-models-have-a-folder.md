@@ -5,7 +5,7 @@ date: 2027-01-02
 
 # A next step names the whole command, and the models have a folder of their own
 
-Decided with Artem on 2027-01-02, on [the pull request of this ADR](https://github.com/caelum29/calibre-mcp-next/pull/PRNUM),
+Decided with Artem on 2027-01-02, on [the pull request of this ADR](https://github.com/caelum29/calibre-mcp-next/pull/1009),
 after an audit of the plan for the Semantic slice.
 
 Amends [ADR-0060](0060-the-index-is-built-fresh-with-vectors-and-only-the-cli-downloads-models.md): how a text names its

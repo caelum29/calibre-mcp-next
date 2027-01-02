@@ -5,7 +5,7 @@ date: 2027-01-02
 
 # The Index stores a version of every rule it was made by, and a run repairs only what that rule made
 
-Decided with Artem on 2027-01-02, on [the pull request of this ADR](https://github.com/caelum29/calibre-mcp-next/pull/PRNUM),
+Decided with Artem on 2027-01-02, on [the pull request of this ADR](https://github.com/caelum29/calibre-mcp-next/pull/1009),
 after an audit of the plan for the Semantic slice. The Q1 below is a decision of
 [Grilling round 4](https://github.com/caelum29/calibre-mcp-next/issues/913).
 

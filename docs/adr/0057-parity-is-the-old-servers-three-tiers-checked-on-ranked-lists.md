@@ -25,7 +25,7 @@ Another was decided with Artem on 2026-12-29. Every sentence that cites it was a
 
 - [Do `variants[]` recover the cross-lingual misses?](https://github.com/caelum29/calibre-mcp-next/issues/850), "Variants measurement".
 
-A third was decided with Artem on 2027-01-02, on [the pull request that brought it](https://github.com/caelum29/calibre-mcp-next/pull/PRNUM): in which
+A third was decided with Artem on 2027-01-02, on [the pull request that brought it](https://github.com/caelum29/calibre-mcp-next/pull/1009): in which
 two steps the 339 lists are reproduced.
 
 A number in code font (`#654`) is an issue of the Old server, left unlinked on purpose.
