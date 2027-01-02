@@ -1,10 +1,12 @@
-// Use-case: one window of a Book text (ADR-0004 text, ADR-0010 budget). The text comes from the
-// BookTextSource port; a Cursor continues the window before it and is refused, never restarted
-// at 0, when it is foreign, hand-made or older than the text. Domain + ports only.
+// Use-case: one window of a Book text (ADR-0004 text, ADR-0010 budget), with the Place it starts at,
+// read on to the end of the text or up to `until` (ADR-0059). The text comes from the BookTextSource
+// port; a Cursor continues the window before it and is refused, never restarted at 0, when it is
+// foreign, hand-made or older than the text. Domain + ports only.
 import { numericBookRef } from "../domain/book/book-ref.js";
 import { chunkText } from "../domain/reading/content-chunk.js";
 import {
   WINDOW_CHARS_LIMIT,
+  windowPlace,
   type BookWindow,
   type InvalidPosition,
   type InvalidReadCursor,
@@ -111,17 +113,18 @@ function windowOf(
   if (offset < 0 || offset >= text.length) {
     return err({ code: "invalid_position", reason: "out_of_range", offset, totalChars: text.length });
   }
-  const window = chunkText(text, {
-    offset,
-    maxChars: request.maxChars ?? WINDOW_CHARS_LIMIT.default,
-    sentenceAware: true,
-  });
+  const until = untilOf(position, request, text.length);
+  // a read up to an offset takes the largest windows, so a section needs as few calls as it can
+  const size = until === undefined ? WINDOW_CHARS_LIMIT.default : WINDOW_CHARS_LIMIT.max;
+  // the text ends at `until` for this read: its last window is not trimmed to a sentence
+  const window = chunkText(text.slice(0, until), { offset, maxChars: request.maxChars ?? size, sentenceAware: true });
   const shownFrom: ReadPosition = {
     libraryId,
     bookId,
     format,
     textLength: text.length,
     offset: window.start,
+    until,
   };
   return ok({
     libraryId,
@@ -131,18 +134,36 @@ function windowOf(
     end: window.end,
     totalChars: text.length,
     text: window.slice,
-    section: null,
-    pageLabel: null,
+    ...windowPlace(book, window),
     nextCursor: nextReadCursor(shownFrom, window.end - window.start, text.length),
   });
 }
 
+/** Where this read stops short of the text's end: the cursor's until, else the request's; none without one. */
+function untilOf(position: ReadPosition | undefined, request: ReadBookRequest, length: number): number | undefined {
+  if (position) return position.until;
+  // an until past the end reads to the end
+  return request.until === undefined ? undefined : Math.min(request.until, length);
+}
+
 /** The request's cursor, when the call continues its text; none without one. */
 function cursorOf(request: ReadBookRequest): Result<ReadPosition | undefined, InvalidReadCursor | InvalidPosition> {
+  // Stays here: which parameters go together is the request's form, not a value the Cursor holds.
+  const refused = refusedForm(request);
+  if (refused) return err(refused);
   if (request.cursor === undefined) return ok(undefined);
-  // Stays here: two places to start is the request's form, not a value the Cursor holds.
-  if (request.offset !== undefined) {
-    return err({ code: "invalid_position", reason: "cursor_and_offset" });
-  }
   return continueReadCursor(request.cursor, { bookId: numericBookRef(request.id), format: request.format });
+}
+
+/** Why the request names its place twice or leaves nothing to read; undefined when it does neither. */
+function refusedForm({ cursor, offset, until, maxChars }: ReadBookRequest): InvalidPosition | undefined {
+  const code = "invalid_position";
+  if (cursor !== undefined) {
+    if (offset !== undefined) return { code, reason: "cursor_and_offset" };
+    return until === undefined ? undefined : { code, reason: "cursor_and_until" };
+  }
+  if (until === undefined) return undefined;
+  if (maxChars !== undefined) return { code, reason: "until_and_max_chars" };
+  const from = offset ?? 0;
+  return until > from ? undefined : { code, reason: "until_not_after_offset", offset: from, until };
 }

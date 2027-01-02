@@ -3,8 +3,9 @@
 // so it cannot be replayed on another Book, and a Book re-converted to a different text is
 // refused instead of read from a shifted offset. Unsigned by choice, though a Signer port exists:
 // a checksum catches edited and hand-made tokens, and a forged offset could only read the same
-// Book anyway. The token format is the kernel's (#389); whether a call continues the text, and the
-// next window's token, are decided here (#390).
+// Book anyway. A read up to an offset carries it here, so the next call passes the Cursor alone.
+// The token format is the kernel's (#389); whether a call continues the text, and the next
+// window's token, are decided here (#390).
 import { fnv1a } from "../kernel/checksum.js";
 import {
   continuePosition,
@@ -33,13 +34,17 @@ export interface ReadPosition {
 }
 
 /** A check over the fields: not a secret, only that nobody edited the token. */
-const checksum = (p: ReadPosition): string =>
-  fnv1a(JSON.stringify([p.libraryId, p.bookId, p.format, p.textLength, p.offset]));
+const checksum = (p: ReadPosition): string => {
+  // without an until the checksum is the one of the Cursors issued before there was one (#974)
+  const until = p.until === undefined ? [] : [p.until];
+  return fnv1a(JSON.stringify([p.libraryId, p.bookId, p.format, p.textLength, p.offset, ...until]));
+};
 
 /** The token for `position`. */
 export function encodeReadCursor(position: ReadPosition): string {
-  const { libraryId: l, bookId: b, format: f, textLength: n, offset: o } = position;
-  return encodeCursor("calibre_read_book", { l, b, f, n, o, c: checksum(position) });
+  const { libraryId: l, bookId: b, format: f, textLength: n, offset: o, until: u } = position;
+  const stop: JsonObject = u === undefined ? {} : { u };
+  return encodeCursor("calibre_read_book", { l, b, f, n, o, ...stop, c: checksum(position) });
 }
 
 /** The position a token names, or why it was refused: edited and hand-made tokens are `unreadable`. */
@@ -67,9 +72,12 @@ export function continueReadCursor(
   return continuePosition(decodeReadCursor(token), repeatsOther, "other_book");
 }
 
-/** The token for the window after `shown` characters from `position`, or null at the end of the text. */
+/**
+ * The token for the window after `shown` characters from `position`, or null where the read ends: its
+ * until, else the end of the text.
+ */
 export function nextReadCursor(position: ReadPosition, shown: number, total: number): string | null {
-  const offset = nextOffset(position.offset, shown, total);
+  const offset = nextOffset(position.offset, shown, position.until ?? total);
   return offset === null ? null : encodeReadCursor({ ...position, offset });
 }
 
@@ -79,8 +87,10 @@ function checkedPositionOf(fields: JsonObject): ReadPosition | undefined {
   return position && fields["c"] === checksum(position) ? position : undefined;
 }
 
-function positionOf({ l, b, f, n, o }: JsonObject): ReadPosition | undefined {
+function positionOf({ l, b, f, n, o, u }: JsonObject): ReadPosition | undefined {
   if (typeof l !== "string" || typeof f !== "string" || f === "") return undefined;
   if (!isCount(b) || !isCount(n) || !isCount(o) || o > n) return undefined;
-  return { libraryId: l, bookId: b, format: f, textLength: n, offset: o };
+  const position: ReadPosition = { libraryId: l, bookId: b, format: f, textLength: n, offset: o };
+  if (u === undefined) return position;
+  return isCount(u) && u >= o && u <= n ? { ...position, until: u } : undefined;
 }

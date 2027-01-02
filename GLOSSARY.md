@@ -135,7 +135,7 @@ another one is made again.
 _Avoid_: cache version (the cache file's own, for its fields), normalisation version
 
 **Cursor**:
-An opaque, server-issued handle that names a position: in one Book text, bound to its Book and Format; in
+An opaque, server-issued handle that names a position: in one Book text, bound to its Book and Format, with the offset a read up to one stops at; in
 the results of one search, bound to its Library, search expression, its [Sort](#sort) and the Fields its [Book lines](#book-line) show; in the Books of one full-text search, bound to its Library, query and `within`; in the Passages of one search inside a Book text, bound to both; in the items of one Category,
 bound to its Library, Category and sort; or in the files of one **Folder import**, bound to its Library and
 folder. A cursor from another Book, Format, search, Category or folder, or from another tool, is refused, never silently restarted at the
