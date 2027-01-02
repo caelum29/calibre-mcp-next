@@ -1,0 +1,21 @@
+src/domain/figures/band.ts
+  s_6f8c8afa61df37::t_11eef1aab9d5a3 1-134
+test/domain/figures/band.test.ts
+  s_6f8c8afa61df37::t_11eef1aab9d5a3 1-104
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f83e71dc3027068f9d39637b5cf59458dfaa0ccc",
+  "prompts": {},
+  "sessions": {
+    "s_6f8c8afa61df37": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d2e099cc-8dea-405d-9374-cfe0b858d1cf",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
