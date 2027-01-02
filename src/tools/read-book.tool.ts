@@ -76,6 +76,7 @@ const readBookOutput = z.object({
     )
     .optional(),
   unlisted_figures: z.number().int().optional().describe("More figures here, not listed."),
+  figures_unread: z.boolean().optional().describe("Figures were not read."),
 });
 
 type ReadBookInput = z.infer<typeof readBookInput>;
@@ -99,7 +100,9 @@ function wireOf(window: BookWindow, wrap: WrapBookText) {
     next_cursor: window.nextCursor,
   } satisfies z.infer<typeof readBookOutput>;
   // absent, not empty, in a window without Figures
-  return window.figures ? { ...wire, ...figureFields(window.figures, wrap) } : wire;
+  if (window.figures) return { ...wire, ...figureFields(window.figures, wrap) };
+  if (!window.figuresUnread) return wire;
+  return { ...wire, ...({ figures_unread: true } satisfies Partial<z.infer<typeof readBookOutput>>) };
 }
 
 /** The Figures of a window under their wire names, their Captions inside the fence. */

@@ -58,8 +58,9 @@ export const DESCRIPTION_EXCEPTIONS = {
  */
 export const OUTPUT_SCHEMA_EXCEPTIONS = {
   calibre_read_book: {
-    max: 1800,
-    reason: "#969 declares the Figures of a window with their Handles and Captions, and how many more it has",
+    max: 1850,
+    reason:
+      "#969 declares the Figures of a window with their Handles and Captions, how many more, and that none were read",
   },
   calibre_get_book: {
     max: 2100,

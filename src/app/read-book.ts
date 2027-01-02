@@ -87,7 +87,7 @@ export async function readBook(
 
 /**
  * The window with the Figures placed in it. Reading never fails for them: without an inventory that can be read, and
- * that is of the same text, the window names none.
+ * that is of the same text, the window names none and says that they were not read.
  */
 async function withFigures(
   inventories: FigureInventorySource,
@@ -99,7 +99,9 @@ async function withFigures(
   if (!carriesFigures(format)) return window;
   const found = await inventories.figures({ libraryId, bookId, format, signal, figuresMs: WINDOW_FIGURES_MS });
   // a file replaced between the two reads: the offsets point into another text
-  if (!found.ok || !found.value.inventory || found.value.textFingerprint !== textFingerprint) return window;
+  if (!found.ok || !found.value.inventory || found.value.textFingerprint !== textFingerprint) {
+    return { ...window, figuresUnread: true };
+  }
   const figures = windowFigures(window, found.value.inventory.figures, window);
   return figures ? { ...window, figures } : window;
 }

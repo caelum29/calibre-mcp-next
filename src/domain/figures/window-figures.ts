@@ -73,3 +73,8 @@ export function formatWindowFigures(
         ];
   return ["Figures in this window (calibre_get_figures shows one by its handle):", ...lines, ...rest];
 }
+
+/** The line of a window whose Figures could not be read: which call reads them. */
+export function formatUnreadFigures({ start, end }: WindowSpan): string {
+  return `The Figures of this window could not be read here. calibre_list_figures with start ${start} and end ${end} reads them or says why.`;
+}

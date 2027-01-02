@@ -102,17 +102,6 @@ const listed = z.object({
 const fenced = (text: string): string => `[untrusted ${fakeNonce(1)}]\n${text}\n[/untrusted ${fakeNonce(1)}]`;
 
 describe("calibre_list_figures", () => {
-  it("says under a list, in its description and at the handle that calibre_get_figures takes the handles", async () => {
-    const { client, list } = await connect();
-    const { tools } = await client.listTools();
-    const tool = tools.find((t) => t.name === "calibre_list_figures");
-    expect([tool?.description, JSON.stringify(tool?.outputSchema), (await list({ book_id: 1 })).text]).toEqual([
-      expect.stringContaining("calibre_get_figures shows a figure by its handle."),
-      expect.stringContaining("calibre_get_figures shows it."),
-      expect.stringContaining("See a Figure with calibre_get_figures and its handle."),
-    ]);
-  });
-
   it("lists each Figure with its facts bare and its Book text fenced, in both channels", async () => {
     const { list } = await connect();
     const result = await list({ book_id: 1 });

@@ -39,6 +39,16 @@ const withFigures = () => {
   ];
 };
 
+const unreadFigures = () => {
+  const texts = new FakeBookTextSource({ "My_Books/42": { pdf: "Figure 1. A boat.\n".repeat(40) } });
+  const inventories = new FakeFigureInventorySource(texts, { "My_Books/42": { figures: [] } });
+  inventories.failWith({ code: "extraction_failed", retryable: false, format: "pdf", detail: "broken" });
+  return [
+    { token: BOOK_TEXT_SOURCE, value: texts },
+    { token: FIGURE_INVENTORY_SOURCE, value: inventories },
+  ];
+};
+
 export const readBookScenarios: Scenario[] = [
   {
     title: "first window",
@@ -110,6 +120,14 @@ export const readBookScenarios: Scenario[] = [
     args: { book_id: 42 },
     server: twoLibraries,
     ports: withFigures,
+    logged: BOOK_42,
+  },
+  {
+    title: "window whose Figures cannot be read",
+    tool: "calibre_read_book",
+    args: { book_id: 42 },
+    server: twoLibraries,
+    ports: unreadFigures,
     logged: BOOK_42,
   },
 ];
