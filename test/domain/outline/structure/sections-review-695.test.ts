@@ -1,11 +1,8 @@
-// #695 review: a span no chunk overlaps reads as body, and an offset at an end shared by
-// nested spans (levels 1..3) belongs to the next span only.
+// #695 review: an offset at an end shared by nested spans (levels 1..3) belongs to the next span only.
 
 import { describe, expect, it } from "vitest";
-import { bookSections, withMatterKinds, type SectionSpan } from "../../../../src/domain/outline/structure/sections.js";
+import type { SectionRange } from "../../../../src/domain/outline/structure/sections.js";
 import { sectionPathAt } from "../../../../src/domain/outline/place.js";
-
-const prose = (topic: string, n: number) => `The ${topic} section explains one idea in plain words. `.repeat(n);
 
 interface SpanInit {
   title: string;
@@ -15,20 +12,7 @@ interface SpanInit {
 }
 
 const span = ({ title, level, range: [charStart, charEnd], parent }: SpanInit) =>
-  ({ title, level, charStart, charEnd, parent, matterKind: "body" }) satisfies SectionSpan;
-
-describe("bookSections: a span with no overlapping chunk (#695 review)", () => {
-  it("gets body, whatever kinds the other chunks carry", () => {
-    const text = `Chapter 1: Roots\n${prose("roots", 30)}\nChapter 2: Leaves\n${prose("leaves", 30)}`;
-    const two = text.indexOf("Chapter 2");
-    // Only chapter 1 is chunked (a keyword-only or truncated book); chapter 2 gets no votes.
-    const r = withMatterKinds(bookSections(text, {}), { chunks: [{ charStart: 0, charEnd: two }], kinds: ["front"] });
-    expect(r.sections.map((s) => [s.title, s.matterKind])).toEqual([
-      ["Chapter 1: Roots", "front"],
-      ["Chapter 2: Leaves", "body"],
-    ]);
-  });
-});
+  ({ title, level, charStart, charEnd, parent }) satisfies SectionRange;
 
 describe("sectionPathAt at a shared end, levels 1..3 (#695 review)", () => {
   // Part [0,300) > Chapter [100,300) > Section [200,300) all end at 300, where Next starts.

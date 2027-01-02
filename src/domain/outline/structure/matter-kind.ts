@@ -1,9 +1,7 @@
-// Front and back matter per chunk (#605): one pure classifier shared by a full index and the
-// flags-only refresh, so both store the same kinds for the same text. Search ranks body passages
-// first; strong kinds (index, copyright/ads, prose-less front) never reach the reranker.
+// Front and back matter per chunk (#605): one pure classifier over a chunk's words and place. Search
+// ranks body passages first; strong kinds (index, copyright/ads, prose-less front) never reach the
+// reranker.
 
-import { type ChapterSpan, detectChapters, type DetectOptions } from "../chapters.js";
-import { frontMatterEnd } from "./front-matter.js";
 import { isBibliographyTitle, isIndexTitle, normalizeTitle } from "./front-matter-titles.js";
 
 /** The non-body kinds: front matter and the three back-matter kinds; the tool's output enum (#691). */
@@ -15,17 +13,17 @@ export const BODY_KIND = "body";
 /** Where a chunk sits in the book: before the body, in it, or one of three back-matter kinds. */
 export type MatterKind = typeof BODY_KIND | (typeof NON_BODY_KINDS)[number];
 
-/** Every kind, in a fixed order with body first: the chunk matrix's row code is the index (#691). */
+/** Every kind, body first. */
 export const MATTER_KINDS: readonly MatterKind[] = [BODY_KIND, ...NON_BODY_KINDS];
 
 /** Where one chunk sits, for `classifyChunk`. */
 export interface ChunkPlace {
   /** Chunk start ÷ text length, 0–1. */
   position: number;
-  /** The majority of the chunk lies before the front-matter boundary (#18). */
+  /** At least half of the chunk lies before the Outline's Front matter end. */
   inFront: boolean;
-  /** Heading of the chapter-map span the chunk starts in, when there is one. */
-  heading?: string;
+  /** Titles of the sections the chunk starts in, outer title first. */
+  titles: readonly string[];
 }
 
 // Back-matter zone: index pages sat at median position 0.978 (p10 0.946) on the live library
@@ -43,9 +41,9 @@ const BIBLIO_CITATION_SHARE = 0.3;
 // a trailing page number or range after a space, comma or dot leader; roman only after a leader.
 const PAGE_END = /(?:[\s,.]\d{1,4}(?:\s*[-–]\s*\d{1,4})?|\.{2,}\s*[ivxlc]{1,7})\s*$/u;
 const LETTER = /\p{L}/u;
-const CHAPTER_KEYWORD = /^\s*(?:chapter|part|section|appendix|глава|часть|раздел|розділ|частина|додаток)\b/iu;
-const CITATION = /\((?:1[5-9]|20)\d{2}[a-z]?\)|\bpp\.|\bdoi:|\barxiv:/iu;
-const LEGAL = /all rights reserved|\bISBN\b|printed in|library of congress|все права защищены/iu;
+export const CHAPTER_KEYWORD = /^\s*(?:chapter|part|section|appendix|глава|часть|раздел|розділ|частина|додаток)\b/iu;
+export const CITATION = /\((?:1[5-9]|20)\d{2}[a-z]?\)|\bpp\.|\bdoi:|\barxiv:/iu;
+export const LEGAL = /all rights reserved|\bISBN\b|printed in|library of congress|все права защищены/iu;
 // Contents block (#605, Artem's decision): 4 consecutive entry lines, or a contents heading line
 // followed by 3 title-like lines. Title-like lines are short and end without sentence punctuation,
 // which wrapped prose lines (~75 chars) and sentences do not satisfy.
@@ -147,21 +145,20 @@ function citationDense(lines: string[]): boolean {
 }
 
 /**
- * The matter kind of one chunk; first match wins: front (the #18 boundary), back_index (past
- * 0.85, under an Index heading or locator-dense, and no prose), back_biblio (citation-dense and
- * either under a bibliography heading or past 0.85), back_other (legal/ads wording in the first
+ * The matter kind of one chunk; first match wins: front (the Front matter end), back_index (past
+ * 0.85, inside a section titled Index at any level or locator-dense, and no prose), back_biblio
+ * (citation-dense and either inside a bibliography at any level, under its heading or past 0.85), back_other (legal/ads wording in the first
  * 10% or past 0.85), else body.
  */
 export function classifyChunk(chunk: string, place: ChunkPlace): MatterKind {
   if (place.inFront) return "front";
   const lines = nonEmptyLines(chunk);
   const back = place.position > BACK_START;
-  const heading = place.heading ?? "";
   // Prose needs both guards (#722): wrapped index entries trip the line-length one alone.
   const prose = carriesProse(chunk) && carriesSentences(chunk);
-  if (back && (isIndexTitle(heading) || locatorDense(lines)) && !prose) return "back_index";
-  // A bibliography heading may be the chapter-map span's or a whole line inside the chunk.
-  if (citationDense(lines) && (back || isBibliographyTitle(heading) || lines.some(isBibliographyTitle))) {
+  if (back && (place.titles.some(isIndexTitle) || locatorDense(lines)) && !prose) return "back_index";
+  // A bibliography heading may be a section's title or a whole line inside the chunk.
+  if (citationDense(lines) && (back || [...place.titles, ...lines].some(isBibliographyTitle))) {
     return "back_biblio";
   }
   if ((back || place.position < FRONT_ZONE_END) && LEGAL.test(chunk)) return "back_other";
@@ -179,32 +176,7 @@ export function isStrongMatter(kind: MatterKind, chunk: string): boolean {
   return kind === "front" && (!carriesProse(chunk) || hasContentsBlock(chunk));
 }
 
-/** True when a chunk lies MOSTLY before the front-matter boundary `fmEnd` (0 = none), #18. */
+/** True when at least half of a chunk or section lies before the Front matter end `fmEnd` (0 = none). */
 export function isFrontMatterSpan(span: { charStart: number; charEnd: number }, fmEnd: number): boolean {
   return fmEnd > 0 && Math.min(span.charEnd, fmEnd) - span.charStart >= 0.5 * (span.charEnd - span.charStart);
-}
-
-/** The chapter-map span a chunk starts in (spans are sorted and disjoint). */
-function chapterAt(chapters: readonly ChapterSpan[], offset: number): ChapterSpan | undefined {
-  return chapters.find((c) => c.startChar <= offset && offset < c.endChar);
-}
-
-/**
- * The matter kind of every chunk span of a book, in span order. Each chunk is read as
- * `text.slice(span)`, so a full index and a flags-only refresh of the same text agree.
- */
-export function matterKinds(
-  text: string,
-  spans: readonly { charStart: number; charEnd: number }[],
-  opts: DetectOptions = {},
-): MatterKind[] {
-  if (spans.length === 0 || text.length === 0) return [];
-  const fmEnd = frontMatterEnd(text, opts);
-  const { chapters } = detectChapters(text, opts);
-  return spans.map((s) => {
-    const heading = chapterAt(chapters, s.charStart)?.heading;
-    const place: ChunkPlace = { position: s.charStart / text.length, inFront: isFrontMatterSpan(s, fmEnd) };
-    if (heading !== undefined) place.heading = heading;
-    return classifyChunk(text.slice(s.charStart, s.charEnd), place);
-  });
 }

@@ -8,7 +8,8 @@ import { z } from "zod";
 
 import { normaliseText, ruleSetsFor } from "../../../src/domain/book-text/normalise.js";
 import { detectChapters } from "../../../src/domain/outline/chapters.js";
-import { frontMatterEnd, leadingFrontMatter } from "../../../src/domain/outline/structure/front-matter.js";
+import { leadingFrontMatter } from "../../../src/domain/outline/structure/front-matter.js";
+import { frontMatterEnd } from "../../domain/outline/front-matter-end.js";
 import { goldenSetHash, loadCorpus, loadQueries } from "./golden-set.js";
 
 const HERE = import.meta.dirname;
