@@ -22,6 +22,12 @@ export interface SelectionBoth {
   reason: "selection_both";
 }
 
+/** The call's only selection is an empty book_ids: it names no Book, so it does not mean every Book (#866). */
+export interface SelectionEmpty {
+  code: "invalid_input";
+  reason: "selection_empty";
+}
+
 /** The one way `request` names its Books, or the refusal of two. */
 export function namedSelection(request: SelectionRequest): Result<NamedSelection, SelectionBoth> {
   const query = givenText(request.query);

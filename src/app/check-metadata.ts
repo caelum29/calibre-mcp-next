@@ -5,7 +5,7 @@
 // page (#459). A Cursor continues the run it came from, and nothing else. Read-only. Domain + ports only.
 import type { BookSummaryRecord } from "../domain/book/book.js";
 import { bookIdsOf, type ResolvedBookRef } from "../domain/book/book-ref.js";
-import { namedSelection, type SelectionBoth } from "../domain/book/named-selection.js";
+import { namedSelection, type SelectionBoth, type SelectionEmpty } from "../domain/book/named-selection.js";
 import { selectByQuery, type QuerySelection } from "../domain/book/query-selection.js";
 import { ISBN_SCAN_BOUND } from "../domain/book/file-probe.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
@@ -29,7 +29,7 @@ import {
 } from "../domain/curation/metadata-check.js";
 import { checkTexts, type TextPage, type TextRunStopped } from "../domain/curation/text-check.js";
 import { startRun } from "../domain/curation/run-start.js";
-import { ok, type Result } from "../domain/kernel/result.js";
+import { err, ok, type Result } from "../domain/kernel/result.js";
 import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
 import type { LibraryNotFound } from "../domain/library/library-choice.js";
 import { missingFrom } from "../domain/write/report-lines.js";
@@ -73,6 +73,7 @@ export type CheckMetadataError =
   | LibraryNotFound
   | InvalidCheckCursor
   | SelectionBoth
+  | SelectionEmpty
   | InLibrary<TextRunStopped>;
 
 /** One page of a check run over the Books the request selects, or why the call is refused. */
@@ -85,6 +86,10 @@ export async function checkMetadata(
   if (!named.ok) return named;
   const query = named.value.by === "query" ? named.value.query : undefined;
   const refs = named.value.by === "book_ids" ? named.value.refs : [];
+  // ids that name no Book, say from a search that found nothing, must not run over every Book (#866)
+  if (named.value.by === "book_ids" && refs.length === 0 && request.cursor === undefined) {
+    return err({ code: "invalid_input", reason: "selection_empty" });
+  }
   const run = await startRun(ports.libraries, {
     library: request.library,
     refs,

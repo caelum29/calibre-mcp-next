@@ -128,4 +128,9 @@ export function describeSelectionBoth(): string {
   return "The call names Books both by query and by book_ids. Name them one way: pass query, or book_ids alone.";
 }
 
+/** What the model reads when an empty book_ids is all that names the Books of a run. */
+export function describeSelectionEmpty(): string {
+  return "The book_ids list names no Book. To run over the whole Library, leave out both book_ids and query.";
+}
+
 const plural = (n: number, noun: string): string => `${n} ${n === 1 ? noun : `${noun}s`}`;
