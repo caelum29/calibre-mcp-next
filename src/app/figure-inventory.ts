@@ -2,7 +2,8 @@
 // with the Book text; one that is not there, or was made under other Figure rules, is read from the file again
 // without converting the Book. It implements the FigureInventorySource port. Domain + ports only.
 import { BOOK_TEXT_DOWNLOAD_MS } from "../domain/content-server/download-total.js";
-import { bookFigures, carriesFigures, type BookFigures } from "../domain/figures/book-figures.js";
+import { bookFigures, carriesFigures, type BookFigures, type FigureSources } from "../domain/figures/book-figures.js";
+import type { FormatFile } from "../domain/book/format-range.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
 import type { BookText, BookTextError, BookTextSource } from "./ports/book-text.js";
 import type { ContentServer } from "./ports/content-server.js";
@@ -48,17 +49,32 @@ async function inventoryOf(
   const key: TextCacheKey = { libraryId, bookId, format, madeFrom };
   const entry = await ports.cache.get(key);
   if (entry?.figures) return ok(entry.figures);
-  const missing = ports.figures.missing();
-  // no download for a read that cannot be made
-  if (missing) return err(missing);
-  const file = await ports.server.formatFile(
-    { libraryId, bookId, format },
-    { endsAt: ports.clock.now() + BOOK_TEXT_DOWNLOAD_MS, signal },
-  );
-  if (!file.ok) return file;
-  const sources = await ports.figures.read({ file: { format, bytes: file.value }, signal, totalMs: figuresMs });
+  const sources = await readFromFile(ports, { libraryId, bookId, format }, { signal, figuresMs });
   if (!sources.ok) return sources;
   const inventory = bookFigures(text, converter, sources.value);
   if (entry) await ports.cache.put(key, { ...entry, figures: inventory });
   return ok(inventory);
+}
+
+/** Reads the Figure sources from a download of the file; a caller's `figuresMs` covers both. */
+async function readFromFile(
+  ports: FigureInventoryPorts,
+  file: FormatFile,
+  { signal, figuresMs }: Pick<FigureInventoryRequest, "signal" | "figuresMs">,
+): Promise<Result<FigureSources, BookTextError>> {
+  const missing = ports.figures.missing();
+  // no download for a read that cannot be made
+  if (missing) return err(missing);
+  const started = ports.clock.now();
+  const downloadMs = Math.min(BOOK_TEXT_DOWNLOAD_MS, figuresMs ?? BOOK_TEXT_DOWNLOAD_MS);
+  const bytes = await ports.server.formatFile(file, { endsAt: started + downloadMs, signal });
+  if (!bytes.ok) return bytes;
+  const source = { format: file.format, bytes: bytes.value };
+  if (figuresMs === undefined) return ports.figures.read({ file: source, signal });
+  const totalMs = figuresMs - (ports.clock.now() - started);
+  // the download used the time up: no program is started for a read that has none
+  if (totalMs <= 0) {
+    return err({ code: "conversion_timeout", retryable: true, format: file.format, seconds: figuresMs / 1000 });
+  }
+  return ports.figures.read({ file: source, signal, totalMs });
 }

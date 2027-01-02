@@ -14,9 +14,9 @@ export interface FormatFigures {
   inventory: BookFigures | undefined;
 }
 
-/** Which Figures to get: as for a Book text, and how long a read of them from the file may take. */
+/** Which Figures to get: as for a Book text, and how long getting them from the file may take. */
 export interface FigureInventoryRequest extends BookTextRequest {
-  /** Only for an inventory that is not cached; omitted = the reader's own limit. */
+  /** For an inventory that is not cached, the download included; omitted = the limit of each on its own. */
   figuresMs?: number | undefined;
 }
 

@@ -11,8 +11,8 @@ const WINDOW_FIGURES = 10;
 const CAPTION_CHARS = 100;
 
 /**
- * How long the programs that read an inventory that is not cached may take for a window; the download has its own
- * limit. A Book whose Figures cannot be read is tried again at each window, so that read is kept short.
+ * How long getting an inventory that is not cached may take for a window, the download included. A Book whose Figures
+ * cannot be read is tried again at each window, so this is kept short.
  */
 export const WINDOW_FIGURES_MS = 5000;
 
