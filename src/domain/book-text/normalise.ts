@@ -18,7 +18,8 @@ export interface NormalisedText {
 export function normaliseText(raw: string, sets: readonly RuleSet[]): NormalisedText {
   let text = raw;
   let edits: TextEdit[] = [];
-  let code = sets.find((set) => set.findCode !== undefined)?.findCode?.(raw) ?? NO_CODE;
+  const findCode = sets.find((set) => set.findCode)?.findCode;
+  let code = findCode?.(raw) ?? NO_CODE;
   for (const set of sets) {
     for (const rule of set.rules) {
       const r = rule.apply(text, code);

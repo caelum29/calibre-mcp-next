@@ -41,8 +41,8 @@ function skipContainers(line: string, at: number): { at: number; markers: number
 /**
  * Tells the lines of a `<pre>` from prose, line after line. Calibre indents the text of a list item
  * by a tab, which sets it apart from the four spaces of code. In a quote it writes four spaces for
- * that tab, so there the open list items are counted. A `<pre>` that follows a list in a quote looks
- * the same as a paragraph of the last item, and is read as prose.
+ * that tab, so there the open list items are counted. A `<pre>` right after a list in a quote looks the
+ * same as a paragraph of the last item, and is read as prose.
  */
 function lineReader(): (line: string) => LineKind {
   /** Open list items at each quote depth; outside quotes none is counted. */
@@ -70,15 +70,17 @@ function lineReader(): (line: string) => LineKind {
   };
 }
 
+/** True when an odd number of backslashes stands before `at`: the last one escapes what follows. */
+function isEscaped(line: string, at: number): boolean {
+  let from = at;
+  while (line[from - 1] === "\\") from -= 1;
+  return (at - from) % 2 === 1;
+}
+
 /** Adds the backtick runs of a line of prose that starts at `start` of the text to its paragraph's. */
 function collectRuns(line: string, start: number, paragraph: TickRun[]): void {
-  for (const m of line.matchAll(/(\\*)(`+)/g)) {
-    const [, slashes = "", ticks = ""] = m;
-    paragraph.push({
-      at: start + m.index + slashes.length,
-      length: ticks.length,
-      escaped: slashes.length % 2 === 1,
-    });
+  for (const { 0: ticks, index } of line.matchAll(/`+/g)) {
+    paragraph.push({ at: start + index, length: ticks.length, escaped: isEscaped(line, index) });
   }
 }
 

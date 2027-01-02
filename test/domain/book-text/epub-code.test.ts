@@ -65,3 +65,53 @@ describe("code spans keep their text and lose their delimiters (#1019)", () => {
     expect(epub("a \\`&lt;b>\\` and \\``x`")).toBe("a `<b>` and `x");
   });
 });
+
+describe("where a code block starts and ends (#1019)", () => {
+  const CODE = String.raw`f\(x\) &lt;`;
+
+  it.each([
+    ["after the list of a quote has ended", `> + Item\n>\n> Text\n>\n>     ${CODE}`],
+    ["after a nested list of a quote went back a level", `> + A\n>     + B\n>\n>     Of A\n>\n>         ${CODE}`],
+    ["in a new inner quote, after one that ended in a list", `> > + Item\n>\n> >     ${CODE}`],
+    ["in a fence nobody closes", `\`\`\`\n${CODE}`],
+    ["in a fence that holds a line with an info string", `\`\`\`\n\`\`\`js\n${CODE}\n\`\`\``],
+    ["in a tilde fence whose info string has a backtick", `~~~ \`a\n${CODE}\n~~~`],
+  ])("is code %s", (_where, raw) => {
+    expect(epub(raw)).toBe(raw);
+  });
+
+  it("ends a fence on a line with trailing spaces", () => {
+    expect(epub("```\n\\(a\\)\n```  \n\\(b\\)")).toBe("```\n\\(a\\)\n```  \n(b)");
+  });
+
+  it("reads the line ends Calibre writes on Windows", () => {
+    expect(epub("> + Item\r\n>\r\n>     Text \\(a\\)\r\n\r\n    f\\(x\\)\r\n")).toBe(
+      "> + Item\n>\n>     Text (a)\n\n    f\\(x\\)\n",
+    );
+  });
+});
+
+describe("the edges of code spans (#1019)", () => {
+  it.each([
+    ["three backticks that open a line", "```a``b``` \\(c\\)\n\n\\(d\\)", "a``b (c)\n\n(d)"],
+    ["a space at the end only", "see `x = ` now", "see x =  now"],
+    ["a space at the start only", "see ` = x` now", "see  = x now"],
+    ["nothing but a space", "see ` ` now", "see   now"],
+  ])("%s", (_what, raw, book) => {
+    expect(epub(raw)).toBe(book);
+  });
+
+  it("stays linear on a long run of backslashes", () => {
+    const from = performance.now();
+    epub("\\".repeat(200_000));
+    expect(performance.now() - from).toBeLessThan(1000);
+  });
+});
+
+describe("an escaped # (#1019)", () => {
+  it("is unescaped in the middle of a line, and stays escaped where it opens one", () => {
+    const rest = "and more words ".repeat(8).trim();
+    expect(epub(String.raw`C\# ${rest}`)).toBe(`C# ${rest}`);
+    expect(epub(String.raw`\# ${rest}`)).toBe(String.raw`\# ${rest}`);
+  });
+});

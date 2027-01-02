@@ -15,7 +15,7 @@ import type { OutlineSources } from "../../domain/outline/outline-sources.js";
 /**
  * Bump when the stored fields or the normalisation change: older files then never match a key.
  * 2: Outline sources stored with the text (ADR-0023).
- * 3: EPUB text without Calibre 9.22's entities and comments, code kept as it is (#1019).
+ * 3: EPUB text without Calibre 9.22's entities and comments, its code not unescaped (#1019).
  */
 const VERSION = 3;
 const SUFFIX = `.v${VERSION}.json`;

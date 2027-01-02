@@ -1,7 +1,6 @@
-// EPUB artefact rule set of the normalisation stage (calibre-mcp #560): Calibre's Markdown writer
-// (ebook-convert --txt-output-formatting=markdown) leaves punctuation escapes, entities, empty comments,
-// emphasis markers, code-span backticks, blank-line runs, trailing spaces and token-spaced code in the
-// text. Code keeps its own text, and heading markers stay (the Outline reads them).
+// EPUB artefact rule set of the normalisation stage (calibre-mcp #560): removes what ebook-convert's Markdown
+// writer adds to the text (escapes, entities, markers, blank runs). No character in code is decoded or
+// unescaped, and heading markers stay (the Outline reads them).
 
 import type { TextEdit } from "../offset-map.js";
 import { findCode } from "./markdown-code.js";
@@ -37,6 +36,8 @@ function proseRule(name: string, re: RegExp, edit: (m: RegExpExecArray) => reado
   };
 }
 
+const rangeOf = (m: RegExpExecArray): Range => ({ start: m.index, end: m.index + m[0].length });
+
 /** Deletes the first and the last `length` characters of a range. */
 const unwrap = ({ start, end }: Range, length: number): Replacement[] => [
   { start, end: start + length, by: "" },
@@ -51,10 +52,10 @@ const unwrap = ({ start, end }: Range, length: number): Replacement[] => [
 const strong = proseRule(
   "markdown-strong",
   /(?<![\p{L}\p{N}*\\])\*\*(?=[^\s*])(?:[^\n*]|\*(?!\*))*?[^\s*\\]\*\*(?![\p{L}\p{N}*])/gu,
-  (m) => unwrap({ start: m.index, end: m.index + m[0].length }, 2),
+  (m) => unwrap(rangeOf(m), 2),
 );
 const em = proseRule("markdown-em", /(?<![\p{L}\p{N}*\\])\*(?=[^\s*])[^\n*]*?[^\s*\\]\*(?![\p{L}\p{N}*])/gu, (m) =>
-  unwrap({ start: m.index, end: m.index + m[0].length }, 1),
+  unwrap(rangeOf(m), 1),
 );
 
 // 3. Code-span delimiters at word boundaries: the code stays, the backticks go, with the space
@@ -94,8 +95,7 @@ const opensLineWithHash = (m: RegExpExecArray) =>
 // the emphasis rules: an escaped `\*` is a literal star, never a marker.
 const literals = proseRule("markdown-literals", /\\[!-/:-@[-`{-~]|&(?:lt|amp|#61);|<!-- -->/g, (m) => {
   const [found] = m;
-  const end = m.index + found.length;
-  if (!found.startsWith("\\")) return [{ start: m.index, end, by: ENTITIES.get(found) ?? "" }];
+  if (!found.startsWith("\\")) return [{ ...rangeOf(m), by: ENTITIES.get(found) ?? "" }];
   return opensLineWithHash(m) ? [] : [{ start: m.index, end: m.index + 1, by: "" }];
 });
 
