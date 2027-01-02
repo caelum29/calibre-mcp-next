@@ -40,6 +40,8 @@ interface World {
   /** What Calibre reads from an uploaded file, by file name. */
   uploads?: Record<string, UploadedMetadata>;
   twoLibraries?: boolean;
+  /** Files that may not be read. */
+  locked?: string[];
 }
 
 function world(given: World = {}) {
@@ -50,7 +52,7 @@ function world(given: World = {}) {
     matches: { [testLibrary.id]: given.matches ?? {} },
     uploads: given.uploads ?? {},
   });
-  const files = new FakeLocalFiles({ roots: ["/books"], files: given.files ?? {} });
+  const files = new FakeLocalFiles({ roots: ["/books"], files: given.files ?? {}, locked: given.locked ?? [] });
   const extractor = new FakeTextExtractor();
   const metadata = new FakeMetadataReader(given.embedded ?? {});
   const ports = {
@@ -721,6 +723,26 @@ describe("addBooks, numbered volumes", () => {
     const result = await adding("Candide [Book One]");
     expect(result.ok && result.value.files).toMatchObject([
       { outcome: "duplicate", duplicateOf: [19], reason: "title" },
+    ]);
+  });
+});
+
+describe("addBooks, an unreadable file (#868)", () => {
+  it.each([
+    ["paths", { paths: ["/books/a.epub", "/books/b.epub", "/books/c.epub"] }, "/books/"],
+    ["folder", { folder: "/books", paths: undefined }, ""],
+  ])("with %s, refuses it and adds the files before and after it", async (_, request, prefix) => {
+    const { add } = world({
+      files: { "/books/a.epub": "Alpha", "/books/b.epub": "Bravo", "/books/c.epub": "Charlie" },
+      locked: ["/books/b.epub"],
+    });
+
+    const result = await add(request);
+
+    expect(result.ok && result.value.files.map((file) => [file.path, file.outcome])).toEqual([
+      [`${prefix}a.epub`, "added"],
+      [`${prefix}b.epub`, "refused"],
+      [`${prefix}c.epub`, "added"],
     ]);
   });
 });
