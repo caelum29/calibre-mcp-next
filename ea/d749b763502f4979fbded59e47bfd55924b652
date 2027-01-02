@@ -1,0 +1,19 @@
+src/app/book-text.ts
+  s_4e4e66151fff8b::t_f06ce3e3ac916e 83,129-133,158
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ead749b763502f4979fbded59e47bfd55924b652",
+  "prompts": {},
+  "sessions": {
+    "s_4e4e66151fff8b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d6c73c19-b0f0-4561-bff2-af25ed9b3883",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
