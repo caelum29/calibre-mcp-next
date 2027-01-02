@@ -155,6 +155,40 @@ describe("bookChunks: borders at Figure markers", () => {
     ]);
   });
 
+  it("has in each Chunk the clean text of its span and parts of markers, whatever the text and the budget", async () => {
+    const line = fc.constantFrom("The lamp was lit.", "Figure 1. A lens", "Figure 2. The stairs to the lamp", "", "\f");
+    await fc.assert(
+      fc.asyncProperty(
+        fc.array(line, { minLength: 1, maxLength: 12 }),
+        fc.integer({ min: 64, max: 90 }),
+        async (lines, budget) => {
+          const text = lines.join("\n");
+          const figures = [
+            { index: 0, page: 1, label: "1", caption: "A lens" },
+            { index: 1, page: 2, label: "2", caption: "The stairs to the lamp" },
+          ];
+          const source: BookToCut = { text, converter: "pdftotext", figures, title: "T", authors: [] };
+          const entries = figures.map((each) => ({ ...each, captioned: true }));
+          const marked = injectFigureMarkers(text, { entries }, "pdf");
+          // whether each character of the text with markers belongs to a marker
+          const inMarker = Array.from({ length: marked.text.length }, () => false);
+          for (const { charOffset } of marked.markers) {
+            inMarker.fill(true, charOffset, marked.text.indexOf("\n", charOffset) + 1);
+          }
+          const chunks = await bookChunks(source, { countTokens: characters(budget), places: NO_PLACES });
+          expect(cleanSlices(text, chunks)).toEqual(
+            chunks.map((chunk) =>
+              chunk.text
+                .split("")
+                .filter((_, i) => !inMarker[chunk.marked.start + i])
+                .join(""),
+            ),
+          );
+        },
+      ),
+    );
+  });
+
   it("covers the clean Book text with no gap and no overlap, whatever the text and the budget", async () => {
     const line = fc.constantFrom("The lamp was lit.", "Figure 1. A lens", "Figure 2. The stairs to the lamp", "", "\f");
     await fc.assert(
@@ -231,6 +265,22 @@ describe("bookChunks: the Outline", () => {
     // the marker in the first Chunk is longer than the Front matter: by its marked span the Chunk would be body
     expect(places.frontMatterEnd).toBe(contents.length);
     expect(chunks.map(({ matterKind }) => matterKind).slice(0, 3)).toEqual(["front", "body", "body"]);
+  });
+
+  it("gives a Chunk that is one marker the kind of the text it stands before", async () => {
+    const lead = "The lamp room\n";
+    const long = "The lamp room of the harbour light, seen from the stairs at dusk";
+    const front = `Contents\n${"The stairs and the lamp room ..... 2\n".repeat(3)}`;
+    const body = `${front}\f${lead}${`Figure 1. ${long}\n`}${"The keeper cleaned the glass twice a day. ".repeat(4)}\f`;
+    const figures = [{ index: 0, page: 2, label: "1", caption: long }];
+    const book: BookToCut = { text: body, converter: "pdftotext", figures, title: "T", authors: [] };
+    const at = body.indexOf("Figure 1.");
+    const chunks = await bookChunks(book, {
+      countTokens: characters(100),
+      places: { ...NO_PLACES, frontMatterEnd: at },
+    });
+    const kindsOfMarkers = chunks.filter(({ charStart, charEnd }) => charStart === charEnd);
+    expect(kindsOfMarkers.map((chunk) => [chunk.charStart, chunk.matterKind])).toEqual([[at, "body"]]);
   });
 
   it("decides no border and no embedded text", async () => {

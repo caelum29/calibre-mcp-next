@@ -1,5 +1,5 @@
-// The Chunks (GLOSSARY) of one Book text, and the text that is embedded for each. Borders as the Old server's
-// src/semantic/book-encoder.ts cuts them; the way back to the clean Book text is not ported.
+// The Chunks (GLOSSARY) of one Book text, and the text that is embedded for each. The borders and the
+// budget are ported from the Old server's src/semantic/book-encoder.ts, whose Book text held the markers itself.
 import { matterKinds, type MatterKind, type PlacedChunk } from "../outline/matter-kind.js";
 import type { BookPlaces } from "../outline/place.js";
 import { chunkForEmbeddingAsync } from "./chunk-cuts.js";

@@ -4,6 +4,7 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { FIGURE_RULES_VERSION } from "../../../src/domain/figures/book-figures.js";
+import { chunkForEmbedding } from "../../../src/domain/index-text/chunk-cuts.js";
 import { bookChunks, embeddedText, type BookToCut } from "../../../src/domain/index-text/chunks.js";
 import { markFigures } from "../../../src/domain/index-text/marked-text.js";
 import { bookMetadataText } from "../../../src/domain/index-text/metadata-text.js";
@@ -102,6 +103,63 @@ describe("CHUNK_RULES_VERSION", () => {
       },
       CHANGED,
     ).toEqual(RESULTS.get(CHUNK_RULES_VERSION));
+  });
+});
+
+/** Words, sentence ends, headings and hostile cases in an order that looks random and never changes. */
+function mixedText(seed: number, pieces: readonly string[]): string {
+  let state = seed;
+  const next = (below: number) => {
+    state = (Math.imul(state, 1_103_515_245) + 12_345) >>> 0;
+    return (state >>> 8) % below;
+  };
+  return Array.from({ length: 400 }, () => pieces[next(pieces.length)]).join("");
+}
+
+const PIECES = [
+  ..."lamp , keeper ,the ,of ,harbour,clockwork , ,  ,. ,. The ,? ,! Lit ,; ,e.g. ,Fig. 3 ,)".split(","),
+  "φως; ",
+  "Ποιος ",
+  "лампа ",
+  "сходами, ",
+  "т. зв. ",
+  "\n",
+  "\n\n",
+  "\n## ",
+  "\n### ",
+  "😀",
+  "\u{10000}",
+  "\u{10FFFF}",
+  // whether a sentence ends before the digits is decided by the word after them, near or far
+  ...[20, 30, 40, 60, 70, 120].flatMap((length) => [". ", "etc. "].map((end) => end + "12 ".repeat(length / 3))),
+];
+
+/** A counter whose tokens are of uneven length, as a real tokenizer's are, so that the search takes more guesses. */
+const uneven = (text: string): number => {
+  let units = 2;
+  for (const char of text) units += /[\p{L}\p{N}]/u.test(char) ? (char > "z" ? 3 : 1) : 2;
+  return units;
+};
+
+const SMALL_WINDOWS = new Map<number, string>([[1, "c90d9a8f0af02596"]]);
+
+describe("CHUNK_RULES_VERSION, in small windows", () => {
+  it("goes up when a limit of the cutting moves", () => {
+    const cuts = [1, 2].flatMap((seed) => {
+      const text = mixedText(seed, PIECES);
+      return [COUNTERS[0], uneven].flatMap((lengthFn) =>
+        [undefined, "el"].flatMap((locale) =>
+          Array.from({ length: 16 }, (_, i) =>
+            chunkForEmbedding(text, {
+              budget: 30 + i * 9,
+              ...(lengthFn && { lengthFn }),
+              ...(locale === undefined ? null : { locale }),
+            }).map(({ charStart, charEnd }) => [charStart, charEnd]),
+          ),
+        ),
+      );
+    });
+    expect(digest(cuts), CHANGED).toBe(SMALL_WINDOWS.get(CHUNK_RULES_VERSION));
   });
 });
 
