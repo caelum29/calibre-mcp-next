@@ -1,6 +1,6 @@
 // Finds the code in ebook-convert's Markdown: `<pre>` blocks (indented by four spaces), code spans
-// (marked when they stand in a table) and backtick fences (Calibre 9.22 writes none). It reads the raw output, because the character
-// rules turn the no-break spaces that open a paragraph into the plain ones of a `<pre>`.
+// (marked when in a table) and backtick fences (Calibre 9.22 writes none). It reads the raw output,
+// because the character rules turn the no-break spaces that open a paragraph into the plain ones of a `<pre>`.
 
 import type { CodeRanges, CodeSpan, Range } from "./rules.js";
 
@@ -52,10 +52,10 @@ function skipContainers(line: string, at: number): { at: number; markers: number
 }
 
 /**
- * Tells the lines of a `<pre>` from prose, line after line, and says where a line's text begins. Calibre indents the text of a list item
- * by a tab, which sets it apart from the four spaces of code. In a quote it writes four spaces for
- * that tab, so there the open list items are counted. A `<pre>` right after a list in a quote looks the
- * same as a paragraph of the last item, and is read as prose.
+ * Tells the lines of a `<pre>` from prose, line after line, and says where a line's text begins.
+ * Calibre indents the text of a list item by a tab, which sets it apart from the four spaces of code.
+ * In a quote it writes four spaces for that tab, so there the open list items are counted. A `<pre>`
+ * right after a list in a quote looks the same as a paragraph of the last item, and is read as prose.
  */
 function lineReader(): (line: string) => { kind: LineKind; at: number } {
   /** Open list items at each quote depth; outside quotes none is counted. */
