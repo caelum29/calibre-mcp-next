@@ -17,7 +17,7 @@ export type OutlineSection = {
   /** Nesting depth, 1 = top level. */
   level: number;
   charStart: number;
-  /** Where the section ends: the next one at its level or higher, or an EPUB heading before it (#987). */
+  /** Where the section ends (`SectionRange.charEnd` says how). */
   charEnd: number;
   /** Index of the parent section in the same list; null at the top level. */
   parent: number | null;

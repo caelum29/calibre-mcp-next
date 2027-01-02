@@ -103,6 +103,40 @@ describe("the end of an EPUB section (#987)", () => {
     expect(placeAt(places, book.text.indexOf("## Summary")).section?.label).toEqual(["Alpha"]);
   });
 
+  it.each([
+    ["Routing basics", "### Routing basics", "# Routing"],
+    ["Unit testing", "## Unit testing", "## Testing"],
+    ["Chapter summary", "## Chapter summary", "## Summary"],
+  ])("does not take a heading that says only part of %s for its own", (entry, own, unlisted) => {
+    const book = epub([{ entry, body: part(own) + part(unlisted) }, NEXT]);
+    expect(ends(book)[entry]).toBe(book.text.indexOf(`\n${unlisted}\n`) + 1);
+  });
+
+  it("finds its own heading below its start when either of the two leads with a number", () => {
+    const book = epub([{ entry: "1. Types", body: PROSE + part("## Types") + part("## Unlisted") }, NEXT]);
+    expect(ends(book)["1. Types"]).toBe(book.text.indexOf("## Unlisted"));
+  });
+
+  it("takes the level of the heading that says its title, not of one above it", () => {
+    const book = epub([{ entry: "Alpha", body: `# Part one\n\n${part("## Alpha")}${part("## Summary")}` }, NEXT]);
+    expect(ends(book).Alpha).toBe(book.text.indexOf("## Summary"));
+  });
+
+  it("takes the level of its heading also where its document was found after it", () => {
+    const first = part("## Preface") + part("# Routing");
+    const found = part("## Basics") + part("## Advanced");
+    const book = epub([{ entry: "Preface", body: first }, { entry: "Routing", body: found }, NEXT]);
+    expect(ends(book)).toMatchObject({
+      Preface: book.text.indexOf("# Routing"),
+      Routing: book.text.indexOf("## Beta"),
+    });
+  });
+
+  it("reads a text of very many headings", () => {
+    const book = epub([{ entry: "Alpha", body: "## Alpha\n".repeat(200_000) }, NEXT]);
+    expect(ends(book).Alpha).toBe(book.text.indexOf("## Beta"));
+  });
+
   it("leaves a PDF's sections as they were", () => {
     const pages = [`Alpha\n${PROSE}## Summary\n${PROSE}`, `Beta\n${PROSE}`];
     const text = pages.join("\f");

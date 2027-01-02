@@ -25,7 +25,7 @@ export interface SectionRange {
   charStart: number;
   /**
    * Start of the next section at the same or a higher level (text end for the last); in an EPUB table of
-   * contents, earlier at a heading of that level or higher that it leaves out.
+   * contents, earlier by the rules of `section-ends.ts`.
    */
   charEnd: number;
   /** Index of the parent span in the same array; null at top level. */
