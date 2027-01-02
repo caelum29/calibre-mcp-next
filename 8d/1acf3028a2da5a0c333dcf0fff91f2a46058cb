@@ -1,0 +1,29 @@
+src/app/rank-passages.ts
+  s_7be177c4991c8b::t_097fcd5f7216c2 1-2,8,10-71
+  s_7be177c4991c8b::t_72d998ce407f4e 3-7,9
+test/eval/retrieval/corpus-ranking.ts
+  s_7be177c4991c8b::t_097fcd5f7216c2 1-23,25-34,36,45-68
+  s_7be177c4991c8b::t_f121221c118967 24,35,37-44
+src/app/ports/reranker.ts
+  s_7be177c4991c8b::t_097fcd5f7216c2 1-13
+test/eval/retrieval/connected.ts
+  s_7be177c4991c8b::t_097fcd5f7216c2 1,3-4,7-12
+test/eval/retrieval/gate-process.test.ts
+  s_7be177c4991c8b::t_097fcd5f7216c2 1-2,27-29,31,35-37
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8d1acf3028a2da5a0c333dcf0fff91f2a46058cb",
+  "prompts": {},
+  "sessions": {
+    "s_7be177c4991c8b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "05409393-7c3c-4f5f-88c7-eabcb475926b",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
