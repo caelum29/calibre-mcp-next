@@ -135,7 +135,6 @@ export class ReadBookTool {
     if (!window.ok) {
       const facts = { libraryId: failedLibraryId(window.error), bookIds: namedBookIds(id) };
       const message = describeError(window.error);
-      // the one failure of this tool that also carries its code in structuredContent
       return window.error.code === "format_file_missing"
         ? toolErrorInBothChannels(window.error, message, facts)
         : toolError(window.error.code, message, facts);
