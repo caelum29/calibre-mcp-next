@@ -9,6 +9,10 @@ Amended by [ADR-0052](0052-mcp-extensions-take-the-sdks-server-extension-shape.m
 the SDK's `ServerExtension`, `setup` runs before registration, and the log record of a throwing
 `setup` no longer names the extension.
 
+Note of 2027-01-02: the exit below has happened. `@nestjs/mcp` 1.1.0 ships the `extensions` option, so
+the patch is gone ([#1039](https://github.com/caelum29/calibre-mcp-next/issues/1039)): a `pnpm patch`
+did not travel with the packed package, and an npm install served no extensions.
+
 Decided with Artem on 2026-12-01, in a grilling after comparing `@nestjs/mcp` 0.0.5 with
 `@rekog/mcp-nest` 2.1.0.
 

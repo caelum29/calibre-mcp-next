@@ -72,8 +72,7 @@ read _Code comments_ there.
 
 - **No direct MCP SDK imports in src/**, except in `src/tools/extensions/`. `@nestjs/mcp` is the
   seam: it builds the SDK server and runs `serveStdio` under `McpStdioServer`. The extensions there
-  are the SDK's `ServerExtension`; our patch of the package hands them to its `McpServer` until
-  upstream ships that option
+  are the SDK's `ServerExtension`, handed to its `McpServer` by the module's `extensions` option
   ([ADR-0038](docs/adr/0038-nestjs-mcp-is-patched-with-an-extensions-option-until-upstream-ships-one.md),
   [ADR-0052](docs/adr/0052-mcp-extensions-take-the-sdks-server-extension-shape.md)).
 - **Keep `stdio: { legacy: "serve" }`** in `app.module.ts` until the clients we target (Claude
