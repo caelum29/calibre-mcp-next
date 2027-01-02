@@ -1,0 +1,7 @@
+{
+  "$comment": "What the Golden queries must go on holding, read by golden-set.test.ts. The Old server's thresholds.json without its blocks of the live library, its sweeps and its rank rules: the gate compares whole lists and the golden-set hash, which implies each of those rules.",
+  "figureCaption": { "queryCount": { "min": 6, "max": 8 } },
+  "figureNegative": { "queryCount": { "min": 3, "max": 4 } },
+  "backMatterTrap": { "queryIds": ["bmt-01", "bmt-02", "bmt-03", "bmt-04", "bmt-05", "bmt-06", "bmt-07"] },
+  "headingFrontMatter": { "queryIds": ["fmt-04", "fmt-05", "fmt-06"] }
+}
