@@ -182,3 +182,19 @@ describe("searchInBook", () => {
     expect(texts.requests[0]?.signal).toBe(signal);
   });
 });
+
+describe("searchInBook, a Cursor whose Format left the Book (#867)", () => {
+  it("is refused as a changed text, not as a missing Format", async () => {
+    const { search } = setup();
+    const first = await search({ id: 2, query: "a", limit: 1 });
+    const cursor = first.ok ? (first.value.nextCursor ?? "") : "";
+    // the same Cursor, on a shelf where Book 2 has only an EPUB now
+    const server = new FakeContentServer({ info: { libraries: [myBooks], defaultLibraryId: myBooks.id } });
+    const texts = new FakeBookTextSource({ "My_Books/2": { epub: "a" } });
+    const ports = { libraries: createLibraryResolver({ server }), texts, scanner: createVmRegexScanner() };
+    expect(await searchInBook(ports, { id: 2, query: "a", limit: 1, cursor })).toEqual({
+      ok: false,
+      error: { code: "invalid_cursor", reason: "text_changed" },
+    });
+  });
+});

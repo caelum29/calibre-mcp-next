@@ -9,8 +9,11 @@ describe("chooseExtractFormat", () => {
   it("honors an explicit, available preference", () => {
     expect(chooseExtractFormat(["pdf", "epub"], "pdf")).toBe("pdf");
   });
-  it("ignores an unavailable preference and falls back", () => {
-    expect(chooseExtractFormat(["pdf"], "mobi")).toBe("pdf");
+  it("chooses no other Format for one that was asked and is not there (#867)", () => {
+    expect(chooseExtractFormat(["pdf"], "mobi")).toBeUndefined();
+  });
+  it.each(["", "  "])("takes the preference order for a blank preference (%j)", (blank) => {
+    expect(chooseExtractFormat(["pdf", "epub"], blank)).toBe("epub");
   });
   it("returns undefined when nothing is extractable", () => {
     expect(chooseExtractFormat(["cbz", "djvu"])).toBeUndefined();

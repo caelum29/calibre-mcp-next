@@ -26,6 +26,21 @@ const FORMAT_PREFERENCE = [
 /** Plain-text-family formats — an empty extraction means an empty file, not a broken one. */
 const TEXT_FAMILY = new Set(["md", "markdown", "txt", "txtz", "text"]);
 
+/** The Book lacks the Format that was asked for: no other is read in its place (#867). */
+export interface AskedFormatNotFound {
+  code: "format_not_found";
+  bookId: number;
+  /** The Format as asked. */
+  format: string;
+  /** The Book's Formats. */
+  formats: string[];
+}
+
+/** What the model reads when the Format it asked for is not the Book's. */
+export function describeAskedFormatNotFound(error: AskedFormatNotFound): string {
+  throw new Error(`not implemented: ${error.bookId}`);
+}
+
 /** Pick a format to extract: honor `preference` if available, else first preferred present. */
 export function chooseExtractFormat(formats: string[], preference?: string): string | undefined {
   const have = new Set(formats.map((f) => f.toLowerCase()));

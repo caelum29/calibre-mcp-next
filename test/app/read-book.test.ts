@@ -154,3 +154,14 @@ describe("readBook", () => {
     expect(texts.requests[0]?.signal).toBe(signal);
   });
 });
+
+describe("readBook, a Cursor whose Format left the Book (#867)", () => {
+  it("is refused as a changed text, not as a missing Format", async () => {
+    const { read } = setup();
+    const cursor = encodeReadCursor({ libraryId: "My_Books", bookId: 2, format: "epub", textLength: 9, offset: 5 });
+    expect(await read({ id: 2, cursor })).toEqual({
+      ok: false,
+      error: { code: "invalid_cursor", reason: "text_changed" },
+    });
+  });
+});

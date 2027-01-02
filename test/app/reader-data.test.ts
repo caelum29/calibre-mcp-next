@@ -2,6 +2,7 @@
 // changed or lost its bytes, a Book that is gone, a Content Server that does not answer, a cover that
 // cannot be had.
 import { describe, expect, it } from "vitest";
+import { createBookTextSource } from "../../src/app/book-text.js";
 import { readerData, type ReaderDataPorts } from "../../src/app/reader-data.js";
 import type { ContentServerError } from "../../src/domain/content-server/content-server-error.js";
 import { err, ok } from "../../src/domain/kernel/result.js";
@@ -9,7 +10,10 @@ import { issueReaderHandle } from "../../src/domain/widget/reader-handle.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeBookTextSource } from "../fakes/fake-book-text-source.js";
 import { coverKey, FakeContentServer } from "../fakes/fake-content-server.js";
+import { FakeOutlineSourceReader } from "../fakes/fake-outline-source-reader.js";
 import { FakeSigner } from "../fakes/fake-signer.js";
+import { FakeTextExtractor } from "../fakes/fake-text-extractor.js";
+import { InMemoryTextCache } from "../fakes/in-memory-text-cache.js";
 
 const myBooks = aLibrary({ id: "My_Books", name: "My Books" });
 const file = { libraryId: "My_Books", bookId: 42, format: "PDF" };
@@ -110,5 +114,33 @@ describe("readerData on a PDF whose Book text has no page breaks (#971)", () => 
   it("counts the one page of a text that ends in its page break", async () => {
     const { ports, handle } = await over(shelf(), "One page.\f");
     expect(await readerData(ports, { handle })).toMatchObject({ ok: true, value: { pageCount: 1, pageStarts: [0] } });
+  });
+});
+
+describe("readerData, a Book that lost its PDF (#867)", () => {
+  // the PDF goes between the file's answer and the Book text, so the file is still served
+  it("draws nothing of another Format's text", async () => {
+    const server = new FakeContentServer({
+      info: { libraries: [myBooks], defaultLibraryId: myBooks.id },
+      books: { [myBooks.id]: [aBook({ id: 42, formats: ["PDF", "EPUB"] })] },
+      files: { "My_Books/42/PDF": new Uint8Array([1]), "My_Books/42/EPUB": new TextEncoder().encode("One\fTwo\f") },
+    });
+    const { handle } = await over(server, "One\fTwo\f", { offset: 0 });
+    const lookUp = server.book.bind(server);
+    server.book = async (libraryId, id) => {
+      const book = await lookUp(libraryId, id);
+      return book.ok && book.value ? ok({ ...book.value, formats: ["EPUB"] }) : book;
+    };
+    const texts = createBookTextSource({
+      server,
+      extractor: new FakeTextExtractor(),
+      reader: new FakeOutlineSourceReader(),
+      cache: new InMemoryTextCache(),
+    });
+    expect(await readerData({ server, texts, signer }, { handle })).toMatchObject({
+      ok: true,
+      value: { format: "PDF", pageCount: null, pageStarts: [], sections: [], quote: null },
+    });
+    expect(server.downloads).toEqual([]);
   });
 });

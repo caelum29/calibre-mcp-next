@@ -1,6 +1,7 @@
 // The BookTextSource port: a port over other ports, implemented by the use-case in app/book-text.ts
 // and bound in CalibreCoreModule (ADR-0019), so its file takes that name rather than an adapter group's.
 import type { BookNotFound } from "../../domain/book/book-details.js";
+import type { AskedFormatNotFound } from "../../domain/book-text/extract-format.js";
 import type { ExtractionError } from "../../domain/book-text/extraction-error.js";
 import type { MadeFrom } from "../../domain/book-text/format-stamp.js";
 import type { TextIdentity } from "../../domain/book-text/text-identity.js";
@@ -30,7 +31,7 @@ export interface BookText extends TextIdentity {
 }
 
 /** Every way getting a Book text can fail, each a value with its ErrorCode. */
-export type BookTextError = ContentServerError | BookNotFound | ExtractionError;
+export type BookTextError = ContentServerError | BookNotFound | ExtractionError | AskedFormatNotFound;
 
 /**
  * The Book text every Read use-case that reads inside a Book shares (ADR-0019): read, outline and
