@@ -21,7 +21,7 @@ function tempRoot(): string {
 }
 
 // Bump the version with the field set: a reader of the old shape must never take the new one.
-const FIELDS_BY_VERSION = new Map([[2, ["converter", "format", "offsetMap", "outlineSources", "text", "v"]]]);
+const FIELDS_BY_VERSION = new Map([[3, ["converter", "format", "offsetMap", "outlineSources", "text", "v"]]]);
 
 const key = (bookId: number): TextCacheKey => ({
   libraryId: "Shelf",

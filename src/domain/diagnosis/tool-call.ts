@@ -157,6 +157,7 @@ const SERVER_FAULT: Record<ErrorCode, boolean> = {
   // the model asks the user for a folder it may read; nothing is wrong with the machine
   path_not_allowed: false,
   folder_unreadable: false,
+  file_unreadable: false,
   // a converter missing, stuck or failing for no known reason is the server's machine, not the Book
   converter_missing: true,
   conversion_timeout: true,

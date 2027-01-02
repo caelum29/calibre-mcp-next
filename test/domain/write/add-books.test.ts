@@ -126,6 +126,18 @@ describe("describeAddRefusal", () => {
       "No file is at this path. Check the path, then call again.",
     ],
     [
+      { code: "file_unreadable", path: "/b/x.pdf", reason: "denied" } as const,
+      "This server may not read the file (no permission). Ask the user to give this server read access to it, or to add it in Calibre itself.",
+    ],
+    [
+      { code: "file_unreadable", path: "/b/x.pdf", reason: "read_failed" } as const,
+      "Reading the file failed. Ask the user to give this server read access to it, or to add it in Calibre itself.",
+    ],
+    [
+      { code: "file_unreadable", path: "/b/x.pdf", reason: "too_large" } as const,
+      "The file is too large for this server to read in one piece. Ask the user to add it in Calibre itself.",
+    ],
+    [
       { code: "file_corrupted", retryable: false, format: "pdf", detail: "Syntax Error" } as const,
       "The file is damaged or is not the format its name says (Syntax Error), so it was not uploaded.",
     ],

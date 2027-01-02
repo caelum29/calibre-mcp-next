@@ -34,7 +34,7 @@ fifteen. Semantic search and Figures are 37 more tickets, many of which wait for
 
 - Semantic search, Figures and what blocks them: #914, #915, #918, #959 to #962, #964 to #975, #983 to #1005, #1019;
 - fixes: #866 to #871, #976, #978, #1006, #1020, #1021;
-- the release: #699 to #702, #758, #773, #906.
+- the release: #699 to #702, #758, #773, #906, and the parts split off #699: #1039 to #1041.
 
 Another ticket gets it only on his word, and no ticket session sets it. The merge check reads the label of the
 issues a PR closes. A PR that closes none, or one without the label, is checked as before. The permission ends

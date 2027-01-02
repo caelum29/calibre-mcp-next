@@ -1,7 +1,7 @@
 // The quote calibre_show_book takes from a PDF's Book text at the offset it was opened at, for the
 // Reader to mark on the page (#718; the #711 amendment): the Book text and pdf.js's text layer agree
 // on short runs far better than on offsets. And what calibre_reader answers of it (ADR-0054). Pure.
-import { pdfPageAt, pdfPageSpans } from "../book-text/page-offsets.js";
+import { pageSpanAt } from "../outline/place.js";
 
 /** The longest quote, in characters (the Spec's highlight limit). */
 export const QUOTE_CHARS = 300;
@@ -12,8 +12,7 @@ const QUOTE_END = /(?<!^(?:\p{L}|[\d.]+)\.)(?<=[.!?])(?=\s)|\n/u;
 
 /** The text from `offset` to the end of its sentence or line, never past its page; null when it has none. */
 export function quoteAt(text: string, offset: number): string | null {
-  const pageBreak = text.indexOf("\f", offset);
-  const from = text.slice(offset, pageBreak === -1 ? text.length : pageBreak).trimStart();
+  const from = text.slice(offset, pageSpanAt(text, offset).end).trimStart();
   const end = QUOTE_END.exec(from)?.index ?? from.length;
   // a cut through a surrogate pair drops the half left over
   const quote = from.slice(0, Math.min(end, QUOTE_CHARS)).replace(/[\uD800-\uDBFF]$/, "");
@@ -33,7 +32,7 @@ export interface ReaderQuote {
   offsetShare: number | null;
 }
 
-/** The {@link ReaderQuote} of a place opened; `text` is the PDF's Book text, null when it could not be had. */
+/** The {@link ReaderQuote} of a place opened; `text` is the PDF's Book text, null when it or its pages are not known. */
 export function readerQuote(
   { offset, highlight }: { offset?: number; highlight?: string },
   text: string | null,
@@ -51,8 +50,7 @@ const lettersIn = (text: string): number => text.normalize("NFKC").match(/[\p{L}
 
 /** How much of the letters and digits of the page holding `offset` stands before it, from 0 to 1. */
 function shareBefore(text: string, offset: number): number {
-  const spans = pdfPageSpans(text);
-  const span = spans[pdfPageAt(spans, offset) - 1];
-  const total = span ? lettersIn(text.slice(span.start, span.end)) : 0;
-  return span && total > 0 ? lettersIn(text.slice(span.start, offset)) / total : 0;
+  const { start, end } = pageSpanAt(text, offset);
+  const total = lettersIn(text.slice(start, end));
+  return total > 0 ? lettersIn(text.slice(start, offset)) / total : 0;
 }

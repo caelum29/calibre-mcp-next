@@ -13,7 +13,7 @@ afterAll(() => rmSync(root, { recursive: true, force: true }));
 
 const key: TextCacheKey = { libraryId: "Shelf", bookId: 5, format: "epub", lastModified: "2026-11-01T00:00:00+00:00" };
 const stored = {
-  v: 2,
+  v: 3,
   format: "epub",
   converter: "ebook-convert",
   text: "Chapter one.",

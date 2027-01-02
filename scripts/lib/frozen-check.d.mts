@@ -23,7 +23,10 @@ export const TEST_FILE: RegExp;
 /** The PR body section that explains a changed RED line, as the reports quote it. */
 export const HEADING: string;
 
-/** The exit code (1: a RED line changed or removed with no exception; 2: git failed) and the report. */
+/**
+ * The exit code (1: a RED line changed or removed with no exception, or a Baseline file changed with no
+ * reason; 2: git failed) and the report.
+ */
 export interface FrozenCheckResult {
   code: 0 | 1 | 2;
   report: string;

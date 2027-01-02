@@ -18,7 +18,8 @@ export interface LocalFile {
 export interface LocalFiles {
   /**
    * The file at `path` when it resolves, links included, to a regular file inside an Add root. A
-   * path outside every root is refused before anything of it is read.
+   * path outside every root is refused before anything of it is read. A file that cannot be read is
+   * refused too, never thrown: `file_not_found` when it is gone, else `file_unreadable`.
    */
   open(path: string): Promise<Result<LocalFile, PathRefusal>>;
 
