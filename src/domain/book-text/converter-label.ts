@@ -4,7 +4,7 @@
 /** Every label a TextExtractor gives its raw text. */
 export const CONVERTER_LABELS = ["pdftotext", "ebook-convert", "ebook-convert:plain", "raw"] as const;
 
-/** The converter that made a raw text: `raw` is a TXT read as it is. */
+/** The converter that made a raw text: `raw` is a TXT this server decoded itself. */
 export type ConverterLabel = (typeof CONVERTER_LABELS)[number];
 
 const KNOWN: ReadonlySet<unknown> = new Set(CONVERTER_LABELS);

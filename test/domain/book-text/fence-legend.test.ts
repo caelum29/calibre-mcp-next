@@ -40,7 +40,7 @@ const passages = formatBookPassages(
     totalCapped: false,
     totalChars: 5,
     first: 1,
-    passages: [{ offset: 0, excerpt: "Emma." }],
+    passages: [{ offset: 0, excerpt: "Emma.", section: null, pageLabel: null }],
     nextCursor: null,
     hint: null,
   },

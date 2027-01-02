@@ -37,7 +37,7 @@ describe("searchInBook", () => {
         totalCapped: false,
         totalChars: TEXT.length,
         first: 1,
-        passages: [{ offset: TEXT.indexOf("Event sourcing"), excerpt: TEXT }],
+        passages: [{ offset: TEXT.indexOf("Event sourcing"), excerpt: TEXT, section: null, pageLabel: null }],
         nextCursor: null,
         hint: null,
       },
@@ -56,7 +56,12 @@ describe("searchInBook", () => {
     texts.setText({ libraryId: "My_Books", bookId: 3, format: "pdf" }, wrapped);
     const result = await search({ id: 3, query: "theatrical, the hero and heroine" });
     expect(result.ok && result.value.passages).toEqual([
-      { offset: 11, excerpt: "Admittedly theatrical, the hero and heroine are insipid." },
+      {
+        offset: 11,
+        excerpt: "Admittedly theatrical, the hero and heroine are insipid.",
+        section: null,
+        pageLabel: null,
+      },
     ]);
   });
 
@@ -99,7 +104,9 @@ describe("searchInBook", () => {
     const text = `Preface. Title${"b".repeat(20_000)}`;
     texts.setText({ libraryId: "My_Books", bookId: 5, format: "epub" }, text);
     const result = await search({ id: 5, query, mode });
-    expect(result.ok && result.value.passages).toEqual([{ offset: 9, excerpt: `Preface. Title${"b".repeat(335)}…` }]);
+    expect(result.ok && result.value.passages).toEqual([
+      { offset: 9, excerpt: `Preface. Title${"b".repeat(335)}…`, section: null, pageLabel: null },
+    ]);
   });
 
   it("finds a whole Cyrillic word in regex mode, not a longer one (#863)", async () => {

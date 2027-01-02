@@ -4,21 +4,26 @@
 // scopes to (#498, ADR-0044). A failed count, column or name read leaves that Library listed with that
 // fact unknown; only a failed library-info fails the listing. Domain + ports only.
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
+import { defaultLibraryIdOf } from "../domain/library/library-choice.js";
 import type { LibraryListing } from "../domain/library/library-listing.js";
 import { listedNames } from "../domain/library/named-searches.js";
 import { ok, type Result } from "../domain/kernel/result.js";
 import type { ContentServer } from "./ports/content-server.js";
+import type { Settings } from "./ports/runtime.js";
 
 type ListLibrariesServer = Pick<ContentServer, "bookCount" | "customColumns" | "libraryInfo" | "namedSearches">;
 
 export interface ListLibrariesPorts {
   server: ListLibrariesServer;
+  /** Read for the Default Library a user set, which is the one marked. */
+  settings?: Pick<Settings, "library">;
 }
 
 export async function listLibraries(ports: ListLibrariesPorts): Promise<Result<LibraryListing, ContentServerError>> {
   const info = await ports.server.libraryInfo();
   if (!info.ok) return info;
   const { libraries, defaultLibraryId } = info.value;
+  const defaultId = defaultLibraryIdOf(info.value, ports.settings?.library);
   const listed = await Promise.all(
     libraries.map(async (library) => {
       // side by side: a slow column read does not hold up the count, and the names share its request
@@ -34,7 +39,7 @@ export async function listLibraries(ports: ListLibrariesPorts): Promise<Result<L
       return {
         id: library.id,
         name: library.name,
-        isDefault: library.id === defaultLibraryId,
+        isDefault: library.id === defaultId,
         bookCount,
         customColumns,
         ...(savedSearches && { savedSearches }),
@@ -42,7 +47,8 @@ export async function listLibraries(ports: ListLibrariesPorts): Promise<Result<L
       };
     }),
   );
-  const defaultListed = listed.some((library) => library.isDefault);
+  // The Content Server's own default: a write never takes its Library from the setting.
+  const defaultListed = libraries.some((library) => library.id === defaultLibraryId);
   // An empty default is no default at all, not one to warn about.
   const unlistedDefault = defaultListed || defaultLibraryId === "" ? null : defaultLibraryId;
   return ok({ libraries: listed, unlistedDefault });

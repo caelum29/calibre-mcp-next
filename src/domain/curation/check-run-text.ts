@@ -1,6 +1,7 @@
 // The text of a check run (ADR-0010): what calibre_check_metadata shows the model, every fact of its
 // structuredContent included, since some clients show only the text. Each issue line carries its fix,
 // the ready change included, so a text-only client can apply it. Pure.
+import type { SelectionBoth, SelectionEmpty } from "../book/named-selection.js";
 import { fenceLongWithLegend, type FenceLongValue } from "../book-text/long-value.js";
 import type { UntrustedFence } from "../book-text/untrusted-fence.js";
 import { sentExpressionLine } from "../book/sent-expression.js";
@@ -123,9 +124,14 @@ function notFoundLine({ notFound }: MetadataCheckRun): string[] {
   return notFound.length === 0 ? [] : [`No Book has book_ids ${notFound.join(", ")}.`];
 }
 
-/** What the model reads when a call names Books both by query and by book_ids. */
-export function describeSelectionBoth(): string {
-  return "The call names Books both by query and by book_ids. Name them one way: pass query, or book_ids alone.";
+/** What the model reads when a run's way of naming Books is refused. */
+export function describeSelectionRefusal(reason: (SelectionBoth | SelectionEmpty)["reason"]): string {
+  switch (reason) {
+    case "selection_both":
+      return "The call names Books both by query and by book_ids. Name them one way: pass query, or book_ids alone.";
+    case "selection_empty":
+      return "The book_ids list names no Book. To run over the whole Library, leave out both book_ids and query.";
+  }
 }
 
 const plural = (n: number, noun: string): string => `${n} ${n === 1 ? noun : `${noun}s`}`;
