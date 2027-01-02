@@ -4,12 +4,14 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 import { BOOK_TEXT_SOURCE } from "../../src/app/ports/book-text.js";
+import { FIGURE_INVENTORY_SOURCE } from "../../src/app/ports/figure-inventory.js";
 import { NONCE_SOURCE } from "../../src/app/ports/runtime.js";
 import { UNTRUSTED_FENCE_LEGEND } from "../../src/domain/book-text/untrusted-fence.js";
 import { parityGaps } from "../catalog/channel-parity.js";
 import { aLibrary } from "../fakes/builders.js";
 import { FakeBookTextSource } from "../fakes/fake-book-text-source.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
+import { FakeFigureInventorySource } from "../fakes/fake-figure-inventory-source.js";
 import { FakeNonceSource, fakeNonce } from "../fakes/fake-nonce-source.js";
 import { connectStdio, type Connected } from "../helpers.js";
 
@@ -30,6 +32,7 @@ async function connect(texts: FakeBookTextSource): Promise<Connected["client"]> 
     providerOverrides: [
       { token: NONCE_SOURCE, value: new FakeNonceSource() },
       { token: BOOK_TEXT_SOURCE, value: texts },
+      { token: FIGURE_INVENTORY_SOURCE, value: new FakeFigureInventorySource(texts) },
     ],
   });
   open.push(connected);

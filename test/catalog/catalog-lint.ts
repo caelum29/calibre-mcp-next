@@ -57,6 +57,11 @@ export const DESCRIPTION_EXCEPTIONS = {
  * decided with Artem on 2026-11-30). A tool not named here stays within the budget.
  */
 export const OUTPUT_SCHEMA_EXCEPTIONS = {
+  calibre_read_book: {
+    max: 1850,
+    reason:
+      "#969 declares the Figures of a window with their Handles and Captions, how many more, and that none were read",
+  },
   calibre_get_book: {
     max: 2100,
     reason:

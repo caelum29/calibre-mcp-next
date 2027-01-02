@@ -14,13 +14,19 @@ export interface FormatFigures {
   inventory: BookFigures | undefined;
 }
 
+/** Which Figures to get: as for a Book text, and how long getting them from the file may take. */
+export interface FigureInventoryRequest extends BookTextRequest {
+  /** For an inventory that is not cached, the download included; omitted = the limit of each on its own. */
+  figuresMs?: number | undefined;
+}
+
 /** The Figure inventory every Slice that names Figures shares. */
 export interface FigureInventorySource {
   /**
    * The Figures of the Book text the same request gives. A PDF whose inventory could not be read says why, as an
    * error; its Book text still reads.
    */
-  figures(request: BookTextRequest): Promise<Result<FormatFigures, BookTextError>>;
+  figures(request: FigureInventoryRequest): Promise<Result<FormatFigures, BookTextError>>;
 }
 
 /** DI token for {@link FigureInventorySource}. */

@@ -8,6 +8,7 @@ import { searchInBook, type SearchInBookRequest } from "../../src/app/search-in-
 import { aLibrary } from "../fakes/builders.js";
 import { FakeBookTextSource } from "../fakes/fake-book-text-source.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
+import { FakeFigureInventorySource } from "../fakes/fake-figure-inventory-source.js";
 
 const myBooks = aLibrary({ id: "My_Books", name: "My Books" });
 const TEXT = "…the event store keeps every event. Event sourcing is a way to persist state as events.";
@@ -44,7 +45,7 @@ describe("searchInBook", () => {
     });
     const offset = result.ok ? (result.value.passages[0]?.offset ?? -1) : -1;
     const window = await readBook(
-      { libraries: createLibraryResolver({ server }), texts },
+      { libraries: createLibraryResolver({ server }), texts, inventories: new FakeFigureInventorySource(texts) },
       { id: 1, offset, maxChars: 500 },
     );
     expect(window.ok && window.value.text.startsWith("Event sourcing")).toBe(true);

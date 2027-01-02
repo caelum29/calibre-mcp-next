@@ -1,5 +1,5 @@
-// calibre_read_book: one window of a Book's text and where it starts, inside the Untrusted fence, with
-// the Cursor for the next. Always loaded (ADR-0008): reading a Book is a core step. The window stays
+// calibre_read_book: one window of a Book's text, where it starts and the Figures in it, the text and the Captions
+// inside the Untrusted fence, with the Cursor for the next. Always loaded (ADR-0008): reading a Book is a core step. The window stays
 // inside the result budget (ADR-0010).
 import { Inject, Injectable } from "@nestjs/common";
 import { Tool, type McpContext } from "@nestjs/mcp";
@@ -15,6 +15,8 @@ import {
   type BookWindow,
 } from "../domain/reading/book-window.js";
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
+import type { WindowFigures } from "../domain/figures/window-figures.js";
+import type { JsonObject } from "../domain/kernel/json.js";
 import { sectionLabelLine } from "../domain/outline/place.js";
 import { bookIdParam, namedBookIds } from "./kit/book-id.js";
 import { CoercedInt, optionalLimitParam } from "./kit/coerce.js";
@@ -64,13 +66,24 @@ const readBookOutput = z.object({
   page: z.number().int().nullable().describe("PDF page the window starts on."),
   text: z.string().describe("The window of Book text inside the Untrusted fence, as in the text content."),
   next_cursor: z.string().nullable(),
+  figures: z
+    .array(
+      z.object({
+        handle: z.string().describe("Pass it to calibre_get_figures."),
+        label: z.string(),
+        caption: z.string().describe("Fenced."),
+      }),
+    )
+    .optional(),
+  unlisted_figures: z.number().int().optional().describe("More figures here, not listed."),
+  figures_unread: z.boolean().optional().describe("Figures were not read."),
 });
 
 type ReadBookInput = z.infer<typeof readBookInput>;
 
 /** The window under its wire names (ADR-0008, *Wire names*), its text inside the result's fence. */
-function wireOf(window: BookWindow, wrap: WrapBookText): z.infer<typeof readBookOutput> {
-  return {
+function wireOf(window: BookWindow, wrap: WrapBookText) {
+  const wire = {
     library_id: window.libraryId,
     book_id: window.bookId,
     format: window.format,
@@ -85,7 +98,23 @@ function wireOf(window: BookWindow, wrap: WrapBookText): z.infer<typeof readBook
     page: window.pageLabel,
     text: wrap(window.text),
     next_cursor: window.nextCursor,
-  };
+  } satisfies z.infer<typeof readBookOutput>;
+  // absent, not empty, in a window without Figures
+  if (window.figures) return { ...wire, ...figureFields(window.figures, wrap) };
+  if (!window.figuresUnread) return wire;
+  return { ...wire, ...({ figures_unread: true } satisfies Partial<z.infer<typeof readBookOutput>>) };
+}
+
+/** The Figures of a window under their wire names, their Captions inside the fence. */
+function figureFields({ listed, unlisted }: WindowFigures, wrap: WrapBookText): JsonObject {
+  const figures = listed.map(({ handle, label, caption }) => ({
+    handle,
+    label,
+    // a Figure the Book prints a label alone for has nothing to fence
+    caption: caption === "" ? "" : wrap(caption),
+  })) satisfies z.infer<typeof readBookOutput>["figures"];
+  if (unlisted === 0) return { figures };
+  return { figures, ...({ unlisted_figures: unlisted } satisfies Partial<z.infer<typeof readBookOutput>>) };
 }
 
 function describeError(error: ReadBookError): string {

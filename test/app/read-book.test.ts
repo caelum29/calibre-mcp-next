@@ -7,6 +7,7 @@ import { encodeReadCursor } from "../../src/domain/reading/read-cursor.js";
 import { aLibrary } from "../fakes/builders.js";
 import { FakeBookTextSource } from "../fakes/fake-book-text-source.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
+import { FakeFigureInventorySource } from "../fakes/fake-figure-inventory-source.js";
 
 const myBooks = aLibrary({ id: "My_Books", name: "My Books" });
 const work = aLibrary({ id: "Work", name: "Work" });
@@ -22,7 +23,10 @@ function setup() {
     "Work/1": { pdf: "Work Book one." },
   });
   const read = (request: Partial<ReadBookRequest>) =>
-    readBook({ libraries: createLibraryResolver({ server }), texts }, { id: 1, maxChars: 4000, ...request });
+    readBook(
+      { libraries: createLibraryResolver({ server }), texts, inventories: new FakeFigureInventorySource(texts) },
+      { id: 1, maxChars: 4000, ...request },
+    );
   return { texts, read };
 }
 
@@ -199,7 +203,10 @@ function shelf() {
     "My_Books/3": { epub: "An EPUB text without chapters." },
   });
   return (request: Partial<ReadBookRequest>) =>
-    readBook({ libraries: createLibraryResolver({ server }), texts }, { id: 1, ...request });
+    readBook(
+      { libraries: createLibraryResolver({ server }), texts, inventories: new FakeFigureInventorySource(texts) },
+      { id: 1, ...request },
+    );
 }
 
 /** The window of a call that must succeed. */

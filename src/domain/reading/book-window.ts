@@ -2,6 +2,7 @@
 // Section label included, goes inside the Untrusted fence (calibre-mcp #643), which the text names
 // without its nonce, so a real closing delimiter appears only where a fence ends. Pure.
 import { UNTRUSTED_FENCE_LEGEND, type UntrustedFence } from "../book-text/untrusted-fence.js";
+import { formatUnreadFigures, formatWindowFigures, type WindowFigures } from "../figures/window-figures.js";
 import { describeOtherToolCursor, type InvalidCursor } from "../kernel/cursor.js";
 import type { Limit } from "../kernel/limit.js";
 import { bookPlaces, placeAt, sectionLabelLine, type Place, type PlacedText } from "../outline/place.js";
@@ -18,6 +19,10 @@ export type BookWindow = Place & {
   text: string;
   /** Continues at `end`; null where the read ends: its until, else the end of the Book text. */
   nextCursor: string | null;
+  /** Absent when none is placed in the window, or they could not be read. */
+  figures?: WindowFigures;
+  /** Set when they could not be read, so that the window is not taken for one without any. */
+  figuresUnread?: true;
 };
 
 /**
@@ -61,7 +66,7 @@ function lastLine({ nextCursor, end, totalChars }: BookWindow): string {
 
 /**
  * The window as text: where it sits in the Book text, how to read the fence, the Place it starts at, the
- * window inside `fence`, then the next Cursor or where the read ended.
+ * window inside `fence`, its Figures, then the next Cursor or where the read ended.
  */
 export function formatBookWindow(window: BookWindow, fence: UntrustedFence): string {
   const { bookId, format, start, end, totalChars, libraryId } = window;
@@ -70,6 +75,8 @@ export function formatBookWindow(window: BookWindow, fence: UntrustedFence): str
     UNTRUSTED_FENCE_LEGEND,
     ...placeLines(window, fence),
     fence.wrap(window.text),
+    ...(window.figures ? formatWindowFigures(window.figures, window, fence) : []),
+    ...(window.figuresUnread ? [formatUnreadFigures(window)] : []),
     lastLine(window),
   ].join("\n");
 }
