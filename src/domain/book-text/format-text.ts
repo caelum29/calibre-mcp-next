@@ -1,8 +1,10 @@
 // The steps every read of a Book's text shares (ADR-0063): download one Format, extract its raw text, check that it
 // has a text layer. Pure: the caller hands in the reads, with its own limits, page bound and signal in them.
 import type { ContentServerError } from "../content-server/content-server-error.js";
-import type { Result } from "../kernel/result.js";
+import { err, ok, type Result } from "../kernel/result.js";
+import { noTextReason } from "./extract-format.js";
 import type { ConversionAborted, ExtractionError } from "./extraction-error.js";
+import { hasTextLayer } from "./text-layer.js";
 
 /** One downloaded Format file, its Format lower case. */
 interface DownloadedFormat {
@@ -20,9 +22,17 @@ export interface FormatTextReads<Raw extends { text: string }> {
 export type FormatTextError = ContentServerError | ExtractionError;
 
 /** The raw text of `format` and the file it came from; a text that is no text layer is `no_text_layer`. */
-export function readFormatText<Raw extends { text: string }>(
-  _format: string,
-  _reads: FormatTextReads<Raw>,
+export async function readFormatText<Raw extends { text: string }>(
+  format: string,
+  reads: FormatTextReads<Raw>,
 ): Promise<Result<{ file: DownloadedFormat; raw: Raw }, FormatTextError>> {
-  throw new Error("not implemented");
+  const bytes = await reads.download(format);
+  if (!bytes.ok) return bytes;
+  const file = { format, bytes: bytes.value };
+  const raw = await reads.extract(file);
+  if (!raw.ok) return raw;
+  if (!hasTextLayer(format, raw.value.text)) {
+    return err({ code: "no_text_layer", retryable: false, format, reason: noTextReason(format) });
+  }
+  return ok({ file, raw: raw.value });
 }
