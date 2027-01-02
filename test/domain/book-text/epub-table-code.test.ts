@@ -58,6 +58,8 @@ describe("a code span outside a table keeps its backslash (#1047)", () => {
     ],
     ["after the table has ended", "| h |\n| --- |\n\n| `a\\|b` |", "| h |\n| --- |\n\n| a\\|b |"],
     ["in the lines before a table's header", "`a\\|b`\n| h |\n| --- |", "a\\|b\n| h |\n| --- |"],
+    // the header row opens with a pipe
+    ["under a line that only ends in a pipe", "a |\n| --- |\n`b\\|c`", "a |\n| --- |\nb\\|c"],
   ])("%s", (_where, raw, book) => {
     expect(epub(raw)).toBe(book);
   });
@@ -80,5 +82,12 @@ describe("a long table (#1047)", () => {
     const text = epub(`| h |\n| --- |\n${row}`);
     expect(performance.now() - from).toBeLessThan(1000);
     expect(text).toBe(`| h |\n| --- |\n| ${"|".repeat(100_000)} |`);
+  });
+});
+
+describe("a fence under a line of prose (#1047)", () => {
+  it("ends the paragraph, so no code span runs from the line into it", () => {
+    const raw = "see ``` end\n```\n\\(a\\)\n```";
+    expect(epub(raw)).toBe(raw);
   });
 });
