@@ -142,6 +142,15 @@ const describeOversize = ({ size, limit }: OversizeFile): string =>
   `The file is ${megabytes(size)} MB, over Calibre's upload limit of ${megabytes(limit)} MB, so it was not read or ` +
   "uploaded. Ask the user to add it in Calibre itself.";
 
+const GIVE_ACCESS = "Ask the user to give this server read access to it, or to add it in Calibre itself.";
+
+const UNREADABLE: Record<FileUnreadable["reason"], string> = {
+  denied: `This server may not read the file (no permission). ${GIVE_ACCESS}`,
+  read_failed: `Reading the file failed. ${GIVE_ACCESS}`,
+  // read access would not help: Node reads no file of this size in one piece
+  too_large: "The file is too large for this server to read in one piece. Ask the user to add it in Calibre itself.",
+};
+
 /** What the model reads about one refusal: the cause and the next step. */
 export function describeAddRefusal(error: AddRefusal): string {
   switch (error.code) {
@@ -155,7 +164,7 @@ export function describeAddRefusal(error: AddRefusal): string {
     case "file_not_found":
       return "No file is at this path. Check the path, then call again.";
     case "file_unreadable":
-      throw new Error(`not implemented: describeAddRefusal ${error.reason}`);
+      return UNREADABLE[error.reason];
     case "file_corrupted":
       return `The file is damaged or is not the format its name says (${error.detail}), so it was not uploaded.`;
     case "upload_too_large":
