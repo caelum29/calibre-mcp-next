@@ -38,6 +38,13 @@ describe("command line", () => {
     });
   });
 
+  it.each([
+    ["index", "rebuild"],
+    ["books", "build"],
+  ])("knows no %s %s", async (...args) => {
+    await expect(run(args)).resolves.toMatchObject({ code: 1, written: expect.stringMatching(/^The commands are:/) });
+  });
+
   it("says what it works with before the first request, then what failed and how to go on", async () => {
     vi.stubGlobal("fetch", async () => new Response("no", { status: 503 }));
 

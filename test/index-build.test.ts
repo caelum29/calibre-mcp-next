@@ -63,6 +63,13 @@ async function build(flags: string[], over: Partial<LoadedRuntime> = {}, free = 
   return { code, written };
 }
 
+/** The Index as another process opens it. */
+const openIndex = () =>
+  createSqliteIndexStore({
+    files: createIndexFiles({ dataDir: join(temp, "data"), embedder: hashEmbedder.description }),
+    clock: createSystemClock(),
+  });
+
 const start = () => [
   `Content Server: ${calibre.url}`,
   `Data directory: ${join(temp, "data")}`,
@@ -154,12 +161,33 @@ describe.skipIf(process.platform === "win32")("index build", () => {
     expect(runs).not.toHaveProperty("2.meta.stopped");
   });
 
+  it("writes as index build, and ends with 1 when its Index is gone", async () => {
+    let holder: string | undefined;
+    await serve({
+      intercept: (target) => {
+        // while the run is at its second Book
+        if (!/^\/get\/epub\/7\//i.test(target)) return undefined;
+        const other = openIndex();
+        const refused = other.claim("test-library", { writer: "another", booksTotal: 1 });
+        if (!refused.ok && refused.error.code === "index_busy") holder = refused.error.writer?.holder;
+        other.close();
+        rmSync(join(temp, "data", "library-indexes"), { recursive: true });
+        return undefined;
+      },
+    });
+    const startedAt = performance.now();
+    const { code, written } = await build([]);
+    expect({ code, holder }).toEqual({ code: 1, holder: `index build (process ${process.pid})` });
+    expect(written).toContain("1 Book added, 0 skipped, 2 remaining.");
+    const ended = logged.find((line) => line.includes("index run ended")) ?? "";
+    expect(ended).toContain('"stopped":"index_missing"');
+    const ms = Number(/"durationMs":(\d+)/.exec(ended)?.[1]);
+    expect(ms).toBeLessThanOrEqual(Math.ceil(performance.now() - startedAt));
+  });
+
   it("refuses while another run writes, and logs no start of a run that did not begin", async () => {
     await serve();
-    const other = createSqliteIndexStore({
-      files: createIndexFiles({ dataDir: join(temp, "data"), embedder: hashEmbedder.description }),
-      clock: createSystemClock(),
-    });
+    const other = openIndex();
     const claim = other.claim("test-library", { writer: "index build", booksTotal: 9 });
     const { code, written } = await build([]);
     if (claim.ok) claim.value.release();

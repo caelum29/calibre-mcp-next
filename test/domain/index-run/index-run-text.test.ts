@@ -62,6 +62,7 @@ describe("describeRunEvent", () => {
       { code: "format_file_missing", retryable: false, url: URL, bookId: 7, format: "epub" },
       "the file of its EPUB is gone from the Library",
     ],
+    [{ code: "models_missing", paths: ["/models/e5"] }, "These files of the search models are missing:\n  /models/e5"],
     [
       { code: "models_unusable", path: "/models/e5", reason: "no such input" },
       "The search model /models/e5 cannot be used: no such input.",
@@ -138,6 +139,10 @@ describe("describeRefusal", () => {
     { code: "index_damaged", file: "/i.sqlite", reason: "no" },
   ])("names the command that builds it for $code", (error) => {
     expect(describeRefusal(error, COMMANDS)).toContain(COMMANDS.build);
+  });
+
+  it("says that the disk is full before the first Book too", () => {
+    expect(describeRefusal({ code: "disk_full", folder: "/data" }, COMMANDS)).toMatch(/^The disk is full: \/data/);
   });
 
   it("names who writes into the Index", () => {
