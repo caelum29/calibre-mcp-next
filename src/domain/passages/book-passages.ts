@@ -1,12 +1,16 @@
-// The Passages of one Book text, as calibre_search_in_book reports them. Excerpts are Book text,
-// so each goes inside the Untrusted fence (one nonce per result); the text names the fence
-// without its nonce. Pure. The tool maps it to its structuredContent.
+// The Passages of one Book text, as calibre_search_in_book reports them. Excerpts and section titles
+// are Book text, so each goes inside the Untrusted fence (one nonce per result); the text names the
+// fence without its nonce. Pure. The tool maps it to its structuredContent.
 import { describeOtherToolCursor, type InvalidCursor } from "../kernel/cursor.js";
 import { oneLine } from "../kernel/one-line.js";
+import type { Place } from "../outline/place.js";
 import type { Passage, PassageMode } from "./passages.js";
 import type { InvalidPattern, PatternTimeout } from "./safe-regex.js";
 import { UNTRUSTED_FENCE_LEGEND, type UntrustedFence } from "../book-text/untrusted-fence.js";
 import type { Limit } from "../kernel/limit.js";
+
+/** A Passage with the Place of its match, which the excerpt around it may start before (ADR-0059). */
+export type PlacedPassage = Passage & Place;
 
 export type BookPassages = {
   libraryId: string;
@@ -21,7 +25,7 @@ export type BookPassages = {
   totalChars: number;
   /** Number of the first Passage on this page, from 1; 0 when nothing matched. */
   first: number;
-  passages: Passage[];
+  passages: PlacedPassage[];
   /** Continues after the last Passage on this page; null on the last page. */
   nextCursor: string | null;
   /** What to try when nothing matched; null otherwise. */
@@ -59,11 +63,26 @@ function lastLine(found: BookPassages): string {
   return `This is the last page: the Passages after the first ${found.total} are not listed. Narrow the query to reach them.`;
 }
 
+/**
+ * The excerpt as both channels fence it. The Section label is Book text, so it goes inside the fence with
+ * the excerpt, as its first line (ADR-0010, ADR-0059).
+ */
+export function labelledExcerpt({ excerpt, section }: PlacedPassage): string {
+  return section ? `${section.label.map(oneLine).join(" › ")}\n${excerpt}` : excerpt;
+}
+
+/** A Passage's line above its fence: its offset and, of its Place, what is known. */
+function passageLine({ offset, pageLabel, section }: PlacedPassage): string {
+  const page = pageLabel === null ? "" : `, PDF page ${pageLabel}`;
+  const span = section ? `, section ${section.start}–${section.end} (its titles are the first line)` : "";
+  return `- Passage at offset ${offset}${page}${span}:`;
+}
+
 /** The search as text: a summary, how to read the fence, one fenced excerpt per Passage, where the page sits. */
 export function formatBookPassages(found: BookPassages, fence: UntrustedFence): string {
   const length = `The Book text has ${found.totalChars} characters.`;
   if (found.total === 0) return [summaryLine(found), found.hint ?? "", length].join("\n");
-  const blocks = found.passages.map((p) => `- Passage at offset ${p.offset}:\n${fence.wrap(p.excerpt)}`);
+  const blocks = found.passages.map((p) => `${passageLine(p)}\n${fence.wrap(labelledExcerpt(p))}`);
   return [summaryLine(found), LEGEND_AND_HINT, ...blocks, length, shownLine(found), lastLine(found)].join("\n");
 }
 
