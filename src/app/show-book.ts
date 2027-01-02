@@ -1,7 +1,6 @@
 // Use-case: open a Book's PDF in the Reader at a page or a character offset (ADR-0051, #713, #715).
-// Loads the Book, checks it has a PDF, asks outline/place.ts for the page and the section there, and issues
-// the Reader's Handle for the file's current version. Without the Book text or its page breaks a page still
-// opens, its page count unknown; an offset does not. Domain + ports only.
+// Issues the Reader's Handle for the file's current version. Without the Book text or its page breaks a page
+// still opens, its page count unknown; an offset does not. Domain + ports only.
 import { chooseExtractFormat } from "../domain/book-text/extract-format.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
@@ -157,7 +156,7 @@ function foreignText(formats: string[], { format, offset }: ShowBookRequest): In
 }
 
 /** The place the Book opens at: the page, and what its Book text says of it. */
-type Place = Pick<ShownBook, "page" | "pages" | "noPageBreaks"> & ShownPlace;
+type PdfPlace = Pick<ShownBook, "page" | "pages" | "noPageBreaks"> & ShownPlace;
 
 /**
  * Without the Book text a page still opens, its count unknown; a character offset means nothing then. So
@@ -166,7 +165,7 @@ type Place = Pick<ShownBook, "page" | "pages" | "noPageBreaks"> & ShownPlace;
 function placeIn(
   book: Result<BookText, BookTextError>,
   { page = 1, offset }: ShowBookRequest,
-): Result<Place, BookTextError | PageOutOfRange | OffsetOutOfRange | OffsetWithoutPage> {
+): Result<PdfPlace, BookTextError | PageOutOfRange | OffsetOutOfRange | OffsetWithoutPage> {
   if (!book.ok) return offset === undefined ? uncountedPage(page) : book;
   const { text } = book.value;
   const places = bookPlaces(book.value);
@@ -201,7 +200,7 @@ const sectionTitle = (places: BookPlaces, offset: number): string | null =>
   placeAt(places, offset).section?.label.at(-1) ?? null;
 
 /** A page of a PDF whose page count is unknown: only a page below 1 is known not to be there. */
-function uncountedPage(page: number, why: Pick<ShownBook, "noPageBreaks"> = {}): Result<Place, PageOutOfRange> {
+function uncountedPage(page: number, why: Pick<ShownBook, "noPageBreaks"> = {}): Result<PdfPlace, PageOutOfRange> {
   if (page < 1) return err({ code: "invalid_position", page, pageCount: null });
   return ok({ page, pages: null, ...why, offset: null, quote: null, section: null });
 }

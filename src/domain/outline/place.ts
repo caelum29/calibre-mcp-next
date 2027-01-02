@@ -85,12 +85,16 @@ export function placeAt({ sections, pageStarts }: BookPlaces, offset: number): P
 export const pageLabelAt = (pageStarts: readonly number[], offset: number): number =>
   pageStarts.findLastIndex((start) => start <= offset) + 1;
 
-/** The span of the PDF page that holds the character at `offset`, or that the page break there ends. */
+/**
+ * The span of the PDF page that holds the character at `offset`, or that the page break there ends; of the
+ * last page for an offset past the end, which a Handle can name once the Book text got shorter.
+ */
 export function pageSpanAt(text: string, offset: number): PageSpan {
-  const end = text.indexOf("\f", offset);
+  const at = Math.min(offset, text.length - 1);
+  const end = text.indexOf("\f", at);
   return {
     // lastIndexOf reads a negative position as 0, so a page break at 0 would count as one before it
-    start: offset === 0 ? 0 : text.lastIndexOf("\f", offset - 1) + 1,
+    start: at <= 0 ? 0 : text.lastIndexOf("\f", at - 1) + 1,
     end: end === -1 ? text.length : end,
   };
 }

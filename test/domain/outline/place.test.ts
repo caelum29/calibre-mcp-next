@@ -143,6 +143,7 @@ describe("pageSpanAt", () => {
     { title: "a page from its first character", text: THREE_PAGES, offset: 4, span: { start: 4, end: 11 } },
     { title: "a page from inside it", text: THREE_PAGES, offset: 9, span: { start: 4, end: 11 } },
     { title: "the last page, which has no break", text: "One\fTwo", offset: 5, span: { start: 4, end: 7 } },
+    { title: "the last page for an offset past the end", text: "One\fTwo\f", offset: 20, span: { start: 4, end: 7 } },
     { title: "an empty first page", text: "\fTwo\f", offset: 0, span: { start: 0, end: 0 } },
   ])("gives $title", ({ text, offset, span }) => {
     expect(pageSpanAt(text, offset)).toEqual(span);

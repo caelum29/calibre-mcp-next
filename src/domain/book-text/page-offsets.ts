@@ -1,4 +1,5 @@
-// Page ↔ character-offset mapping over PDF Book text: pdftotext separates pages with `\f`.
+// Where pages and their first lines start in PDF Book text, from the `\f` pdftotext ends each page with;
+// which page an offset stands on is outline/place.ts.
 
 /** Start offset of each 1-based page (index p-1), from the text's `\f` page breaks. */
 export function scanPageStarts(text: string): number[] {
