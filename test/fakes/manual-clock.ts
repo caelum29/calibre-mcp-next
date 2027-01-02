@@ -1,8 +1,6 @@
-// A Clock the test drives, in place of the real one (#103, #198): time moves only through `sleep`,
-// which resolves at once, the jitter draws the value the test sets, and a request times out only
-// when the test expires it. Pair `holdAndExpire` with the replay server's `hold`, so the held
-// attempt can end only through this timeout. A Format download's limits are moments (#959): `advance`
-// moves the time and fires what came due on the way.
+// A Clock the test drives, in place of the real one (#103, #198): time moves only through `sleep`, which resolves
+// at once, and `advance`, which fires the timeouts due on the way (#959). `holdAndExpire` times a request out at any
+// moment: pair it with the replay server's `hold`, so the held attempt can end only through this timeout.
 import type { Clock } from "../../src/adapters/content-server/http/clock.js";
 import type { Canned } from "./replay-server.js";
 

@@ -64,10 +64,9 @@ export function bookFilesOver(
       return status === 200 ? ok(bytes) : err({ code: "bad_response", retryable: false, url: base, status });
     },
     async formatFile(file, limits) {
-      const cancelled = () => limits.signal?.aborted === true;
-      if (cancelled()) return err(conversionAborted(file.format));
       const outcome = await transport.download({ method: "GET", target: formatTarget(file) }, limits);
-      if (cancelled()) return err(conversionAborted(file.format));
+      // whatever the cancelled download ended with; fetch sends nothing for a signal already aborted
+      if (limits.signal?.aborted) return err(conversionAborted(file.format));
       if (!outcome.ok) return outcome;
       const { status, bytes } = outcome.value;
       return status === 200 ? ok(bytes) : err({ code: "bad_response", retryable: false, url: base, status });

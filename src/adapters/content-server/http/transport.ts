@@ -69,7 +69,7 @@ interface Attempts {
   endsAt: number;
   retry5xx: boolean;
   /** Called per attempt: gives the limit of each round trip in it, of which a login makes two. */
-  limit: () => () => RequestLimit;
+  limitsOfAttempt: () => () => RequestLimit;
   /** A cancelled call starts no other attempt and logs nothing. */
   signal?: AbortSignal | undefined;
 }
@@ -165,7 +165,7 @@ export function createTransport(settings: ContentServerSettings, log: RetryLog, 
     } catch (error) {
       const timedOut = error instanceof Error && error.name === "TimeoutError";
       if (!timedOut && neverSent(error)) return err({ code: "unreachable", retryable: true, url });
-      return err({ code: "no_answer", timedOut, stillReceiving: limit.stillReceiving() });
+      return err({ code: "no_answer", timedOut, stillReceiving: limit.cutWhileReceiving() });
     }
   }
 
@@ -200,21 +200,24 @@ export function createTransport(settings: ContentServerSettings, log: RetryLog, 
 
   function read(request: TransportRequest, retry5xx = true): Promise<Outcome> {
     const endsAt = clock.now() + settings.totalDeadlineMs;
-    const limit = () => {
+    const limitsOfAttempt = () => {
       const timeoutMs = Math.max(1, Math.min(settings.requestTimeoutMs, endsAt - clock.now()));
       return () => wholeRequest(clock.timeout(timeoutMs));
     };
-    return attempts(request, { endsAt, retry5xx, limit });
+    return attempts(request, { endsAt, retry5xx, limitsOfAttempt });
   }
 
   function download(request: TransportRequest, { endsAt, signal }: DownloadLimits): Promise<Outcome> {
-    const limit = () => () => downloadLimit(clock, { stallMs: settings.requestTimeoutMs, endsAt, signal });
-    return attempts(request, { endsAt: endsAt ?? Number.POSITIVE_INFINITY, retry5xx: true, limit, signal });
+    const limitsOfAttempt = () => () => downloadLimit(clock, { stallMs: settings.requestTimeoutMs, endsAt, signal });
+    return attempts(request, { endsAt: endsAt ?? Number.POSITIVE_INFINITY, retry5xx: true, limitsOfAttempt, signal });
   }
 
-  async function attempts(request: TransportRequest, { endsAt, retry5xx, limit, signal }: Attempts): Promise<Outcome> {
+  async function attempts(
+    request: TransportRequest,
+    { endsAt, retry5xx, limitsOfAttempt, signal }: Attempts,
+  ): Promise<Outcome> {
     for (let attempt = 1; ; attempt += 1) {
-      const outcome = readOutcome(await send(request, limit()));
+      const outcome = readOutcome(await send(request, limitsOfAttempt()));
       const failure = !outcome.ok
         ? outcome.error
         : outcome.value.status >= 500 && retry5xx
@@ -229,9 +232,10 @@ export function createTransport(settings: ContentServerSettings, log: RetryLog, 
         log.contentServerGaveUp(event);
         return err(failure.code === "timeout" ? { ...failure, attempts: attempt } : failure);
       }
-      log.contentServerRetry(event);
       await clock.sleep(delay, signal);
+      // logged once the wait is over: a cancel during it starts no retry
       if (signal?.aborted) return outcome;
+      log.contentServerRetry(event);
     }
   }
 

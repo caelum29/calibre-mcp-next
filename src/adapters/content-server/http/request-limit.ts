@@ -9,14 +9,14 @@ export interface RequestLimit {
   signal: AbortSignal;
   readBody(response: Response): Promise<Uint8Array>;
   /** Whether the total of a download cut it off while bytes were still coming. */
-  stillReceiving(): boolean;
+  cutWhileReceiving(): boolean;
 }
 
 /** A request and its whole body, until `signal` aborts. */
 export const wholeRequest = (signal: AbortSignal): RequestLimit => ({
   signal,
   readBody: async (response) => new Uint8Array(await response.arrayBuffer()),
-  stillReceiving: () => false,
+  cutWhileReceiving: () => false,
 });
 
 /** A download that ends after `stallMs` without a byte, at `endsAt`, or when the call is cancelled. */
@@ -41,7 +41,7 @@ export function downloadLimit(
       cutWhileReceiving = received && !stalled;
       ended.abort(timer.reason);
     };
-    timer.addEventListener("abort", check, { once: true });
+    timer.addEventListener("abort", check);
   };
   watch();
   return {
@@ -59,7 +59,7 @@ export function downloadLimit(
       }
       return joined(chunks);
     },
-    stillReceiving: () => cutWhileReceiving,
+    cutWhileReceiving: () => cutWhileReceiving,
   };
 }
 

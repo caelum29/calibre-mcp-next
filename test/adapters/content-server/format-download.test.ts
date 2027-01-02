@@ -188,3 +188,72 @@ describe("a Format download, cancelled", () => {
     expect(log.gaveUps).toEqual([]);
   });
 });
+
+/** Never resolves: only a cancel or a limit ends what waits for it. */
+const forever = () => new Promise<never>(() => {});
+
+/**
+ * Three chunks of which at least the first is read by the time this goes on. Each wait proves one more read of the
+ * clock after the last advance: the request's start, the headers, the first chunk.
+ */
+async function* aFewBytes(clock: ManualClock): AsyncGenerator<string> {
+  yield* paced(clock, ["%PDF", "-1", ".4"], 1);
+  await clock.untilRead();
+}
+
+/** A few bytes, then none while `ms` pass. */
+async function* thenSilence(clock: ManualClock, ms: number): AsyncGenerator<string> {
+  yield* aFewBytes(clock);
+  clock.advance(ms);
+  await forever();
+}
+
+// Added after the review of #959: what the tests above leave open about bytes that did arrive.
+describe("a Format download, bytes before the cut", () => {
+  it("counts the stall from the last byte, and a file that stalled is not one still being received", async () => {
+    const { result, server } = await download((clock) => ({ chunks: thenSilence(clock, 10_000) }), {
+      over: { maxRetries: 0 },
+      limits: { endsAt: START + 45_000 },
+    });
+    expect(result).toStrictEqual({
+      ok: false,
+      error: { code: "timeout", retryable: true, url: server.url, attempts: 1 },
+    });
+  });
+
+  it("calls a file still being received when its total ends less than a stall after its last byte", async () => {
+    const { result } = await download((clock) => ({ chunks: thenSilence(clock, 6000) }), {
+      limits: { endsAt: START + 5000 },
+    });
+    expect(result).toMatchObject({ ok: false, error: { code: "timeout", stillReceiving: true } });
+  });
+
+  it("gives the last attempt only the time that is left", async () => {
+    const clock = new ManualClock();
+    await download(silentFor(10_000), { clock, limits: { endsAt: START + 15_000 }, over: { maxRetries: 5 } });
+    // 10 s of the stall, then 15 s less those 10 s and a backoff of 1 ms
+    expect(clock.requested).toEqual([10_000, 4999]);
+  });
+
+  it("stops a cancelled call after bytes arrived", async () => {
+    const call = new AbortController();
+    async function* cancelledLater(clock: ManualClock): AsyncGenerator<string> {
+      yield* aFewBytes(clock);
+      call.abort();
+      await forever();
+    }
+    const { result, server } = await download((clock) => ({ chunks: cancelledLater(clock) }), {
+      limits: { signal: call.signal },
+    });
+    expect(result).toEqual(aborted);
+    expect(server.requests).toHaveLength(1);
+  });
+
+  it("writes no line for a retry that the cancel kept from starting", async () => {
+    const call = new AbortController();
+    const clock = new ManualClock();
+    clock.duringSleep = () => call.abort();
+    const { log } = await download(() => ({ status: 503 }), { clock, limits: { signal: call.signal } });
+    expect([log.retries, log.gaveUps]).toEqual([[], []]);
+  });
+});
