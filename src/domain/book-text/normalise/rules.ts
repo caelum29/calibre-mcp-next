@@ -1,7 +1,7 @@
 // Rule plumbing of the normalisation stage: the rule and rule-set shapes, the code ranges rules
 // leave alone, and the helpers rule sets build on.
 
-import { mergeTouching, toCleaned, type TextEdit } from "../offset-map.js";
+import { mergeTouching, toCleanedInOrder, type TextEdit } from "../offset-map.js";
 
 /** `[start, end)` of a text. */
 export interface Range {
@@ -44,12 +44,11 @@ export interface RuleSet {
 
 /** The code ranges after a pass: where its edits moved them. */
 export function moveCode(code: CodeRanges, edits: readonly TextEdit[]): CodeRanges {
-  const moved = <R extends Range>(range: R): R => ({
-    ...range,
-    start: toCleaned({ edits }, range.start),
-    end: toCleaned({ edits }, range.end),
-  });
-  return { fences: code.fences.map(moved), spans: code.spans.map(moved), all: code.all.map(moved) };
+  const moved = <R extends Range>(ranges: readonly R[]): R[] => {
+    const at = toCleanedInOrder(edits);
+    return ranges.map((range) => ({ ...range, start: at(range.start), end: at(range.end) }));
+  };
+  return { fences: moved(code.fences), spans: moved(code.spans), all: moved(code.all) };
 }
 
 /** True when `[start, end)` touches one of `ranges` (in document order, no overlaps). */
