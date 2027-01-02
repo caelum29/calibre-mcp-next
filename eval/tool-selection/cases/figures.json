@@ -203,7 +203,7 @@
   },
   {
     "id": "en-explain-figure-on-page",
-    "request": "Show me page 204 of book 14 as it is printed and explain the figure on it",
+    "request": "Explain the figure on PDF page 204 of book 14",
     "tags": {
       "intent": "get-figures",
       "difficulty": "medium",
