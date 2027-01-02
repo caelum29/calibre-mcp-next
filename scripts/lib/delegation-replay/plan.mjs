@@ -11,7 +11,7 @@ const deviationsOf = (body) => parseDecisions(body).filter(({ section }) => sect
 export function replayState({ versions, commits }) {
   const decided = versions.findIndex(({ body }) => DECISION.test(body));
   const asked = versions.at(decided === -1 ? -1 : decided - 1);
-  if (decided === 0 || asked === undefined) return { problem: "every version of the body holds a decision of Artem's" };
+  if (decided === 0) return { problem: "every version of the body holds a decision of Artem's" };
   // the body records a decision after the session built it (#766), so a commit between the two may be his answer;
   // one on top of a later commit holds that commit too
   const askedAt = Date.parse(asked.at);

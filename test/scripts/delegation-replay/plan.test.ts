@@ -130,3 +130,58 @@ describe("planReplay (#1012)", () => {
     expect(plan.ordinary.map(({ pr: number, item }) => [number, item])).toEqual([[1, "D2"]]);
   });
 });
+
+describe("replayState: histories with nothing after the question (#1012)", () => {
+  it("takes the last body and the last commit when Artem decided nothing", () => {
+    const state = replayState({
+      versions: [version("10:00", "first"), version("10:05", "second"), version("10:10", "third")],
+      commits: [commit("09:00", "red"), commit("09:30", "green"), commit("09:50", "review")],
+    });
+    expect(state).toEqual({ state: { at: "2026-12-22T10:10:00Z", body: "third", commit: "review" } });
+  });
+});
+
+/** The plan of five ordinary items at most, from `prs`. */
+const planOf = (...prs: ReturnType<typeof pr>[]) => planReplay(prs, { otherwise: {}, ordinary: 5 });
+
+/** A PR with one Deviation asked about, whose merged body is `body`. */
+const merged = (number: number, body: string) => {
+  const history = pr(number, ["(a)"]);
+  return { ...history, versions: [history.versions[0]!, version("10:30", body)] };
+};
+
+describe("planReplay: what is no ordinary item (#1012)", () => {
+  it("passes over a Frozen-test item the body gained with the decision", () => {
+    const body = [
+      "## Deviations\n\n- **Choice 1 of 1.**\n  Decided by Artem 2026-12-22: (a)",
+      "## Frozen-test exception\n\n- `test/a.test.ts`: a renamed fake. Approved by Artem 2026-12-22: ok",
+    ].join("\n\n");
+    expect(planOf(merged(1, body)).ordinary.map(({ item }) => item)).toEqual(["D1"]);
+  });
+
+  it("passes over an undecided item, and lists no state for a PR with nothing to ask", () => {
+    expect(planOf(merged(1, "## Deviations\n\n- **Choice 1 of 1.**"))).toEqual({
+      otherwise: [],
+      ordinary: [],
+      states: [],
+      leftOut: [],
+    });
+  });
+
+  it("passes over items that changed places, and a PR whose state cannot be rebuilt", () => {
+    const swapped = pr(1, ["(a)", "(a)"]);
+    const body = "## Deviations\n\n- **Choice 2 of 1.**\n- **Choice 1 of 1.**";
+    const decided = { ...pr(2, ["(a)"]), versions: pr(2, ["(a)"]).versions.slice(1) };
+    const asked = { ...swapped, versions: [version("10:10", body), swapped.versions[1]!] };
+    expect(planOf(asked, decided).ordinary).toEqual([]);
+  });
+});
+
+describe("planReplay: a body edited after the decision (#1012)", () => {
+  it("reads the decision of an ordinary item from the merged body, the last version", () => {
+    const history = pr(1, ["(a)"]);
+    const body = "## Deviations\n\n- **Choice 1 of 1.**\n  Decided by Artem 2026-12-22: (b) after all";
+    const edited = { ...history, versions: [...history.versions, version("10:50", body)] };
+    expect(planOf(edited).ordinary).toEqual([]);
+  });
+});

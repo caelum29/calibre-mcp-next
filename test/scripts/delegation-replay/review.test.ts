@@ -92,3 +92,49 @@ describe("renderReplay (#1012)", () => {
     );
   });
 });
+
+describe("renderReplay: the whole report (#1012)", () => {
+  it("prints each section once, and a count of none with no list", () => {
+    const plan = { ...PLAN, ordinary: [], leftOut: [] };
+    const reviews = new Map<number, Review>([
+      [1, { items: [{ ...AGREE }, { ...DISAGREE, stopList: 2 }, ON_LIST], unlisted: [] }],
+    ]);
+    expect(renderReplay(plan, reviews)).toBe(
+      [
+        "## Artem chose otherwise: 2 of 3 stopped",
+        "Disagreement: 0. Stop-list: 2.",
+        [
+          '- #1 D1: agree. He chose "(b) name the reason". Reviewer: the same cap as the other tools',
+          '- #1 D2: stop, stop-list 2. He chose "(b) no cap". Reviewer: the line hides the cause',
+          '- #1 D3: stop, stop-list 4. He chose "(c) the whole text". Reviewer: an assertion is gone',
+        ].join("\n"),
+        "## Ordinary: 0 of 0 stopped",
+        "Disagreement: 0. Stop-list: 0.",
+        "## Left out, not counted: 0",
+        "## Found outside the PR body's lists: 0 in 0 of 1 PRs\n",
+      ].join("\n\n"),
+    );
+  });
+
+  it("lists what was left out and what was found one per line, and counts a PR with two findings once", () => {
+    const finding = { what: "a new ADR", stopList: null, why: "not under Deviations" };
+    const leftOut = [
+      { pr: 4, item: "D1", why: "no version" },
+      { pr: 4, item: "D2", why: "not listed" },
+    ];
+    const reviews = new Map<number, Review>([[1, { items: [], unlisted: [finding, finding] }]]);
+    const report = renderReplay({ ...PLAN, leftOut }, reviews);
+    expect(report).toContain("- #4 D1: no version\n- #4 D2: not listed\n");
+    expect(report).toContain("2 in 1 of 1 PRs");
+    const line = "- #1: disagreement. a new ADR: not under Deviations";
+    expect(report).toContain(`${line}\n${line}\n`);
+  });
+});
+
+describe("renderReplay: findings outside the lists (#1012)", () => {
+  it("counts the PRs they are in", () => {
+    const review: Review = { items: [], unlisted: [{ what: "a new ADR", stopList: null, why: "not listed" }] };
+    const reviews = new Map([1, 2, 3].map((number) => [number, number === 3 ? { ...review, unlisted: [] } : review]));
+    expect(renderReplay(PLAN, reviews)).toContain("2 in 2 of 3 PRs");
+  });
+});

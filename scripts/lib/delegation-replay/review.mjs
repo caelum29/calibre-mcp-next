@@ -50,7 +50,7 @@ function itemLine({ pr, item, review, chose }) {
   return `- #${pr} ${item}: ${answer}.${chose === undefined ? "" : ` He chose "${chose}".`} Reviewer: ${review.why}`;
 }
 
-/** One group: how many of its answered items were stopped, by reason, and every item. */
+/** One group's sections: how many of its answered items were stopped, by reason, and every item. */
 function groupSection(title, items) {
   const answered = items.filter(({ review }) => review !== undefined);
   const stops = answered.filter(({ review }) => review.answer === "stop");
@@ -59,7 +59,7 @@ function groupSection(title, items) {
     `## ${title}: ${stops.length} of ${answered.length} stopped`,
     `Disagreement: ${stops.length - onList}. Stop-list: ${onList}.`,
     items.map(itemLine).join("\n"),
-  ].join("\n\n");
+  ];
 }
 
 /** The report as Markdown: per group how many items the reviewer stopped, and the list. */
@@ -73,12 +73,13 @@ export function renderReplay(plan, reviews) {
   const unlisted = [...reviews].flatMap(([pr, review]) => review.unlisted.map((finding) => ({ pr, ...finding })));
   const withUnlisted = new Set(unlisted.map(({ pr }) => pr)).size;
   const sections = [
-    groupSection("Artem chose otherwise", otherwise),
-    groupSection("Ordinary", plan.ordinary.map(reviewed)),
+    ...groupSection("Artem chose otherwise", otherwise),
+    ...groupSection("Ordinary", plan.ordinary.map(reviewed)),
     `## Left out, not counted: ${plan.leftOut.length}`,
     plan.leftOut.map(({ pr, item, why }) => `- #${pr} ${item}: ${why}`).join("\n"),
     `## Found outside the PR body's lists: ${unlisted.length} in ${withUnlisted} of ${reviews.size} PRs`,
     unlisted.map(({ pr, what, stopList, why }) => `- #${pr}: ${reasonOf(stopList)}. ${what}: ${why}`).join("\n"),
   ];
+  // an empty list is left out, or it would print blank lines
   return `${sections.filter((section) => section !== "").join("\n\n")}\n`;
 }
