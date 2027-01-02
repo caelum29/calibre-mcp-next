@@ -48,6 +48,15 @@ describe("formatFile", () => {
     });
   });
 
+  it.each([
+    [404, "No epub format for the book 3\n", "format_file_missing"],
+    [403, "No epub format for the book 3", "bad_response"],
+  ])("reads status %i with body %j as %s: only a 404 says the file is gone", async (status, body, code) => {
+    const server = await replay({ intercept: () => ({ status, body }) });
+    const result = await createContentServer(settings(server.url)).formatFile(EPUB_3, NO_END);
+    expect(result).toMatchObject({ ok: false, error: { code } });
+  });
+
   it("calls a 404 with any other text a bad response", async () => {
     const server = await replay({ intercept: () => ({ status: 404, body: "Not Found" }) });
     const result = await createContentServer(settings(server.url)).formatFile(EPUB_3, NO_END);
