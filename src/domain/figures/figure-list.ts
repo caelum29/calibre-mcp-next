@@ -71,18 +71,21 @@ export function figuresInRange(
   };
 }
 
-/** A Figure as the list shows it; `places` is undefined when its offset cannot be looked up. */
-export function listedFigure(source: FigureSource, figure: Figure, places: BookPlaces | undefined): ListedFigure {
-  const { label, caption, offset, page } = figure;
+/** The Place of a Figure; `places` is undefined when its offset cannot be looked up. */
+export function placeOfFigure({ offset, page }: Figure, places: BookPlaces | undefined): Place & { pageLabel: number } {
   const place = places && offset !== undefined ? placeAt(places, offset) : undefined;
+  // a text that ebook-convert made has no pages, and the Caption's own page is known all the same
+  return { section: place?.section ?? null, pageLabel: place?.pageLabel ?? page };
+}
+
+/** A Figure as the list shows it, its Place found as {@link placeOfFigure} does. */
+export function listedFigure(source: FigureSource, figure: Figure, places: BookPlaces | undefined): ListedFigure {
   return {
     handle: figureHandle(source, figure),
-    label,
-    caption: cut(oneLine(caption), LINE_CHARS),
-    offset: offset ?? null,
-    section: place?.section ?? null,
-    // a text that ebook-convert made has no pages, and the Caption's own page is known all the same
-    pageLabel: place?.pageLabel ?? page,
+    label: figure.label,
+    caption: cut(oneLine(figure.caption), LINE_CHARS),
+    offset: figure.offset ?? null,
+    ...placeOfFigure(figure, places),
   };
 }
 

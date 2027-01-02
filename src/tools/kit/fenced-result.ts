@@ -4,7 +4,7 @@ import type { NonceSource } from "../../app/ports/runtime.js";
 import { untrustedFence, type UntrustedFence } from "../../domain/book-text/untrusted-fence.js";
 import type { JsonObject } from "../../domain/kernel/json.js";
 import { toolOkWithBlocks, type OutcomeFacts } from "./result.js";
-import type { ImageBlock, ResourceBlock, ToolResult } from "./types.js";
+import type { AfterBlock, ToolResult } from "./types.js";
 
 /** Puts one piece of Book text inside the result's Untrusted fence. */
 export type WrapBookText = (text: string) => string;
@@ -17,8 +17,8 @@ export interface FencedResult<T> {
   data: T;
   /** `data` with each Book-text part passed through `wrap`; a part it skips reaches the client bare. */
   fenceData: (data: T, wrap: WrapBookText) => JsonObject;
-  /** The blocks after the text: a Widget tool's files, or a cover the model asked for (#474); their Book text passed through `wrap`. */
-  blocks?: (wrap: WrapBookText) => (ImageBlock | ResourceBlock)[];
+  /** The blocks after the text: a Widget tool's files, or the images the model asked for; their Book text passed through `wrap`. */
+  blocks?: (wrap: WrapBookText) => AfterBlock[];
   /** For the Server log only, as `toolOk` takes them. */
   facts?: OutcomeFacts;
 }

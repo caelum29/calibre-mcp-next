@@ -9,10 +9,10 @@ import { buildPdf } from "../../fixtures/books/pdf.js";
 import { tempDir } from "../../hooks/temp-repo.js";
 import { GENERATED_CASES, type DrawnFigure, type GeneratedCase } from "./generated-cases.js";
 import { figuresOf } from "./our-extraction.js";
-import { NOT_COMPUTED, scoreFigure, scoreNegativePage } from "./score.js";
+import { scoreFigure, scoreNegativePage } from "./score.js";
 
-const { pdftotext, pdfimages } = findConverters(process.env);
-const noPoppler = pdftotext === undefined || pdfimages === undefined;
+const { pdftotext, pdfimages, pdftoppm } = findConverters(process.env);
+const noPoppler = pdftotext === undefined || pdfimages === undefined || pdftoppm === undefined;
 
 async function extract({ pages, figures }: GeneratedCase) {
   const path = join(tempDir(), "case.pdf");
@@ -33,9 +33,9 @@ describe.skipIf(noPoppler)("the generated cases (needs poppler)", () => {
   });
 });
 
-/** Whether a verdict has nothing to repair; a crop that is not computed waits for #967. */
+/** Whether a verdict has nothing to repair. */
 const isRight = ({ gives: { caption, crop, entries } }: DrawnFigure): boolean =>
-  caption === "exact" && (crop === "ok" || crop === NOT_COMPUTED) && entries === "ok";
+  caption === "exact" && crop === "ok" && entries === "ok";
 
 describe("a generated case", () => {
   it("says what is missing exactly when its verdict is not right", () => {

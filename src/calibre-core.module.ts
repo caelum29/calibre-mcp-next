@@ -15,6 +15,8 @@ import { createCryptoNonceSource } from "./adapters/runtime/crypto-nonce.js";
 import { createSystemClock } from "./adapters/runtime/system-clock.js";
 import { createFileTextCache } from "./adapters/storage/file-text-cache.js";
 import { createLocalFigureSourceReader } from "./adapters/converters/local-figure-source-reader.js";
+import { createLocalPdfImageReader } from "./adapters/converters/local-pdf-image-reader.js";
+import { createSipsImageConverter } from "./adapters/converters/sips-image-converter.js";
 import { createLocalOutlineSourceReader } from "./adapters/converters/local-outline-source-reader.js";
 import { createLocalTextExtractor, type ConverterPaths } from "./adapters/converters/local-text-extractor.js";
 import { createLocalMetadataReader } from "./adapters/converters/local-metadata-reader.js";
@@ -37,8 +39,10 @@ import { LIBRARY_RESOLVER } from "./app/ports/library-resolver.js";
 import {
   CONVERTER_LOOKUP,
   FIGURE_SOURCE_READER,
+  IMAGE_CONVERTER,
   METADATA_READER,
   OUTLINE_SOURCE_READER,
+  PDF_IMAGE_READER,
   TEXT_EXTRACTOR,
 } from "./app/ports/converters.js";
 import { EMBEDDER } from "./app/ports/embedder.js";
@@ -212,6 +216,18 @@ const coreProviders = ({
       createLocalFigureSourceReader({ converters, signal }),
     inject: [CONVERTER_PATHS, ConverterShutdown],
   },
+  {
+    provide: PDF_IMAGE_READER,
+    useFactory: (converters: ConverterPaths, { signal }: ConverterShutdown) =>
+      createLocalPdfImageReader({ converters, signal }),
+    inject: [CONVERTER_PATHS, ConverterShutdown],
+  },
+  // macOS only: elsewhere the lookup finds no sips, and a request for images says so (ADR-0058)
+  {
+    provide: IMAGE_CONVERTER,
+    useFactory: ({ sips }: ConverterPaths, { signal }: ConverterShutdown) => createSipsImageConverter({ sips, signal }),
+    inject: [CONVERTER_PATHS, ConverterShutdown],
+  },
   ...writeProviders(settings),
 ];
 
@@ -241,6 +257,8 @@ export class CalibreCoreModule {
         DATA_DIR,
         BOOK_TEXT_SOURCE,
         FIGURE_INVENTORY_SOURCE,
+        PDF_IMAGE_READER,
+        IMAGE_CONVERTER,
         LIBRARY_RESOLVER,
         CATEGORY_ITEMS,
         REGEX_SCANNER,

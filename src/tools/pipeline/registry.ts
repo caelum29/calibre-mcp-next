@@ -10,6 +10,7 @@ import { CoverBoardTool } from "../cover-board.tool.js";
 import { FindBooksTool } from "../find-books.tool.js";
 import { GetBookOutlineTool } from "../get-book-outline.tool.js";
 import { GetBookTool } from "../get-book.tool.js";
+import { GetFiguresTool } from "../get-figures.tool.js";
 import { ListCategoryItemsTool } from "../list-category-items.tool.js";
 import { ListFiguresTool } from "../list-figures.tool.js";
 import { ListLibrariesTool } from "../list-libraries.tool.js";
@@ -61,7 +62,7 @@ export const toolProviders = [
 ] as const;
 
 /** The Figures tools (ADR-0061), listed after the Read tools whatever the Write gate says. */
-export const figuresToolProviders = [ListFiguresTool] as const;
+export const figuresToolProviders = [GetFiguresTool, ListFiguresTool] as const;
 
 /** The Curation tools (ADR-0041), listed after the Figures tools whatever the Write gate says: they only propose. */
 export const curationToolProviders = [CheckMetadataTool, FindIsbnTool, LookupMetadataTool, FindDuplicatesTool] as const;

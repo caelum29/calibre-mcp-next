@@ -4,7 +4,7 @@
 import type { ToolOutcome } from "../../domain/diagnosis/tool-call.js";
 import type { ErrorCode } from "../../domain/kernel/error-codes.js";
 import type { JsonObject } from "../../domain/kernel/json.js";
-import type { ImageBlock, InputRequiredResult, ResourceBlock, ToolResult } from "./types.js";
+import type { AfterBlock, ImageBlock, InputRequiredResult, ResourceBlock, ToolResult } from "./types.js";
 
 /** What a tool states about its call for the `tool call` line: the Library ID it resolved, the Book ids it acted on. */
 export interface OutcomeFacts {
@@ -40,11 +40,11 @@ export function toolOkWithResource(
   return toolOkWithBlocks(text, structuredContent, { blocks: [resource.resource], facts: resource.facts });
 }
 
-/** A success with images and embedded files after its text, for a Widget's app-only tool (#716). */
+/** A success with images, embedded files or more text after its first text block. */
 export function toolOkWithBlocks(
   text: string,
   structuredContent: JsonObject,
-  after: { blocks: (ImageBlock | ResourceBlock)[]; facts?: OutcomeFacts | undefined },
+  after: { blocks: AfterBlock[]; facts?: OutcomeFacts | undefined },
 ): ToolResult {
   return withOutcome({ content: [{ type: "text", text }, ...after.blocks], structuredContent }, after.facts ?? {});
 }

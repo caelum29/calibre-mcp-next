@@ -3,7 +3,7 @@
 // what the extraction gives today; `missing` says what is still wrong with it, and no case without it may be wrong.
 
 import type { PdfBox, PdfItem, PdfPage } from "../../fixtures/books/pdf.js";
-import type { RunVerdict } from "./score.js";
+import type { Verdict } from "./golden-set.js";
 
 /** A Figure a case draws, as the golden set describes one. */
 export interface DrawnFigure {
@@ -13,7 +13,7 @@ export interface DrawnFigure {
   box: PdfBox;
   /** How many captioned Figures the page has. */
   entries: number;
-  gives: RunVerdict;
+  gives: Verdict;
   /** What is wrong today, with the ticket that repairs it when there is one. */
   missing?: string;
 }
@@ -26,9 +26,10 @@ export interface GeneratedCase {
   without?: number[];
 }
 
-const CLEAN: RunVerdict = { found: true, caption: "exact", crop: "ok", entries: "ok" };
-// #967 computes the crop of a Figure that no single raster shows
-const VECTOR: RunVerdict = { ...CLEAN, crop: "not computed" };
+const CLEAN: Verdict = { found: true, caption: "exact", crop: "ok", entries: "ok" };
+// a Figure that no single raster shows gets the part of its page above the Caption, over the whole width
+const BAND: Verdict = { ...CLEAN, crop: "loose" };
+const WIDE_CROP = "a crop takes the whole width of the page, and what stands above the Figure";
 
 const PAINT_ORDER = "the n-th Caption takes the n-th raster in the order the page draws them";
 
@@ -158,7 +159,8 @@ export const GENERATED_CASES: readonly GeneratedCase[] = [
         page: 2,
         box: [130, 300, 430, 500],
         entries: 1,
-        gives: VECTOR,
+        gives: { ...CLEAN, crop: "wrong figure" },
+        missing: "the picture is on the page before, which its Caption does not say",
       },
     ],
     without: [1],
@@ -247,7 +249,8 @@ export const GENERATED_CASES: readonly GeneratedCase[] = [
         page: 1,
         box: [60, 60, 510, 350],
         entries: 1,
-        gives: VECTOR,
+        gives: BAND,
+        missing: WIDE_CROP,
       },
     ],
   },
@@ -269,7 +272,8 @@ export const GENERATED_CASES: readonly GeneratedCase[] = [
         page: 1,
         box: [130, 60, 430, 260],
         entries: 1,
-        gives: VECTOR,
+        gives: BAND,
+        missing: WIDE_CROP,
       },
     ],
   },

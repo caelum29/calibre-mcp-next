@@ -29,10 +29,9 @@ holds the rest. The merge-ready check does not accept such a run.
 | crop    | `none`, `wrong figure` (overlap under 0.3), `loose`, `ok` (at least 0.7); for an EPUB the right image file |
 | entries | `wrong`, `ok` (as many captioned Figures on the page as expected)                                          |
 
-A Figure whose crop the extraction does not compute yet (a vector drawing, a Figure of many rasters: #967) has the
-crop `not computed`. It is not clean, its crop is left out of the comparison with the frozen one, and the report
-counts such crops. A Golden figure with `raster: true` is shown by one raster of its file: for it a crop that is not
-computed is `none`. Only such a Figure gets a box: the place where its page draws that raster.
+The box is the part of the page that the image of `calibre_get_figures` shows: for a Figure of one raster, the place
+where its page draws that raster; for any other, the band of the page above its Caption, over the whole width, or the
+whole page when its Caption is not found there.
 
 Clean means exact, ok and ok. Each figure has two verdicts in the set's file: `old`, its Old extraction score,
 which never changes, and `frozen`, what our extraction gives. The loader refuses a `frozen` worse than `old`.
@@ -46,7 +45,9 @@ file, or the next table hides what it loses.
 A Book of a Format the extraction does not read yet (EPUB: #968) is named in the report as not run, and the tier runs
 without it.
 
-Image tokens per figure, which #853 wants in the report, wait for the first images (#967).
+The report also says what the image of each Golden figure costs the model at the standard size: its width × height
+/ 750, in tokens. It is no part of the bar. The run stops before the image conversion, which only macOS has: the real
+poppler draws the image, and a fake gives the size it would be converted to.
 
 ## Generated cases
 
@@ -57,7 +58,7 @@ and says in `missing` what is wrong.
 
 **A Caption on the page after its figure** gives one Figure on the Caption's page, with its Caption and no raster. The
 raster of the page before stays uncaptioned: only its place in the file could pair the two, and a wrong picture under a
-right Caption is worse than none. Whoever reads the Caption's page finds the picture one page back.
+right Caption is worse than none. `calibre_get_figures` shows the Caption's page, and `pages` shows the one before.
 
 ## When Figures code changes
 
@@ -74,7 +75,7 @@ A change that moves Figures from another path, the PDF converter for one, is not
 
 - `golden-set.ts`: the shape of a tier. Expected Captions hold the normalised form the server returns.
 - `extraction.ts`: the interface an extraction is measured through.
-- `connected.ts`: the extraction it runs: `our-extraction.ts`, the Figure inventory through its use-case. `raster-box.ts`
-  finds where a page draws a raster.
+- `connected.ts`: the extraction it runs: `our-extraction.ts`, the Figure inventory and the images through their
+  use-cases. `raster-box.ts` finds where a page draws a raster.
 - `generated-cases.ts`: the drawn PDFs.
 - `score.ts`, `tier.ts`, `golden-main.ts`: the checks, the run and its report, the command.

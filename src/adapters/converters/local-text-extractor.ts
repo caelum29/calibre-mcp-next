@@ -33,6 +33,10 @@ export interface ConverterPaths {
   pdftohtml?: string | undefined;
   /** poppler's list of a PDF's images (the Figure source reader runs it, not the extractor). */
   pdfimages?: string | undefined;
+  /** poppler's page renderer (the PDF image reader runs it). */
+  pdftoppm?: string | undefined;
+  /** macOS's image converter; looked for on macOS only, where another program of this name is not. */
+  sips?: string | undefined;
 }
 
 /** The converters to run and how long one conversion may take. */
@@ -46,8 +50,11 @@ export interface LocalTextExtractorOptions {
   now?: () => number;
 }
 
-/** The converters on PATH or in the usual install directories. */
-export function findConverters(env: NodeJS.ProcessEnv, options: { extraDirs?: string[] } = {}): ConverterPaths {
+/** The converters on PATH or in the usual install directories, on this `platform` unless given. */
+export function findConverters(
+  env: NodeJS.ProcessEnv,
+  options: { extraDirs?: string[]; platform?: NodeJS.Platform } = {},
+): ConverterPaths {
   const find = (name: string) => findBinary(env, name, options.extraDirs);
   return {
     pdftotext: find("pdftotext"),
@@ -55,6 +62,8 @@ export function findConverters(env: NodeJS.ProcessEnv, options: { extraDirs?: st
     pdfinfo: find("pdfinfo"),
     pdftohtml: find("pdftohtml"),
     pdfimages: find("pdfimages"),
+    pdftoppm: find("pdftoppm"),
+    sips: (options.platform ?? process.platform) === "darwin" ? find("sips") : undefined,
   };
 }
 

@@ -3,9 +3,12 @@
 import { expect, it } from "vitest";
 import { describeUnreadFigures } from "../../../src/domain/figures/figure-errors.js";
 
-it("says to try again when the program stopped, not that the Figures cannot be listed", () => {
+it.each([
+  ["list", "Reading the Figures of the PDF", "cannot be listed"],
+  ["show", "Reading the images of the PDF", "cannot be shown"],
+] as const)("says to try again when the program stopped, not that it can never %s", (purpose, reading, never) => {
   const error = { code: "extraction_failed", retryable: true, format: "pdf", detail: "spawn EAGAIN" } as const;
-  const message = describeUnreadFigures(error);
-  expect(message).toMatch(/^Reading the Figures of the PDF stopped .*\(spawn EAGAIN\)\. Try again/);
-  expect(message).not.toContain("cannot be listed");
+  const message = describeUnreadFigures(error, purpose);
+  expect(message).toMatch(new RegExp(String.raw`^${reading} stopped .*\(spawn EAGAIN\)\. Try again`));
+  expect(message).not.toContain(never);
 });
