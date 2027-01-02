@@ -17,6 +17,8 @@ export interface ExcerptOptions {
   stemmer: LanguageStemmer;
 }
 
+// Wide enough that an agent can often use a Passage without opening the Book (calibre-mcp #708).
+const EXCERPT_CHARS = 800;
 // Stems shorter than this are noise even when they are no stop words.
 const MIN_TERM_CHARS = 3;
 // How far back from a word to look for the start of its sentence, and how far the head of a text may move
@@ -146,4 +148,23 @@ function wordStartFrom(text: string, from: number, limit: number): number {
   if (from === 0 || /\s/.test(text.charAt(from - 1))) return from;
   const space = text.slice(from, limit).search(/\s/);
   return space === -1 ? from : from + space + 1;
+}
+
+/** A Chunk as an excerpt is cut from it. */
+interface ShownChunk {
+  /** Where it starts in the clean Book text. */
+  charStart: number;
+  /** Its words there, without Figure markers. */
+  cleanText: string;
+}
+
+/** The excerpt of a Chunk that answers `question`, and where it starts in the clean Book text. */
+export function passageExcerpt(
+  { charStart, cleanText }: ShownChunk,
+  { question, inOneBook, stemmer }: { question: string; inOneBook: boolean; stemmer: LanguageStemmer },
+): { offset: number; excerpt: string } {
+  // inside one Book the whole Chunk is shown: the agent has chosen the Book and reads on in it
+  const width = inOneBook ? cleanText.length : EXCERPT_CHARS;
+  const { start, text } = excerptWindow(cleanText, question, { width, stemmer });
+  return { offset: charStart + start, excerpt: text };
 }

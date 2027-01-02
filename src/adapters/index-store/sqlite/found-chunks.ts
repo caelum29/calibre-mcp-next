@@ -47,7 +47,9 @@ export function foundChunks(db: DatabaseSync, chunks: readonly ScoredChunk[]): F
   const books = booksOf(db, chunks);
   const rows = db
     .prepare(
-      `SELECT chunk_id, char_start, char_end, marked_start, marked_end, body FROM chunks JOIN chunk_texts USING (chunk_id)
+      `SELECT chunk_id, char_start, char_end, marked_start, marked_end, chunk_texts.body,
+         coalesce(chunk_clean_texts.body, chunk_texts.body) AS clean_body
+       FROM chunks JOIN chunk_texts USING (chunk_id) LEFT JOIN chunk_clean_texts USING (chunk_id)
        WHERE chunk_id ${IN_IDS}`,
     )
     .all(idList(chunks.map(({ unitId }) => unitId)));
@@ -61,7 +63,7 @@ export function foundChunks(db: DatabaseSync, chunks: readonly ScoredChunk[]): F
       {
         ...chunk,
         text: String(row.body),
-        cleanText: "not implemented",
+        cleanText: String(row.clean_body),
         charStart: Number(row.char_start),
         charEnd: Number(row.char_end),
         marked: { start: Number(row.marked_start), end: Number(row.marked_end) },

@@ -67,5 +67,9 @@ export async function bookChunks(book: BookToCut, { countTokens, places }: Chunk
     marked: { start: charStart, end: charEnd },
   }));
   const kinds = matterKinds(places, { totalChars: book.text.length, chunks: placed });
-  return placed.map((chunk, i) => ({ ...chunk, matterKind: kinds[i] ?? "body", cleanText: "not implemented" }));
+  return placed.map((chunk, i) => ({
+    ...chunk,
+    matterKind: kinds[i] ?? "body",
+    cleanText: book.text.slice(chunk.charStart, chunk.charEnd),
+  }));
 }
