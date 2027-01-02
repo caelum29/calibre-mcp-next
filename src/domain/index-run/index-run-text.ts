@@ -31,14 +31,26 @@ export const BUILD_FLAGS = [
   "--again                  with --within: makes those Books again, also the ones the Index holds",
 ];
 
-/** What `--again` alone gets. `index` is the Index file, or the folder of them when the Library is not known. */
-export const describeAgainAlone = (index: string): string =>
-  [
-    "--again makes the Books of a Selection again, so it needs --within <expression>.",
-    "To make the whole Library again, delete its Index, then run index build without --again:",
-    `  ${index}`,
-    "Delete the files of the same name that end in -wal and -shm too, if they are there.",
+/** Where the Index to delete lies: its file, or the folder of all of them when the Library is not known. */
+export type IndexPlace = { file: string } | { folder: string };
+
+/** What `--again` alone gets. */
+export function describeAgainAlone(place: IndexPlace): string {
+  const needs = "--again makes the Books of a Selection again, so it needs --within <expression>.";
+  const besides = "Delete the files of the same name that end in -wal and -shm too, if they are there.";
+  if ("file" in place) {
+    const how = "To make the whole Library again, delete its Index, then run index build without --again:";
+    return [needs, how, `  ${place.file}`, besides].join("\n");
+  }
+  return [
+    needs,
+    // the folder alone would read as the thing to delete, with the Indexes of the other Libraries in it
+    "To make the whole Library again, delete only the Index of that Library, then run index build without --again.",
+    "This folder holds one Index per Library, each named after its Library ID:",
+    `  ${place.folder}`,
+    "With --library <id>, and the Content Server running, this message names the file.",
   ].join("\n");
+}
 
 /** Why another argument is refused, and the flags there are. */
 export function describeRefusedFlag(refused: RefusedFlag): string {
@@ -52,7 +64,8 @@ export function describeRunEvent(event: IndexRunEvent, again: boolean): string {
   if (event.kind === "started") return describeStarted(event, again);
   const place = `${event.number} of ${event.of}: Book ${event.bookId}`;
   if (event.kind === "skipped") return `${place} skipped: ${reasonOf(event.error)}`;
-  return `${place}, ${event.chunks === 1 ? "1 Chunk" : `${event.chunks} Chunks`}`;
+  const indexed = `${place}, ${event.chunks === 1 ? "1 Chunk" : `${event.chunks} Chunks`}`;
+  return event.figuresUnread ? `${indexed}, without its Figures: ${reasonOf(event.figuresUnread)}` : indexed;
 }
 
 function describeStarted(

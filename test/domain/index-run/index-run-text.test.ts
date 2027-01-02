@@ -35,6 +35,19 @@ describe("describeRunEvent", () => {
     );
   });
 
+  it("says on its line why an indexed Book has no Figures", () => {
+    const figuresUnread = {
+      code: "converter_missing",
+      retryable: false,
+      format: "pdf",
+      converter: "pdfimages",
+    } as const;
+    const event = { kind: "indexed", bookId: 7, number: 2, of: 9, chunks: 41, figuresUnread } as const;
+    expect(describeRunEvent(event, false)).toBe(
+      "2 of 9: Book 7, 41 Chunks, without its Figures: reading its PDF needs pdfimages, which is not installed",
+    );
+  });
+
   it.each<[BookFailure, string]>([
     [{ code: "no_extractable_format", retryable: false, formats: ["ZIP"] }, "no Format with text"],
     [{ code: "no_text_layer", retryable: false, format: "pdf", reason: "a scan" }, "its PDF has no text layer"],

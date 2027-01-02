@@ -1,4 +1,5 @@
 // What one run over an Index reports while it goes on and when it is over (ADR-0060). Books are named by their ids only.
+import type { ExtractionError } from "../book-text/extraction-error.js";
 import type { BookTextError } from "../book-text/failure-cause.js";
 import type { ContentServerError } from "../content-server/content-server-error.js";
 import type { IndexError } from "../index-file/index-error.js";
@@ -17,7 +18,8 @@ export interface SkippedBook {
 export type IndexRunEvent =
   /** The run knows its Books: of the `selected` ones it takes `waiting`. `hints` are about the expression. */
   | { kind: "started"; libraryId: string; selected: number; waiting: number; hints: string[] }
-  | { kind: "indexed"; bookId: number; number: number; of: number; chunks: number }
+  /** `figuresUnread` is why the Book has no Figure markers, when its Figures could not be read. */
+  | { kind: "indexed"; bookId: number; number: number; of: number; chunks: number; figuresUnread?: ExtractionError }
   | ({ kind: "skipped"; number: number; of: number } & SkippedBook);
 
 /** Why a run ended with Books left. */

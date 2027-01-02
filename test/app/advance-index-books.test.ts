@@ -9,6 +9,7 @@ import { createLibraryResolver } from "../../src/app/library-resolver.js";
 import { conversionAborted } from "../../src/domain/book-text/extraction-error.js";
 import { TEXT_RULES_VERSION } from "../../src/domain/book-text/text-identity.js";
 import { FIGURE_RULES_VERSION, type Figure } from "../../src/domain/figures/book-figures.js";
+import type { IndexRunEvent } from "../../src/domain/index-run/index-run.js";
 import { CHUNK_RULES_VERSION } from "../../src/domain/index-text/rules-version.js";
 import { err, ok } from "../../src/domain/kernel/result.js";
 import { OUTLINE_RULES_VERSION } from "../../src/domain/outline/rules-version.js";
@@ -155,10 +156,19 @@ describe("advanceIndex: one Book", () => {
     expect(asked).toEqual([expect.objectContaining({ bookId: 2, format: "pdf", read: BUILD_READ })]);
   });
 
-  it("indexes it without markers when this computer cannot read its Figures", async () => {
-    inventories.failWith({ code: "converter_missing", retryable: false, format: "pdf", converter: "pdfimages" });
-    await expect(run()).resolves.toMatchObject({ value: { added: 2, skipped: [] } });
+  it("indexes it without markers when this computer cannot read its Figures, and says why", async () => {
+    const error = { code: "converter_missing", retryable: false, format: "pdf", converter: "pdfimages" } as const;
+    inventories.failWith(error);
+    const events: IndexRunEvent[] = [];
+    await expect(run({ report: (event) => events.push(event) })).resolves.toMatchObject({
+      value: { added: 2, skipped: [] },
+    });
     expect(markersOf(2)).toBe(false);
+    const indexed = events.filter(({ kind }) => kind === "indexed");
+    expect(indexed).toStrictEqual([
+      { kind: "indexed", bookId: 2, number: 1, of: 2, chunks: 1, figuresUnread: error },
+      { kind: "indexed", bookId: 1, number: 2, of: 2, chunks: 1 },
+    ]);
   });
 
   it("indexes it without markers when the Figures are of another text", async () => {

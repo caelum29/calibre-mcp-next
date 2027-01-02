@@ -271,7 +271,13 @@ describe.skipIf(process.platform === "win32")("index build", () => {
   it("names the folder of the Indexes when --again does not say which of several Libraries", async () => {
     await serve({ libraries: ["novels", "manuals"] });
     const { written } = await build(["--again"]);
-    expect(written[5]).toBe(`  ${join(temp, "data", "library-indexes")}`);
+    expect(written.slice(3)).toEqual([
+      "--again makes the Books of a Selection again, so it needs --within <expression>.",
+      "To make the whole Library again, delete only the Index of that Library, then run index build without --again.",
+      "This folder holds one Index per Library, each named after its Library ID:",
+      `  ${join(temp, "data", "library-indexes")}`,
+      "With --library <id>, and the Content Server running, this message names the file.",
+    ]);
     const named = await build(["--again", "--library", "manuals"]);
     expect(named.written[5]).toMatch(/library-indexes\/manuals-[\da-f]{12}\.sqlite$/);
   });

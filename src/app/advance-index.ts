@@ -4,7 +4,7 @@ import type { Book } from "../domain/book/book.js";
 import { publicationYear } from "../domain/book/calendar-day.js";
 import { selectByQuery } from "../domain/book/query-selection.js";
 import { EVERY_HIT } from "../domain/book/search.js";
-import { isExtractionError } from "../domain/book-text/extraction-error.js";
+import { isExtractionError, type ExtractionError } from "../domain/book-text/extraction-error.js";
 import { BUILD_CONVERSION_MS, type BookTextRead } from "../domain/book-text/read-limits.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
 import { carriesFigures, FIGURE_RULES_VERSION, type Figure } from "../domain/figures/book-figures.js";
@@ -146,10 +146,12 @@ async function takeBooks(ports: AdvanceIndexPorts, run: ClaimedRun): Promise<Ind
     claim.report(place.number);
     if (made.ok) {
       // also after a cancel that came meanwhile: the Book is ready, and a stop keeps every finished one
-      const stored = claim.replaceBook(made.value);
+      const { book, figuresUnread } = made.value;
+      const stored = claim.replaceBook(book);
       if (!stored.ok) return { ...soFar(), stopped: stored.error };
       added += 1;
-      request.report?.({ kind: "indexed", ...place, chunks: made.value.chunks.length });
+      const indexed = { kind: "indexed", ...place, chunks: book.chunks.length } as const;
+      request.report?.({ ...indexed, ...(figuresUnread && { figuresUnread }) });
     } else {
       const { error } = made;
       if (error.code === "conversion_aborted") return { ...soFar(), stopped: { code: "cancelled" } };
@@ -169,12 +171,17 @@ function whyOver({ clock }: AdvanceIndexPorts, { signal, endsAt }: AdvanceIndexR
   return endsAt !== undefined && clock.now() >= endsAt ? { code: "time_up" } : undefined;
 }
 
+interface MadeBook {
+  book: IndexedBook;
+  figuresUnread?: ExtractionError | undefined;
+}
+
 /** A Book as the Index holds it: read, cut, embedded and stemmed. */
 async function madeBook(
   ports: AdvanceIndexPorts,
   { request: { signal, endsAt }, libraryId, passages }: ClaimedRun,
   bookId: number,
-): Promise<Result<IndexedBook, BookTextError | ModelRunError>> {
+): Promise<Result<MadeBook, BookTextError | ModelRunError>> {
   // read before the text: an edit made meanwhile then shows as a newer last_modified
   const book = await ports.server.book(libraryId, bookId);
   if (!book.ok) return book;
@@ -185,7 +192,15 @@ async function madeBook(
   if (!text.ok) return text;
   const figures = await figuresOf(ports, text.value, { libraryId, bookId, read, signal });
   if (!figures.ok) return figures;
-  return indexedBook(ports, { book: book.value, text: text.value, figures: figures.value }, { passages, signal });
+  const parts = { book: book.value, text: text.value, figures: figures.value.figures };
+  const made = await indexedBook(ports, parts, { passages, signal });
+  return made.ok ? ok({ book: made.value, figuresUnread: figures.value.unread }) : made;
+}
+
+interface FoundFigures {
+  figures: readonly Figure[];
+  /** Why there are none, when they could not be read. */
+  unread?: ExtractionError;
 }
 
 /**
@@ -196,14 +211,16 @@ async function figuresOf(
   { inventories }: AdvanceIndexPorts,
   { format, textFingerprint }: BookText,
   request: BookTextRequest,
-): Promise<Result<readonly Figure[], BookTextError>> {
-  if (!carriesFigures(format)) return ok([]);
+): Promise<Result<FoundFigures, BookTextError>> {
+  if (!carriesFigures(format)) return ok({ figures: [] });
   const found = await inventories.figures({ ...request, format });
   if (!found.ok) {
-    return isExtractionError(found.error) && found.error.code !== "conversion_aborted" ? ok([]) : found;
+    const { error } = found;
+    return isExtractionError(error) && error.code !== "conversion_aborted" ? ok({ figures: [], unread: error }) : found;
   }
   // of another text when the file was replaced in between: its offsets mean nothing here
-  return ok(found.value.textFingerprint === textFingerprint ? (found.value.inventory?.figures ?? []) : []);
+  const ofThisText = found.value.textFingerprint === textFingerprint;
+  return ok({ figures: ofThisText ? (found.value.inventory?.figures ?? []) : [] });
 }
 
 interface ReadBook {

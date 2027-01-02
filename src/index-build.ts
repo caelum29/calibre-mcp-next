@@ -16,6 +16,7 @@ import {
   describeLackOfRoom,
   describeRefusal,
   describeRefusedFlag,
+  type IndexPlace,
   describeRun,
   describeRunEvent,
 } from "./domain/index-run/index-run-text.js";
@@ -124,12 +125,12 @@ async function indexOf(
   app: INestApplicationContext,
   { dataDir, embedder }: LoadedRuntime,
   requested: string | undefined,
-): Promise<string> {
+): Promise<IndexPlace> {
   const folder = dataDir.root();
   const library = await app.get<LibraryResolver>(LIBRARY_RESOLVER).resolve({ requested, purpose: "write" });
   return library.ok
-    ? createIndexFiles({ dataDir: folder, embedder: embedder.description }).pathOf(library.value)
-    : indexFolder(folder);
+    ? { file: createIndexFiles({ dataDir: folder, embedder: embedder.description }).pathOf(library.value) }
+    : { folder: indexFolder(folder) };
 }
 
 interface RunContext {
