@@ -2,7 +2,7 @@
 // calls and characters, their sums, and why a case failed. No combined score: runs compare by
 // success, then calls, then characters.
 import { totalByTool, type ToolCharacters } from "./detail-score.mjs";
-import type { AccuracyModeRun, AccuracyRun, DetailModeRun, DetailRun } from "./run.mjs";
+import type { AccuracyModeRun, AccuracyRun, DetailModeRun, DetailRun, JourneyModeRun, JourneyRun } from "./run.mjs";
 
 /** One mode's section, its title naming the mode as the tool-selection sections do. */
 function modeSection(run: AccuracyRun, mode: AccuracyModeRun, modeName: string): string[] {
@@ -57,4 +57,34 @@ function detailSection(run: DetailRun, mode: DetailModeRun, modeName: string): s
 /** Every mode's detail section; none when the run had no detail cases. */
 export function detailSections(run: DetailRun | undefined, modeName: (mode: DetailModeRun) => string): string[] {
   return run === undefined ? [] : run.modes.flatMap((mode) => detailSection(run, mode, modeName(mode)));
+}
+
+/** One mode's journey section (#975): passes and medians per case, and what each failed run did. */
+function journeySection(run: JourneyRun, mode: JourneyModeRun, modeName: string): string[] {
+  const rows = mode.scores.map(
+    (s) => `| ${s.caseId} | ${s.passes}/${s.runs} | ${s.calls} | ${s.budget} | ${s.characters} |`,
+  );
+  const { totals } = mode;
+  const over = mode.scores.filter((s) => s.overBudget).map((s) => s.caseId);
+  const failures = mode.scores.flatMap((s) => s.failures.map((failure) => `- ${s.caseId}, ${failure}`));
+  return [
+    `## Query accuracy, journeys: ${modeName}`,
+    "",
+    `Dataset ${run.datasetVersion}, ${run.caseCount} cases. A report, never a gate. A case counts when most of its runs pass; calls and characters are medians.`,
+    "",
+    "| case | passes | calls | budget | characters |",
+    "| --- | --- | --- | --- | --- |",
+    ...rows,
+    `| total | ${totals.succeeded}/${totals.total} | ${totals.calls} | | ${totals.characters} |`,
+    "",
+    `Over budget: ${over.length === 0 ? "none" : over.join(", ")}.`,
+    "",
+    ...(failures.length === 0 ? ["No failures."] : ["Failed runs:", "", ...failures]),
+    "",
+  ];
+}
+
+/** Every mode's journey section; none when the run had no journey cases. */
+export function journeySections(run: JourneyRun | undefined, modeName: (mode: JourneyModeRun) => string): string[] {
+  return run === undefined ? [] : run.modes.flatMap((mode) => journeySection(run, mode, modeName(mode)));
 }

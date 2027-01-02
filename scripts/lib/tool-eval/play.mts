@@ -13,6 +13,8 @@ export interface PlayTask {
   budget: number;
   /** `off`: the server with the Write gate off (#36). */
   writeGate?: "on" | "off" | undefined;
+  /** The call count that ends the run, that call not run; one past the budget when unset. */
+  stopAt?: number | undefined;
 }
 
 /** What one conversation gave: the calls, the searches behind them, tokens, the answer and every result's text. */
@@ -23,8 +25,8 @@ export interface Played {
   answer: string;
   /** The text of every result of the server's tools the model was shown, in order. */
   results: string[];
-  /** The same results with the tool that gave each (#660). */
-  toolResults: { tool: string; text: string }[];
+  /** The same results with the tool that gave each (#660), its structuredContent and error flag (#975). */
+  toolResults: (Pick<ToolOutcome, "text" | "isError" | "structured"> & { tool: string })[];
   /** The calls that ran: not the ones of a turn that held a write, nor one past the budget. */
   ran: RecordedCall[];
 }
@@ -47,7 +49,7 @@ function sideOf(ports: ToolEvalPorts, task: PlayTask, catalog: readonly CatalogT
   return ports.writesOff;
 }
 
-/** One task in one mode: the model's turns until it calls nothing, calls a write or is past its budget. */
+/** One task in one mode: the model's turns until it calls nothing, calls a write or reaches its call cap. */
 export async function playCase(
   ports: ToolEvalPorts,
   conversation: { task: PlayTask; mode: Mode; catalog: readonly CatalogTool[] },
@@ -56,13 +58,13 @@ export async function playCase(
   const side = sideOf(ports, task, catalog);
   const { instructions } = side;
   const session = ports.model.start({ request: task.request, mode, catalog: side.catalog, instructions });
-  // one call past the budget is enough to fail it; more would only cost tokens
-  const cap = task.budget + 1;
+  // one call past the budget is enough to fail it; more would only cost tokens (a journey case sets more)
+  const cap = task.stopAt ?? task.budget + 1;
   // only a read is ever sent to the server
   const isRead = readCallsOf(side.catalog);
   let answerText = "";
   const calls: RecordedCall[] = [];
-  const toolResults: { tool: string; text: string }[] = [];
+  const toolResults: Played["toolResults"] = [];
   const ran: RecordedCall[] = [];
   let searches: ToolSearch[] = [];
   let usage = ZERO_USAGE;
@@ -84,7 +86,7 @@ export async function playCase(
     for (const { id, tool, arguments: args } of turn.calls) {
       const outcome = await side.tools.call({ tool, arguments: args });
       ran.push({ tool, arguments: args });
-      toolResults.push({ tool, text: outcome.text });
+      toolResults.push({ tool, ...outcome });
       results.push({ id, text: outcome.text, isError: outcome.isError });
     }
   }

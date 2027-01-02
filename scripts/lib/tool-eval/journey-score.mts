@@ -1,8 +1,9 @@
 // The scorer of the journey cases (#975): a run passes when a tool result of it holds what the case
 // asks for; a case's runs sum up to its passes and its median calls and characters. Pure.
-import type { AccuracyScore } from "./accuracy-score.mjs";
-import type { CaseTags, JsonObject } from "./case.mjs";
-import type { JourneyCase } from "./journey-case.mjs";
+import { characters, type AccuracyScore } from "./accuracy-score.mjs";
+import type { CaseTags, JsonObject, JsonValue } from "./case.mjs";
+import { isObject } from "./case-shape.mjs";
+import type { ExpectedFigure, JourneyCase } from "./journey-case.mjs";
 import type { RecordedCall } from "./score.mjs";
 
 /** One tool result of a run, as the model was shown it. */
@@ -37,12 +38,96 @@ export interface JourneyCaseScore {
   failures: string[];
 }
 
-/** Scores one run. */
+const FIGURES_TOOL = "calibre_get_figures";
+
+/** A figure number as one form: a Book prints "2.2" and the tool also takes "2-2". */
+const sameNumber = (label: string): string => label.trim().replaceAll(/[-–]/g, ".");
+
+/** One image a calibre_get_figures result holds: a Figure, or a whole page (no label). */
+interface Returned {
+  book: JsonValue | undefined;
+  label: string | null;
+  page: JsonValue | undefined;
+}
+
+/** What the run's calibre_get_figures results hold. */
+function returnedBy(results: readonly JourneyResult[]): Returned[] {
+  return results.flatMap(({ tool, isError, structured }) => {
+    const figures = tool === FIGURES_TOOL && !isError ? structured?.["figures"] : undefined;
+    if (!Array.isArray(figures)) return [];
+    return figures.filter(isObject).map((figure) => {
+      const { book_id: book, label, page } = figure;
+      return { book, label: typeof label === "string" ? sameNumber(label) : null, page };
+    });
+  });
+}
+
+/** Whether `returned` is what the case asks: a named Figure, or a named page shown whole. */
+function answers(expected: ExpectedFigure, { book, label, page }: Returned): boolean {
+  if (book !== expected.book) return false;
+  if (label !== null) return expected.labels.map(sameNumber).includes(label);
+  return typeof page === "number" && expected.pages.includes(page);
+}
+
+/** The calls in order, a repeated one counted: what the agent did. */
+function callList(calls: readonly RecordedCall[]): string {
+  const names = calls.map(({ tool }) => tool);
+  const runs = names.flatMap((tool, at) => {
+    if (names[at - 1] === tool) return [];
+    const length = names.slice(at).findIndex((next) => next !== tool);
+    const times = length === -1 ? names.length - at : length;
+    return [times === 1 ? tool : `${tool} ×${times}`];
+  });
+  return runs.length === 0 ? "none" : runs.join(", ");
+}
+
+/** Why the run did not pass, or undefined when it did. */
+function failureOf(evalCase: JourneyCase, { calls, results }: PlayedJourney): string | undefined {
+  const returned = returnedBy(results);
+  if (returned.some((figure) => answers(evalCase.expect, figure))) return undefined;
+  const did = `(calls: ${callList(calls)})`;
+  if (!calls.some((call) => call.tool === FIGURES_TOOL)) return `no ${FIGURES_TOOL} call ${did}`;
+  if (returned.length === 0) return `${FIGURES_TOOL} returned nothing ${did}`;
+  const shown = returned.map(({ book, label, page }) =>
+    label === null ? `Book ${String(book)} page ${String(page)}` : `Book ${String(book)} Figure ${label}`,
+  );
+  return `${FIGURES_TOOL} returned ${shown.join("; ")} ${did}`;
+}
+
+/** Scores one run. Going over the budget shows in the calls and does not fail it (#855, Q2). */
 export function scoreJourney(evalCase: JourneyCase, played: PlayedJourney): JourneyScore {
-  throw new Error(`not implemented: ${evalCase.id} ${played.calls.length}`);
+  const failure = failureOf(evalCase, played);
+  return {
+    caseId: evalCase.id,
+    tags: evalCase.tags,
+    success: failure === undefined,
+    calls: played.calls.length,
+    characters: characters(played.results.map(({ text }) => text)),
+    ...(failure !== undefined && { failure }),
+  };
+}
+
+/** The middle value; the mean of the two middle ones for an even count. */
+function median(values: readonly number[]): number {
+  const sorted = [...values].sort((a, b) => a - b);
+  const half = sorted.length / 2;
+  return ((sorted[Math.floor(half)] ?? 0) + (sorted[Math.ceil(half) - 1] ?? 0)) / 2;
 }
 
 /** Sums up a case's runs. */
 export function summarizeRuns(evalCase: JourneyCase, runs: readonly JourneyScore[]): JourneyCaseScore {
-  throw new Error(`not implemented: ${evalCase.id} ${runs.length}`);
+  const passes = runs.filter((run) => run.success).length;
+  const calls = median(runs.map((run) => run.calls));
+  return {
+    caseId: evalCase.id,
+    tags: evalCase.tags,
+    budget: evalCase.expect.budget,
+    passes,
+    runs: runs.length,
+    success: passes * 2 > runs.length,
+    calls,
+    characters: median(runs.map((run) => run.characters)),
+    overBudget: calls > evalCase.expect.budget,
+    failures: runs.flatMap((run, at) => (run.failure === undefined ? [] : [`run ${at + 1}: ${run.failure}`])),
+  };
 }

@@ -21,9 +21,9 @@ It is a report, never a CI gate: a model run is nondeterministic and costs money
    - The model is `--model <id>`, else `TOOL_EVAL_MODEL` (set it in `.env`; `pnpm tool:eval` loads `.env`, and
      a variable already in the shell wins), else `claude-haiku-5-5`, the only model the evals run on.
    - `--mode all` or `--mode deferred` runs one mode (default both).
-   - `--suite selection`, `--suite accuracy` or `--suite detail` runs the tool-selection cases, the
-     [query-accuracy cases](#query-accuracy) or the [detail cases](#query-accuracy-detail-cases) only
-     (default all three; repeat the option to pick two).
+   - `--suite selection`, `--suite accuracy`, `--suite detail` or `--suite journeys` runs the tool-selection
+     cases, the [query-accuracy cases](#query-accuracy), the [detail cases](#query-accuracy-detail-cases) or
+     the [journey cases](#query-accuracy-journey-cases) only (default all four; repeat the option to pick more).
    - `--server-ref <sha>` starts the server from that commit, checked out in a throwaway worktree on this
      checkout's `node_modules`, while the runner and the cases stay this checkout's: how a baseline runs.
    - `--case <id>` (repeatable) runs some cases only, to try a change cheaply.
@@ -784,3 +784,46 @@ The gate:
 
 No run called `calibre_get_book`, where the baseline did. Accuracy is equal only because the case cannot pass on a
 Ukrainian answer, so the gate says nothing about the answers; the calls and characters are the measurement.
+
+### Query accuracy, journey cases
+
+Does an agent really get what it was asked for, and in how many calls? The cases stand for the journeys of
+the [resolution of #855](https://github.com/caelum29/calibre-mcp-next/issues/855). They live in
+`query-accuracy/journeys.json`; cases 25 to 30, the Figure ones, are there
+([#975](https://github.com/caelum29/calibre-mcp-next/issues/975)). Cases 23 and 24 ask by topic and wait for
+`calibre_find_figures`.
+
+```json
+{
+  "id": "en-journey-figure-on-page",
+  "request": "I'm reading PDF page 39 of book 13. Show me the figure there.",
+  "tags": { "intent": "figure", "difficulty": "medium", "language": "en", "source": "synthetic" },
+  "expect": { "figure": { "book": 13, "labels": ["2.5"], "pages": [39] }, "budget": 1 }
+}
+```
+
+- `expect.figure`: a `book` and `labels`, `pages` or both. A run passes when a `calibre_get_figures` result of it
+  holds one of the labelled Figures of that Book ("2.2" and "2-2" are one number) or one of the pages shown
+  whole. The final answer does not count.
+- `budget` is required. Going over it does not fail a run. The runner stops a run at its budget plus 3 calls,
+  and that call does not run.
+- Every case runs 3 times in each mode. The report gives the runs that passed, the median calls and characters,
+  the cases whose median is over budget and what each failed run did. A case counts in the total when most of
+  its runs pass. A report, never a gate.
+- The lint (`test/scripts/tool-eval/journey-case-lint.test.ts`, in `pnpm check`) refuses a figure case outside
+  `journeys.json`, another case inside it, a missing budget and a second expected set.
+- The section is "Query accuracy, journeys: <mode>", with a dataset version of its own: it stays outside every
+  other score.
+- Run it with `pnpm tool:eval --suite journeys --mode deferred`.
+
+One run on 2027-01-02, `claude-haiku-5-5`, deferred, dataset `973b8f6d74b6`, $0.0204: the 6 cases passed all
+3 runs, none over budget.
+
+| case                           | passes | calls | budget | characters |
+| ------------------------------ | ------ | ----- | ------ | ---------- |
+| en-journey-figure-label        | 3/3    | 1     | 1      | 738        |
+| uk-journey-figure-title        | 3/3    | 2     | 2      | 1598       |
+| en-journey-figure-on-page      | 3/3    | 1     | 1      | 264        |
+| uk-journey-figure-on-page      | 3/3    | 1     | 1      | 266        |
+| en-journey-table-as-printed    | 3/3    | 1     | 1      | 264        |
+| uk-journey-uncaptioned-picture | 3/3    | 1     | 1      | 266        |
