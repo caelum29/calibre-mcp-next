@@ -65,8 +65,8 @@
   required checks of the `protect main` ruleset (the agent's token gets 403 there).
 - **Delegated tickets** ([ADR-0068](../adr/0068-a-delegated-ticket-merges-on-a-session-and-a-reviewer.md),
   #1010; the stop-list, the way out and when the brake is set are in
-  [ADR-0069](../adr/0069-a-delegated-pr-waits-only-for-what-cannot-be-left-out.md)). Two lines count beside Artem's own, only when the PR body closes at least one issue and every one it
-  closes has the label `delegated`:
+  [ADR-0069](../adr/0069-a-delegated-pr-waits-only-for-what-cannot-be-left-out.md)). Two lines count beside
+  Artem's own, only when the PR body closes at least one issue and every one it closes has the label `delegated`:
   - `Decided by delegation <YYYY-MM-DD>: (<letter>) <choice>; reviewer: <why>` in a Deviation, read by the
     merge check (guard-git and `merge-ready`);
   - `Approved by delegation <YYYY-MM-DD>: kind <1-3> <reason>` in a Frozen-test exception, read by the frozen
