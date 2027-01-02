@@ -8,15 +8,9 @@ import type { Box, GoldenFigure, Verdict } from "./golden-set.js";
 export const CAPTION_VERDICTS = ["none", "wrong", "prefix", "exact"] as const;
 export const CROP_VERDICTS = ["none", "wrong figure", "loose", "ok"] as const;
 
-/** In place of a box, and as its crop: the extraction computes no crop for this kind of Figure yet (#967). */
-export const NOT_COMPUTED = "not computed";
-
 /** What of a Golden figure the checks read. */
 type Scored<T> = T extends unknown ? Omit<T, "n" | "old" | "frozen"> : never;
 export type ScoredFigure = Scored<GoldenFigure>;
-
-/** What a run gives a Golden figure: a verdict, or one whose crop the extraction does not compute yet. */
-export type RunVerdict = Omit<Verdict, "crop"> & { crop: Verdict["crop"] | typeof NOT_COMPUTED };
 
 /** How a verdict differs from the one before. */
 export type Change = "same" | "worse" | "better";
@@ -52,21 +46,23 @@ function overlap(a: Box, b: Box): number {
   return shared / (area(a) + area(b) - shared);
 }
 
-function cropVerdict(golden: ScoredFigure, entry: ExtractedFigure): RunVerdict["crop"] {
+function cropVerdict(golden: ScoredFigure, entry: ExtractedFigure): Verdict["crop"] {
   if ("image" in golden) return "image" in entry && entry.image === golden.image ? "ok" : "wrong figure";
   if (!("page" in entry) || entry.box === undefined) return "none";
-  // a Figure that lost its raster has lost its crop
-  if (entry.box === NOT_COMPUTED) return golden.raster === true ? "none" : NOT_COMPUTED;
   const shared = overlap(golden.box, entry.box);
   if (shared >= CROP_OK) return "ok";
   return shared < CROP_WRONG ? "wrong figure" : "loose";
 }
 
+/** The entry of `golden` among the Figures the extraction returned for its Book file. */
+export const entryOf = (golden: ScoredFigure, extracted: readonly ExtractedFigure[]): ExtractedFigure | undefined =>
+  extracted.find((entry) => samePlace(golden, entry) && sameLabel(entry.label, golden.label));
+
 /** The verdict on `golden`, from every Figure the extraction returned for its Book file. */
-export function scoreFigure(golden: ScoredFigure, extracted: readonly ExtractedFigure[]): RunVerdict {
+export function scoreFigure(golden: ScoredFigure, extracted: readonly ExtractedFigure[]): Verdict {
   const here = extracted.filter((entry) => samePlace(golden, entry));
   const entries = here.length === golden.entries ? "ok" : "wrong";
-  const entry = here.find(({ label }) => sameLabel(label, golden.label));
+  const entry = entryOf(golden, here);
   if (entry === undefined) return { found: false, caption: "none", crop: "none", entries };
   return {
     found: true,
@@ -76,29 +72,25 @@ export function scoreFigure(golden: ScoredFigure, extracted: readonly ExtractedF
   };
 }
 
-const ranks = ({ found, caption, entries }: RunVerdict) => [
+const ranks = ({ found, caption, crop, entries }: Verdict) => [
   Number(found),
   CAPTION_VERDICTS.indexOf(caption),
+  CROP_VERDICTS.indexOf(crop),
   Number(entries === "ok"),
 ];
-
-/** How far the crop moved; not at all while it is not computed, so the frozen crop waits for the one of #967. */
-const cropStep = (before: Verdict["crop"], after: RunVerdict["crop"]): number =>
-  after === NOT_COMPUTED ? 0 : CROP_VERDICTS.indexOf(after) - CROP_VERDICTS.indexOf(before);
 
 /** The entries check of a page that should have no Figure. */
 export const scoreNegativePage = (page: number, extracted: readonly ExtractedFigure[]): Verdict["entries"] =>
   extracted.some((entry) => "page" in entry && entry.page === page) ? "wrong" : "ok";
 
 /** Clean is right in every check; a Figure that was not found has no exact Caption. */
-export const isClean = ({ caption, crop, entries }: RunVerdict): boolean =>
+export const isClean = ({ caption, crop, entries }: Verdict): boolean =>
   caption === "exact" && crop === "ok" && entries === "ok";
 
 /** Worse when any check is worse, whatever the others gained. */
-export function compareVerdicts(before: Verdict, after: RunVerdict): Change {
+export function compareVerdicts(before: Verdict, after: Verdict): Change {
   const was = ranks(before);
   const steps = ranks(after).map((rank, check) => rank - (was[check] ?? 0));
-  steps.push(cropStep(before.crop, after.crop));
   if (steps.some((step) => step < 0)) return "worse";
   return steps.some((step) => step > 0) ? "better" : "same";
 }

@@ -5,7 +5,6 @@ import { describe, expect, it } from "vitest";
 import { tempDir, write } from "../../hooks/temp-repo.js";
 import { fromBookFiles, type ExtractedFigure } from "./extraction.js";
 import type { GoldenBook, GoldenSet, Verdict } from "./golden-set.js";
-import { NOT_COMPUTED } from "./score.js";
 import { reportLocalTier, reportOpenTier, type Tier } from "./tier.js";
 
 const CUT: Verdict = { found: true, caption: "prefix", crop: "ok", entries: "ok" };
@@ -93,7 +92,7 @@ describe("the open tier", () => {
   });
 });
 
-describe("a tier with Figures that are not measured yet", () => {
+describe("a tier with a Book that is not measured yet", () => {
   const epub = {
     library: "Kitchen",
     book: 6,
@@ -104,18 +103,19 @@ describe("a tier with Figures that are not measured yet", () => {
     ],
   } satisfies GoldenBook;
   const noEpub = fromBookFiles(
-    () => Promise.resolve([{ ...entry, box: NOT_COMPUTED }]),
+    () => Promise.resolve([{ ...entry, tokens: 612 }]),
     ({ format }) => (format === "epub" ? "no EPUB yet" : undefined),
   );
   const both = () => ({ ...tier(), set: { books: [epub, book] } });
   const NOT_RUN = "- not run: Kitchen 6, 1 Golden figures: no EPUB yet";
 
-  it("passes the open tier, counts the crops it left out and names the Book it did not run", async () => {
+  it("passes the open tier, says what the images cost and names the Book it did not run", async () => {
     const { pass, lines } = await reportOpenTier(both(), noEpub);
     expect([pass, lines]).toEqual([
       true,
       [
-        "Open tier: PASS, every verdict as frozen: 0 of 1 Golden figures clean, 1 of 1 negative pages empty; 1 crops not computed yet, left out (#967)",
+        "Open tier: PASS, every verdict as frozen: 0 of 1 Golden figures clean, 1 of 1 negative pages empty",
+        "Image tokens per Golden figure, 612 on average: 3.2: 612",
         NOT_RUN,
       ],
     ]);
@@ -123,7 +123,7 @@ describe("a tier with Figures that are not measured yet", () => {
 
   it("shows the same in the local tier, above its table", async () => {
     expect((await reportLocalTier(both(), noEpub)).slice(0, 3)).toEqual([
-      "Local tier: 0 of 1 Golden figures clean, before 0 of 1: 0 worse and 0 better; 1 crops not computed yet, left out (#967)",
+      "Local tier: 0 of 1 Golden figures clean, before 0 of 1: 0 worse and 0 better",
       NOT_RUN,
       "",
     ]);
@@ -132,12 +132,12 @@ describe("a tier with Figures that are not measured yet", () => {
 
 describe("the local tier", () => {
   it("shows each figure before and after, and no Caption", async () => {
-    expect(await reportLocalTier(tier(), answering({ ...entry, caption: figure.caption }))).toEqual([
+    expect(await reportLocalTier(tier(), answering({ ...entry, caption: figure.caption, tokens: 612 }))).toEqual([
       "Local tier: 1 of 1 Golden figures clean, before 0 of 1: 0 worse and 1 better",
       "",
-      "| n | Book | Figure | before | after | change |",
-      "| --- | --- | --- | --- | --- | --- |",
-      "| 1 | Kitchen 5 | 3.2 | Caption prefix, crop ok, entries ok | Caption exact, crop ok, entries ok | better |",
+      "| n | Book | Figure | before | after | change | image tokens |",
+      "| --- | --- | --- | --- | --- | --- | --- |",
+      "| 1 | Kitchen 5 | 3.2 | Caption prefix, crop ok, entries ok | Caption exact, crop ok, entries ok | better | 612 |",
     ]);
   });
 
@@ -145,7 +145,7 @@ describe("the local tier", () => {
     const lost = { ...CUT, found: false, caption: "none", crop: "none", entries: "wrong" } satisfies Verdict;
     const unfound: GoldenSet = { books: [{ ...book, figures: [{ ...figure, old: lost, frozen: lost }] }] };
     expect((await reportLocalTier({ ...tier(), set: unfound }, answering())).at(-1)).toBe(
-      "| 1 | Kitchen 5 | 3.2 | not found, entries wrong | not found, entries wrong |  |",
+      "| 1 | Kitchen 5 | 3.2 | not found, entries wrong | not found, entries wrong |  |  |",
     );
   });
 
