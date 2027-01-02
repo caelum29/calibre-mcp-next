@@ -5,7 +5,10 @@ import type { PageBound } from "../../domain/book-text/page-bound.js";
 import type { ConversionAborted, ExtractionError } from "../../domain/book-text/extraction-error.js";
 import type { ConverterStatus } from "../../domain/diagnosis/converters.js";
 import type { EmbeddedMetadata } from "../../domain/book/file-probe.js";
+import type { BboxPage } from "../../domain/figures/band.js";
 import type { FigureSources } from "../../domain/figures/book-figures.js";
+import type { ImageConversionUnavailable, WireImage } from "../../domain/figures/figure-image.js";
+import type { FigureView } from "../../domain/figures/figure-view.js";
 import type { Result } from "../../domain/kernel/result.js";
 import type { OutlineSources } from "../../domain/outline/outline-sources.js";
 
@@ -88,6 +91,51 @@ export interface FigureSourceReader {
 
 /** DI token for {@link FigureSourceReader}. */
 export const FIGURE_SOURCE_READER = Symbol("FigureSourceReader");
+
+/** A PDF whose pages and images are read one after another; usable only while it is open. */
+export interface OpenedPdf {
+  /** The words of a page with their boxes; undefined past the last page. */
+  words(page: number): Promise<Result<BboxPage | undefined, ExtractionError>>;
+  /**
+   * `view` as a PNG; undefined past the last page. A page or a part of one is drawn with its longest side near
+   * `longestSide` pixels; a raster keeps the size it has in the file.
+   */
+  draw(view: FigureView, longestSide: number): Promise<Result<Uint8Array | undefined, ExtractionError>>;
+}
+
+/** Draws the Figures and the pages of a PDF. It needs no text layer, so it reads a scan too. */
+export interface PdfImageReader {
+  /** What every read answers while a program it needs is not installed; starts no process. */
+  missing(): ExtractionError | undefined;
+  /** Opens the file for as long as `read` runs, and gives what `read` gives. */
+  open<T>(
+    request: { file: FormatFile; signal?: AbortSignal | undefined },
+    read: (pdf: OpenedPdf) => Promise<T>,
+  ): Promise<Result<T, ExtractionError>>;
+}
+
+/** DI token for {@link PdfImageReader}. */
+export const PDF_IMAGE_READER = Symbol("PdfImageReader");
+
+/** One image to convert. */
+export interface ConvertRequest {
+  /** An image file, a PNG for one. */
+  bytes: Uint8Array;
+  /** The longest side it may have, in pixels; a smaller image keeps its size. */
+  maxSide: number;
+  /** The call's own signal: when it aborts (the client cancelled), the run stops. */
+  signal?: AbortSignal | undefined;
+}
+
+/** Makes the image a result carries: within a longest side, as the smaller of PNG and JPEG. macOS only (ADR-0058). */
+export interface ImageConverter {
+  /** What every conversion answers where no image can be made; starts no process. */
+  missing(): ImageConversionUnavailable | undefined;
+  convert(request: ConvertRequest): Promise<Result<WireImage, ExtractionError | ImageConversionUnavailable>>;
+}
+
+/** DI token for {@link ImageConverter}. */
+export const IMAGE_CONVERTER = Symbol("ImageConverter");
 
 /**
  * Where the local converters are (#111): the same lookup the {@link TextExtractor}, the

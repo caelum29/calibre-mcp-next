@@ -31,11 +31,14 @@ export const conversionAborted = (format: string): ConversionAborted => ({
 /** The local programs that turn a Format into text (ADR-0004). */
 export type Converter = "pdftotext" | "ebook-convert";
 
-/** The programs a read of a Format can miss: the converters, and the one that lists the images of a PDF. */
-export type ConverterProgram = Converter | "pdfimages";
+/** The programs a read of a Format can miss: the converters, and those that read and draw the images of a PDF. */
+export type ConverterProgram = Converter | "pdfimages" | "pdftoppm";
 
 /** The poppler programs the Figures of a PDF are read with. */
 export type FigureProgram = Extract<ConverterProgram, "pdftotext" | "pdfimages">;
+
+/** The poppler programs the image of a Figure or a page is drawn with. */
+export type DrawProgram = Exclude<ConverterProgram, "ebook-convert">;
 
 /** How a converter process ended, when it did not succeed. */
 export interface ConverterExit {
@@ -130,6 +133,8 @@ function describeMissing(converter: ConverterProgram, format: string): string {
       return `Reading a ${format} needs pdftotext, which is not installed where this server runs. Ask the user to install poppler (brew install poppler), or try another Format.`;
     case "pdfimages":
       return `Listing the Figures of a ${format} needs pdfimages, which is not installed where this server runs. Ask the user to install poppler (brew install poppler). The text of the Book can still be read.`;
+    case "pdftoppm":
+      return `Showing a page of a ${format} needs pdftoppm, which is not installed where this server runs. Ask the user to install poppler (brew install poppler). The text of the Book can still be read.`;
     case "ebook-convert":
       return `Reading a ${format} needs ebook-convert, which comes with Calibre and is not on this server's PATH. Ask the user to install Calibre or add its folder to PATH, or try another Format.`;
   }

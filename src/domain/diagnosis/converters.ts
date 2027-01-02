@@ -19,6 +19,7 @@ const MISSING: Record<LocalConverter, string> = {
   pdftotext: `pdftotext is missing: PDFs are converted by ebook-convert instead, when that is installed, without page breaks. ${POPPLER}`,
   pdftohtml: `pdftohtml is missing: PDF bookmarks are not used for the Outline. ${POPPLER}`,
   pdfimages: `pdfimages is missing: the Figures of PDFs cannot be listed. ${POPPLER}`,
+  pdftoppm: `pdftoppm is missing: the pages of PDFs, and the Figures drawn from them, cannot be shown. ${POPPLER}`,
   // a TXT in UTF-8 or UTF-16 is decoded by the server, so only another encoding needs it (#869)
   "ebook-convert":
     "ebook-convert is missing: Books in formats other than PDF and TXT cannot be read, and a PDF too when poppler is missing. Install Calibre or add its folder to PATH, then restart this server.",

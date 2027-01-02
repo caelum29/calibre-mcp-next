@@ -160,6 +160,7 @@ const SERVER_FAULT: Record<ErrorCode, boolean> = {
   file_unreadable: false,
   // a converter missing, stuck or failing for no known reason is the server's machine, not the Book
   converter_missing: true,
+  image_conversion_unavailable: true,
   conversion_timeout: true,
   extraction_failed: true,
   // the server stopping is not a fault of the machine or the Book
