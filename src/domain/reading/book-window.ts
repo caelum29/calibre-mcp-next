@@ -5,8 +5,9 @@
 import { UNTRUSTED_FENCE_LEGEND, type UntrustedFence } from "../book-text/untrusted-fence.js";
 import { describeOtherToolCursor, type InvalidCursor } from "../kernel/cursor.js";
 import type { Limit } from "../kernel/limit.js";
+import type { Place } from "../outline/place.js";
 
-export type BookWindow = {
+export type BookWindow = Place & {
   libraryId: string;
   bookId: number;
   format: string;
@@ -29,9 +30,13 @@ export const WINDOW_CHARS_LIMIT = { max: 12_000, default: 8000, min: 500 } as co
 /** Why calibre_read_book refused a Cursor: also another Book's, or one of a text that changed. */
 export type InvalidReadCursor = InvalidCursor<"other_book" | "text_changed">;
 
-/** Why the place to read from is not one: both a cursor and an offset, or an offset outside the text. */
+/**
+ * Why the place to read is not one: two parameters that exclude each other, an until that leaves nothing
+ * to read, or an offset outside the text.
+ */
 export type InvalidPosition =
-  | { code: "invalid_position"; reason: "cursor_and_offset" }
+  | { code: "invalid_position"; reason: "cursor_and_offset" | "cursor_and_until" | "until_and_max_chars" }
+  | { code: "invalid_position"; reason: "until_not_after_offset"; offset: number; until: number }
   | { code: "invalid_position"; reason: "out_of_range"; offset: number; totalChars: number };
 
 /**
@@ -67,7 +72,7 @@ export function describeInvalidReadCursor(error: InvalidReadCursor): string {
 
 /** What the model reads when the place to read from is not one. */
 export function describeInvalidPosition(error: InvalidPosition): string {
-  if (error.reason === "cursor_and_offset") {
+  if (error.reason !== "out_of_range") {
     return "Pass either cursor or offset, not both: the cursor already says where to continue.";
   }
   return `Offset ${error.offset} is outside the Book text (${error.totalChars} characters). Pass an offset from 0 to ${error.totalChars - 1}, or read from the start without one.`;

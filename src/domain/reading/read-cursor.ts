@@ -28,6 +28,8 @@ export interface ReadPosition {
   /** Length of the Book text the offset counts into. */
   textLength: number;
   offset: number;
+  /** Where a read up to an offset stops; absent for one that reads on to the end of the text. */
+  until?: number | undefined;
 }
 
 /** A check over the fields: not a secret, only that nobody edited the token. */

@@ -154,3 +154,127 @@ describe("readBook", () => {
     expect(texts.requests[0]?.signal).toBe(signal);
   });
 });
+
+// A token as calibre_read_book issued it before `until`: offset 4,000 of Book 1's PDF (#974).
+const ISSUED_BEFORE_UNTIL =
+  "eyJsIjoiTXlfQm9va3MiLCJiIjoxLCJmIjoicGRmIiwibiI6MTAwMDAsIm8iOjQwMDAsImMiOiI2ODY5NGUxYSIsImsiOiJjYWxpYnJlX3JlYWRfYm9vayJ9";
+
+/** 64,400 characters: 2,800 sentences of 23. */
+const SENTENCES = Array.from({ length: 2800 }, (_, i) => `Sentence ${String(i).padStart(4, "0")} is here. `).join("");
+
+/** Two pages: the first has no section, the second a part with a chapter under it. */
+const PAGED = "A lamp before it all.\n\fPart I\nThe lamp is lit.\n\f";
+const PART = PAGED.indexOf("Part I");
+const pdfOutline = [
+  { title: "Part I", level: 1, page: 2 },
+  { title: "Lamps", level: 2, page: 2 },
+];
+
+function shelf() {
+  const server = new FakeContentServer({ info: { libraries: [myBooks], defaultLibraryId: myBooks.id } });
+  const texts = new FakeBookTextSource({
+    "My_Books/1": { pdf: SENTENCES },
+    "My_Books/2": { pdf: { text: PAGED, outlineSources: { pdfOutline } } },
+    "My_Books/3": { epub: "An EPUB text without chapters." },
+  });
+  return (request: Partial<ReadBookRequest>) =>
+    readBook({ libraries: createLibraryResolver({ server }), texts }, { id: 1, ...request });
+}
+
+/** The window of a call that must succeed. */
+async function windowOf(read: ReturnType<typeof shelf>, request: Partial<ReadBookRequest>) {
+  const result = await read(request);
+  if (!result.ok) throw new Error(JSON.stringify(result.error));
+  return result.value;
+}
+
+describe("the Place of a window", () => {
+  it("names the section and page of a window that begins with a page break and then a heading", async () => {
+    const window = await windowOf(shelf(), { id: 2, offset: PAGED.indexOf("\n\f") });
+    expect(window).toMatchObject({
+      start: PART - 2,
+      section: { label: ["Part I", "Lamps"], start: PART, end: PAGED.length },
+      pageLabel: 2,
+    });
+  });
+
+  it("names the page alone before the first section", async () => {
+    expect(await windowOf(shelf(), { id: 2 })).toMatchObject({ section: null, pageLabel: 1 });
+  });
+
+  it("knows neither in a Book without an Outline or pages", async () => {
+    expect(await windowOf(shelf(), { id: 3 })).toMatchObject({ section: null, pageLabel: null });
+  });
+});
+
+describe("readBook up to until", () => {
+  it("reads a section in two windows, the second by the Cursor alone, ending exactly at until", async () => {
+    const read = shelf();
+    const first = await windowOf(read, { offset: 48_000, until: 61_500 });
+    expect(first).toMatchObject({ start: 48_000, end: 59_983 });
+    const second = await windowOf(read, { cursor: first.nextCursor ?? "" });
+    expect(second).toMatchObject({ start: 59_983, end: 61_500, nextCursor: null });
+    expect(first.text + second.text).toBe(SENTENCES.slice(48_000, 61_500));
+  });
+
+  it("keeps the largest window size on the Cursor it gave", async () => {
+    const read = shelf();
+    const first = await windowOf(read, { until: 30_000 });
+    const second = await windowOf(read, { cursor: first.nextCursor ?? "" });
+    expect(second.end - second.start).toBeGreaterThan(8000);
+  });
+
+  it("takes max_chars with a Cursor that holds until, and still stops there", async () => {
+    const read = shelf();
+    const first = await windowOf(read, { until: 13_000 });
+    const second = await windowOf(read, { cursor: first.nextCursor ?? "", maxChars: 500 });
+    expect(second.end - second.start).toBeLessThanOrEqual(500);
+    const rest = await windowOf(read, { cursor: second.nextCursor ?? "" });
+    expect(rest).toMatchObject({ end: 13_000, nextCursor: null });
+  });
+
+  it("gives a window of 8,000 characters at most with neither until nor max_chars", async () => {
+    const window = await windowOf(shelf(), {});
+    expect(window.end).toBeLessThanOrEqual(8000);
+    expect(window.end).toBeGreaterThan(4000);
+  });
+
+  it("reads to the end of the text when until is past it", async () => {
+    const window = await windowOf(shelf(), { offset: 64_000, until: 999_999 });
+    expect(window).toMatchObject({ end: 64_400, nextCursor: null });
+  });
+
+  it.each<[number, number, Partial<ReadBookRequest>]>([
+    [48_000, 48_000, { offset: 48_000, until: 48_000 }],
+    [48_000, 100, { offset: 48_000, until: 100 }],
+    [0, 0, { until: 0 }],
+  ])("refuses, from offset %i, until %i", async (offset, until, request) => {
+    expect(await shelf()(request)).toEqual({
+      ok: false,
+      error: { code: "invalid_position", reason: "until_not_after_offset", offset, until },
+    });
+  });
+
+  it("refuses until with max_chars", async () => {
+    expect(await shelf()({ until: 100, maxChars: 500 })).toEqual({
+      ok: false,
+      error: { code: "invalid_position", reason: "until_and_max_chars" },
+    });
+  });
+
+  it("refuses until with a cursor, which holds it", async () => {
+    const read = shelf();
+    const first = await windowOf(read, { until: 30_000 });
+    expect(await read({ cursor: first.nextCursor ?? "", until: 30_000 })).toEqual({
+      ok: false,
+      error: { code: "invalid_position", reason: "cursor_and_until" },
+    });
+  });
+});
+
+describe("a Cursor issued before until", () => {
+  it("still reads on", async () => {
+    const { read } = setup();
+    expect(await read({ cursor: ISSUED_BEFORE_UNTIL })).toMatchObject({ ok: true, value: { start: 4000, end: 8000 } });
+  });
+});

@@ -183,3 +183,90 @@ describe("calibre_read_book", () => {
     );
   });
 });
+
+/** 64,400 characters: 2,800 sentences of 23. */
+const SENTENCES = Array.from({ length: 2800 }, (_, i) => `Sentence ${String(i).padStart(4, "0")} is here. `).join("");
+/** Two pages: the first has no section, the second a part with a chapter under it. */
+const PAGED = "A lamp before it all.\n\fPart I\nThe lamp is lit.\n\f";
+const PART = PAGED.indexOf("Part I");
+
+const places = () =>
+  new FakeBookTextSource({
+    "My_Books/1": { pdf: SENTENCES },
+    "My_Books/2": {
+      pdf: {
+        text: PAGED,
+        outlineSources: {
+          pdfOutline: [
+            { title: "Part I", level: 1, page: 2 },
+            { title: "Lamps", level: 2, page: 2 },
+          ],
+        },
+      },
+    },
+  });
+
+/** What a test passes to the tool beside or instead of `book_id`. */
+interface ReadArgs {
+  book_id: number;
+  offset?: number;
+  until?: number;
+  max_chars?: number;
+  cursor?: string;
+}
+
+const read = async (client: Connected["client"], args: ReadArgs) =>
+  client.callTool({ name: "calibre_read_book", arguments: { ...args } });
+
+describe("calibre_read_book, where a window starts", () => {
+  it("names the section and the PDF page, the Section label in a fence of its own, in both channels", async () => {
+    const client = await connect(places());
+    const result = await read(client, { book_id: 2, offset: PART - 2 });
+    const label = `[untrusted ${fakeNonce(1)}]\nPart I › Lamps\n[/untrusted ${fakeNonce(1)}]`;
+    const text = textOf(result);
+    expect(text).toContain(`Starts on PDF page 2, in section ${PART}–${PAGED.length}, titled:\n${label}\n`);
+    expect(result.structuredContent).toMatchObject({
+      section: { label, start: PART, end: PAGED.length },
+      page: 2,
+    });
+    expect(parityGaps(result.structuredContent, text)).toEqual([]);
+  });
+
+  it("mentions the page alone before the first section", async () => {
+    const client = await connect(places());
+    const result = await read(client, { book_id: 2 });
+    const text = textOf(result);
+    expect(text).toContain("\nStarts on PDF page 1.\n");
+    expect(text).not.toContain("section");
+    expect(result.structuredContent).toMatchObject({ section: null, page: 1 });
+  });
+});
+
+describe("calibre_read_book up to until", () => {
+  it("reads to until by the Cursor alone, then says where the Book goes on", async () => {
+    const client = await connect(places());
+    const first = await read(client, { book_id: 1, offset: 48_000, until: 61_500 });
+    expect(first.structuredContent).toMatchObject({ start: 48_000, end: 59_983 });
+    const last = await read(client, { book_id: 1, cursor: cursorIn(textOf(first)) ?? "" });
+    expect(last.structuredContent).toMatchObject({ end: 61_500, next_cursor: null });
+    expect(textOf(last).split("\n").at(-1)).toBe("Reached until: the Book goes on at offset 61500.");
+  });
+
+  it("says the Book text ended when until is at or past its end", async () => {
+    const client = await connect(places());
+    const result = await read(client, { book_id: 1, offset: 60_000, until: 999_999 });
+    expect(textOf(result).split("\n").at(-1)).toBe("End of the Book text.");
+  });
+
+  it.each<[string, Omit<ReadArgs, "book_id">, RegExp]>([
+    ["until at the offset", { offset: 48_000, until: 48_000 }, /Pass an until greater than 48000/],
+    ["max_chars too", { until: 100, max_chars: 500 }, /Drop max_chars/],
+    ["a cursor too", { until: 100, cursor: "x" }, /Drop until/],
+  ])("refuses %s, saying what to pass", async (_, args, message) => {
+    const client = await connect(places());
+    const result = await read(client, { book_id: 1, ...args });
+    expect(result.isError).toBe(true);
+    expect(textOf(result)).toMatch(/^\[invalid_position\] /);
+    expect(textOf(result)).toMatch(message);
+  });
+});

@@ -3,7 +3,12 @@
 // at 0, when it is foreign, hand-made or older than the text. Domain + ports only.
 import { numericBookRef } from "../domain/book/book-ref.js";
 import { chunkText } from "../domain/reading/content-chunk.js";
-import type { BookWindow, InvalidPosition, InvalidReadCursor } from "../domain/reading/book-window.js";
+import {
+  WINDOW_CHARS_LIMIT,
+  type BookWindow,
+  type InvalidPosition,
+  type InvalidReadCursor,
+} from "../domain/reading/book-window.js";
 import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
 import type { LibraryNotFound } from "../domain/library/library-choice.js";
 import { continueReadCursor, nextReadCursor, type ReadPosition } from "../domain/reading/read-cursor.js";
@@ -26,8 +31,10 @@ export interface ReadBookRequest {
   cursor?: string | undefined;
   /** Where to start without a cursor; omitted = 0. */
   offset?: number | undefined;
-  /** Longest window, in characters. */
-  maxChars: number;
+  /** Where to stop, without a cursor: the read ends there, over as many windows as it takes. */
+  until?: number | undefined;
+  /** Longest window, in characters; omitted = the default, or the largest with an until. */
+  maxChars?: number | undefined;
   /** The tool call's signal: cancelling the call stops its conversion (#151). */
   signal?: AbortSignal | undefined;
 }
@@ -104,7 +111,11 @@ function windowOf(
   if (offset < 0 || offset >= text.length) {
     return err({ code: "invalid_position", reason: "out_of_range", offset, totalChars: text.length });
   }
-  const window = chunkText(text, { offset, maxChars: request.maxChars, sentenceAware: true });
+  const window = chunkText(text, {
+    offset,
+    maxChars: request.maxChars ?? WINDOW_CHARS_LIMIT.default,
+    sentenceAware: true,
+  });
   const shownFrom: ReadPosition = {
     libraryId,
     bookId,
@@ -120,6 +131,8 @@ function windowOf(
     end: window.end,
     totalChars: text.length,
     text: window.slice,
+    section: null,
+    pageLabel: null,
     nextCursor: nextReadCursor(shownFrom, window.end - window.start, text.length),
   });
 }
