@@ -305,6 +305,19 @@ describe("the end of an EPUB section (#987)", () => {
     expect(ends(book).Alpha).toBe(book.text.indexOf("## Beta"));
   });
 
+  it.each([
+    "Chapter One: The Sea",
+    "Appendix A: The Sea",
+    "Chapter Twenty-One: The Sea",
+    "Part two) The Sea",
+    "Глава первая. The Sea",
+    "Розділ п’ятдесят другий: The Sea",
+  ])("finds its own heading under %s, whose number is a word or a letter", (entry) => {
+    const body = `${part("### In this chapter")}${part("# The Sea")}${part("# Interlude")}`;
+    const book = epub([{ entry, body }, NEXT]);
+    expect(ends(book)[entry]).toBe(book.text.indexOf("# Interlude"));
+  });
+
   it("reads a text of very many headings", () => {
     const book = epub([{ entry: "Alpha", body: "## Alpha\n".repeat(200_000) }, NEXT]);
     expect(ends(book).Alpha).toBe(book.text.indexOf("## Beta"));

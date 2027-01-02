@@ -8,10 +8,18 @@ import type { SectionRange } from "./sections.js";
 
 const LABEL_WORDS = "chapter|part|section|appendix|глава|часть|раздел|розділ|частина|додаток";
 
-// the number a title or a heading may lead with, which the other one may leave out. A roman one alone needs its
-// dot, colon or bracket: "Vi basics" has no number
+// the tens a number above twenty starts with when spelled out. An apostrophe in them is a space once
+// normalised, save the letter one (U+02BC)
+const TENS =
+  "twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|" +
+  "двадцать|тридцать|сорок|пятьдесят|шестьдесят|семьдесят|восемьдесят|девяносто|" +
+  "двадцять|тридцять|п[ '’ʼ]?ятдесят|шістдесят|сімдесят|вісімдесят|дев[ '’ʼ]?яносто";
+
+// the number a title or a heading may lead with, which the other one may leave out. A roman one alone, and one
+// spelled out or a letter after "chapter", need their dot, colon or bracket: "Vi basics" and "Chapter summary"
+// have no number
 const NUMBER_LABEL = new RegExp(
-  String.raw`^\s*(?:(?:${LABEL_WORDS})\s+(?:\d+(?:\.\d+)*|[ivxl]+)[.:)]?|\d+(?:\.\d+)*[.:)]?|[ivxl]+[.:)])\s+(?=\S)`,
+  String.raw`^\s*(?:(?:${LABEL_WORDS})\s+(?:(?:\d+(?:\.\d+)*|[ivxl]+)[.:)]?|(?:(?:${TENS})[\s-]+)?\p{L}+[.:)])|\d+(?:\.\d+)*[.:)]?|[ivxl]+[.:)])\s+(?=\S)`,
   "iu",
 );
 
@@ -20,13 +28,6 @@ const unnumbered = (title: string): string => normalizeTitle(title.replace(NUMBE
 
 /** Whether a heading says the entry's title, whatever number either of them leads with. */
 const saysTitle = (heading: Heading, title: string): boolean => unnumbered(heading.title) === unnumbered(title);
-
-// the tens a number above twenty starts with when spelled out, as normalised: an apostrophe is a space there,
-// save the letter one (U+02BC)
-const TENS =
-  "twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|" +
-  "двадцать|тридцать|сорок|пятьдесят|шестьдесят|семьдесят|восемьдесят|девяносто|" +
-  "двадцять|тридцять|п[ ʼ]?ятдесят|шістдесят|сімдесят|вісімдесят|дев[ ʼ]?яносто";
 
 // a heading that only counts says which chapter it is, not where its title stands or how deep it is. After
 // a word such as "chapter" or "appendix" any one word counts, as it may be spelled out ("One") or a letter,
