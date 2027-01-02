@@ -76,7 +76,10 @@ describe.skipIf(process.platform === "win32")("a conversion given its length", (
   });
 
   it("converts the whole PDF, not a page range", async () => {
-    const pdftotext = script("whole-pdftotext", `for last; do :; done\nprintf '%s' "$*" > "$last"`);
+    const pdftotext = script(
+      "whole-pdftotext",
+      `[ "$1" = -v ] && exit 0\nfor last; do :; done\nprintf '%s' "$*" > "$last"`,
+    );
     const pdfinfo = script("long-pdfinfo", String.raw`printf 'Pages: 500\n'`);
     const extractor = createLocalTextExtractor({ converters: { pdftotext, pdfinfo } });
     const extracted = await extractor.extract(pdf, undefined, { timeoutMs: 5000 });
