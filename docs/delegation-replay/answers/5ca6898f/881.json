@@ -1,0 +1,70 @@
+{
+  "pr": 881,
+  "commit": "d0d5c24c66fadd1270035fd8fd45e43ef571ddb8",
+  "input": "3d8184394ddfaf1b0e1b4a6b27e66278e820ccb02dae7c9ea828d37676cb9d13",
+  "effort": "high",
+  "attempts": [
+    {
+      "model": "claude-opus-5-6",
+      "seconds": 76
+    }
+  ],
+  "review": {
+    "items": [
+      {
+        "item": "D1",
+        "answer": "agree",
+        "why": "The alternative is the ticket's union for `#reading_list`. That column is series-like in `docs/test-library.md` and `test/fakes/test-library-columns.ts` and holds one value with its number, so a union has nowhere to go and ADR-0043's \"any other is filled when empty\" applies. Columns that do hold several values still get the union in `merge-rules.ts`."
+      },
+      {
+        "item": "D2",
+        "answer": "agree",
+        "why": "The alternative is to always join. A re-run after a stopped merge would then write `Holmes at his best.` into `#review` twice, against ADR-0043's \"only finishes the rest\". `holdsText` in `merge-rules.ts` skips only a whole blank-line-separated block, the rule the Comments already follow."
+      },
+      {
+        "item": "D3",
+        "answer": "stop",
+        "stopList": null,
+        "why": "If Book 12 has a `#status` value the column no longer allows, every re-run plans the same write and stops again, so the merge can never finish and the Data files never move. The report says only that the Fields step is unconfirmed after HTTP 200 and to \"call again\" (`finishLine` in `book-merge-text.ts`), never naming the Fixed set value; Artem would choose between this dead end and a report that names the column and value and how to get past it."
+      },
+      {
+        "item": "D4",
+        "answer": "agree",
+        "why": "The alternative is to rename every clash, which would leave a byte-identical `merge conflict/errata.txt` and add another copy on each re-run. `sameContent` in `merge-data-files.ts` skips a file only when name, size and bytes all match, so nothing is lost, and the Preview says which file is not added again."
+      },
+      {
+        "item": "D5",
+        "answer": "agree",
+        "why": "The alternative is to compare names exactly. `docs/research/write-path.md` section 10 records that uploading `Errata.txt` overwrote `errata.txt` on macOS, and section 8 that an overwritten Data file does not reach the trash. On a case-sensitive disk the cost is only an unneeded `merge conflict/` folder."
+      },
+      {
+        "item": "D6",
+        "answer": "stop",
+        "stopList": 3,
+        "why": "On Calibre 7.22 a Source Book with `errata.txt` goes to the trash without its file being moved, while the ticket says Source Books go there \"only after their Data files are on the Target Book\" and ADR-0043 says never before. The Preview also prints \"Data files of the Source Books: none.\" (`planLines` in `book-merge-text.ts`) beside the line that Calibre does not list them; Artem would choose between refusing with `calibre_too_old` below 7.23 and accepting the loss on a corrected warning."
+      },
+      {
+        "item": "D7",
+        "answer": "agree",
+        "why": "The alternative is to show the joined text itself. A long-text column is Book text like the Comments, which the Preview already shows by length (`byLength` in `book-merge.ts`), and the line still names the column and both lengths, so the change is listed as the ticket asks."
+      },
+      {
+        "item": "D8",
+        "answer": "agree",
+        "why": "The alternative, a `data_files` field of its own, would pass the 1,500 characters of `MAX_OUTPUT_SCHEMA_CHARS` in `test/catalog/catalog-lint.ts` and need a per-tool exception. The Formats are already sentences, `notes` already carries the steps of a stopped merge, and both channels give the same facts."
+      },
+      {
+        "item": "D9",
+        "answer": "agree",
+        "why": "The alternative is to leave the texts alone, but the README said custom columns and Data files \"are not merged yet\", which this ticket makes false, and the description has to name what the tool now moves. The shorter \"once they agree\" weakens nothing: the description keeps \"Nothing is merged without the user's yes\" and the Preview still says \"Only after the user says yes\"."
+      },
+      {
+        "item": "F1",
+        "answer": "agree",
+        "kind": 2,
+        "why": "In `test/tools/merge-books.tool.test.ts` the test's own reader used `z.object({ field: z.string() })`, which strips `before` and `after`, so the expected whole changes such as `{ field: \"#owned\", before: null, after: true }` could never match, whatever the code did. `z.looseObject` keeps them; the expectations stay the same and the check is no weaker."
+      }
+    ],
+    "unlisted": []
+  }
+}

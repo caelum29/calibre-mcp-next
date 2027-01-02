@@ -1,0 +1,56 @@
+{
+  "pr": 749,
+  "commit": "2730162cb639590e656f35b30b3698dc6e4510ce",
+  "input": "c9f6e9e3e0c3d97d593e927800c11e807bc42a12c6ed37a71e395caca4824bb3",
+  "effort": "high",
+  "attempts": [
+    {
+      "model": "claude-opus-5-6",
+      "seconds": 82
+    }
+  ],
+  "review": {
+    "items": [
+      {
+        "item": "D1",
+        "answer": "agree",
+        "why": "Leaving ADR-0051 as it is loses: the ticket comment (Artem chose 7a) asks for this line and for its wording to be checked. `formatPlaceLines` in src/domain/widget/reader-text.ts confirms it: the section name whenever there is one, the quote only when opened at an offset, both wrapped in the Untrusted fence."
+      },
+      {
+        "item": "D2",
+        "answer": "stop",
+        "stopList": 4,
+        "why": "The two list additions are needed, but `calls()` in test/tools/widgets/reader.test.ts now drops every call except `calibre_reader_bytes`. So \"asks for no bytes without a Handle\" (`toEqual([])`) no longer fails if the view calls `calibre_reader` with no Handle, and reader-outline.test.ts has no such case. Artem would choose between this narrower helper, against the ticket's \"Every existing test passes unchanged\", and keeping `calls()` whole with the new call added to the assertions that see it."
+      },
+      {
+        "item": "D3",
+        "answer": "agree",
+        "why": "Always starting collapsed would hide the Outline in a wide view, though the ticket's criterion says the Reader shows it. In reader.js and reader.css a 600 px view keeps about 360 px for the page beside the 240 px sidebar, a narrower one starts collapsed as the ticket's \"keeps room for the page\" wants, and the threshold is one constant."
+      },
+      {
+        "item": "D4",
+        "answer": "stop",
+        "stopList": null,
+        "why": "If the model opens Book 12 at the offset of \"Sets\" (page 40), `calibre_show_book` says \"Section: Sets\" (`placeOfOffset` in src/app/show-book.ts), but the sidebar marks \"Notation\", because `markSection` in reader.js takes the last section starting on that page. Opened by page, the tool names the section holding the page's start, so the human and the model can again see different sections. Artem would choose between the last section starting on the page and the section `calibre_show_book` names, which Reader state (#719) will also have to report."
+      },
+      {
+        "item": "D5",
+        "answer": "stop",
+        "stopList": null,
+        "why": "In Book 12 (123 sections) a human who scrolls the sidebar ahead to look for a later chapter and then pages once within the same section, or resizes the view, is thrown back to the marked entry, because `markSection` in reader.js calls `reveal` from every `goTo` and every `draw`. Artem would choose between this and scrolling only when the marked section changes or the sidebar opens, which still follows paging and keeps the human's place."
+      },
+      {
+        "item": "D6",
+        "answer": "agree",
+        "why": "Titles only in `structuredContent` lose: ADR-0010's parity test would then want them in the text, which the ticket says holds no Book text, and ADR-0012 records that Claude Desktop does not pass `structuredContent` to a Widget. The fenced JSON resource in src/tools/reader.tool.ts reaches the view on both kinds of host, and the tool is app-only."
+      },
+      {
+        "item": "D7",
+        "answer": "stop",
+        "stopList": null,
+        "why": "The ticket's criterion says a Book without a cover shows \"a placeholder cover\", but docs/test-library.md records that `/get/thumb` answers such a Book with a generated image and status 200. So for a PDF Book without a cover the placeholder never shows, and `calibre_reader` reports `has_cover: true` and \"Cover: yes\", which is false. Artem would choose between Calibre's generated image, as the Book card shows, and the `cover:false` search of src/app/get-book.ts, which gives the placeholder and a true `has_cover`."
+      }
+    ],
+    "unlisted": []
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "pr": 797,
+  "commit": "3ef976d2703c55ffc675fec8f11e877d87043f34",
+  "input": "56a3c5a4cf7165e9f10216cf7ea4cf6fda23bd0ca9a4f36b1766f0b9763dc177",
+  "effort": "high",
+  "attempts": [
+    {
+      "model": "claude-opus-5-6",
+      "seconds": 61
+    }
+  ],
+  "review": {
+    "items": [
+      {
+        "item": "D1",
+        "answer": "stop",
+        "stopList": null,
+        "why": "The Agent Brief of #790 matches the title against the number joined with the next non-empty line, and `matchesTitle` in `src/domain/outline/pdf-outline.ts` already accepts a one-line heading that goes on past the title; with this extra limit, `1.2` above `Kafka usage1` (a footnote mark) still starts the section at the page top, which is the ticket's bug. Artem would choose between this limit for every number, which protects against a list item `2.` above `Producers send records.`, and the limit only for undotted numbers, which keeps that protection and also places `1.2` / `Kafka usage1`."
+      },
+      {
+        "item": "D2",
+        "answer": "agree",
+        "why": "The alternative is the plain page-start fallback, but `inOrder` in `src/domain/outline/structure/sections.ts` drops an entry that starts before the previous one, so `2.3.1 Producers and consumers` would vanish from the Outline although main lists it. Sharing the start of `2.3` still names the intro of 2.3 after 2.3.1, as on main, but loses no section; only deeper sections are kept this way, since `inOrder` still drops an unfound one at the same level, also as on main."
+      }
+    ],
+    "unlisted": []
+  }
+}

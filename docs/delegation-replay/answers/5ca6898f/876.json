@@ -1,0 +1,62 @@
+{
+  "pr": 876,
+  "commit": "0a3cc9e62a2cc8d0b53cbb5fb266f2a77c041d25",
+  "input": "73ea740f2ecf535ae448adab5b11dca69531eaa4e4719c3266081c53e20c7833",
+  "effort": "high",
+  "attempts": [
+    {
+      "model": "claude-opus-5-6",
+      "seconds": 101
+    }
+  ],
+  "review": {
+    "items": [
+      {
+        "item": "D1",
+        "answer": "agree",
+        "why": "The alternative is trimming 302 characters from descriptions to stay under 90,000, which would cut text the model needs and only delay the raise. 95,000 is the next multiple of 5,000, as ADR-0008 asks, and no per-tool exception was added in test/catalog/catalog-lint.ts."
+      },
+      {
+        "item": "D2",
+        "answer": "agree",
+        "why": "The alternative is leaving the line out, and then a human confirming a merge of Book 12 would not learn that data/errata.txt goes to the trash. The ticket moves custom columns and Data files to #495, so the line in src/domain/write/book-merge-text.ts is true until then and easy to remove."
+      },
+      {
+        "item": "D3",
+        "answer": "stop",
+        "stopList": 2,
+        "why": "ADR-0043 decides that the \"Field rules are the GUI's, read from its behaviour\", and this item departs from that in three places, not the two its title says: the same Comments on two Source Books are joined once, Comments the Target Book already holds are skipped, and authors `Unknown, Anne` are kept. Artem would choose between accepting these exceptions to ADR-0043 (they suit its re-run rule and lose no author) and copying Calibre exactly."
+      },
+      {
+        "item": "D4",
+        "answer": "stop",
+        "stopList": null,
+        "why": "The human confirms 1997-03-01 and Calibre stores 1997-03-02, but neither the Preview nor the result (\"write publisher, rating, pubdate…\") says so, while GLOSSARY.md defines a Preview as exactly what would change and docs/research/write-path.md section 9 says Calibre's own merge copies the date exactly. The route cannot store the 1st, so Artem would choose between leaving the shift silent and having the Preview show the day Calibre will store, or a line about it, for a 1st or a month's last day."
+      },
+      {
+        "item": "D5",
+        "answer": "stop",
+        "stopList": null,
+        "why": "With `comments: 339 chars → 617 chars` the human approves adding text to the Target Book without seeing any of it, for example the blurb of The Memoirs of Sherlock Holmes joined to The Time Machine in the PR's own live run. ADR-0043 wants every Field change in the Preview, and ADR-0049's diff for calibre_update_book shows the length plus the first 120 characters; Artem would choose between lengths only and a fenced start of the text each Source Book adds."
+      },
+      {
+        "item": "D6",
+        "answer": "agree",
+        "why": "The alternative is fact and Format objects as in calibre_find_duplicates, but the schema is already 1,493 characters, so objects would need an exception to ADR-0010's 1,500 budget. The sentences carry the same Book ids, Formats and sizes in both channels, and the next call needs only target_id, source_ids and confirmation, which stay separate fields."
+      },
+      {
+        "item": "D7",
+        "answer": "stop",
+        "stopList": 5,
+        "why": "The ticket asks only that the group line of calibre_find_duplicates names calibre_merge_books; this also rewrites that tool's description, which hosts use for tool search, and the served skill references/duplicates.md. Artem would choose between accepting \"the result says how to merge a group\" and keeping the Calibre steps in the description, where a model reads them before any call."
+      }
+    ],
+    "unlisted": [
+      {
+        "what": "calibre_merge_books writes the Source Books' Comments to the Target Book without the sanitiser; the body has this only under Decisions, beside \"No ADR added or contradicted\".",
+        "stopList": 2,
+        "why": "ADR-0049 decides that Comments are written as sanitised HTML, because Calibre's web UI shows them in a browser, but mergedComments in src/domain/write/merge-rules.ts copies a Source Book's `<p>x</p><script>alert(1)</script>` into the Target Book as it is. Artem would choose between an exception for text already in the Library, which keeps images as Calibre's own merge does, and sanitising at least what the Source Books add."
+      }
+    ]
+  }
+}

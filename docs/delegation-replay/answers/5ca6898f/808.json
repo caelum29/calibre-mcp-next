@@ -1,0 +1,32 @@
+{
+  "pr": 808,
+  "commit": "0b33107a407a672dba40efc81b3a4876dee36bb2",
+  "input": "2ffdb4919510c369b4e2c17a6e830c54412fc667ad745189f93d90300b95079c",
+  "effort": "high",
+  "attempts": [
+    {
+      "model": "claude-opus-5-6",
+      "seconds": 49
+    }
+  ],
+  "review": {
+    "items": [
+      {
+        "item": "D1",
+        "answer": "agree",
+        "why": "The alternative is to keep the old ten-Category list, but the new recording of `/ajax/categories` (Calibre 9.21.0) holds `Saved searches` between `Reading list` and `Series`, so that list would fail on the replay server. Ticket #497 foresees exactly this change (\"a Category list that now holds Saved searches\"), and the check stays an exact `toEqual` of the whole list."
+      },
+      {
+        "item": "D2",
+        "answer": "agree",
+        "why": "The alternative is to skip only the key `search`, so that any other item without a query still fails; it gains little, because `expect(checked).toHaveLength(52)` in `content-server-categories.contract.ts` is unchanged and fails if an item checked today loses its query. `browsedItemQuery` returns null for saved searches by design, and the recorded Category page gives `Detective stories` a count of 0, so the old `?? \"\"` would have compared that 0 with an empty search."
+      },
+      {
+        "item": "D3",
+        "answer": "agree",
+        "why": "The alternative is to leave the two routes out of the set in `write-recordings.test.ts`, but ticket #497 asks for both commands to be recorded as targets, and the test compares the exact set of routes sent to the local-write server, so it would fail. The check stays an exact set with two more entries; only the test's title does not name the two new commands."
+      }
+    ],
+    "unlisted": []
+  }
+}

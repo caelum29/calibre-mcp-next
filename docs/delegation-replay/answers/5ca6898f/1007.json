@@ -1,0 +1,23 @@
+{
+  "pr": 1007,
+  "commit": "27141090eb806b81e2dfbc7eed9cca12df7564e1",
+  "input": "97c3402ff2013f47b94d75b20b2822ac8802648134dbab251f3429aca2235a48",
+  "effort": "high",
+  "attempts": [
+    {
+      "model": "claude-opus-5-6",
+      "seconds": 30
+    }
+  ],
+  "review": {
+    "items": [
+      {
+        "item": "D1",
+        "answer": "stop",
+        "stopList": 4,
+        "why": "Ticket #981 says a result that names a write tool \"must also name `CALIBRE_MCP_ENABLE_WRITE`\", but `UNEXPLAINED_WORDS` in `test/catalog/tool-names.ts` exempts the one shipped text that fails this: with the gate off, `calibre_find_duplicates` says \"merge a group with calibre_merge_books once writes are on\" and never names the setting, while the matching note in `src/domain/curation/check-run-text.ts` does. Since the ticket's \"Every scenario passes today\" is false, Artem chooses between keeping the exemption (with or without a follow-up ticket) and letting this PR add the setting to `DUPLICATES_WRITES_OFF_NOTE` in `src/domain/curation/duplicate-run-text.ts`, which the ticket puts out of scope."
+      }
+    ],
+    "unlisted": []
+  }
+}

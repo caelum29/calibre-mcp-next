@@ -9,7 +9,7 @@ import { appendFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "n
 import { devNull, tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { ask, rubricOf } from "./deviation-backtest/claude.mjs";
+import { ask, agentOf } from "./deviation-backtest/claude.mjs";
 import { parseDecisions } from "./lib/deviation-backtest/body.mjs";
 import { classifierInput, filterDiff } from "./lib/deviation-backtest/input.mjs";
 import { parseVerdicts } from "./lib/deviation-backtest/verdicts.mjs";
@@ -135,7 +135,7 @@ function encryptAll(records, { out, recipients }) {
 
 /** Labels PR `number` unless a rule skips it, and writes the encrypted records to `out`. */
 async function classify(number, { dryRun, parity, out }) {
-  const rubric = rubricOf();
+  const rubric = agentOf();
   const wrongRubric = rubricProblem(rubric.blob);
   if (wrongRubric !== undefined) {
     fail(wrongRubric);

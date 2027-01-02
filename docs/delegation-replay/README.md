@@ -1,0 +1,45 @@
+# The delegation reviewer on past PRs (#1012)
+
+Before a `delegated` ticket may merge without Artem
+([ADR-0068](../adr/0068-a-delegated-ticket-merges-on-a-session-and-a-reviewer.md)), the reviewer
+(`.claude/agents/delegation-reviewer.md`) answers on PRs he has already decided. This folder holds the plan and the
+answers. It is a report with no pass mark: Artem reads the numbers and says whether the delegated mode starts.
+
+```sh
+pnpm delegation-replay         # the report, from the files here
+pnpm delegation-replay plan    # reads the PRs and tickets from gh, writes plan.json and the inputs
+pnpm delegation-replay run     # asks the reviewer about each PR with no answer yet
+```
+
+`run` needs the `claude` CLI logged in to a subscription. It removes every `ANTHROPIC_*` and `CLAUDE*` variable except
+`CLAUDE_CODE_OAUTH_TOKEN`, so no API key pays for it.
+
+## The two groups
+
+The window is the PRs merged from 2026-12-18 19:00 to 2027-01-02 09:30 UTC.
+
+- **Artem chose otherwise**: the thirteen items #1012 names, listed in `scripts/delegation-replay/plan.mjs`.
+- **Ordinary**: 30 Deviations he accepted. Candidates are those whose text was the same when he was asked and at the
+  merge, in PRs whose number of Deviations did not change. Sorted by PR and item, every n-th one is taken, from the
+  first.
+
+`plan.json` was committed before the first run.
+
+## The state each PR is replayed on
+
+The merged body and diff hold his choice already, so the reviewer gets the state from before it:
+
+- the last version of the body before the first one with a `Decided by Artem` or `Approved by Artem` line;
+- the last commit that is not later than that version. A commit between it and the decision is left out, because a
+  session builds his answer first and records it in the body afterwards (#766);
+- the closing tickets and their comments as they read at that time;
+- an export of that commit, without git history, where the reviewer may read and search.
+
+An item is left out, with the reason, when every version of the body holds a decision or when the earlier body does
+not list it. Frozen-test items are not in the groups: their approval stands in the body from the start.
+
+## The answers
+
+`answers/<reviewer>/<pr>.json` holds the reviewer's answers on all items of the PR, of which the report counts the
+planned ones. `<reviewer>` is the start of the git blob of the reviewer's file, so a changed text starts a new folder
+and the old numbers stay: `pnpm delegation-replay --reviewer <blob>` prints them.

@@ -1,0 +1,27 @@
+{
+  "pr": 882,
+  "commit": "7280ab126f0e22b31b5245fd4de010c8080a430d",
+  "input": "3dbb5958b93a75b7fd3d4d0720f84908571915b00aae5609e0e5de3dda2712bb",
+  "effort": "high",
+  "attempts": [
+    {
+      "model": "claude-opus-5-6",
+      "seconds": 47
+    }
+  ],
+  "review": {
+    "items": [
+      {
+        "item": "D1",
+        "answer": "agree",
+        "why": "The ticket's \"same converter\" no longer exists: ADR-0049 has `calibre_get_book` show stored HTML, and the ticket itself asks for plain text or Markdown, never HTML, in the Widget. The strongest alternative, the existing `htmlMarkdown` in `src/domain/book-text/html-markdown.ts`, would keep link addresses, but the card sets the text with `textContent`, so the human would read `A **practical** guide` and raw `[more](https://…)` marks."
+      },
+      {
+        "item": "D2",
+        "answer": "agree",
+        "why": "`cardComments` in `src/domain/book/long-text.ts` uses the same `VIEW_CHARS` (6,000) and `cut` as `calibre_get_book`; counting on the HTML instead would cut a text whose readable part fits. Reusing that tool's own mark would point the human to `full_comments=true`, which only the model can pass, so \"the whole text is in Calibre\" is the more useful ending, and by ADR-0049's count no Book of 1,292 had 8,000+ chars of HTML, so the cut is rare."
+      }
+    ],
+    "unlisted": []
+  }
+}

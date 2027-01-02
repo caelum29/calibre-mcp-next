@@ -1,0 +1,28 @@
+{
+  "pr": 880,
+  "commit": "ad343c7e7c58ca15b448bec034135d7911bffe1e",
+  "input": "c217f56512523f09c0f1e707a275f1e253e584fd0ebe79845d645257f30987ec",
+  "effort": "high",
+  "attempts": [
+    {
+      "model": "claude-opus-5-6",
+      "seconds": 66
+    }
+  ],
+  "review": {
+    "items": [
+      {
+        "item": "D1",
+        "answer": "agree",
+        "why": "#474 asks for \"a line saying so\" when a cover fetch fails and gives no wording. The line in `src/domain/book/book-files.ts` matches the ticket's own `No cover image: the Book has none` and keeps a failed request apart from a coverless Book. Naming the cause (timeout, bad response) would say more, but the cover link stays in the result and the wording is cheap to change."
+      },
+      {
+        "item": "D2",
+        "answer": "stop",
+        "stopList": 5,
+        "why": "#474 asks only for one short clause on `include_cover` within 1,000 chars, but the PR also removes existing guidance from the `calibre_get_book` description in `src/tools/get-book.tool.ts`: \", for the user to check\", which told the model the web UI link is meant for the user, and the words EPUB and PDF, which ADR-0008 says tool search matches. By my count the old text was about 997 chars and the clause takes it to about 1,033, so something must go. Artem would choose between these two cuts and others, such as dropping \"Empty Fields show a dash.\", writing \"include_cover adds the cover.\" and shortening to \"(EPUB, PDF)\", which comes to about 998 and keeps both hints."
+      }
+    ],
+    "unlisted": []
+  }
+}

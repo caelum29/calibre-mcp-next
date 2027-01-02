@@ -1,0 +1,22 @@
+{
+  "pr": 732,
+  "commit": "e707025621653e37ac868117241af6c9ef3a37cf",
+  "input": "645f6a97d17d90ef279e4bd57776f04b5e64f19e7e36d2326f32ada63cc03ca5",
+  "effort": "high",
+  "attempts": [
+    {
+      "model": "claude-opus-5-6",
+      "seconds": 28
+    }
+  ],
+  "review": {
+    "items": [
+      {
+        "item": "D1",
+        "answer": "agree",
+        "why": "Alternative: drop \"on `main`\", so changing a line of the branch's own RED test, such as an expected value of 3 corrected to 4, is also listed as a Deviation. It loses because ADR-0014, run-ticket step 2 and `scripts/lib/frozen-check.mjs` already hold that change until Artem approves it under `## Frozen-test exception`, so he would be asked twice; a changed assertion already on `main` stays a Deviation, as #729 requires."
+      }
+    ],
+    "unlisted": []
+  }
+}
