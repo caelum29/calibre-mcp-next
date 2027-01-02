@@ -4,7 +4,7 @@
 // Library, whatever the Write gate says: the probe writes nothing, and with the gate off it tells the
 // user whether turning it on would work (#223). Domain + ports only.
 import { isAtLeast } from "../domain/content-server/calibre-version.js";
-import { describeContentServerError } from "../domain/content-server/content-server-error.js";
+import { describeContentServerError, serverAnswered } from "../domain/content-server/content-server-error.js";
 import type { WriteAccess } from "../domain/content-server/write-access.js";
 import type { LibraryInfo } from "../domain/library/library.js";
 import { converterWarnings } from "../domain/diagnosis/converters.js";
@@ -60,7 +60,10 @@ function templatesRunInCalibre(info: LibraryInfo): string[] {
 }
 
 // Calibre lists only the Libraries a login may open, so one probe stands for the login.
-const NOT_PROBED: WriteAccess = { access: "unknown", reason: "the Content Server is unreachable" };
+const notProbed = (reachable: boolean): WriteAccess => ({
+  access: "unknown",
+  reason: reachable ? "the Content Server did not give its Libraries" : "the Content Server is unreachable",
+});
 
 /** The Write gate lists every write tool and Calibre refuses each of them: the user should know first. */
 function writesWillFail(writeGate: StatusReport["writeGate"], writeAccess: WriteAccess): string[] {
@@ -99,13 +102,14 @@ export async function getStatus(ports: StatusPorts, request: StatusRequest): Pro
       retryable: info.error.retryable,
       message: describeContentServerError(info.error),
     };
+    const reachable = serverAnswered(info.error);
     return {
       ...base,
-      contentServer: { url: settings.serverUrl, reachable: false, problem },
+      contentServer: { url: settings.serverUrl, reachable, problem },
       calibreVersion: "unknown",
       libraries: "unknown",
       login: "unknown",
-      writeAccess: NOT_PROBED,
+      writeAccess: notProbed(reachable),
       // the converters are local, so they are known without the Content Server
       warnings: converterWarnings(converters),
       serverLog: ports.log.snapshot(),

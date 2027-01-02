@@ -74,6 +74,23 @@ describe("calibre_status", () => {
       content_server: { reachable: false, problem: { code: "unreachable", retryable: true } },
     });
   });
+
+  // #870
+  it("answers a Content Server that asks for a login as reachable, with the login as the problem", async () => {
+    const server = new FakeContentServer();
+    server.failWith({ code: "login_required", retryable: false, url: fakeSettings.serverUrl });
+    const result = await callStatus(server);
+    expect(result.isError).toBeFalsy();
+    const text = textOf(result);
+    expect(text).toContain(`Content Server at ${fakeSettings.serverUrl}: reachable, but this server could not use it.`);
+    expect(text).toContain("CALIBRE_MCP_USERNAME");
+    expect(text).toContain("Write access: unknown (the Content Server did not give its Libraries)");
+    expect(result.structuredContent).toMatchObject({
+      calibre_version: "unknown",
+      libraries: "unknown",
+      content_server: { reachable: true, problem: { code: "login_required", retryable: false } },
+    });
+  });
 });
 
 // #223: Write access in the text, right after the Write gate line, and in structuredContent alike
