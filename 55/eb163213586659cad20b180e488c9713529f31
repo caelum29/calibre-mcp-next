@@ -1,0 +1,25 @@
+test/eval/retrieval/corpus.json
+  s_7b4a33b61d4d0a::t_073b236190a769 2
+test/eval/retrieval/leak-guard.test.ts
+  s_7b4a33b61d4d0a::t_073b236190a769 20-21,25-26
+test/eval/retrieval/list-diff.test.ts
+  s_7b4a33b61d4d0a::t_073b236190a769 35-36
+test/eval/retrieval/golden-set.test.ts
+  s_7b4a33b61d4d0a::t_073b236190a769 79,81-83,91,95-96
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "55eb163213586659cad20b180e488c9713529f31",
+  "prompts": {},
+  "sessions": {
+    "s_7b4a33b61d4d0a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8149891f-8dfc-40d3-a65c-ebe8d0783595",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
