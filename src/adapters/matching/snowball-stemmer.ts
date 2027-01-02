@@ -20,5 +20,8 @@ export function createSnowballStemmer(): Stemmer {
       if (CYRILLIC.test(lowerWord)) return russian.stem(lowerWord.replaceAll("ё", "е"));
       return LATIN.test(lowerWord) ? english.stem(lowerWord) : lowerWord;
     },
+    stemIn: (lowerWord, language) => {
+      throw new Error(`not implemented: stemIn(${russian.stem(lowerWord)}, ${language})`);
+    },
   };
 }
