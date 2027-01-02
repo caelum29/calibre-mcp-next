@@ -1,0 +1,19 @@
+test/domain/index-text/chunk-cuts-edges.test.ts
+  s_485f8cbd687233::t_db3b5c145bbcec 1-48
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d6ba2a4e4a773f2a5c58cf97054fd25d9133f17e",
+  "prompts": {},
+  "sessions": {
+    "s_485f8cbd687233": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e18caf20-a22b-4321-b1a8-4cd118f15a4a",
+        "model": "unknown"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
