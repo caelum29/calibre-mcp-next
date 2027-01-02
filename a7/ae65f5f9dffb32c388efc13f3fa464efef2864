@@ -1,0 +1,69 @@
+test/adapters/content-server/content-server.contract.test.ts
+  s_0348ed7c2427a2::t_b273b394ffed6b 14-16,23
+test/app/merge-books.test.ts
+  s_0348ed7c2427a2::t_22d7bbe3ba12c9 54,371,386
+  s_0348ed7c2427a2::t_b273b394ffed6b 369-370,372-385,387-401
+  s_0348ed7c2427a2::t_f43ce99ff20151 41-42,46-52
+test/fixtures/content-server/missing-file--get-PDF-3-test-library-43bdb0c0.json
+  s_0348ed7c2427a2::t_29e0b97e7ecdf1 1-10
+test/domain/diagnosis/tool-call.test.ts
+  s_0348ed7c2427a2::t_f43ce99ff20151 136-140
+test/tools/read-book-missing-file.tool.test.ts
+  s_0348ed7c2427a2::t_f43ce99ff20151 1-35
+src/domain/diagnosis/tool-call.ts
+  s_0348ed7c2427a2::t_f43ce99ff20151 148
+test/app/check-metadata-no-text.test.ts
+  s_0348ed7c2427a2::t_f43ce99ff20151 24,33,62-63,149-159
+  s_0348ed7c2427a2::t_713a57a646d37f 160
+test/adapters/content-server/book-files.test.ts
+  s_0348ed7c2427a2::t_6b78826a04ef25 24-44,53,55,219,224-226,231
+  s_0348ed7c2427a2::t_6da0401b3e726c 51-52,54,56,218,220-223,227-230,232
+test/fixtures/content-server/missing-file--get-EPUB-999-test-library-d7c71e8e.json
+  s_0348ed7c2427a2::t_29e0b97e7ecdf1 1-10
+test/domain/content-server/content-server-error.test.ts
+  s_0348ed7c2427a2::t_b273b394ffed6b 44-56
+test/fakes/fake-content-server/book-files.ts
+  s_0348ed7c2427a2::t_b273b394ffed6b 38,41-42,54,79,241,244,246-248
+src/domain/content-server/content-server-error.ts
+  s_0348ed7c2427a2::t_51e1fe2fad6134 125,154-156
+  s_0348ed7c2427a2::t_f43ce99ff20151 22-23,101,130-131
+  s_0348ed7c2427a2::t_9ef21b7090d6ee 157-158
+src/domain/kernel/error-codes.ts
+  s_0348ed7c2427a2::t_f43ce99ff20151 17-18
+test/contracts/content-server-book-files.contract.ts
+  s_0348ed7c2427a2::t_b273b394ffed6b 69-82
+test/fakes/test-library-fake.ts
+  s_0348ed7c2427a2::t_b273b394ffed6b 57,65-66
+test/contracts/content-server.contract.ts
+  s_0348ed7c2427a2::t_b273b394ffed6b 23-24,26
+scripts/record-fixtures.ts
+  s_0348ed7c2427a2::t_b4efb5739e6973 132-134
+test/fakes/record-targets.ts
+  s_0348ed7c2427a2::t_de57117bb7349e 16-17,109-114,159,166-167,176-182
+test/fakes/record-targets/book-files.ts
+  s_0348ed7c2427a2::t_acb0d43ab0f134 58-79
+test/fakes/record-targets/shared.ts
+  s_0348ed7c2427a2::t_8a2de59d6d5b74 24,33-34
+test/fakes/write-session.ts
+  s_0348ed7c2427a2::t_776755f38b9aa5 35-36,49,59-60
+test/fixtures/content-server/missing-file--get-EPUB-8-test-library-bc5345c5.json
+  s_0348ed7c2427a2::t_004b60e41562a6 1-10
+test/fixtures/content-server/missing-file--get-EPUB-8-test-library-bytes-0-1023-fd3c831c.json
+  s_0348ed7c2427a2::t_ac762ffe05d507 1-11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a7ae65f5f9dffb32c388efc13f3fa464efef2864",
+  "prompts": {},
+  "sessions": {
+    "s_0348ed7c2427a2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8149f210-13df-405c-9c86-1ecd40de67f7",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
