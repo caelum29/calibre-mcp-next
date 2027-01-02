@@ -1,5 +1,5 @@
-// calibre_read_book: one window of a Book's text, where it starts and the Figures in it, inside the Untrusted fence,
-// with the Cursor for the next. Always loaded (ADR-0008): reading a Book is a core step. The window stays
+// calibre_read_book: one window of a Book's text, where it starts and the Figures in it, the text and the Captions
+// inside the Untrusted fence, with the Cursor for the next. Always loaded (ADR-0008): reading a Book is a core step. The window stays
 // inside the result budget (ADR-0010).
 import { Inject, Injectable } from "@nestjs/common";
 import { Tool, type McpContext } from "@nestjs/mcp";

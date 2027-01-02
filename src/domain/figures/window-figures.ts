@@ -11,8 +11,8 @@ const WINDOW_FIGURES = 10;
 const CAPTION_CHARS = 100;
 
 /**
- * The longest a window waits for an inventory that is not cached: a Book whose Figures cannot be read is tried again
- * at each window, and its text must not wait for that.
+ * How long the programs that read an inventory that is not cached may take for a window; the download has its own
+ * limit. A Book whose Figures cannot be read is tried again at each window, so that read is kept short.
  */
 export const WINDOW_FIGURES_MS = 5000;
 
