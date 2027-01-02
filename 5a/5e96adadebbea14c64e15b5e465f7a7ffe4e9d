@@ -1,0 +1,19 @@
+test/domain/ranking/matter-placement.test.ts
+  s_68ec3e4c18aa29::t_a44cbb525a6ec0 1-3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5a5e96adadebbea14c64e15b5e465f7a7ffe4e9d",
+  "prompts": {},
+  "sessions": {
+    "s_68ec3e4c18aa29": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b5e24d67-8f7e-427c-8bb4-43863da26265",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
