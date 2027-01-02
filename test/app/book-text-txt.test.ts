@@ -8,12 +8,12 @@ import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeContentServer, formatFileKey } from "../fakes/fake-content-server.js";
 import { FakeOutlineSourceReader } from "../fakes/fake-outline-source-reader.js";
 import { InMemoryTextCache } from "../fakes/in-memory-text-cache.js";
-import { SOME_IDENTITY } from "../fakes/text-identity.js";
+import { SOME_IDENTITY, SOME_STAMP, stamped } from "../fakes/text-identity.js";
 import { RUSSIAN, utf16le, WINDOWS_1251 } from "../fixtures/legacy-txt.js";
 
 const shelf = aLibrary({ id: "Shelf" });
-const book = aBook({ formats: ["TXT"] });
-const key = { libraryId: shelf.id, bookId: book.id, format: "txt", lastModified: book.lastModified };
+const book = aBook(stamped("TXT"));
+const key = { libraryId: shelf.id, bookId: book.id, format: "txt", madeFrom: SOME_STAMP };
 
 function setup(bytes: Uint8Array) {
   const server = new FakeContentServer({
