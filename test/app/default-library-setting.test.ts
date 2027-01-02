@@ -175,3 +175,33 @@ describe("the status report and the Library listing with the setting", () => {
     expect(listed.ok && listed.value.unlistedDefault).toBeNull();
   });
 });
+
+/** The settings with CALIBRE_MCP_LIBRARY unset. */
+function unsetSettings(): Settings {
+  const { library: _, ...rest } = settings("");
+  return rest;
+}
+
+/** A Content Server whose own default names no Library it lists. */
+const unlisted = () => server([myBooks, work], "Old_Library");
+
+describe("a Content Server default that is not one it lists", () => {
+  it("is not warned about with a setting that names no served Library either", async () => {
+    const listed = await listLibraries({ server: unlisted(), settings: { library: "Wrok" } });
+    expect(listed.ok && listed.value.unlistedDefault).toBeNull();
+  });
+
+  it("brings no warning about the setting when the setting is unset", async () => {
+    const report = await getStatus(
+      {
+        server: unlisted(),
+        settings: unsetSettings(),
+        runtime: fakeRuntime,
+        log: new FakeServerLog(),
+        converters: new FakeConverterLookup(),
+      },
+      { era: "modern", clientCapabilities: "unknown" },
+    );
+    expect(report.warnings).toEqual([]);
+  });
+});
