@@ -42,7 +42,7 @@ has no such agent, go to Artem.
   - `stop`: take the edit back, then make the change its way out names. When that change edits the RED line too, ask one
     new reviewer before you commit. When there is no way out, you do not take it, or the new reviewer stops as well, ask
     Artem, as step 2 says, with the reviewer's reason in the question. A way out taken gets its line in `rework.md`
-    (step 4).
+    (step 4), as round 0: it is none of the PR's two rounds.
 
 A change that **may wait** gets its `Pending Artem:` line as before, and the reviewer answers it in step 4.
 
@@ -60,7 +60,8 @@ A change that **may wait** gets its `Pending Artem:` line as before, and the rev
 5. Under `## Test plan` write `Delegation review: <sha>, <n> agreed, <n> stopped`, with the commit the reviewer read.
 6. Open the PR. With nothing stopped, send no question and go to step 5.
 7. Send Artem what is left, and only that, in step 4's format, with the reviewer's reason and its way out, when there is
-   one, in each item. The PR stays open and the turn ends. His answer is recorded in his name; the other items keep their lines.
+   one, in each item. The PR stays open and the turn ends. His answer is recorded in his name; the other items keep
+   their lines.
 
 Done when every Deviation has a `Decided by` line and every Frozen-test item an `Approved by` line, Artem's or by
 delegation.
@@ -76,9 +77,8 @@ Go through every `stop` and every `unlisted` finding of one answer, then make th
 - **A choice the ticket leaves to Artem** goes to him, whatever its number.
 
 An item that goes to Artem stays as it is while you rework the others, and stays his when a later reviewer agrees with
-it. For each change, write a line in
-`reports/delegation/rework.md` (gitignored): the round, `option taken`, `repaired`, `left out` or `listed`, what the PR
-had before, what it has now. It keeps the count of rounds, and the comment after the merge is written from it.
+it. For each change, write a line in `reports/delegation/rework.md` (gitignored): the round, `option taken`, `repaired`,
+`left out` or `listed`, what the PR had before, what it has now. It keeps the count of rounds, and the comment after the merge is written from it.
 
 Then make the body true again: a bullet whose option changed says what the PR does now and names the earlier option as
 the one not taken; a bullet whose addition is gone is deleted. When code changed, run step 3 on it (`code-review`,
