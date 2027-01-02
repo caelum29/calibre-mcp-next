@@ -1,0 +1,25 @@
+src/domain/book-text/format-stamp.ts
+  s_a3e8c7da188542::t_8f3d3a4d9881d6 2
+GLOSSARY.md
+  s_a3e8c7da188542::t_8f3d3a4d9881d6 126-127
+test/fakes/text-identity.ts
+  s_a3e8c7da188542::t_8f3d3a4d9881d6 26
+src/adapters/content-server/book-json.ts
+  s_a3e8c7da188542::t_8f3d3a4d9881d6 178
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "34469ae9593bcb381458dee2a492bd9716fdc13f",
+  "prompts": {},
+  "sessions": {
+    "s_a3e8c7da188542": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b996b334-d993-45ec-be6b-588a3ae9ba04",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
