@@ -82,7 +82,7 @@ function openingHeadings(text: string, stretch: readonly Heading[], from: number
 interface Own {
   headings: Heading[];
   depth: number;
-  /** Where the section cannot have ended yet: the heading that says its title, else its first own one. */
+  /** The section cannot end before this: its start, or the heading below its opening that says its title. */
   shownAt: number;
 }
 
