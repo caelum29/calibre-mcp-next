@@ -1,6 +1,7 @@
 // What `calibre_list_category_items` says (#182): a page of a Category's items as text, each name inside
 // the Untrusted fence with its Book count and calibre_find_books query, and the messages of its own
 // failures. Pure: the tool picks which one to call.
+import { fenceLongValues } from "../book-text/long-value.js";
 import { describeContentServerError } from "../content-server/content-server-error.js";
 import { UNTRUSTED_FENCE_LEGEND, type UntrustedFence } from "../book-text/untrusted-fence.js";
 import { describeOtherToolCursor, type InvalidCursor } from "../kernel/cursor.js";
@@ -53,9 +54,20 @@ function emptyPage(found: FoundCategoryItems): string {
     : `None from offset ${found.offset} on: list again without a cursor.`;
 }
 
+/** What would split a line in two; a tab does not, so it leaves a query bare. */
+const LINE_BREAK = /[\n\v\f\r\u0085\u2028\u2029]/;
+
+/**
+ * An item's query as both channels show it (#871): it repeats the item's name, so a long one goes
+ * inside the fence, as does one with a line break. It is never cut: the model copies it.
+ */
+export function shownQuery(query: string, wrap: (text: string) => string): string {
+  return LINE_BREAK.test(query) ? wrap(query) : fenceLongValues(wrap)(query);
+}
+
 /** The line naming an item's Book count and query, then its name inside the fence. */
 function itemText(item: ListedCategoryItem, fence: UntrustedFence): string {
-  const query = item.query === null ? "no query" : `query: ${item.query}`;
+  const query = item.query === null ? "no query" : `query: ${shownQuery(item.query, (text) => fence.wrap(text))}`;
   return `- ${plural(item.count, "Book")}, ${query}\n${fence.wrap(item.name)}`;
 }
 
