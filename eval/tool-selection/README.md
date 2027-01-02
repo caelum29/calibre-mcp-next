@@ -386,8 +386,10 @@ The eval gives the model the text of a result and not its images, so a model tha
 the cases that ask to explain a picture have a budget of 6 calls, the other page cases 3.
 
 The other 151 dev cases ran once in deferred mode: 129 passed. 17 of the 22 failures are among those known above. Of the
-other five, `uk-update-books-publisher`, `ru-categories-languages` and one more passed every rerun,
-`uk-curation-three-books` one of two, and `en-read-chapter` one of three, as on `main`.
+other five, `uk-update-books-publisher`, `ru-categories-languages` and one more passed every rerun, and `en-read-chapter`
+passed one of three, as on `main`. `uk-curation-three-books`, over its budget of 2 calls, failed 2 of 3 runs and none of 3
+on `main`, which the gate's rule calls a regression. Ten more runs on each passed 7 on the branch and 6 on `main`, so it is
+a case that passes about two times in three.
 
 ## Gate in deferred mode
 
