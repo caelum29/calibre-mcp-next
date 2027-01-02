@@ -1,9 +1,10 @@
 // The Books a Search expression selects (GLOSSARY: Selection, #918). A domain service, since use-cases
 // never call each other (ADR-0019).
 import type { ContentServerError } from "../content-server/content-server-error.js";
-import type { Result } from "../kernel/result.js";
-import type { SearchTermsSource } from "./search-hints-of.js";
+import { err, ok, type Result } from "../kernel/result.js";
+import { searchHintsOf, type SearchTermsSource } from "./search-hints-of.js";
 import type { PageRequest, SearchPage } from "./search.js";
+import { sentExpression } from "./sent-expression.js";
 
 /** The reads a Selection costs; the Content Server port has them. */
 export interface SelectionSearcher extends SearchTermsSource {
@@ -29,10 +30,20 @@ export interface QuerySelection {
   hints: string[];
 }
 
-/** The Books of `query`, or why Calibre refused it. */
-export function selectByQuery(
-  _server: SelectionSearcher,
-  _selection: SelectionQuery,
+/**
+ * The Books `query` selects; an empty one selects every Book of the Library, as in Calibre. Calibre gets
+ * it rewritten as calibre_find_books sends it (#237, #465, ADR-0042), while the Search hints and a refusal
+ * are about the expression the agent wrote.
+ */
+export async function selectByQuery(
+  server: SelectionSearcher,
+  { libraryId, query, cap }: SelectionQuery,
 ): Promise<Result<QuerySelection, ContentServerError>> {
-  throw new Error("not implemented");
+  const sent = sentExpression(query);
+  const found = await server.search(libraryId, sent.query, { offset: 0, limit: cap });
+  if (!found.ok) return err(found.error.code === "invalid_query" ? { ...found.error, query } : found.error);
+  const { bookIds, total } = found.value;
+  // A filler-word hint would send the model to a search of Book text, which names no set of Books.
+  const hints = await searchHintsOf(server, { libraryId, query, total }, { fillerWords: false });
+  return ok({ bookIds, total, sentQuery: sent.rewritten ? sent.query : null, hints });
 }
