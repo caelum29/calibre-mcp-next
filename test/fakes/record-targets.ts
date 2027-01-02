@@ -13,6 +13,8 @@ import {
   DATA_FILE_WRITE_TARGETS,
   FORMAT_FILE,
   FORMAT_RANGE_TARGETS,
+  MISSING_FILE,
+  MISSING_FILE_TARGETS,
 } from "./record-targets/book-files.js";
 import { BOOK_RECORD_OPEN_TARGETS, TEMPLATE_SEARCH } from "./record-targets/book-records.js";
 import { CATEGORY_OPEN_TARGETS } from "./record-targets/categories.js";
@@ -104,6 +106,12 @@ export const WRITE_SERVER_FLAGS: Readonly<Record<WriteServer, readonly string[]>
   "book-edit": [...NO_ADDRESS_FALLBACK, "--enable-local-write"],
   "author-sort": [...NO_ADDRESS_FALLBACK, "--enable-local-write"],
   "calibre-9-22": [...NO_ADDRESS_FALLBACK, "--enable-local-write"],
+  "missing-file": [...NO_ADDRESS_FALLBACK, "--enable-local-write"],
+};
+
+/** The files a write server's copy of the Test library lacks, by their paths inside it. */
+export const WRITE_SERVER_MISSING_FILES: Readonly<Partial<Record<WriteServer, readonly string[]>>> = {
+  "missing-file": [MISSING_FILE],
 };
 
 /**
@@ -148,12 +156,15 @@ export const WRITE_TARGETS: readonly WriteTarget[] = [
   ...FORMAT_RANGE_TARGETS,
   ...AUTHOR_SORT_TARGETS,
   ...REFUSED_EXPRESSION_TARGETS,
+  ...MISSING_FILE_TARGETS,
 ];
 
 /** One server the recorder starts, with the write targets it sends there in order. */
 export interface WriteSessionPlan {
   server: WriteServer;
   flags: readonly string[];
+  /** Files deleted from this server's copy before it starts. */
+  missing?: readonly string[];
   writes: WriteTarget[];
 }
 
@@ -162,7 +173,13 @@ export function writeSessions(writes: readonly WriteTarget[]): WriteSessionPlan[
   const plans = new Map<WriteServer, WriteSessionPlan>();
   for (const write of writes) {
     const server = write.server ?? "local-write";
-    const plan = plans.get(server) ?? { server, flags: WRITE_SERVER_FLAGS[server], writes: [] };
+    const missing = WRITE_SERVER_MISSING_FILES[server];
+    const plan = plans.get(server) ?? {
+      server,
+      flags: WRITE_SERVER_FLAGS[server],
+      ...(missing && { missing }),
+      writes: [],
+    };
     plan.writes.push(write);
     plans.set(server, plan);
   }
