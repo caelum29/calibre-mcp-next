@@ -3,11 +3,13 @@
 // the standard fonts have no Cyrillic. Dates and ids are fixed, so the same input gives the same
 // bytes; an encrypted PDF is the exception (random key and salt).
 import { readFileSync } from "node:fs";
-import { PDFDocument, PDFHexString, PDFName, type PDFFont, type PDFRef } from "@cantoo/pdf-lib";
+import { degrees, PDFDocument, PDFHexString, PDFName, type PDFFont, type PDFRef } from "@cantoo/pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
 import { pngImage } from "./image.js";
 
 export interface PdfPage {
+  /** Shown turned a quarter clockwise, as a wide table is. */
+  turned?: boolean;
   /** Text lines, top to bottom. Omit for an image-only page. */
   lines?: string[];
   /** Draw a full-page image (the scan of a printed page). */
@@ -67,6 +69,7 @@ async function drawItem(doc: PDFDocument, font: PDFFont, item: PdfItem): Promise
 /** Draws one page; `index` seeds the scan image so pages differ. */
 async function drawPage(doc: PDFDocument, font: PDFFont, [page, index]: [PdfPage, number]): Promise<void> {
   const sheet = doc.addPage([PAGE.width, PAGE.height]);
+  if (page.turned) sheet.setRotation(degrees(90));
   page.lines?.forEach((line, row) => {
     sheet.drawText(line, { x: MARGIN, y: PAGE.height - MARGIN - row * LEADING, size: SIZE, font });
   });

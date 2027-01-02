@@ -7,7 +7,7 @@ import { openIndex } from "../../src/adapters/index-store/open-index.js";
 import { createSqliteIndexStore, type SqliteIndexStore } from "../../src/adapters/index-store/sqlite-index-store.js";
 import { createSnowballStemmer } from "../../src/adapters/matching/snowball-stemmer.js";
 import { createSystemClock } from "../../src/adapters/runtime/system-clock.js";
-import type { Embedder } from "../../src/app/ports/embedder.js";
+import type { Embedder, EmbedderDescription } from "../../src/app/ports/embedder.js";
 import type { CandidateSearch, IndexedBook, IndexedVersions, WriterClaim } from "../../src/app/ports/index-store.js";
 import type { IndexError } from "../../src/domain/index-file/index-error.js";
 import { bookStems } from "../../src/domain/index-text/book-stems.js";
@@ -98,13 +98,15 @@ export type TextInput = Omit<BookToCut, "language" | "converter"> & { bookId: nu
  */
 export async function indexedText(book: TextInput, embedder: Embedder = hashEmbedder): Promise<IndexedBook> {
   const { bookId, title, authors, text } = book;
+  const passages = await embedder.forPassages();
+  if (!passages.ok) throw new Error(`Book ${bookId}: ${JSON.stringify(passages.error)}`);
+  const { countTokens, embedPassages } = passages.value;
   const language = detectBookLanguage(text);
   const places = bookPlaces({ format: "txt", text, outlineSources: {} });
-  const chunks = await bookChunks(
-    { ...book, language, converter: "pdftotext" },
-    { countTokens: (slice) => embedder.countTokens(slice), places },
-  );
-  const vectors = await embedder.embedPassages(chunks.map((chunk) => embeddedText(book, chunk.text)));
+  const chunks = await bookChunks({ ...book, language, converter: "pdftotext" }, { countTokens, places });
+  const embedded = await embedPassages(chunks.map((chunk) => embeddedText(book, chunk.text)));
+  if (!embedded.ok) throw new Error(`Book ${bookId}: ${JSON.stringify(embedded.error)}`);
+  const vectors = embedded.value;
   const texts = chunks.map((chunk) => chunk.text);
   const made = indexedBook({ bookId, title, authors, language, places, format: "txt", chunks: texts });
   return {
@@ -153,11 +155,9 @@ export const connectionFiles = (connect: (libraryId: string) => DatabaseSync): I
   look: () => ok({}),
 });
 
-/** A store whose Indexes live as long as it does. */
-export function memoryIndexStore(): TestIndexStore {
-  const files = connectionFiles((libraryId) =>
-    openIndex(":memory:", { libraryId, embedder: hashEmbedder.description }),
-  );
+/** A store whose Indexes live as long as it does, for the vectors of the model `embedder` describes. */
+export function memoryIndexStore(embedder: EmbedderDescription = hashEmbedder.description): TestIndexStore {
+  const files = connectionFiles((libraryId) => openIndex(":memory:", { libraryId, embedder }));
   return withWrites(createSqliteIndexStore({ files, clock: createSystemClock() }));
 }
 

@@ -1,14 +1,15 @@
 # src/adapters/ — port implementations
 
 Each adapter implements a port from `src/app/ports/`, one group per kind (content-server,
-converters, storage, log, matching, runtime, local-files, index-store). A file here may import domain, app, `node:` and the
+converters, storage, log, matching, runtime, local-files, index-store, models). A file here may import domain, app, `node:` and the
 packages its port wraps; never tools or Nest. `src/calibre-core.module.ts` binds them to port
 tokens. `log/jsonl-log.ts` is the Server log and also Nest's logger.
 
 - **Every Calibre call goes over Content Server HTTP**, writes included; never spawn `calibredb`
   ([ADR-0002](../../docs/adr/0002-writes-over-content-server-http.md)). The only local processes
-  are the text converters ([ADR-0004](../../docs/adr/0004-extract-book-text-locally.md)) and the
-  platform's link opener that `runtime/calibre-viewer.ts` hands a calibre:// link to (#24).
+  are the text converters ([ADR-0004](../../docs/adr/0004-extract-book-text-locally.md)), the programs
+  that draw and convert the images of a PDF (poppler, macOS's `sips`;
+  [ADR-0058](../../docs/adr/0058-figures-are-a-slice-of-their-own-in-two-parts.md)) and the platform's link opener that `runtime/calibre-viewer.ts` hands a calibre:// link to (#24).
 - **A write is sent once** through the transport's `write`: one attempt with the route's timeout,
   never retried, and the tool call's cancel signal never reaches it, because the request may
   already be a Committed write. No answer, or a 5xx, is `write_unconfirmed`; reads keep their
@@ -21,3 +22,6 @@ tokens. `log/jsonl-log.ts` is the Server log and also Nest's logger.
   process on it; bound in `CalibreCoreModule`, used by the Write Slice's Confirmation).
   Widget handles are stateless and signed
   ([ADR-0019](../../docs/adr/0019-use-cases-compose-through-ports-and-modules-follow-slices.md)).
+- **Only `models/lazy-model.ts` names `@huggingface/transformers`, inside an `import()`**: a server that needs no model
+  must start without it. CI has no model, so a change there is also checked on the Mac with
+  `CALIBRE_MCP_MODELS_DIR=<folder> pnpm test test/adapters/models` and `pnpm eval --gate`.

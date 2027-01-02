@@ -158,13 +158,15 @@ describe("calibre_status, converters", () => {
       { name: "pdftotext", found: true, path: pdftotext },
       { name: "pdftohtml", found: false },
       { name: "pdfimages", found: false },
+      { name: "pdftoppm", found: false },
+      { name: "sips", found: false },
       { name: "ebook-convert", found: false },
     ]);
     const text = textOf(result);
     expect(text).toContain(
-      `- pdftotext: ${pdftotext}\n- pdftohtml: missing\n- pdfimages: missing\n- ebook-convert: missing`,
+      `- pdftotext: ${pdftotext}\n- pdftohtml: missing\n- pdfimages: missing\n- pdftoppm: missing\n- sips: missing\n- ebook-convert: missing`,
     );
-    expect(warnings.map((w) => text.includes(`Warning: ${w}`))).toEqual([true, true, true]);
+    expect(warnings.map((w) => text.includes(`Warning: ${w}`))).toEqual([true, true, true, true, true]);
   });
 
   it("names converters in its output schema and text converters in its description", async () => {

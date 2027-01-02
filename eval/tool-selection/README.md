@@ -370,6 +370,34 @@ the 25 failures are known from `main`; the other 22 ran again, here and on `main
 
 All runs for this ticket cost about $0.55.
 
+[#967](https://github.com/caelum29/calibre-mcp-next/issues/967) added 7 cases for `calibre_get_figures`: 188 cases,
+167 dev and 21 holdout, dataset `6073bb66442e`. Haiku 5.5, 2027-01-02, about $0.95. With the descriptions as merged the 7
+cases passed 6 of 7 in each of three deferred rounds. The one that fails every time is `en-get-page-as-printed`, "Show me
+page 204 of book 14 as it is printed":
+
+- Mostly the model opens the page with `calibre_show_book`, with all tools loaded in all 6 runs. `en-show-book-page` asks
+  nearly the same and expects `calibre_show_book`, so the two cases cannot both pass.
+- Sometimes it takes 204 for the number printed on the page, works out a page of the PDF near 230, and passes that to
+  `calibre_get_figures`.
+
+Two cases were changed after their first runs. The label cases accept `2-2` for Figure 2.2, which the tool takes for the
+same. `en-explain-figure-on-page` first asked for "page 204 of book 14 as it is printed" too, and failed 4 of 9 runs, over
+its budget or with the page that has 204 printed on it; it now says "PDF page 204", and passed 3 of 3.
+
+The eval gives the model the text of a result and not its images, so a model that wants to see more calls again:
+the cases that ask to explain a picture have a budget of 6 calls, the other page cases 3.
+
+The 21 holdout cases, the 5 of `calibre_list_figures` and the 4 of `reader.json` ran once, and what failed twice more, and
+three times on `main`. `en-show-book-page`, `uk-show-book-page` and `ru-holdout-copy-publisher` failed 1 of 3.
+`ru-show-book` and `en-find-then-show` failed 3 of 3, as on `main`.
+
+The other 151 dev cases ran once in deferred mode, while the description of `calibre_list_figures` still named the new
+tool, which it no longer does: 129 passed. 17 of the 22 failures are among those known above. Of the
+other five, `uk-update-books-publisher`, `ru-categories-languages` and one more passed every rerun, and `en-read-chapter`
+passed one of three, as on `main`. `uk-curation-three-books`, over its budget of 2 calls, failed 2 of 3 runs and none of 3
+on `main`, which the gate's rule calls a regression. Ten more runs on each passed 7 on the branch and 6 on `main`, so it is
+a case that passes about two times in three. With the descriptions as merged it passed 3 of 3.
+
 ## Gate in deferred mode
 
 For a PR that adds cases for new tools

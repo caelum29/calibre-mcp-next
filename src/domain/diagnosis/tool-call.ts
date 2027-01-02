@@ -162,6 +162,7 @@ const SERVER_FAULT: Record<ErrorCode, boolean> = {
   file_unreadable: false,
   // a converter missing, stuck or failing for no known reason is the server's machine, not the Book
   converter_missing: true,
+  image_conversion_unavailable: true,
   conversion_timeout: true,
   extraction_failed: true,
   // the server stopping is not a fault of the machine or the Book
@@ -173,6 +174,7 @@ const SERVER_FAULT: Record<ErrorCode, boolean> = {
   file_corrupted: false,
   // the models, the network to their host and the disk are this machine's, not the call's
   download_failed: true,
+  models_missing: true,
   models_unusable: true,
   disk_full: true,
   // what an Index is missing or is broken by lies on this machine; no other arguments mend it

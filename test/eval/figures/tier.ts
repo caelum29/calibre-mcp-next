@@ -5,15 +5,7 @@ import { resolve } from "node:path";
 
 import type { BookFile, Extraction } from "./extraction.js";
 import type { GoldenBook, GoldenSet, Verdict } from "./golden-set.js";
-import {
-  compareVerdicts,
-  isClean,
-  scoreFigure,
-  scoreNegativePage,
-  NOT_COMPUTED,
-  type Change,
-  type RunVerdict,
-} from "./score.js";
+import { compareVerdicts, isClean, entryOf, scoreFigure, scoreNegativePage, type Change } from "./score.js";
 
 /** A tier: its set and the folder its file paths start from. */
 export interface Tier {
@@ -39,8 +31,8 @@ interface Row {
   /** Whether every check of it is right, before and now. */
   cleanBefore: boolean;
   clean: boolean;
-  /** Whether its crop was left out of the comparison. */
-  noCrop: boolean;
+  /** What its image costs the model at the standard size; undefined for an extraction that says none. */
+  tokens: number | undefined;
 }
 interface Run {
   figures: Row[];
@@ -62,7 +54,7 @@ export function skipReason(tier: Tier, extraction: Extraction): string | undefin
   return tier.set.books.map((book) => extraction.missing(fileOf(tier, book))).find((reason) => reason !== undefined);
 }
 
-const inWords = ({ found, caption, crop, entries }: RunVerdict) =>
+const inWords = ({ found, caption, crop, entries }: Verdict) =>
   found ? `Caption ${caption}, crop ${crop}, entries ${entries}` : `not found, entries ${entries}`;
 
 const pageChange = (before: Verdict["entries"], after: Verdict["entries"]): Change => {
@@ -85,6 +77,7 @@ async function runTier(tier: Tier, extraction: Extraction): Promise<Run> {
     const extracted = await extraction.figuresOf(file);
     for (const figure of golden.figures) {
       const now = scoreFigure(figure, extracted);
+      const entry = entryOf(figure, extracted);
       run.figures.push({
         n: figure.n,
         book,
@@ -94,7 +87,7 @@ async function runTier(tier: Tier, extraction: Extraction): Promise<Run> {
         change: compareVerdicts(figure.frozen, now),
         cleanBefore: isClean(figure.frozen),
         clean: isClean(now),
-        noCrop: now.crop === NOT_COMPUTED,
+        tokens: entry && "tokens" in entry ? entry.tokens : undefined,
       });
     }
     for (const { n, page, frozen } of golden.format === "pdf" ? golden.negativePages : []) {
@@ -108,7 +101,7 @@ async function runTier(tier: Tier, extraction: Extraction): Promise<Run> {
         change: pageChange(frozen, now),
         cleanBefore: frozen === "ok",
         clean: now === "ok",
-        noCrop: false,
+        tokens: undefined,
       });
     }
   }
@@ -120,11 +113,14 @@ const counted = (rows: readonly Row[]) => {
   return `${count("worse")} worse and ${count("better")} better`;
 };
 
-/** Ends a tier's first line with how many crops it did not compare; nothing when it compared them all. */
-const notCompared = (rows: readonly Row[]) => {
-  const crops = rows.filter((row) => row.noCrop).length;
-  return crops === 0 ? "" : `; ${crops} crops not computed yet, left out (#967)`;
-};
+/** What the images of a tier cost the model, in tokens: for the eye, and no part of its bar. */
+function tokenLines(rows: readonly Row[]): string[] {
+  const costs = rows.flatMap(({ place, tokens }) => (tokens === undefined ? [] : [{ place, tokens }]));
+  if (costs.length === 0) return [];
+  const mean = Math.round(costs.reduce((sum, { tokens }) => sum + tokens, 0) / costs.length);
+  const each = costs.map(({ place, tokens }) => `${place}: ${tokens}`).join(", ");
+  return [`Image tokens per Golden figure, ${mean} on average: ${each}`];
+}
 
 const REFREEZE = ". Freeze the new verdict in the set's file and give the reason in the PR";
 
@@ -146,7 +142,7 @@ export async function reportOpenTier(tier: Tier, extraction: Extraction): Promis
     ({ n, book, place, before, after, change }) =>
       `- ${n}, ${book}, ${place} is ${change}: ${before} → ${after}${change === "better" ? REFREEZE : ""}`,
   );
-  return { pass, lines: [`Open tier: ${verdict}: ${clean}, ${empty}${notCompared(figures)}`, ...notRun, ...details] };
+  return { pass, lines: [`Open tier: ${verdict}: ${clean}, ${empty}`, ...tokenLines(figures), ...notRun, ...details] };
 }
 
 /** The local tier: each figure before (the frozen verdict) and after, named by Book id and Figure label only. */
@@ -157,13 +153,13 @@ export async function reportLocalTier(tier: Tier, extraction: Extraction): Promi
   const clean = figures.filter((row) => row.clean).length;
   const cleanBefore = figures.filter((row) => row.cleanBefore).length;
   return [
-    `Local tier: ${clean} of ${figures.length} Golden figures clean, before ${cleanBefore} of ${figures.length}: ${counted(figures)}${notCompared(figures)}`,
+    `Local tier: ${clean} of ${figures.length} Golden figures clean, before ${cleanBefore} of ${figures.length}: ${counted(figures)}`,
     ...notRun,
     "",
-    "| n | Book | Figure | before | after | change |",
-    "| --- | --- | --- | --- | --- | --- |",
-    ...figures.map(({ n, book, place, before, after, change }) =>
-      ["", n, book, place, before, after, change === "same" ? "" : change, ""].join(" | ").trim(),
+    "| n | Book | Figure | before | after | change | image tokens |",
+    "| --- | --- | --- | --- | --- | --- | --- |",
+    ...figures.map(({ n, book, place, before, after, change, tokens }) =>
+      ["", n, book, place, before, after, change === "same" ? "" : change, tokens ?? "", ""].join(" | ").trim(),
     ),
   ];
 }

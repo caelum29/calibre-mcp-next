@@ -50,7 +50,7 @@ const pdfFigure = z.strictObject({
   ...labelled,
   page: z.number().int().positive(),
   box,
-  /** One raster of the file shows it, so its crop is never left out of the comparison. */
+  /** One raster of the file shows it. */
   raster: z.literal(true).optional(),
 });
 const epubFigure = z.strictObject({ ...labelled, document: z.string(), image: z.string() });
