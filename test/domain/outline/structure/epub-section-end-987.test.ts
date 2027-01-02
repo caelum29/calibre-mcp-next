@@ -220,10 +220,19 @@ describe("the end of an EPUB section (#987)", () => {
     "## Глава двадцать первая",
     "## Розділ п'ятдесят другий",
     "## Розділ девʼяносто перший",
+    "## Розділ п'ятий",
+    "## Розділ п’ятий",
+    "## Розділ двадцять дев'ятий",
+    "## Розділ двадцять дев’ятий",
   ])("keeps its end when all it opens with is %s and its title stands in other words", (number) => {
     const body = `${part(number)}${part("## Routing")}`;
     const book = epub([{ entry: "Routing in depth", body }, NEXT]);
     expect(ends(book)["Routing in depth"]).toBe(book.text.indexOf("## Beta"));
+  });
+
+  it("takes the level of a heading that has a letter and a title, also when the title starts with я", () => {
+    const book = epub([{ entry: "Сад", body: part("## Додаток П. Яблука") + part("## Summary") }, NEXT]);
+    expect(ends(book).Сад).toBe(book.text.indexOf("## Summary"));
   });
 
   it("does not cut an entry under it at a heading lower than that entry's own", () => {
@@ -312,6 +321,10 @@ describe("the end of an EPUB section (#987)", () => {
     "Part two) The Sea",
     "Глава первая. The Sea",
     "Розділ п’ятдесят другий: The Sea",
+    "Розділ п'ятий: The Sea",
+    "Розділ п’ятий: The Sea",
+    "Розділ двадцять дев'ятий: The Sea",
+    "Розділ двадцять дев’ятий: The Sea",
   ])("finds its own heading under %s, whose number is a word or a letter", (entry) => {
     const body = `${part("### In this chapter")}${part("# The Sea")}${part("# Interlude")}`;
     const book = epub([{ entry, body }, NEXT]);

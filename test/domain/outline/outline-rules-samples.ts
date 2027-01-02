@@ -372,6 +372,17 @@ const SECTION_ENDS: SampleBook[] = [
   [`## 1\n\n${under("## Lamps")}`, under("### Lamps at night") + under("## Lamps"), under("### 1") + under("## 1 Fog")]
     .concat(prose(300) + under("## Fog"))
     .map((body) => epubDocs(["Lamps", 1, body], ["Oil", 1, under("## Oil")])),
+  // a number word with an apostrophe, in the entry's title and in a heading that only counts (#1078)
+  ...["'", "’"].flatMap((mark) => [
+    epubDocs(
+      [`Розділ п${mark}ятий: Море`, 1, under("### У цьому розділі") + under("# Море")],
+      ["Oil", 1, under("## Oil")],
+    ),
+    epubDocs(
+      ["Метод дослідження", 1, under(`## Розділ двадцять дев${mark}ятий`) + under("## Метод")],
+      ["Oil", 1, under("## Oil")],
+    ),
+  ]),
   // under another entry: the entry's heading, a heading before it, a child whose heading is higher than its parent's
   [
     epubDocs(["Lamps", 1, under("# Lamps")], ["Wicks", 2, under("# Wicks")], ["Oil", 1, under("# Oil")]),
