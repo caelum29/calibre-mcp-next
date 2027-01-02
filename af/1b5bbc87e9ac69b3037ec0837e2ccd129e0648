@@ -1,0 +1,21 @@
+src/domain/diagnosis/status.ts
+  s_ae4ba148f966bc::t_f277d805df75df 29,31
+src/domain/content-server/content-server-error.ts
+  s_ae4ba148f966bc::t_f277d805df75df 89-90,106
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "af1b5bbc87e9ac69b3037ec0837e2ccd129e0648",
+  "prompts": {},
+  "sessions": {
+    "s_ae4ba148f966bc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "eb9d7a59-8cbe-4671-84e9-f7a035e1fe14",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
