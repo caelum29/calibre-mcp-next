@@ -1,0 +1,20 @@
+test/app/check-metadata-no-text.test.ts
+  s_0348ed7c2427a2::t_7ba643f7653e7f 159-160,162
+  s_0348ed7c2427a2::t_a72fa1ed8b8f98 161
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6ce3fc279c262ce049b4beaaf59250fd229528da",
+  "prompts": {},
+  "sessions": {
+    "s_0348ed7c2427a2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8149f210-13df-405c-9c86-1ecd40de67f7",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
