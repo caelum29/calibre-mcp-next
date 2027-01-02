@@ -40,6 +40,8 @@ export async function goldenMain(
   const { values } = parseArgs({ args: [...argv], options: { answers: { type: "string", multiple: true } } });
   const extraction = values.answers === undefined ? connected : fromAnswers(values.answers);
   const { pass, lines } = await reportOpenTier(open, extraction);
+  // the merge-ready check reads the plain heading only, so that recorded answers never stand for our own run
+  const heading = `## Figures golden set${values.answers === undefined ? "" : ", recorded answers"}`;
   const local = await localLines(env[LOCAL_TIER_ENV], extraction);
-  return { code: pass ? 0 : 1, text: `${["## Figures golden set", "", ...lines, ...local].join("\n")}\n` };
+  return { code: pass ? 0 : 1, text: `${[heading, "", ...lines, ...local].join("\n")}\n` };
 }

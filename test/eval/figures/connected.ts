@@ -1,5 +1,5 @@
-// The extraction the Figures golden set measures, and the open tier it runs on. No Figures code exists yet: #965
-// connects the inventory of a PDF here.
+// The extraction the Figures golden set measures, and the open tier it runs on. No Figures code is
+// connected yet.
 
 import { join } from "node:path";
 

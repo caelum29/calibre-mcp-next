@@ -71,6 +71,14 @@ const ranks = ({ found, caption, crop, entries }: Verdict) => [
   Number(entries === "ok"),
 ];
 
+/** The entries check of a page that should have no Figure. */
+export const scoreNegativePage = (page: number, extracted: readonly ExtractedFigure[]): Verdict["entries"] =>
+  extracted.some((entry) => "page" in entry && entry.page === page) ? "wrong" : "ok";
+
+/** Clean is right in every check; a Figure that was not found has no exact Caption. */
+export const isClean = ({ caption, crop, entries }: Verdict): boolean =>
+  caption === "exact" && crop === "ok" && entries === "ok";
+
 /** Worse when any check is worse, whatever the others gained. */
 export function compareVerdicts(before: Verdict, after: Verdict): Change {
   const was = ranks(before);

@@ -5,7 +5,7 @@ import { resolve } from "node:path";
 
 import type { BookFile, Extraction } from "./extraction.js";
 import type { GoldenBook, GoldenSet, Verdict } from "./golden-set.js";
-import { compareVerdicts, scoreFigure, type Change } from "./score.js";
+import { compareVerdicts, isClean, scoreFigure, scoreNegativePage, type Change } from "./score.js";
 
 /** A tier: its set and the folder its file paths start from. */
 export interface Tier {
@@ -28,14 +28,12 @@ interface Row {
   before: string;
   after: string;
   change: Change;
-}
-interface FigureRow extends Row {
-  label: string;
+  /** Whether every check of it is right, before and now. */
   cleanBefore: boolean;
   clean: boolean;
 }
 interface Run {
-  figures: FigureRow[];
+  figures: Row[];
   pages: Row[];
 }
 
@@ -54,7 +52,10 @@ export function skipReason(tier: Tier, extraction: Extraction): string | undefin
 const inWords = ({ found, caption, crop, entries }: Verdict) =>
   found ? `Caption ${caption}, crop ${crop}, entries ${entries}` : `not found, entries ${entries}`;
 
-const isClean = ({ caption, crop, entries }: Verdict) => caption === "exact" && crop === "ok" && entries === "ok";
+const pageChange = (before: Verdict["entries"], after: Verdict["entries"]): Change => {
+  if (before === after) return "same";
+  return after === "ok" ? "better" : "worse";
+};
 
 /** Asks the extraction for each Book file once and compares what it gives with the frozen verdicts. */
 async function runTier(tier: Tier, extraction: Extraction): Promise<Run> {
@@ -68,8 +69,7 @@ async function runTier(tier: Tier, extraction: Extraction): Promise<Run> {
       run.figures.push({
         n: figure.n,
         book,
-        place: `Figure ${figure.label}`,
-        label: figure.label,
+        place: figure.label,
         before: inWords(figure.frozen),
         after: inWords(now),
         change: compareVerdicts(figure.frozen, now),
@@ -78,10 +78,17 @@ async function runTier(tier: Tier, extraction: Extraction): Promise<Run> {
       });
     }
     for (const { n, page, frozen } of golden.format === "pdf" ? golden.negativePages : []) {
-      const now = extracted.some((entry) => "page" in entry && entry.page === page) ? "wrong" : "ok";
-      const change = now === frozen ? "same" : now === "ok" ? "better" : "worse";
-      const words = { before: `entries ${frozen}`, after: `entries ${now}` };
-      run.pages.push({ n, book, place: `page ${page}`, ...words, change });
+      const now = scoreNegativePage(page, extracted);
+      run.pages.push({
+        n,
+        book,
+        place: String(page),
+        before: `entries ${frozen}`,
+        after: `entries ${now}`,
+        change: pageChange(frozen, now),
+        cleanBefore: frozen === "ok",
+        clean: now === "ok",
+      });
     }
   }
   return run;
@@ -100,8 +107,12 @@ export async function reportOpenTier(tier: Tier, extraction: Extraction): Promis
   if (skipped !== undefined) return { pass: false, lines: [`Open tier: skipped: ${skipped}`] };
   const { figures, pages } = await runTier(tier, extraction);
   const clean = `${figures.filter((row) => row.clean).length} of ${figures.length} Golden figures clean`;
-  const empty = `${pages.filter((row) => row.after === "entries ok").length} of ${pages.length} negative pages empty`;
-  const changed = [...figures, ...pages].filter(({ change }) => change !== "same");
+  const empty = `${pages.filter((row) => row.clean).length} of ${pages.length} negative pages empty`;
+  const named = [
+    ...figures.map((row) => ({ ...row, place: `Figure ${row.place}` })),
+    ...pages.map((row) => ({ ...row, place: `page ${row.place}` })),
+  ];
+  const changed = named.filter(({ change }) => change !== "same");
   const pass = changed.length === 0;
   const verdict = pass ? "PASS, every verdict as frozen" : `FAIL, ${counted(changed)}`;
   const details = changed.map(
@@ -123,8 +134,8 @@ export async function reportLocalTier(tier: Tier, extraction: Extraction): Promi
     "",
     "| n | Book | Figure | before | after | change |",
     "| --- | --- | --- | --- | --- | --- |",
-    ...figures.map(({ n, book, label, before, after, change }) =>
-      ["", n, book, label, before, after, change === "same" ? "" : change, ""].join(" | ").trim(),
+    ...figures.map(({ n, book, place, before, after, change }) =>
+      ["", n, book, place, before, after, change === "same" ? "" : change, ""].join(" | ").trim(),
     ),
   ];
 }

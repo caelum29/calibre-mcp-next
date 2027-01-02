@@ -74,6 +74,12 @@ describe("pnpm figures:golden", () => {
     expect(await golden({ argv: ["--answers", "answers.json"], found: [] })).toMatchObject({ code: 0 });
   });
 
+  it("prints recorded answers under a heading the merge-ready check does not accept", async () => {
+    const { text, lines } = await golden({ argv: ["--answers", "answers.json"], local: "local.json" });
+    expect(lines.slice(0, 3)).toEqual(["## Figures golden set, recorded answers", "", PASS]);
+    expect(goldenRunProblems(text, ["src/domain/figures/captions.ts"])).toHaveLength(2);
+  });
+
   it("skips a tier whose Book the recorded answers do not hold", async () => {
     const { code, lines } = await golden({ argv: ["--answers", "other.json"] });
     expect([code, lines[2]]).toEqual([1, "Open tier: skipped: the recorded answers hold no Kitchen 5"]);

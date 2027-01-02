@@ -1,6 +1,6 @@
 // The shape of a tier of the Figures golden set (#853, #903): the Golden figures of each Book file, what the
 // Old server returns for each, and the verdict frozen today. Both tiers have it: the open one is committed here,
-// the local one lies outside the repository. The loader refuses a label that no extraction could reach.
+// the local one lies outside the repository. The loader refuses an expected value no extraction could match.
 
 import { readFileSync } from "node:fs";
 import { z } from "zod";

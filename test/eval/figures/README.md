@@ -18,14 +18,14 @@ and does its page have the right number of entries
 `pnpm figures:golden` runs both and prints the section a pull request carries. It exits 0 only when the open
 tier ran and passed. `--answers <file>`, repeatable, scores recorded answers in place of our extraction:
 `old-answers.json` holds the Old server's for the open tier, and `local-old-answers.json` beside the local set
-holds the rest.
+holds the rest. The merge-ready check does not accept such a run.
 
 ## A verdict
 
 | check   | values, from worst to best                                                                                 |
 | ------- | ---------------------------------------------------------------------------------------------------------- |
 | found   | the page, or the EPUB document, has an entry with the label                                                |
-| Caption | `wrong`, `prefix` (it was cut), `exact` after NFC and with white space collapsed                           |
+| Caption | `none` (not found), `wrong`, `prefix` (it was cut), `exact` after NFC and with white space collapsed       |
 | crop    | `none`, `wrong figure` (overlap under 0.3), `loose`, `ok` (at least 0.7); for an EPUB the right image file |
 | entries | `wrong`, `ok` (as many captioned Figures on the page as expected)                                          |
 
@@ -34,6 +34,11 @@ which never changes, and `frozen`, what our extraction gives. The loader refuses
 
 - **Worse than frozen:** the open tier fails. Repair the extraction.
 - **Better than frozen:** it fails too, until `frozen` has the new verdict. Give the reason in the pull request.
+
+The local tier's "before" is its `frozen` too. After the pull request merges, write the new verdicts into the local
+file, or the next table hides what it loses.
+
+Image tokens per figure, which #853 wants in the report, wait for the first images (#967).
 
 ## When Figures code changes
 

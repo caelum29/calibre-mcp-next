@@ -1,7 +1,7 @@
 // Whether a PR may merge (#280, #345), for guard-git and the merge-ready CI job alike: mergeProblems on
 // the files the branch changed after its code review, read from git, and the hand check of the `app-check`
 // issues it closes, read through `gh` (#759), as are the labels a decision by delegation needs and the brake
-// on delegated tickets (ADR-0068, #1010), and the golden run of a PR that changes Figures code (#964). A commit git cannot find is a problem, since the review then
+// on delegated tickets (ADR-0068, #1010); and the Figures golden run (#964). A commit git cannot find is a problem, since the review then
 // cannot be checked; an issue `gh` cannot read is reported apart, since the hook lets such a merge through
 // unless the body holds a delegation line.
 import { spawnSync } from "node:child_process";
