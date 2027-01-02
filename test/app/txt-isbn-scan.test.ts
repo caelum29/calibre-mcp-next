@@ -25,7 +25,7 @@ const server = () =>
   });
 
 describe("a TXT that needs ebook-convert, without it", () => {
-  it("is still added, without an ISBN", async () => {
+  it("is still added", async () => {
     const content = server();
     const ports = {
       server: content,
