@@ -47,8 +47,9 @@ export interface TextCacheUse {
 
 /**
  * Book text that survives restarts (ADR-0019), evicted least recently used first above a total
- * size. What only batch reads stored goes before everything else, and evicts nothing but its like. Best effort: an unreadable entry is a miss, and a failed write loses nothing but time. An
- * entry written under another Text rules version is a miss (ADR-0070), and one whose Figure inventory was
+ * size. What only batch reads stored goes before everything else, and evicts nothing but its like: the newest of
+ * it stays, also over that size, since the same batch read asks for it again. Best effort: an unreadable entry
+ * is a miss, and a failed write loses nothing but time. An entry written under another Text rules version is a miss (ADR-0070), and one whose Figure inventory was
  * made under another Figure rules version comes back without it (ADR-0066).
  */
 export interface TextCache {

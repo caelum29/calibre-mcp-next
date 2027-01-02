@@ -34,6 +34,10 @@ afterEach(async () => {
 });
 afterAll(killStartedConverters);
 
+/** Resolves once the Content Server was asked for a target like this; a process takes seconds to start on a busy Mac. */
+const asked = (pattern: RegExp) =>
+  expect.poll(() => calibre.requests.some(({ target }) => pattern.test(target)), { timeout: 30_000 }).toBe(true);
+
 const serve = async (options: Partial<BuildCalibreOptions> = {}) => {
   calibre = await startBuildCalibre({ found: { "": [9, 7, 4] }, ...options });
 };
@@ -136,7 +140,7 @@ describe.skipIf(process.platform === "win32")("index build, a run", () => {
     quickConverter(join(temp, "bin"));
     const first = start(HASH_ENTRY);
     await first.wrote("1 of 3: Book 9");
-    await expect.poll(() => calibre.requests.some(({ target }) => /^\/get\/epub\/7\//i.test(target))).toBe(true);
+    await asked(/^\/get\/epub\/7\//i);
     first.child.kill("SIGINT");
     const stopped = await first.ended;
     expect({ code: stopped.code, stdout: stopped.stdout }).toEqual({ code: 130, stdout: "" });
@@ -154,7 +158,7 @@ describe.skipIf(process.platform === "win32")("index build, a run", () => {
     // the record of a Book is not cancelled: Calibre answers it in a moment, or it runs out of time
     await serve({ intercept: (target) => (target.startsWith("/ajax/book/") ? { hold: true } : undefined) });
     const { child, ended } = start(HASH_ENTRY);
-    await expect.poll(() => calibre.requests.some(({ target }) => target.startsWith("/ajax/book/"))).toBe(true);
+    await asked(/^\/ajax\/book\//);
     child.kill("SIGINT");
     const waits = await Promise.race([ended.then(() => false), sleep(500, true)]);
     expect(waits).toBe(true);
