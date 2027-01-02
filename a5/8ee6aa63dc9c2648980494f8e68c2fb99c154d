@@ -1,0 +1,38 @@
+src/domain/language/packs.ts
+  s_92574babf1bf59::t_5498eab1c5eafb 64
+src/domain/language/routing.ts
+  s_92574babf1bf59::t_5498eab1c5eafb 83-84
+src/adapters/matching/snowball-stemmer.ts
+  s_92574babf1bf59::t_5498eab1c5eafb 20,29-30,32
+test/domain/language/language-registry.test.ts
+  s_92574babf1bf59::t_5498eab1c5eafb 1-4,6,8,10-26,67-92
+  s_92574babf1bf59::t_bf618a67333c8c 93-94
+test/domain/language/stem-version.test.ts
+  s_92574babf1bf59::t_5498eab1c5eafb 1,6,8-12,18-20
+  s_92574babf1bf59::t_b512cb48759734 23-25
+src/app/ports/matching.ts
+  s_92574babf1bf59::t_5498eab1c5eafb 4,29
+oxlint.config.ts
+  s_92574babf1bf59::t_5498eab1c5eafb 34
+test/adapters/matching/snowball-stemmer.test.ts
+  s_92574babf1bf59::t_5498eab1c5eafb 8-11
+  s_92574babf1bf59::t_21aac816274acf 2-3,12-13
+src/domain/language/language-pack.ts
+  s_92574babf1bf59::t_5498eab1c5eafb 16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a58ee6aa63dc9c2648980494f8e68c2fb99c154d",
+  "prompts": {},
+  "sessions": {
+    "s_92574babf1bf59": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b70f4b49-cc37-4fd3-8f7d-e8e9e6aa0cc8",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
