@@ -1,4 +1,5 @@
 // Catalog scenarios of calibre_find_books; the order is the one the catalog property takes (its first is used).
+import { encodeCursor } from "../../../src/domain/kernel/cursor.js";
 import { encodeSearchCursor } from "../../../src/domain/book/search-cursor.js";
 import { aBook } from "../../fakes/builders.js";
 import { FakeContentServer } from "../../fakes/fake-content-server.js";
@@ -100,5 +101,12 @@ export const findBooksScenarios: Scenario[] = [
     args: { include: "comments", comments_chars: 20, limit: 2 },
     server: commentedShelf,
     logged: { ...MY, bookIds: [7, 9] },
+  },
+  {
+    title: "a cursor of calibre_add_books, a write tool",
+    tool: "calibre_find_books",
+    args: { cursor: encodeCursor("calibre_add_books", {}) },
+    server: pythonShelf,
+    logged: NOTHING,
   },
 ];
