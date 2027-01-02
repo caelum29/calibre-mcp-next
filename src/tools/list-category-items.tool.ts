@@ -20,6 +20,7 @@ import {
   describeNameFilterRefused,
   describeNameFilterTimeout,
   formatFoundCategoryItems,
+  shownQuery,
 } from "../domain/library/category-items-text.js";
 import type { FoundCategoryItems } from "../domain/library/found-category-items.js";
 import { limitParam } from "./kit/coerce.js";
@@ -76,7 +77,12 @@ const listCategoryItemsOutput = z.object({
     z.object({
       name: z.string().describe("The item's name, fenced as in the text."),
       count: z.number().int(),
-      query: z.string().nullable().describe("The calibre_find_books query that lists exactly its Books."),
+      query: z
+        .string()
+        .nullable()
+        .describe(
+          "The calibre_find_books query that lists exactly its Books. Over 200 chars or with a line break: fenced as in the text.",
+        ),
     }),
   ),
   name_filter: z.string().nullable(),
@@ -85,7 +91,7 @@ const listCategoryItemsOutput = z.object({
 
 type ListCategoryItemsInput = z.infer<typeof listCategoryItemsInput>;
 
-/** The page under its wire names (ADR-0008, *Wire names*), each item's name inside the result's fence. */
+/** The page under its wire names (ADR-0008, *Wire names*): each name fenced, and a query that cannot stand bare. */
 function wireOf(found: FoundCategoryItems, wrap: WrapBookText): z.infer<typeof listCategoryItemsOutput> {
   return {
     library_id: found.libraryId,
@@ -95,7 +101,11 @@ function wireOf(found: FoundCategoryItems, wrap: WrapBookText): z.infer<typeof l
     total: found.total,
     offset: found.offset,
     top_level_only: found.topLevelOnly,
-    items: found.items.map((item) => ({ name: wrap(item.name), count: item.count, query: item.query })),
+    items: found.items.map((item) => ({
+      name: wrap(item.name),
+      count: item.count,
+      query: item.query === null ? null : shownQuery(item.query, wrap),
+    })),
     name_filter: found.nameFilter?.pattern ?? null,
     next_cursor: found.nextCursor,
   };
