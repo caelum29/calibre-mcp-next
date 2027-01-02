@@ -1,0 +1,37 @@
+src/adapters/converters/converter-version.ts
+  s_ab728dd5ada250::t_5e4660f3e2611e 1-38
+src/domain/book-text/converter-label.ts
+  s_ab728dd5ada250::t_5e4660f3e2611e 14-21
+src/domain/book-text/text-identity.ts
+  s_ab728dd5ada250::t_5e4660f3e2611e 1-2,4-12,15,17
+src/domain/write/same-file.ts
+  s_ab728dd5ada250::t_5e4660f3e2611e 5
+src/app/ports/storage.ts
+  s_ab728dd5ada250::t_5e4660f3e2611e 29-30,45-46
+src/adapters/converters/local-text-extractor.ts
+  s_ab728dd5ada250::t_5e4660f3e2611e 18,180-193,198-204
+src/adapters/storage/file-text-cache.ts
+  s_ab728dd5ada250::t_5e4660f3e2611e 13,17-18,20,22,63-65,89-99,107-108,116-118,127,135-137
+src/app/book-text.ts
+  s_ab728dd5ada250::t_5e4660f3e2611e 7,11,35-40,53,57,75-76,84-85,87-89
+src/domain/kernel/sha256.ts
+  s_ab728dd5ada250::t_5e4660f3e2611e 1-7
+test/fakes/in-memory-text-cache.ts
+  s_ab728dd5ada250::t_5e4660f3e2611e 6,30-32
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "cbbd53ef3cfd2818e58f4b758ba8522f1c769c4d",
+  "prompts": {},
+  "sessions": {
+    "s_ab728dd5ada250": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "abce3dcf-64db-498c-b102-8ba0adc1271c",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
