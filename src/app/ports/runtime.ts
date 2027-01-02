@@ -15,6 +15,8 @@ export const RUNTIME_INFO = Symbol("RuntimeInfo");
 
 /** Everything the server reads from its environment. */
 export interface Settings extends ContentServerSettings {
+  /** CALIBRE_MCP_LIBRARY: the Library ID or display name of the Default Library; absent when unset (#701). */
+  library?: string;
   /** The Write gate (ADR-0009): write tools exist only when this is on. */
   writeEnabled: boolean;
   /** Absolute folders calibre_add_books may read files from (CALIBRE_MCP_ADD_ROOTS, #33). */

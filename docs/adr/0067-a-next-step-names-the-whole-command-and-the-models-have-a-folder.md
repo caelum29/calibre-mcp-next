@@ -53,6 +53,11 @@ server.
   | `CALIBRE_MCP_CALIBREDB_PATH`                             | dropped (ADR-0002)                                                                                                                                                              |
   | `CALIBRE_MCP_LIBRARY`, `_MAX_BOOK_BYTES`, `_BOARD_STYLE` | open; ADR-0006 keeps `CALIBRE_MCP_LIBRARY`: [#701](https://github.com/caelum29/calibre-mcp-next/issues/701) and [#158](https://github.com/caelum29/calibre-mcp-next/issues/158) |
 
+  Note of 2027-01-02 ([#701](https://github.com/caelum29/calibre-mcp-next/issues/701)): `CALIBRE_MCP_LIBRARY` is read, as
+  the Default Library of a read. `CALIBRE_MCP_MAX_BOOK_BYTES` is dropped (a download is limited by a stall and a total
+  time, and a size limit is [#158](https://github.com/caelum29/calibre-mcp-next/issues/158)), and so is
+  `CALIBRE_MCP_BOARD_STYLE` (the Cover board has a switch between its views).
+
 ## Considered options
 
 - **The short names until the packaging is done.** Rejected: the texts are pinned by tests from the first command on, and
