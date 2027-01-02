@@ -337,4 +337,15 @@ describe("mergeReadiness: the golden run of a PR that changes Figures code (#964
       NO_LOCAL,
     ]);
   });
+
+  it("says git failed for a base with no history in common, whose files it cannot compare", () => {
+    const { root, reviewed } = repo();
+    git(root, "switch", "-q", "--orphan", "elsewhere");
+    const base = commit(root, "other.md");
+    git(root, "switch", "-q", "feature");
+    expect(mergeReadiness({ body: bodyFor(reviewed), head: "HEAD", base, cwd: root })).toEqual({
+      problems: [expect.stringMatching(/^git could not list the files the PR changes: fatal: .*no merge base$/)],
+      gitFailed: true,
+    });
+  });
 });
