@@ -9,6 +9,7 @@ import { FakeContentServer, formatFileKey } from "../fakes/fake-content-server.j
 import { FakeOutlineSourceReader } from "../fakes/fake-outline-source-reader.js";
 import { FakeTextExtractor } from "../fakes/fake-text-extractor.js";
 import { InMemoryTextCache } from "../fakes/in-memory-text-cache.js";
+import { madeFrom } from "../fakes/text-identity.js";
 import { PAGE_OF_PROSE } from "../fixtures/books/text.js";
 
 const shelf = aLibrary({ id: "Shelf" });
@@ -72,7 +73,10 @@ describe("BookTextSource, a call's signal", () => {
     reader.abortNext();
     await source.bookText(request);
     const second = await source.bookText(request);
-    expect(second).toEqual({ ok: true, value: { format: "pdf", text: PAGE_OF_PROSE, outlineSources: { pdfOutline } } });
+    expect(second).toEqual({
+      ok: true,
+      value: { format: "pdf", text: PAGE_OF_PROSE, outlineSources: { pdfOutline }, ...madeFrom("pdftotext") },
+    });
     expect([extractor.calls.length, reader.reads.length]).toEqual([2, 2]);
   });
 });

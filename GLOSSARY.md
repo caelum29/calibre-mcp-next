@@ -117,6 +117,17 @@ _Avoid_: content (alone), raw text (that is the converter's output)
 **Offset map** _(from calibre-mcp)_:
 Per Book, the edits from Book text positions back to the converter's raw output positions.
 
+**Text fingerprint**:
+The SHA-256 of one Book text. The same fingerprint means the same text, so the same offsets
+([ADR-0070](docs/adr/0070-a-book-text-is-identified-by-its-text-fingerprint.md)).
+_Avoid_: checksum (the Cursor's own field), hash, version
+
+**Text rules version**:
+The version of everything that decides how a Book text comes out of a file: the normalisation rules, the
+rule sets chosen per converter, the converters' options and the decoding of a TXT. A text made under
+another one is made again.
+_Avoid_: cache version (the cache file's own, for its fields), normalisation version
+
 **Cursor**:
 An opaque, server-issued handle that names a position: in one Book text, bound to its Book and Format; in
 the results of one search, bound to its Library, search expression, its [Sort](#sort) and the Fields its [Book lines](#book-line) show; in the Books of one full-text search, bound to its Library, query and `within`; in the Passages of one search inside a Book text, bound to both; in the items of one Category,
