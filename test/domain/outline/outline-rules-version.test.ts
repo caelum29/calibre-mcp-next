@@ -84,6 +84,22 @@ const RESULTS = new Map<number, Record<string, string>>([
       "the words in lines and bookmarks": "55fda81ce8e24fcb",
     },
   ],
+  [
+    4, // #1078: a Ukrainian number word with an apostrophe is a number
+    {
+      "titles of a PDF outline": "8dc6b44d6f10c4b2",
+      "placing a PDF outline": "73d0c1fc3b3cabec",
+      "nesting a PDF outline": "e1de578a7cecaf43",
+      "nesting an EPUB table of contents": "66d03fa787a42f4f",
+      "the end of an EPUB section": "db94fdce914afe84",
+      "reading and placing an EPUB table of contents": "459b31a4e191067c",
+      "chapter headings in a text": "fe6bb9f09e9b227a",
+      "Front matter in a text": "6a579c2349ed9491",
+      "Matter kinds": "7f3c1c99d2f6bf9f",
+      "the words in titles": "d1bbbf6a49240be2",
+      "the words in lines and bookmarks": "55fda81ce8e24fcb",
+    },
+  ],
 ]);
 
 const CHANGED = "The Outline rules changed: raise OUTLINE_RULES_VERSION and add what the new version gives to RESULTS";
