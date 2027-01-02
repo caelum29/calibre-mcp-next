@@ -40,9 +40,16 @@ describe("loadRuntime", () => {
     expect(load().command("models download")).toBe(`node "${entry}" models download`);
   });
 
-  it("opens no log file when a command asks for none", () => {
-    const { log } = loadRuntime({ CALIBRE_MCP_DATA_DIR: root }, undefined, { logFile: false });
+  it("opens no log file for a command with a models folder of its own", () => {
+    const env = { CALIBRE_MCP_DATA_DIR: root, CALIBRE_MCP_MODELS_DIR: join(root, "elsewhere") };
+    const { log } = loadRuntime(env, undefined, { command: true });
     expect([log.snapshot().logFile, readdirSync(root)]).toEqual([null, []]);
+  });
+
+  it("keeps the log file for a command whose models go into the Data directory", () => {
+    const env = { CALIBRE_MCP_DATA_DIR: root, CALIBRE_MCP_MODELS_DIR: " " };
+    const { log } = loadRuntime(env, undefined, { command: true });
+    expect(log.snapshot().logFile).toContain(join(root, "logs"));
   });
 
   it("filters the Server log by CALIBRE_MCP_LOG_LEVEL", () => {

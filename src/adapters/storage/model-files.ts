@@ -12,10 +12,15 @@ import type { ModelDownloadError } from "../../domain/models/download.js";
 import { modelFileUrl, type ModelFile } from "../../domain/models/model-file.js";
 import { err, ok, type Result } from "../../domain/kernel/result.js";
 
-/** CALIBRE_MCP_MODELS_DIR made absolute, or `models` in the Data directory (ADR-0067). */
+/** The models folder CALIBRE_MCP_MODELS_DIR names, made absolute; undefined when it names none. */
+export function namedModelsDir(env: NodeJS.ProcessEnv): string | undefined {
+  const named = env["CALIBRE_MCP_MODELS_DIR"]?.trim();
+  return named ? resolve(named) : undefined;
+}
+
+/** The named models folder, or `models` in the Data directory (ADR-0067). */
 export function modelsDirPath(env: NodeJS.ProcessEnv, dataDir: DataDir): string {
-  const explicit = env["CALIBRE_MCP_MODELS_DIR"]?.trim();
-  return explicit ? resolve(explicit) : join(dataDir.root(), "models");
+  return namedModelsDir(env) ?? join(dataDir.root(), "models");
 }
 
 const errorCode = (error: unknown): string | undefined =>

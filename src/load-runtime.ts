@@ -6,7 +6,7 @@ import { loadSettings } from "./adapters/runtime/env-settings.js";
 import { createHmacSigner } from "./adapters/runtime/hmac-signer.js";
 import { DIST_ENTRY } from "./adapters/runtime/node-runtime.js";
 import { createDataDir } from "./adapters/storage/data-dir.js";
-import { modelsDirPath } from "./adapters/storage/model-files.js";
+import { modelsDirPath, namedModelsDir } from "./adapters/storage/model-files.js";
 import type { ServerLog } from "./app/ports/log.js";
 import type { Settings, Signer } from "./app/ports/runtime.js";
 import type { DataDir } from "./app/ports/storage.js";
@@ -27,14 +27,15 @@ export interface LoadedRuntime {
 
 /**
  * Build the values from `env`; `logReady` gets the log before anything in `env` can be refused.
- * `logFile: false` keeps the log on stderr.
+ * A `command` with a models folder of its own keeps the log on stderr, so that it writes nothing
+ * into the Data directory (#991).
  */
 export function loadRuntime(
   env: NodeJS.ProcessEnv,
   logReady?: (log: LoadedRuntime["log"]) => void,
-  { logFile = true } = {},
+  { command = false } = {},
 ): LoadedRuntime {
-  const log = processLog(env, { file: logFile });
+  const log = processLog(env, { file: !command || namedModelsDir(env) === undefined });
   logReady?.(log);
   const dataDir = createDataDir(env);
   return {
