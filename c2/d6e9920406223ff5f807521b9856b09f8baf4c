@@ -1,0 +1,19 @@
+test/adapters/converters/local-text-extractor-identity.test.ts
+  s_ab728dd5ada250::t_6bb12def33ec6e 126-132
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c2d6e9920406223ff5f807521b9856b09f8baf4c",
+  "prompts": {},
+  "sessions": {
+    "s_ab728dd5ada250": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "abce3dcf-64db-498c-b102-8ba0adc1271c",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
