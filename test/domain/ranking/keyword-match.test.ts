@@ -6,6 +6,7 @@ import {
   identifiersOf,
   keywordMatch as matchOf,
   type StemmedQuery,
+  wordMatches,
 } from "../../../src/domain/ranking/keyword-match.js";
 import type { KeywordColumn, TermStats } from "../../../src/domain/ranking/keyword-plan.js";
 
@@ -166,5 +167,27 @@ describe("keywordMatch (#651)", () => {
   it("doubles a quote inside a term, so that no term ends the FTS5 string", () => {
     const query = { text: "x", words: [{ index: 0, length: 1, stems: ['a"b'] }], identifiers: [] };
     expect(matchOf(query).match).toBe('"a""b"');
+  });
+});
+
+describe("wordMatches", () => {
+  it("gives each word once, in the stemmed columns, and then each identifier as the raw column holds it", () => {
+    expect(wordMatches(stemmed("Does C++ the does"))).toEqual([
+      { word: "does", match: '{body_stem book_meta} : ("doe")' },
+      { word: "c", match: '{body_stem book_meta} : ("c")' },
+      { word: "the", match: '{body_stem book_meta} : ("the")' },
+      { word: "c++", match: '"c++" OR "c++."' },
+    ]);
+  });
+
+  it("matches a word of two languages by either stem", () => {
+    const words = [{ index: 0, length: 4, stems: ["мов", "мови"] }];
+    expect(wordMatches({ text: "мови", words, identifiers: [] })).toEqual([
+      { word: "мови", match: '{body_stem book_meta} : ("мов" OR "мови")' },
+    ]);
+  });
+
+  it("gives nothing for a query without words", () => {
+    expect(wordMatches(stemmed("+++"))).toEqual([]);
   });
 });
