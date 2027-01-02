@@ -215,6 +215,18 @@ describe("index_busy", () => {
   });
 });
 
+it("a diagnosis waits less for a lock than a search does", () => {
+  build();
+  const other = raw();
+  other.exec("PRAGMA locking_mode = EXCLUSIVE");
+  other.exec("BEGIN EXCLUSIVE");
+  const files = createIndexFiles({ dataDir, embedder: hashEmbedder.description });
+  const start = Date.now();
+  expect(files.look(LIB, 0)).toEqual({ ok: false, error: { code: "index_busy", file } });
+  // a search waits 5 s
+  expect(Date.now() - start).toBeLessThan(3000);
+});
+
 describe("an Index file that goes away under an open store", () => {
   const NEW = indexedBook({ bookId: 4, title: "Tides", chunks: ["whale oil and tides"] });
 
@@ -224,6 +236,19 @@ describe("an Index file that goes away under an open store", () => {
     expect(titles(store)).toEqual(["Lamps"]);
     rmSync(file);
     expect(search(store)).toEqual({ ok: false, error: { code: "index_missing", libraryId: LIB } });
+  });
+
+  it("ends the run that was writing into it, which makes no new one", () => {
+    const store = open();
+    const run = valueOf(claim(store));
+    valueOf(run.replaceBook(LAMPS));
+    rmSync(file);
+    const missing = { ok: false, error: { code: "index_missing", libraryId: LIB } };
+    expect([run.replaceBook(NEW), run.removeBooks([3])]).toEqual([missing, missing]);
+    expect(readdirSync(dirname(file))).not.toContain(basename(file));
+    build();
+    expect(run.replaceBook(NEW)).toEqual({ ok: false, error: { code: "index_busy", file } });
+    expect(titles(open())).toEqual(["Lamps"]);
   });
 
   it("is the new one once it was built again", () => {

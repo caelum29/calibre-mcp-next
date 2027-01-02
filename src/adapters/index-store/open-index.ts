@@ -13,7 +13,8 @@ export interface IndexIdentity {
   busyTimeoutMs?: number;
 }
 
-const BUSY_TIMEOUT_MS = 5000;
+/** How long a search or a write waits for the lock of another process. */
+export const BUSY_TIMEOUT_MS = 5000;
 
 const isNew = (db: DatabaseSync): boolean =>
   db.prepare("SELECT 1 FROM sqlite_schema WHERE name = 'index_info'").get() === undefined;
@@ -33,7 +34,10 @@ function prepare(db: DatabaseSync, { libraryId, embedder }: IndexIdentity): void
   });
 }
 
-/** A connection to the Index in `file`; `:memory:` gives one that ends with its connection. */
+/**
+ * A connection to the Index in `file`, which it makes when it is not there; `:memory:` gives one that ends with its
+ * connection. It does not ask whether the Index is the one of `identity`: `createIndexFiles` does.
+ */
 export function openIndex(file: string, identity: IndexIdentity): DatabaseSync {
   const db = new DatabaseSync(file, { timeout: identity.busyTimeoutMs ?? BUSY_TIMEOUT_MS });
   try {
