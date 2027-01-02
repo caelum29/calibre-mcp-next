@@ -22,7 +22,7 @@ const unnumbered = (title: string): string => normalizeTitle(title.replace(NUMBE
 const saysTitle = (heading: Heading, title: string): boolean => unnumbered(heading.title) === unnumbered(title);
 
 // a heading that only counts says which chapter it is, not where its title stands or how deep it is. After
-// "chapter" or "part" any one word counts, as it may be spelled out ("One") or a letter
+// a word such as "chapter" or "appendix" any one word counts, as it may be spelled out ("One") or a letter
 const NUMBER_ONLY = new RegExp(String.raw`^(?:(?:${LABEL_WORDS}) \S+(?: \d+)*|\d+(?: \d+)*|[ivxl]+)$`, "u");
 
 const onlyNumbers = (headings: readonly Heading[]): boolean =>
@@ -80,7 +80,7 @@ const shallowest = (headings: readonly Heading[]): number =>
  * The entry's own headings: those its section opens with and, when none of them says its title, those further
  * down that do, since a document may open with something else. Its depth is that of the opening one that says
  * its title. Else it is the shallowest of its own ones, and of one before its start that says its title, where
- * the entry's document was found late. Null when it has no heading of its own.
+ * the entry's document was found late, or 0 when all it has is a number it opens with. Null when it has no heading of its own.
  */
 function ownHeadings(text: string, headings: readonly Heading[], { title, before, from, to }: Stretch): Own | null {
   const stretch = within(headings, from, to);

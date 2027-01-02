@@ -248,6 +248,31 @@ describe("the end of an EPUB section (#987)", () => {
     expect(ends(book)).toMatchObject({ Alpha: end, "Routing in depth": end });
   });
 
+  it("takes the level of its opening headings when one of them is more than a number", () => {
+    const body = `## CHAPTER 1\n\n${part("## Routing")}${part("## Summary")}`;
+    const book = epub([{ entry: "Routing in depth", body }, NEXT]);
+    expect(ends(book)["Routing in depth"]).toBe(book.text.indexOf("## Summary"));
+  });
+
+  it("does not end before an entry under it that has no heading of its own", () => {
+    const book = epub([
+      { entry: "Alpha", body: part("# Alpha") + part("# Interlude") },
+      { entry: "Oil", level: 2, body: PROSE },
+      NEXT,
+    ]);
+    expect(ends(book).Alpha).toBe(book.text.indexOf("## Beta"));
+  });
+
+  it("cuts an entry under it that has no heading of its own where the section above ends", () => {
+    const book = epub([
+      { entry: "Alpha", body: part("# Alpha") },
+      { entry: "Oil", level: 2, body: PROSE + part("# Interlude") },
+      NEXT,
+    ]);
+    const end = book.text.indexOf("# Interlude");
+    expect(ends(book)).toMatchObject({ Alpha: end, Oil: end });
+  });
+
   it("reads a text of very many headings", () => {
     const book = epub([{ entry: "Alpha", body: "## Alpha\n".repeat(200_000) }, NEXT]);
     expect(ends(book).Alpha).toBe(book.text.indexOf("## Beta"));
