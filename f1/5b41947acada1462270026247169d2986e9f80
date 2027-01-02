@@ -1,0 +1,77 @@
+test/domain/figures/fixtures/layout/403-p102.html
+  s_8ca106b1feab10::t_9cafa7cc54c28d 1-56
+test/domain/figures/fixtures/layout/938-p145.html
+  s_8ca106b1feab10::t_9cafa7cc54c28d 1-87
+test/domain/figures/caption-match-normalised-655.test.ts
+  s_8ca106b1feab10::t_9cafa7cc54c28d 1-15,17-25,30-32,37-39,44-46,51-52
+  s_8ca106b1feab10::t_47104fd8481b7a 16,26-29,33-36,40-43,47-50
+src/domain/figures/inventory.ts
+  s_8ca106b1feab10::t_9cafa7cc54c28d 3-10,12-14,16,18-21,23,25,27-28,30-31,35-36,38-41,43-44,46-67,69-74,78-88,91-92,96-107,128-130,134-135,137-138,140-144,151-152,154-158,169
+  s_8ca106b1feab10::t_c9d80aaceb953d 89-90,159-168
+  s_8ca106b1feab10::t_b1a651707af900 1-2,11,15,17,22,24,26,29,32-34,37,42,45,68,75-77,93-95,108-127,131-133,136,139,145-150,153
+src/domain/figures/markers.ts
+  s_8ca106b1feab10::t_b1a651707af900 1-6,8,12-13,24,26-27,30,33-37,41-49,53-55,57-58,62-65,68-70,75,78-79,81-88,90-100,110,123-125,129-139,142-172,176-179,182,184-185,187,190-194,197,199,202,208-209,216-218,227,229,232-233,238-240,249-251
+  s_8ca106b1feab10::t_b96dd06093d3d3 7
+  s_8ca106b1feab10::t_47104fd8481b7a 105,140-141,189
+  s_8ca106b1feab10::t_9cafa7cc54c28d 9-11,14-23,25,28-29,31-32,38-40,50-52,56,59-61,66-67,71-74,76-77,80,89,101-104,106-109,111-122,126-128,173-175,180-181,183,186,188,195-196,198,200-201,203-207,210-215,219-226,228,230-231,234-237,241-248,252-260
+test/domain/figures/fixtures/layout/836-p25.html
+  s_8ca106b1feab10::t_9cafa7cc54c28d 1-28
+src/domain/figures/caption-layout.ts
+  s_8ca106b1feab10::t_47104fd8481b7a 242
+  s_8ca106b1feab10::t_1eea9d4c2596e8 1-6,9,19-20,25-34,42-48,51-71,74-75,79-84,89,91,95-96,109-110,112-113,118,123-129,139-140,145-147,149-150,152,166,169,186,193-197,200,205-212,217-218,220,222-223,228,232-234,236,239-240,251-252,260-261,269,276,290-292
+  s_8ca106b1feab10::t_9cafa7cc54c28d 7-8,10-18,21-24,35-41,49-50,72-73,76-78,85-88,90,92-94,97-108,111,114-117,119-122,130-138,141-144,148,151,153-165,167-168,170-185,187-192,198-199,201-204,213-216,219,221,224-227,229-231,235,237-238,241,243-250,253-259,262-268,270-275,277-289,293
+test/domain/figures/fixtures/layout/110-p386.html
+  s_8ca106b1feab10::t_9cafa7cc54c28d 1-107
+test/domain/figures/fixtures/caption-quirks-107.ts
+  s_8ca106b1feab10::t_9cafa7cc54c28d 1-180
+test/domain/figures/fixtures/layout/1231-p42.html
+  s_8ca106b1feab10::t_9cafa7cc54c28d 1-103
+test/domain/figures/inventory.test.ts
+  s_8ca106b1feab10::t_9cafa7cc54c28d 1-69,71-75,77-87,89-95,97-101,103,105-109,111-116,118-123,125-134,137,139-155
+  s_8ca106b1feab10::t_47104fd8481b7a 70,76,88,96,102,104,110,117,124,135-136,138
+test/domain/figures/marker-caption-normalise-655.test.ts
+  s_8ca106b1feab10::t_9cafa7cc54c28d 1-36
+test/domain/figures/fixtures/layout/182-p30.html
+  s_8ca106b1feab10::t_9cafa7cc54c28d 1-61
+test/domain/figures/fixtures/layout/371-p201.html
+  s_8ca106b1feab10::t_9cafa7cc54c28d 1-33
+test/domain/figures/markers.test.ts
+  s_8ca106b1feab10::t_b96dd06093d3d3 90,201,337
+  s_8ca106b1feab10::t_9cafa7cc54c28d 2-28,30-33,37-38,40-82,84-89,91-200,202-309,311,313-336,338-358
+  s_8ca106b1feab10::t_47104fd8481b7a 1,29,34-36,39,83,310,312
+src/domain/figures/captions.ts
+  s_8ca106b1feab10::t_1eea9d4c2596e8 1-5,9,15-25,29-30,32-33,38-42,47,57,59-60,62-63,65,68-70,78,80-82,84-86,90,94-95,98,106,110-111,115-116,119-123,125-140,142-144,146,148-156,159-174,177,186-187,193,207-208,215,218,220,226-228,230-231,233-234,247-249,252-254
+  s_8ca106b1feab10::t_9cafa7cc54c28d 6-8,10-14,26-28,31,34-37,43-46,48-56,58,61,64,66-67,71-77,79,83,87-89,91-93,96-97,99-105,107-109,112-114,117-118,124,141,145,147,157-158,175-176,178-185,188-192,194-206,209-214,216-217,219,221-225,229,232,235-246,250-251,255-258
+test/domain/figures/caption-layout.test.ts
+  s_8ca106b1feab10::t_9cafa7cc54c28d 1-178
+test/domain/figures/fixtures/layout/1234-p59.html
+  s_8ca106b1feab10::t_9cafa7cc54c28d 1-29
+test/domain/figures/fixtures/layout/403-p250.html
+  s_8ca106b1feab10::t_28213d30b7d8c2 6,10,15-16
+  s_8ca106b1feab10::t_9cafa7cc54c28d 1-5,7-9,11-14,17-20
+test/domain/figures/captions.test.ts
+  s_8ca106b1feab10::t_9cafa7cc54c28d 1-90,94-274
+  s_8ca106b1feab10::t_b96dd06093d3d3 91-93
+test/domain/figures/fixtures/layout/74-p28.html
+  s_8ca106b1feab10::t_9cafa7cc54c28d 1-212
+test/domain/figures/fixtures/layout/182-p139.html
+  s_8ca106b1feab10::t_9cafa7cc54c28d 1-15
+src/domain/AGENTS.md
+  s_8ca106b1feab10::t_d1dc83a151af22 4
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f15b41947acada1462270026247169d2986e9f80",
+  "prompts": {},
+  "sessions": {
+    "s_8ca106b1feab10": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5f2a604a-4861-4473-8490-73e4c4dd695f",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
