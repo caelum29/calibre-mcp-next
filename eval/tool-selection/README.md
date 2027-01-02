@@ -396,7 +396,7 @@ tool, which it no longer does: 129 passed. 17 of the 22 failures are among those
 other five, `uk-update-books-publisher`, `ru-categories-languages` and one more passed every rerun, and `en-read-chapter`
 passed one of three, as on `main`. `uk-curation-three-books`, over its budget of 2 calls, failed 2 of 3 runs and none of 3
 on `main`, which the gate's rule calls a regression. Ten more runs on each passed 7 on the branch and 6 on `main`, so it is
-a case that passes about two times in three.
+a case that passes about two times in three. With the descriptions as merged it passed 3 of 3.
 
 ## Gate in deferred mode
 
