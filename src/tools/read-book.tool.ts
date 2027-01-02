@@ -118,7 +118,8 @@ export class ReadBookTool {
       "give an offset to jump. Not for a Book's contents (its chapters or table of contents), nor for finding where " +
       "a chapter starts: use calibre_get_book_outline instead, it gives each chapter's title and the offset to read " +
       "it from here. Page through the text to find a chapter only when the Book has no outline. Not for finding " +
-      "which Books mention something: use calibre_search_full_text instead. The first call on a Book may take a " +
+      "which Books mention something: use calibre_search_full_text instead. Not for a Book's figures: use " +
+      "calibre_list_figures instead. The first call on a Book may take a " +
       "while: its file is converted to text and then cached. A Format without readable text, or a cursor from " +
       "another Book, comes back as an error that says what to do.",
     inputSchema: readBookInput,

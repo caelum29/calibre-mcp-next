@@ -339,6 +339,37 @@ as two quote characters, `""` as text, which is left to [#898](https://github.co
 unchanged case passed 1 of 3 (once with `book_ids` 3 and 10, once over the budget with 4 calls); the new one passed 3
 of 3, dataset `4fadff8003dd` with this case alone.
 
+[#966](https://github.com/caelum29/calibre-mcp-next/issues/966) added 5 cases for `calibre_list_figures`: 181 cases,
+160 dev and 21 holdout, dataset `997e8f08f8ef`. `en-list-figures` and `uk-list-figures` have a budget of 10 calls, as
+Book 13 has 181 Figures on 8 pages. Haiku 5.5, 2027-01-02, the 5 cases alone:
+
+| server                                                  | mode     | passes of 5 |
+| ------------------------------------------------------- | -------- | ----------- |
+| `calibre_read_book` does not name the new tool          | deferred | 2, 3        |
+| its description sends figures to `calibre_list_figures` | deferred | 5, 5, 5     |
+| its description sends figures to `calibre_list_figures` | all      | 5, 5        |
+
+In deferred mode the model went to `calibre_read_book` for a Book's figures until that description named the tool.
+
+The 176 existing cases ran once each in deferred mode on the branch: 151 passed. Three of
+the 25 failures are known from `main`; the other 22 ran again, here and on `main`:
+
+- `ru-in-book-keyword`, `en-find-then-show` and `ru-book-series-number` failed before this change too, and were not run again.
+- `ru-in-book-word`, `en-curation-detective-isbns`, `en-find-isbn-in-text`, `ru-holdout-copy-publisher` and
+  `uk-remove-publisher` passed both reruns.
+- 16 cases failed at least 2 of 3 runs on the branch and at least 2 of 3 on `main`: `ru-show-book`,
+  `en-curation-series-gaps`, `en-find-isbn-copyright-page`, `en-find-isbn-not-online`, `ru-find-isbn-in-text`,
+  `uk-find-isbn-in-text`, `en-lookup-metadata-missing`, `ru-lookup-metadata-isbn-online`, `ru-lookup-metadata-sources`,
+  `uk-lookup-metadata-missing`, `uk-lookup-metadata-publisher`, `en-notes-rust-intro`, `ru-merge-books`, `uk-add-file`,
+  `uk-annotations-habits` and `uk-curation-file-name-titles`.
+- `uk-merge-books` failed 2 of 3 on the branch and 0 of 3 on `main`, a regression by the rule below. Ten more runs each
+  gave 4 passes on the branch and 8 on `main`. So 20 new runs were made on each of four servers: `main` 9 of 20, the
+  branch without the sentence 8, with a shorter sentence 7, as merged 11. In all it passed 16 of 33 on the branch and 20
+  of 33 on `main`. The case passes about half the time on any of them: the model often reads both Books first, which
+  passes its budget of 2 calls. The sentence stays.
+
+All runs for this ticket cost about $0.55.
+
 ## Gate in deferred mode
 
 For a PR that adds cases for new tools

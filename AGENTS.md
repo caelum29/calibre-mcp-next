@@ -12,7 +12,7 @@ src/domain/       pure types + logic, one group per GLOSSARY area.
 src/app/          use-cases over domain + ports (src/app/ports/).
 src/tools/        Nest providers whose @Tool methods call app/ use-cases.
 src/adapters/     implement the ports.
-src/*.module.ts   composition: calibre-core binds adapters to port tokens; each Slice module (read, write, curation)
+src/*.module.ts   composition: calibre-core binds adapters to port tokens; each Slice module (read, figures, write, curation)
                   binds its use-cases with provide-over-ports.ts and lists its tool providers
                   (ADR-0021); app.module.ts is the root: core and Slice modules, the tool safety
                   net and call interceptor, McpModule config.
@@ -95,9 +95,9 @@ read _Code comments_ there.
   ([ADR-0003](docs/adr/0003-confirm-destructive-writes-with-the-human.md),
   [ADR-0034](docs/adr/0034-elicitation-is-a-hand-built-result-read-through-mcp-context.md)).
 - **One Nest module per Slice.** `CalibreCoreModule` exports only port tokens; `ReadModule`,
-  `WriteModule` and `CurationModule` never import each other (architecture test); `WriteModule`, whose destructive tools ask for a
+  `FiguresModule`, `WriteModule` and `CurationModule` never import each other (architecture test); `WriteModule`, whose destructive tools ask for a
   Confirmation signed through the `Signer` port that `CalibreCoreModule` binds, is registered only when
-  writes are enabled; `CurationModule`, whose tools only propose, whatever the Write gate says
+  writes are enabled; `FiguresModule` is registered whatever the Write gate says, and so is `CurationModule`, whose tools only propose
   ([ADR-0041](docs/adr/0041-curation-tools-propose-and-metadata-lookup-goes-through-calibre.md)); `AppModule` is the root
   ([ADR-0019](docs/adr/0019-use-cases-compose-through-ports-and-modules-follow-slices.md)).
 - **Test first** with the `tdd` skill, at the seams the ticket's **Seams under test** section names;

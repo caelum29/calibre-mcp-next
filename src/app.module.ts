@@ -1,7 +1,7 @@
 // Composition root: imports the Slice modules, registers the tool safety net, the tool call line and
 // the tool schemas, and configures the MCP server and its extensions (ADR-0038). Slice modules bind
 // adapters to the ports' DI tokens (ADR-0019); the Write module joins only with writes on, the
-// Curation module always.
+// others always.
 import { Module, type DynamicModule, type Provider } from "@nestjs/common";
 import { APP_FILTER, APP_INTERCEPTOR, ModuleRef } from "@nestjs/core";
 import { McpModule, type McpModuleOptions } from "@nestjs/mcp";
@@ -11,6 +11,7 @@ import { createNodeRuntime } from "./adapters/runtime/node-runtime.js";
 import { CalibreCoreModule } from "./calibre-core.module.js";
 import { CurationModule } from "./curation.module.js";
 import type { LoadedRuntime } from "./load-runtime.js";
+import { FiguresModule } from "./figures.module.js";
 import { ReadModule } from "./read.module.js";
 import { WriteModule } from "./write.module.js";
 import { MCP_EXTENSIONS, mcpExtensions } from "./tools/extensions/registry.js";
@@ -64,6 +65,7 @@ export class AppModule {
         }),
         CalibreCoreModule.forRoot(loaded),
         ReadModule,
+        FiguresModule,
         // read-only proposals: registered whatever the Write gate says (ADR-0041)
         CurationModule,
         ...(settings.writeEnabled ? [WriteModule] : []),

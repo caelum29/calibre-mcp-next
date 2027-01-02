@@ -14,12 +14,17 @@ import { METADATA_READER } from "../src/app/ports/converters.js";
 import { LOCAL_FILES, type LocalFiles } from "../src/app/ports/local-files.js";
 import { WriteModule } from "../src/write.module.js";
 import { loadSettings } from "../src/adapters/runtime/env-settings.js";
-import { curationToolProviders, toolProviders, writeToolProviders } from "../src/tools/pipeline/registry.js";
+import {
+  curationToolProviders,
+  figuresToolProviders,
+  toolProviders,
+  writeToolProviders,
+} from "../src/tools/pipeline/registry.js";
 import { toolNamesOf } from "./catalog/tool-identity.js";
 import { aLoadedRuntime, connectStdio, fakeSettings, type Connected, type Mode } from "./helpers.js";
 
 // Expected names come from the registry, so a new tool needs no edit here.
-const UNGATED = [...toolProviders, ...curationToolProviders];
+const UNGATED = [...toolProviders, ...figuresToolProviders, ...curationToolProviders];
 const SHIPPED = [...UNGATED, ...writeToolProviders];
 
 const open: Connected[] = [];

@@ -39,7 +39,7 @@ The Widget views are browser HTML/CSS/JS in `widgets/views/` (the board and the 
 
 ## Adding a tool
 
-1. List its class in `toolProviders` (`pipeline/registry.ts`), a Curation tool in
+1. List its class in `toolProviders` (`pipeline/registry.ts`), a Figures tool in `figuresToolProviders`, a Curation tool in
    `curationToolProviders`, which only the Curation module lists, or a Write tool in
    `writeToolProviders`, which only the Write module lists. `tools/list` order is that order,
    identical on every connection. A tool with a `cursor` parameter adds its name to `CURSOR_KINDS`;
