@@ -5,8 +5,8 @@ date: 2026-11-25
 
 # This rewrite ships as `calibre-mcp` 1.0, and lives beside the old server until then
 
-Amended by [ADR-0067](0067-a-next-step-names-the-whole-command-and-the-models-have-a-folder.md): the
-data directory stays `calibre-mcp-next` after 1.0, and a table says which Old settings are dropped.
+Amended by [ADR-0067](0067-a-next-step-names-the-whole-command-and-the-models-have-a-folder.md): 1.0 moves
+this server's files into the data directory `calibre-mcp`, and a table says which Old settings are dropped.
 
 The rewrite is not a new product: it ships as `calibre-mcp` 1.0, the same npm package and MCP Registry
 entry (`io.github.caelum29/calibre-mcp`) as the old 0.x server, so existing users upgrade. Its code moves

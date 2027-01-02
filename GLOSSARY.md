@@ -409,7 +409,7 @@ _Avoid_: session id, cache key
 
 **Data directory**:
 The directory where this server keeps what must survive a restart: the Book text cache, the Index and
-its own keys, and the models unless they have a folder of their own. Never shared with the Old server
+its own keys, and the models unless they have a folder of their own. No file in it is shared with the Old server
 ([ADR-0067](docs/adr/0067-a-next-step-names-the-whole-command-and-the-models-have-a-folder.md)).
 _Avoid_: cache dir, index dir (each is only part of it)
 

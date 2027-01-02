@@ -11,7 +11,8 @@ after an audit of the plan for the Semantic slice.
 Amends [ADR-0060](0060-the-index-is-built-fresh-with-vectors-and-only-the-cli-downloads-models.md): how a text names its
 two commands, and where the models are. Amends
 [ADR-0011](0011-full-index-build-runs-from-the-cli.md): what starts a build before 1.0. Amends
-[ADR-0019](0019-use-cases-compose-through-ports-and-modules-follow-slices.md): the Data directory's name at 1.0. Amends
+[ADR-0019](0019-use-cases-compose-through-ports-and-modules-follow-slices.md): how the files get to the Data directory's
+name of 1.0. Amends
 [ADR-0006](0006-next-becomes-calibre-mcp-1-0.md): which Old settings are read.
 
 `calibre_status` and the errors of the Index tell the user to run `models download`, and no such command exists in a
@@ -33,8 +34,15 @@ server.
   documentation lists the variables to bring over.
 - **The models have a folder of their own.** `CALIBRE_MCP_MODELS_DIR` names it; by default it is `models` in the Data
   directory. So an eval or a worktree can have a Data directory of its own without a second download of 700 MB.
-- **The Data directory stays `calibre-mcp-next`, also after 1.0.** In `calibre-mcp` lie the Old server's Index and models.
-  Nothing is moved, the two servers never share a file, and going back to the Old server works.
+- **At 1.0 the Data directory becomes `calibre-mcp`, as ADR-0019 says, and 1.0 moves the files there once.** The first
+  start of 1.0 that finds a `calibre-mcp-next` directory moves what this server wrote: the Index, the models, the Book text
+  cache, the key and the logs. Nobody builds the Index again for a new name.
+  - The Old server keeps its Index in `calibre-mcp/index`. That folder is never read, moved or deleted, so going back
+    to the Old server works. **No file or folder this server writes into the Data directory is named `index`.**
+  - A move that stops half-way loses no file.
+  - With `CALIBRE_MCP_DATA_DIR` set, nothing is moved.
+  - How two clients that start at once are kept apart, and what the user is told when the move fails, is decided with the release
+    ([#699](https://github.com/caelum29/calibre-mcp-next/issues/699)), which builds the move.
 - **The Old settings that nothing reads:**
 
   | Old setting                                              | Here                                                                                                                                             |
@@ -51,7 +59,7 @@ server.
 
 - **The short names until the packaging is done.** Rejected: the texts are pinned by tests from the first command on, and
   each would change twice.
-- **`calibre-mcp` as the Data directory at 1.0, with the files moved at the first start.** Rejected: two clients may start
-  at once, and a move that fails half-way costs the Index.
+- **The name `calibre-mcp-next` for good.** Nothing would have to be moved, and the two servers would never meet in one
+  directory. Rejected: one name for the package, the server and its directory is worth one move.
 - **One models folder fixed inside the Data directory.** Rejected: every eval with a Data directory of its own would run
   without models or download them again.
