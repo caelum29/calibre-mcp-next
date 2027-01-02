@@ -201,3 +201,26 @@ describe("renderReplay: the way out (#1017)", () => {
     );
   });
 });
+
+/** The report over PRs 11, 12, … whose items are `items`. */
+const counted = (...items: Review["items"][]) =>
+  renderReplay(PLAN, new Map(items.map((of, at) => [11 + at, { items: of, unlisted: [] }])));
+
+describe("renderReplay: the counts of PRs (#1017)", () => {
+  it("counts a PR with both kinds of stop as one without a way out, and not one whose every stop has one", () => {
+    const report = counted([REPAIR, NO_WAY_OUT], [REPAIR], [REPAIR]);
+    expect(report).toContain("## PRs with any stop: 3 of 3\n\n## PRs with a stop that has no way out: 1 of 3\n");
+    expect(report).toContain(
+      [
+        "- #11 D2: stop, disagreement. Reviewer: the line hides the cause **Way out:** name the cause in the line",
+        "- #11 D3: stop, stop-list 4. Reviewer: an assertion is gone **No way out.**\n",
+      ].join("\n"),
+    );
+  });
+
+  it("counts none when nothing was stopped", () => {
+    expect(counted([AGREE], [])).toMatch(
+      /^## PRs with any stop: 0 of 2\n\n## PRs with a stop that has no way out: 0 of 2\n\n## Artem chose otherwise/,
+    );
+  });
+});
