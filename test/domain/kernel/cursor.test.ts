@@ -25,6 +25,7 @@ import {
   describeOtherToolCursor,
   encodeCursor,
   nextOffset,
+  WRITE_CURSOR_KINDS,
   type CursorKind,
 } from "../../../src/domain/kernel/cursor.js";
 import { decodeCategoryCursor, encodeCategoryCursor } from "../../../src/domain/library/category-cursor.js";
@@ -35,6 +36,8 @@ import { describeInvalidPassageCursor } from "../../../src/domain/passages/book-
 import { decodePassageCursor, encodePassageCursor } from "../../../src/domain/passages/passage-cursor.js";
 import { describeInvalidReadCursor } from "../../../src/domain/reading/book-window.js";
 import { decodeReadCursor, encodeReadCursor } from "../../../src/domain/reading/read-cursor.js";
+import { writeToolProviders } from "../../../src/tools/pipeline/registry.js";
+import { toolNamesOf } from "../../catalog/tool-identity.js";
 
 const UNREADABLE = { ok: false, error: { code: "invalid_cursor", reason: "unreadable" } };
 
@@ -81,6 +84,19 @@ describe("the Cursor token", () => {
   it("tells the model where another tool's cursor belongs and how to go on", () => {
     expect(describeOtherToolCursor("calibre_search_notes", "calibre_find_books")).toBe(
       "This cursor continues calibre_search_notes: pass it there, or call calibre_find_books without a cursor.",
+    );
+  });
+});
+
+describe("the write tools among those that issue a Cursor", () => {
+  it("marks exactly the CursorKinds the write registry lists", () => {
+    const registered = new Set(writeToolProviders.flatMap(toolNamesOf));
+    expect(WRITE_CURSOR_KINDS).toEqual(CURSOR_KINDS.filter((kind) => registered.has(kind)));
+  });
+
+  it("says a write tool's Cursor belongs to a tool the Write gate lists", () => {
+    expect(describeOtherToolCursor("calibre_add_books", "calibre_find_books")).toBe(
+      "This cursor continues calibre_add_books, a write tool, listed only with CALIBRE_MCP_ENABLE_WRITE=1: pass it there, or call calibre_find_books without a cursor.",
     );
   });
 });
@@ -175,8 +191,12 @@ describe("each tool's Cursor in each tool", () => {
   });
 
   it.each(FOREIGN)("%s's Cursor given to %s is refused with a text that sends it back there", (issuer, reader) => {
+    const named =
+      issuer === "calibre_add_books"
+        ? "calibre_add_books, a write tool, listed only with CALIBRE_MCP_ENABLE_WRITE=1"
+        : issuer;
     expect(TOOLS[reader].describe(issuer)).toBe(
-      `This cursor continues ${issuer}: pass it there, or call ${reader} without a cursor.`,
+      `This cursor continues ${named}: pass it there, or call ${reader} without a cursor.`,
     );
   });
 
