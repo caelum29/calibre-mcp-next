@@ -1,0 +1,37 @@
+src/domain/figures/inventory.ts
+  s_8ca106b1feab10::t_f14fad44b44705 132-133
+test/domain/figures/fixtures/caption-quirks-107.ts
+  s_8ca106b1feab10::t_f14fad44b44705 131-132,138
+test/contracts/figure-source-reader.contract.ts
+  s_8ca106b1feab10::t_82fcf35dcec37f 6
+src/domain/book-text/extraction-error.ts
+  s_8ca106b1feab10::t_f14fad44b44705 37-39
+test/fakes/fake-figure-source-reader.ts
+  s_8ca106b1feab10::t_82fcf35dcec37f 7
+src/adapters/converters/local-figure-source-reader.ts
+  s_8ca106b1feab10::t_f14fad44b44705 11,22,41,56
+test/domain/figures/markers.test.ts
+  s_8ca106b1feab10::t_f14fad44b44705 290,293
+test/domain/figures/figure-rules-version.test.ts
+  s_8ca106b1feab10::t_82fcf35dcec37f 84-85
+test/domain/figures/captions.test.ts
+  s_8ca106b1feab10::t_f14fad44b44705 231,233
+test/adapters/converters/local-figure-source-reader.test.ts
+  s_8ca106b1feab10::t_82fcf35dcec37f 9,68
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f829b63108568067b9b72ee39225f03e8d86b1e7",
+  "prompts": {},
+  "sessions": {
+    "s_8ca106b1feab10": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5f2a604a-4861-4473-8490-73e4c4dd695f",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
