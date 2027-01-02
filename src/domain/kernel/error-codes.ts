@@ -44,6 +44,8 @@ export type ErrorCode =
   | "path_not_allowed"
   /** A folder inside an Add root that cannot be walked: nothing there, a file, or no permission (ADR-0047). */
   | "folder_unreadable"
+  /** A file that is there and cannot be read: no permission, a failed read, or too large to read whole. Not retryable. */
+  | "file_unreadable"
   /** Well-formed arguments the call cannot use: no Field to set, a custom column the Book lacks. */
   | "invalid_input"
   /**
