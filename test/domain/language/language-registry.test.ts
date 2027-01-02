@@ -10,7 +10,7 @@ import { stemToken as stemTokenWith } from "../../../src/domain/language/stem-te
 const stemmer = createSnowballStemmer();
 const stemToken = (token: string): string => stemTokenWith(token, stemmer);
 
-// ---- Frozen copy of src/semantic/stem.ts stemToken before #654 (commit ac72aedd). Never edit. ----
+// ---- Frozen copy of the Old server's src/semantic/stem.ts stemToken before calibre-mcp #654 (commit ac72aedd). Never edit. ----
 const frozenRu = snowball.newStemmer("russian");
 const frozenEn = snowball.newStemmer("english");
 function frozenIsCode(tok: string): boolean {
@@ -24,7 +24,7 @@ function frozenStemToken(tok: string): string {
   if (/\p{Script=Latin}/u.test(tok)) return frozenEn.stem(lower);
   return lower;
 }
-// ---- Frozen copy of src/semantic/snippet.ts STOPWORDS before #654 (commit ac72aedd). ----
+// ---- Frozen copy of the Old server's src/semantic/snippet.ts STOPWORDS before calibre-mcp #654 (commit ac72aedd). ----
 const FROZEN_STOPWORDS = new Set(
   (
     "a an the and or but nor not no so if then than as at by for from in into of off on onto out " +
@@ -66,7 +66,7 @@ describe("the packs' stop words", () => {
 });
 
 describe("language-pack registry is byte-identical to the pre-#654 stemmer", () => {
-  // Edge cases the fixture may not hold: ё, mixed script, camelCase, digits, other scripts.
+  // Edge cases: ё, mixed script, camelCase, digits, other scripts.
   const extras = [
     "ёлки",
     "Ёжик",
