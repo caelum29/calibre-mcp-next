@@ -21,3 +21,14 @@ export function byPlace(a: Placed, b: Placed): number {
 export function byCosine(a: Scored, b: Scored): number {
   return b.score - a.score || byPlace(a, b);
 }
+
+/**
+ * The keyword half's order, as names a store maps to its columns: SQL has to sort by the same keys
+ * before it cuts a list, else the cut falls inside a tie.
+ */
+export const BM25_ORDER = ["score", "bookId", "unitId"] as const;
+
+/** The keyword half's order: bm25 is negative, so the lowest comes first. */
+export function byBm25(_a: Scored, _b: Scored): number {
+  throw new Error("not implemented");
+}

@@ -1,7 +1,9 @@
 // Equal scores order by ascending Book id, then the unit's own id, at every ranking stage
 // (calibre-mcp #392): the order never depends on insertion order, first-seen order or a scan order.
 import { describe, expect, it } from "vitest";
-import { rrfFuse } from "../../../src/domain/ranking/fusion.js";
+import { bestPerBook } from "../../../src/domain/ranking/best-per-book.js";
+import { rrfFuse } from "../../../src/domain/ranking/rules/fusion.js";
+import { byBm25 } from "../../../src/domain/ranking/tie-order.js";
 import { l2normalize, topK } from "../../../src/domain/ranking/vector.js";
 
 describe("vector topK", () => {
@@ -44,5 +46,38 @@ describe("rrfFuse", () => {
 
   it("ids each seen once at rank 1 tie too", () => {
     expect(rrfFuse([[5], [2]]).map((f) => f.id)).toEqual([2, 5]);
+  });
+});
+
+const at = (bookId: number, unitId: number, score = -1) => ({ bookId, unitId, score });
+
+// Books indexed 3, 1, 2 with the same text, so their chunk ids rise against the Book order and bm25 is equal.
+describe("keyword half tie order", () => {
+  const tied = [at(3, 1), at(1, 2), at(2, 3)];
+
+  it("library keyword search: equal bm25 → ascending book id", () => {
+    expect(bestPerBook(tied, byBm25, 10).map((h) => h.bookId)).toEqual([1, 2, 3]);
+  });
+
+  it("book keyword search: equal bm25 → ascending chunk id", () => {
+    const ids = [at(9, 6), at(9, 4), at(9, 5)].toSorted(byBm25).map((h) => h.unitId);
+    expect(ids).toEqual([4, 5, 6]);
+  });
+
+  it("figure keyword search: keeps the lowest book ids when the limit cuts through a tie", () => {
+    expect(
+      tied
+        .toSorted(byBm25)
+        .slice(0, 2)
+        .map((h) => h.bookId),
+    ).toEqual([1, 2]);
+  });
+
+  it("books 10 and 9 at equal bm25 → 9 first", () => {
+    expect(bestPerBook([at(10, 1), at(9, 2)], byBm25, 10).map((h) => h.bookId)).toEqual([9, 10]);
+  });
+
+  it("a lower bm25 comes before any tie", () => {
+    expect([at(1, 1, -1), at(2, 2, -3)].toSorted(byBm25).map((h) => h.bookId)).toEqual([2, 1]);
   });
 });

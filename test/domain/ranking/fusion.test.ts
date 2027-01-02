@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { RRF_K, rrfFuse } from "../../../src/domain/ranking/fusion.js";
+import { RRF_K, rrfFuse } from "../../../src/domain/ranking/rules/fusion.js";
 
 describe("rrfFuse", () => {
   it("rewards items ranked well in BOTH lists over a top-of-one-list item", () => {
