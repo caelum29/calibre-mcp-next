@@ -12,7 +12,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterAll, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 import { createLocalFigureSourceReader } from "../../../src/adapters/converters/local-figure-source-reader.js";
 import { findConverters } from "../../../src/adapters/converters/local-text-extractor.js";
 import type { FigureProgram } from "../../../src/domain/book-text/extraction-error.js";
@@ -46,6 +46,9 @@ describe.skipIf(noPoppler)("the Figure source reader, a page with a bare label (
 });
 
 const root = mkdtempSync(join(tmpdir(), "figure-sources-"));
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 afterAll(() => {
   killStartedConverters();
   rmSync(root, { recursive: true, force: true });
@@ -81,9 +84,6 @@ function standIns(name: string, { pdfimages = `cat "$0.out"`, pdftotext = "exit 
       .map((run) => run.replaceAll(/\S*calibre-mcp-next-figures-[^/\s]+/g, "DIR"));
   return { converters, runs };
 }
-
-/** The temporary folders of this adapter that exist now. */
-const left = () => readdirSync(tmpdir()).filter((name) => name.startsWith("calibre-mcp-next-figures-"));
 
 const failure = (detail: string) => ({
   ok: false,
@@ -166,7 +166,6 @@ describe.skipIf(process.platform === "win32")("the Figure source reader, when po
     const { converters } = standIns("no-copy");
     vi.stubEnv("TMPDIR", join(root, "no-such-folder"));
     const read = await createLocalFigureSourceReader({ converters }).read({ file, pageText: "Text." });
-    vi.unstubAllEnvs();
     expect(read).toEqual(failure("its temporary copy could not be written"));
   });
 
@@ -180,10 +179,13 @@ describe.skipIf(process.platform === "win32")("the Figure source reader, when po
   });
 
   it("leaves no temporary file behind", async () => {
-    const before = new Set(left());
-    const { converters } = standIns("clean", { pdfimages: "exit 1" });
+    // a folder of its own: other test files read Figures at the same time
+    const temporary = join(root, "temporary");
+    mkdirSync(temporary);
+    vi.stubEnv("TMPDIR", temporary);
+    const { converters, runs } = standIns("clean", { pdfimages: "exit 1" });
     await createLocalFigureSourceReader({ converters }).read({ file, pageText: "Text." });
-    expect(left().filter((name) => !before.has(name))).toEqual([]);
+    expect([runs("pdfimages"), readdirSync(temporary)]).toEqual([["-list DIR/book.pdf"], []]);
   });
 });
 
