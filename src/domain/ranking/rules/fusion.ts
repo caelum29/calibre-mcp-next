@@ -8,7 +8,7 @@
 /** RRF constant. 60 is the canonical value from the original paper; dampens top-rank dominance. */
 export const RRF_K = 60;
 
-/** One fused result: the shared id (bookId for library scope, chunkId for book scope) + score. */
+/** One fused result: the shared id (a Book's, or a unit's inside one Book) + score. */
 export interface FusedItem {
   id: number;
   score: number;
@@ -20,8 +20,7 @@ export interface FusedItem {
  * ids sorted by descending RRF score, equal scores by ascending id (a total order, not
  * first-seen, so swapping the input lists can't reorder ties).
  *
- * `weights[i]` scales list i's contribution (missing/extra entries default to 1, so existing
- * callers are unchanged); weight 0 behaves exactly as if the list were absent.
+ * `weights[i]` scales list i's contribution (a missing entry counts as 1); weight 0 behaves exactly as if the list were absent.
  */
 export function rrfFuse(rankings: number[][], k: number = RRF_K, weights?: number[]): FusedItem[] {
   const scores = new Map<number, number>();

@@ -29,6 +29,9 @@ export function byCosine(a: Scored, b: Scored): number {
 export const BM25_ORDER = ["score", "bookId", "unitId"] as const;
 
 /** The keyword half's order: bm25 is negative, so the lowest comes first. */
-export function byBm25(_a: Scored, _b: Scored): number {
-  throw new Error("not implemented");
+export function byBm25(a: Scored, b: Scored): number {
+  for (const key of BM25_ORDER) {
+    if (a[key] !== b[key]) return a[key] - b[key];
+  }
+  return 0;
 }
