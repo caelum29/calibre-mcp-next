@@ -17,14 +17,10 @@ const REVIEW = z.object({
   items: z.array(ITEM),
   unlisted: z.array(z.object({ what: z.string(), stopList: STOP_LIST, why: z.string() })),
 });
-// the reviewer is asked for bare JSON; a model may still wrap it in a code fence
-const FENCE = /^```(?:json)?[ \t]*\n([\s\S]*?)\n```$/;
-
-/** The answer as JSON, or undefined when it is not. */
+/** The JSON object in the answer, or undefined; an agent that used tools may put a sentence or a fence around it. */
 function json(output) {
-  const text = output.trim();
   try {
-    return JSON.parse(FENCE.exec(text)?.[1] ?? text);
+    return JSON.parse(output.slice(output.indexOf("{"), output.lastIndexOf("}") + 1));
   } catch {
     return undefined;
   }

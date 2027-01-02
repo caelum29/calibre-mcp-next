@@ -51,6 +51,7 @@
     "frozen:verdict": "node scripts/frozen-verdict.mjs",
     "red": "node scripts/red.mjs",
     "deviation-backtest": "node scripts/deviation-backtest.mjs",
+    "delegation-replay": "node scripts/delegation-replay.mjs",
     "deviation-classify": "node scripts/deviation-classify.mjs",
     "deviation-shadow": "node scripts/deviation-shadow.mjs",
     "check": "pnpm format:check && pnpm lint && pnpm widgets:check && pnpm languages:check && pnpm typecheck && pnpm knip && pnpm test"
