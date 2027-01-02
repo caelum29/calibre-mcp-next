@@ -1,0 +1,21 @@
+src/domain/book-text/normalise/markdown-code.ts
+  s_703f45a2c0274c::t_c87457f295127c 15,23-24,26,55,104,106-109,164,166,185,187
+test/domain/book-text/epub-table-code.test.ts
+  s_703f45a2c0274c::t_0cd6b3384b654d 4,62-66
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a2e6afdef83d3ef085c0ae9fd12ee55903004da0",
+  "prompts": {},
+  "sessions": {
+    "s_703f45a2c0274c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8baa8db4-8515-4a56-af53-5cac58ab6c43",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
