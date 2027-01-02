@@ -12,6 +12,10 @@ const KNOWN: ReadonlySet<unknown> = new Set(CONVERTER_LABELS);
 /** Whether a stored value is a label this version knows. */
 export const isConverterLabel = (value: unknown): value is ConverterLabel => KNOWN.has(value);
 
+/** Whether Calibre's ebook-convert made the text, as Markdown or plain. */
+export const isMadeByEbookConvert = (label: ConverterLabel | undefined): boolean =>
+  label === "ebook-convert" || label === "ebook-convert:plain";
+
 /**
  * The converter binary's version as a Book text records it, a record only: `unknown` when none was
  * read for this text, and none for a `raw` text, which no binary made.

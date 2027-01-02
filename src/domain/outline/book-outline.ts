@@ -1,6 +1,7 @@
 // The Outline of a Book text (GLOSSARY): its sections with titles, nesting, character ranges and
 // whether each is Front matter, from the PDF outline, else the EPUB table of contents, else the
 // chapter detector. Pure: the Outline sources are read by an adapter and passed in.
+import type { ConverterLabel } from "../book-text/converter-label.js";
 import type { DetectOptions } from "./chapters.js";
 import type { OutlineSources } from "./outline-sources.js";
 import { placedFrontMatterEnd } from "./structure/front-matter.js";
@@ -37,12 +38,15 @@ function detectOptionsOf({ pdfOutline, epubToc }: OutlineSources): DetectOptions
   return { ...(pdfOutline && { outline: pdfOutline }), ...(epubToc && { epubToc }) };
 }
 
-/** The Outline of `text`, given the PDF outline or EPUB table of contents read from its Format. */
-export function buildOutline(text: string, outlineSources: OutlineSources): Outline {
+/**
+ * The Outline of `text`, given the PDF outline or EPUB table of contents read from its Format, and which
+ * converter made the text: the chapter detector tells code from prose by it.
+ */
+export function buildOutline(text: string, outlineSources: OutlineSources, converter?: ConverterLabel): Outline {
   // One placement pass: the sections and the Front matter end come from the same source (#127).
-  const { source, sections } = bookSections(text, detectOptionsOf(outlineSources));
+  const { source, sections } = bookSections(text, { ...detectOptionsOf(outlineSources), converter });
   if (source === null) return { source, frontMatterEnd: 0, sections: [] };
-  const end = placedFrontMatterEnd(text, { source, sections });
+  const end = placedFrontMatterEnd(text, { source, sections }, converter);
   return {
     source,
     frontMatterEnd: end,
