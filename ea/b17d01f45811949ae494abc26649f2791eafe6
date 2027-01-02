@@ -1,0 +1,23 @@
+src/adapters/index-store/index-identity.ts
+  s_cb5de1fb07c242::t_321f05e81b8282 56
+src/adapters/index-store/sqlite-index-store.ts
+  s_cb5de1fb07c242::t_8edf98e8fa0fb9 9,37-38,55,69-70
+src/adapters/index-store/writer-claim.ts
+  s_cb5de1fb07c242::t_0a4ac07f440e03 42,44
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "eab17d01f45811949ae494abc26649f2791eafe6",
+  "prompts": {},
+  "sessions": {
+    "s_cb5de1fb07c242": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ddace79b-c996-43c3-9593-02af85a41781",
+        "model": "unknown"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
