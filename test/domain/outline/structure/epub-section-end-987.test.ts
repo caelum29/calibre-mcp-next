@@ -132,6 +132,22 @@ describe("the end of an EPUB section (#987)", () => {
     });
   });
 
+  it.each([
+    ["Chapter 2. Testing", part("## Chapter 2. Testing"), "## Testing"],
+    ["Vi basics", part("## Vi basics"), "## Basics"],
+    ["Testing", part("## Testing in Go") + part("### Tables") + part("### Testing"), "## Unlisted"],
+  ])("ends %s at the next heading of its level, not at one that repeats words of its title", (entry, body, next) => {
+    const book = epub([{ entry, body: body + part(next) }, NEXT]);
+    expect(ends(book)[entry]).toBe(book.text.indexOf(`\n${next}\n`) + 1);
+  });
+
+  it("does not take the level of a heading above its start that is deeper than its own opening", () => {
+    const first = part("## Preface") + part("#### Wicks");
+    const found = part("## All about wicks") + part("### Cotton");
+    const book = epub([{ entry: "Preface", body: first }, { entry: "Wicks", body: found }, NEXT]);
+    expect(ends(book).Wicks).toBe(book.text.indexOf("## Beta"));
+  });
+
   it("reads a text of very many headings", () => {
     const book = epub([{ entry: "Alpha", body: "## Alpha\n".repeat(200_000) }, NEXT]);
     expect(ends(book).Alpha).toBe(book.text.indexOf("## Beta"));

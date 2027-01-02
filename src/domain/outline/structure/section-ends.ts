@@ -6,12 +6,13 @@ import { normalizeTitle } from "./front-matter-titles.js";
 import { type Heading, scanHeadings } from "./headings.js";
 import type { SectionRange } from "./sections.js";
 
-// the number a title or a heading may lead with, which the other one may leave out
+// the number a title or a heading may lead with, which the other one may leave out. A roman one alone needs its
+// dot, colon or bracket: "Vi basics" has no number
 const NUMBER_LABEL =
-  /^(?:(?:chapter|part|section|appendix|глава|часть|раздел|розділ|частина) )?(?:\d+ |[ivxl]+ )+(?=\S)/u;
+  /^\s*(?:(?:chapter|part|section|appendix|глава|часть|раздел|розділ|частина|додаток)\s+(?:\d+(?:\.\d+)*|[ivxl]+)[.:)]?|\d+(?:\.\d+)*[.:)]?|[ivxl]+[.:)])\s+(?=\S)/iu;
 
 /** A title's words without its number. */
-const unnumbered = (title: string): string => normalizeTitle(title).replace(NUMBER_LABEL, "");
+const unnumbered = (title: string): string => normalizeTitle(title.replace(NUMBER_LABEL, ""));
 
 /** Whether a heading says the entry's title, whatever number either of them leads with. */
 const saysTitle = (heading: Heading, title: string): boolean => unnumbered(heading.title) === unnumbered(title);
@@ -65,19 +66,22 @@ const shallowest = (headings: readonly Heading[]): number =>
   headings.reduce((depth, heading) => Math.min(depth, heading.depth), Number.POSITIVE_INFINITY);
 
 /**
- * The entry's own headings: those its section opens with, and every other one of its stretch that says its
- * title, since a document may open with something else. Its depth is that of one that says its title, also
- * one before its start, where its document was found late; else the shallowest it opens with.
+ * The entry's own headings: those its section opens with and, when none of them says its title, those further
+ * down that do, since a document may open with something else. Its depth is that of the opening one that says
+ * its title. Else it is the shallowest of its own ones, and of one before its start that says its title, where
+ * the entry's document was found late.
  */
 function ownHeadings(text: string, headings: readonly Heading[], { title, before, from, to }: Stretch): Own | null {
   const stretch = within(headings, from, to);
+  const says = (heading: Heading): boolean => saysTitle(heading, title);
   const opening = openingHeadings(text, stretch, from);
-  const saying = stretch.filter((heading) => saysTitle(heading, title));
-  const own = [...new Set([...opening, ...saying])].toSorted((a, b) => a.start - b.start);
+  const named = opening.filter(says);
+  if (named.length > 0) return { headings: opening, depth: shallowest(named) };
+  const below = stretch.slice(opening.length).filter(says);
+  const own = [...opening, ...below];
   if (own.length === 0) return null;
-  const early = saying.length > 0 ? [] : within(headings, before, from).filter((h) => saysTitle(h, title));
-  const named = saying.length > 0 ? saying : early;
-  return { headings: own, depth: shallowest(named.length > 0 ? named : opening) };
+  const early = below.length > 0 ? [] : within(headings, before, from).filter(says);
+  return { headings: own, depth: shallowest([...own, ...early]) };
 }
 
 /** For each section, where the next one that starts further down starts. */
@@ -130,8 +134,8 @@ function cutEnd(headings: readonly Heading[], { after, end, depth, isEntry }: Cu
 
 /**
  * The sections of an EPUB table of contents, each ended before the first heading of its level or higher that
- * is no entry's own. A section's level in the text is the shallowest of its own headings; one without any
- * keeps its end. A section never ends before an entry under it, nor runs past the one above it.
+ * is no entry's own. A section without a heading of its own has no level in the text and keeps its end. A
+ * section never ends before an entry under it, nor runs past the one above it.
  */
 export function endAtUnlistedHeadings(
   text: string,
