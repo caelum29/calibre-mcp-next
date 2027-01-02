@@ -70,17 +70,23 @@ function drawnRasters({ fnArray, argsArray }: z.infer<typeof pageOperators>, onP
   return drawn;
 }
 
+/** A PDF file and the program that lists its images. */
+interface PdfToRead {
+  path: string;
+  pdfimages: string;
+}
+
 /** How many rasters of the same size pdfimages lists on the page before this one. */
-function rankOf(path: string, page: number, { image, width, height }: Raster): number {
+function rankOf({ path, pdfimages }: PdfToRead, page: number, { image, width, height }: Raster): number {
   const range = ["-f", String(page), "-l", String(page)];
-  const list = execFileSync("pdfimages", ["-list", ...range, path], { encoding: "utf8", maxBuffer: 1 << 26 });
+  const list = execFileSync(pdfimages, ["-list", ...range, path], { encoding: "utf8", maxBuffer: 1 << 26 });
   return parsePdfImagesList(list)
     .slice(0, image)
     .filter((raster) => raster.type === "image" && raster.width === width && raster.height === height).length;
 }
 
-/** Answers where each raster Figure of the PDF at `path` stands; `bytes` is the same file. */
-export function rasterBoxes(path: string, bytes: Uint8Array) {
+/** Answers where each raster Figure of `pdf` stands; `bytes` is the same file. */
+export function rasterBoxes(pdf: PdfToRead, bytes: Uint8Array) {
   // pdf.js keeps the buffer it is given
   const opened = getDocument({ data: new Uint8Array(bytes), verbosity: 0 });
   return {
@@ -90,7 +96,7 @@ export function rasterBoxes(path: string, bytes: Uint8Array) {
       const onPage = matrixShape.parse(sheet.getViewport({ scale: 1 }).transform);
       const drawn = drawnRasters(pageOperators.parse(await sheet.getOperatorList()), onPage);
       const alike = drawn.filter(({ width, height }) => width === raster.width && height === raster.height);
-      return alike[rankOf(path, page, raster)]?.box;
+      return alike[rankOf(pdf, page, raster)]?.box;
     },
     close: () => opened.destroy(),
   };

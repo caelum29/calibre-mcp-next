@@ -50,7 +50,9 @@ async function inventoryOf(bytes: Uint8Array): Promise<Figure[]> {
  */
 export async function figuresOf({ path, pages }: Pick<BookFile, "path" | "pages">): Promise<ExtractedPdfFigure[]> {
   const bytes = readFileSync(path);
-  const boxes = rasterBoxes(path, bytes);
+  const { pdfimages } = converters;
+  if (pdfimages === undefined) throw new Error("pdfimages is missing: install poppler");
+  const boxes = rasterBoxes({ path, pdfimages }, bytes);
   try {
     const extracted: ExtractedPdfFigure[] = [];
     for (const { page, label, caption, raster } of await inventoryOf(bytes)) {
