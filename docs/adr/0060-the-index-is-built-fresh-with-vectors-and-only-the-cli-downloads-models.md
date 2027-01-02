@@ -15,6 +15,11 @@ Amended by [ADR-0064](0064-the-write-gate-is-the-only-setting-that-changes-the-t
 where the Index stands, one line while it is not built (Round 7, Q4).
 Amended by [ADR-0065](0065-the-outline-says-what-kind-of-text-a-chunk-is.md): the Index also stores the Outline rules
 version per Book, and a changed one makes only sections and matter kinds again.
+Amended by [ADR-0066](0066-the-index-stores-a-version-of-every-rule-it-was-made-by.md): the Index also stores a Figure
+rules version, a Chunk rules version and the version of the model library per Book, a Book is outdated by the version of
+any rule, a text that came out the same is not embedded again, a metadata edit embeds the metadata text, and `index build --within <expr> --again` makes a Selection again.
+Amended by [ADR-0067](0067-a-next-step-names-the-whole-command-and-the-models-have-a-folder.md): a next step prints the
+whole command, and the models folder can be named apart from the Data directory.
 
 Amends [ADR-0011](0011-full-index-build-runs-from-the-cli.md): what a build and a refresh share, how one
 writer is kept, and who downloads the models. Amends

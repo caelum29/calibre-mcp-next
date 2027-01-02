@@ -26,6 +26,18 @@ declared schemas; the reviewer checks the rest:
 - **A tool's limits, and every number its description or hints state, come from its domain report
   module; the tool never declares its own** ([#380, Q7](https://github.com/caelum29/calibre-mcp-next/issues/380#issuecomment-7454991554)).
 
+## Refused arguments
+
+- **A bound that a model can break is checked in the tool, never left to the schema**: an empty `query`, one item too
+  many in a list, two parameters that exclude each other, a parameter that another one needs. The tool answers
+  `invalid_input` with what was wrong and the next step. The schema declares types only, because its refusal reaches the
+  model as the SDK's "Input validation error", with no code and no next step. Decided with Artem on 2026-12-31, as
+  before for single tools in [#180](https://github.com/caelum29/calibre-mcp-next/issues/180),
+  [#379](https://github.com/caelum29/calibre-mcp-next/issues/379) and
+  [#900](https://github.com/caelum29/calibre-mcp-next/issues/900). It holds for new tools and for parameters a diff
+  adds; older ones change when a ticket says so. A `limit` above its maximum is not refused: `limitParam` cuts it, as
+  today.
+
 ## Seam tests
 
 [ADR-0014](docs/adr/0014-test-first-at-seams-agreed-in-the-ticket.md):

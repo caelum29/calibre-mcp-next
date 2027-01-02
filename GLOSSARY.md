@@ -238,10 +238,21 @@ The version of the rules that make an [Outline](#outline) and the [Matter kinds]
 file and its Book text. The Index remembers it per Book, to tell when its sections and Matter kinds are out of date.
 _Avoid_: Text rules version (that is about the Book text), schema version
 
+**Figure rules version**:
+The version of the rules that make a Book's [Figures](#figure): which there are, their Captions, their places in the
+[Book text](#book-text), and the text kept around each. The Index and the Book text cache
+remember it per Book, to tell when its Figures are out of date.
+_Avoid_: caption version, schema version
+
+**Chunk rules version**:
+The version of the rules that cut a Book text into [Chunks](#chunk) and choose the text that is embedded. The Index
+remembers it per Book.
+_Avoid_: Text rules version (that is about the Book text), index version
+
 **Index coverage**:
-How many of a Library's Books the Index holds up to date, that is as made by the rules for Book text that the
-server has now, out of how many the Library has. Books that cannot be indexed, such as a scan with no text
-layer, are a count of their own.
+How many of a Library's Books the Index holds up to date, that is as made by the rules that the server has
+now, out of how many the Library has. A Book made by another version of any of them is outdated. Books that
+cannot be indexed, such as a scan with no text layer, are a count of their own.
 _Avoid_: index status, progress
 
 **Calibre full-text search**:
@@ -399,8 +410,8 @@ _Avoid_: session id, cache key
 
 **Data directory**:
 The directory where this server keeps what must survive a restart: the Book text cache, the Index and
-its own keys. Never shared with the Old server before 1.0
-([ADR-0006](docs/adr/0006-next-becomes-calibre-mcp-1-0.md)).
+its own keys, and the models unless they have a folder of their own. No file in it is shared with the Old server
+([ADR-0067](docs/adr/0067-a-next-step-names-the-whole-command-and-the-models-have-a-folder.md)).
 _Avoid_: cache dir, index dir (each is only part of it)
 
 **Widget**:
