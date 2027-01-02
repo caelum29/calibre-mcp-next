@@ -19,6 +19,8 @@ export type FullTextHit = {
   authors: string[];
   /** Snippets of the Book's text, each match between `>>` and `<<`; null when not fetched. */
   snippets: string[] | null;
+  /** The year the Book was published; absent when it has no date or the read of the years failed. */
+  publishedYear?: number;
 };
 
 export type FullTextHits = {
@@ -45,6 +47,8 @@ export type FullTextHits = {
   indexing: FtsIndexing;
   /** Why snippet fetching stopped early, so later Books have none; null when it did not. */
   snippetsStoppedBy: SnippetsStop | null;
+  /** Why the Books have no years: the code of the failed read; for the Server log, never for the model. */
+  yearsFailure?: ErrorCode;
 };
 
 /** Why snippets stopped: Calibre's failure, or the time budget of a page (#447). */
