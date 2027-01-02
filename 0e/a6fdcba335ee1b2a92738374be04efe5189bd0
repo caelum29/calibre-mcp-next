@@ -1,0 +1,22 @@
+test/domain/outline/structure/epub-section-end-987.test.ts
+  s_82dde5a037ce7b::t_13d743159e56e9 212,241-248
+  s_82dde5a037ce7b::t_7c259c0c0cebfa 249-250
+src/domain/outline/structure/section-ends.ts
+  s_82dde5a037ce7b::t_7300b57daa7ced 9-10,13-16,24-26,70,83,93-95,155-156
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0ea6fdcba335ee1b2a92738374be04efe5189bd0",
+  "prompts": {},
+  "sessions": {
+    "s_82dde5a037ce7b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0c9a8432-f61a-4b0d-960a-085495cba54c",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
