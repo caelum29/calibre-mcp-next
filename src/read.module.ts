@@ -12,6 +12,7 @@ import { createOpenInViewer, OPEN_IN_VIEWER } from "./app/open-in-viewer.js";
 import { BOOK_TEXT_SOURCE } from "./app/ports/book-text.js";
 import { CONTENT_SERVER } from "./app/ports/content-server.js";
 import { CONVERTER_LOOKUP } from "./app/ports/converters.js";
+import { FIGURE_INVENTORY_SOURCE } from "./app/ports/figure-inventory.js";
 import { LIBRARY_RESOLVER } from "./app/ports/library-resolver.js";
 import { SERVER_LOG } from "./app/ports/log.js";
 import { REGEX_SCANNER, STEMMER } from "./app/ports/matching.js";
@@ -45,7 +46,11 @@ const useCases: Provider[] = [
     libraries: LIBRARY_RESOLVER,
     settings: SETTINGS,
   }),
-  provideOverPorts(READ_BOOK, createReadBook, { libraries: LIBRARY_RESOLVER, texts: BOOK_TEXT_SOURCE }),
+  provideOverPorts(READ_BOOK, createReadBook, {
+    libraries: LIBRARY_RESOLVER,
+    texts: BOOK_TEXT_SOURCE,
+    inventories: FIGURE_INVENTORY_SOURCE,
+  }),
   provideOverPorts(GET_BOOK_OUTLINE, createGetBookOutline, { libraries: LIBRARY_RESOLVER, texts: BOOK_TEXT_SOURCE }),
   provideOverPorts(SEARCH_FULL_TEXT, createSearchFullText, {
     server: CONTENT_SERVER,

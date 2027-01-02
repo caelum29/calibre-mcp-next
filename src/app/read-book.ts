@@ -16,11 +16,13 @@ import type { LibraryNotFound } from "../domain/library/library-choice.js";
 import { continueReadCursor, nextReadCursor, type ReadPosition } from "../domain/reading/read-cursor.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
 import type { BookText, BookTextError, BookTextSource } from "./ports/book-text.js";
+import type { FigureInventorySource } from "./ports/figure-inventory.js";
 import type { BookResolver } from "./ports/library-resolver.js";
 
 export interface ReadBookPorts {
   libraries: BookResolver;
   texts: BookTextSource;
+  inventories: FigureInventorySource;
 }
 
 export interface ReadBookRequest {

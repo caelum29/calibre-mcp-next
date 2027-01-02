@@ -16,6 +16,7 @@ import { getBook } from "../../src/app/get-book.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeBookTextSource } from "../fakes/fake-book-text-source.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
+import { FakeFigureInventorySource } from "../fakes/fake-figure-inventory-source.js";
 import { ManualClock } from "../fakes/manual-clock.js";
 
 const myBooks = aLibrary({ id: "My_Books", name: "My Books" });
@@ -105,11 +106,15 @@ const locked = { code: "file_encrypted", retryable: false, format: "pdf" } as co
 /** A fake Book text source holding Book 42 of My_Books. */
 const texts = () => new FakeBookTextSource({ "My_Books/42": { pdf: "Chapter one. The keeper counted the ships." } });
 
+/** The ports of readBook over a shelf and its Book texts. */
+const readPorts = (shelf: FakeContentServer, source: FakeBookTextSource) => ({
+  libraries: createLibraryResolver({ server: shelf }),
+  texts: source,
+  inventories: new FakeFigureInventorySource(source),
+});
+
 const read = (source: FakeBookTextSource, request: Partial<ReadBookRequest> = {}) =>
-  readBook(
-    { libraries: createLibraryResolver({ server: server() }), texts: source },
-    { id: 42, maxChars: 4000, library: "My Books", ...request },
-  );
+  readBook(readPorts(server(), source), { id: 42, maxChars: 4000, library: "My Books", ...request });
 
 describe("readBook", () => {
   it.each([unreachable, locked])("stamps the Library ID on a Book text failure ($code)", async (failure) => {
@@ -178,11 +183,7 @@ function everyUseCase(shelf: FakeContentServer, library: string) {
         },
         { query: "x", limit: 5, library },
       ),
-    readBook: () =>
-      readBook(
-        { libraries: createLibraryResolver({ server: shelf }), texts: source },
-        { id: 42, maxChars: 100, library },
-      ),
+    readBook: () => readBook(readPorts(shelf, source), { id: 42, maxChars: 100, library }),
     searchInBook: () =>
       searchInBook(
         { libraries: createLibraryResolver({ server: shelf }), texts: source, scanner: createVmRegexScanner() },
@@ -228,10 +229,13 @@ describe("before the Library is resolved", () => {
   });
 
   it("readBook: a cursor and an offset together carry no Library ID", async () => {
-    const result = await readBook(
-      { libraries: createLibraryResolver({ server: server() }), texts: texts() },
-      { id: 42, maxChars: 100, library: "My Books", cursor: "any", offset: 0 },
-    );
+    const result = await readBook(readPorts(server(), texts()), {
+      id: 42,
+      maxChars: 100,
+      library: "My Books",
+      cursor: "any",
+      offset: 0,
+    });
     expect(result).toEqual({ ok: false, error: { code: "invalid_position", reason: "cursor_and_offset" } });
   });
 });

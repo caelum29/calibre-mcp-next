@@ -7,6 +7,7 @@ import { readBook } from "../../src/app/read-book.js";
 import { aLibrary } from "../fakes/builders.js";
 import { FakeBookTextSource } from "../fakes/fake-book-text-source.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
+import { FakeFigureInventorySource } from "../fakes/fake-figure-inventory-source.js";
 
 const library = aLibrary({ id: "L", name: "L" });
 
@@ -25,7 +26,11 @@ describe("readBook, followed to the end", () => {
           let cursor: string | undefined;
           for (let calls = 0; calls <= text.length; calls++) {
             const window = await readBook(
-              { libraries: createLibraryResolver({ server }), texts },
+              {
+                libraries: createLibraryResolver({ server }),
+                texts,
+                inventories: new FakeFigureInventorySource(texts),
+              },
               { id: 1, maxChars, cursor },
             );
             if (!window.ok) throw new Error(JSON.stringify(window.error));
@@ -61,7 +66,11 @@ describe("readBook, followed to until", () => {
         async ({ text, span: [offset, until] }) => {
           const server = new FakeContentServer({ info: { libraries: [library], defaultLibraryId: library.id } });
           const texts = new FakeBookTextSource({ "L/1": { epub: text } });
-          const ports = { libraries: createLibraryResolver({ server }), texts };
+          const ports = {
+            libraries: createLibraryResolver({ server }),
+            texts,
+            inventories: new FakeFigureInventorySource(texts),
+          };
           let read = "";
           let cursor: string | undefined;
           for (let calls = 0; calls <= 20; calls++) {
