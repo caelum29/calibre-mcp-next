@@ -1,8 +1,6 @@
-// Which Library a tool call means: the one it names, by Library ID or by display name, through its
-// argument or the Cursor, Handle or Confirmation it carries, else the Default Library. That is the
-// one CALIBRE_MCP_LIBRARY names for a read, else the Content Server's own default. A write may not
-// fall back on it while more than one Library is served (ADR-0026). Pure: the LibraryResolver passes
-// in what `/ajax/library-info` said and what the setting says.
+// Which Library a tool call means: the one it names or is bound to, else the Default Library, which for a read is
+// the one CALIBRE_MCP_LIBRARY names (#701) and which a write may not use while several are served (ADR-0026).
+// Pure: the LibraryResolver passes in what `/ajax/library-info` said and what the setting says.
 import type { LibraryInfo } from "./library.js";
 import { err, ok, type Result } from "../kernel/result.js";
 
@@ -15,15 +13,16 @@ import { err, ok, type Result } from "../kernel/result.js";
 export type LibraryNotFoundReason = "unknown" | "unknown_setting" | "no_default" | "write_needs_library";
 
 /** The call named no served Library (`libraryId` null: it named none). */
-export interface LibraryNotFound {
+export type LibraryNotFound = {
   code: "library_not_found";
-  reason: LibraryNotFoundReason;
   libraryId: string | null;
-  /** What CALIBRE_MCP_LIBRARY says, when it is the setting that names no served Library. */
-  setting?: string;
   /** The Library IDs the Content Server serves, so the message can offer them. */
   known: string[];
-}
+} & (
+  | { reason: Exclude<LibraryNotFoundReason, "unknown_setting">; setting?: never }
+  /** `setting` is what CALIBRE_MCP_LIBRARY says. */
+  | { reason: "unknown_setting"; setting: string }
+);
 
 /** The Library ID a call means. A Library ID wins over a display name that happens to equal it. */
 export function chooseLibrary(info: LibraryInfo, requested: string | undefined): Result<string, LibraryNotFound> {
@@ -45,6 +44,21 @@ export function chooseDefaultLibrary(info: LibraryInfo, setting: string | undefi
   if (setting === undefined) return chooseLibrary(info, undefined);
   const chosen = chooseLibrary(info, setting);
   return chosen.ok ? chosen : err({ ...chosen.error, reason: "unknown_setting", libraryId: null, setting });
+}
+
+/** The Library ID of the Default Library, undefined when there is none: what a listing marks. */
+export function defaultLibraryIdOf(info: LibraryInfo, setting: string | undefined): string | undefined {
+  const chosen = chooseDefaultLibrary(info, setting);
+  return chosen.ok ? chosen.value : undefined;
+}
+
+/** The status warning for a setting that names no served Library: every read that names none would fail. */
+export function settingWarnings(info: LibraryInfo, setting: string | undefined): string[] {
+  if (setting === undefined || chooseDefaultLibrary(info, setting).ok) return [];
+  const known = info.libraries.map((library) => library.id);
+  return [
+    `${unservedSetting(setting)}, so a read that names no Library is refused. Library IDs served: ${listedIds(known)}. Fix or remove it and restart this server.`,
+  ];
 }
 
 /** Whether the call reads a Library or changes it: a write may not fall back on the Default Library. */
@@ -93,17 +107,18 @@ export function resolveLibrary(
   return chosen;
 }
 
-/** What is wrong with a CALIBRE_MCP_LIBRARY that names no served Library, as every text about it says it. */
-export const unservedSetting = (setting: string | undefined): string =>
-  `The setting CALIBRE_MCP_LIBRARY is "${setting ?? ""}", and the Content Server serves no such Library`;
+// What is wrong with a CALIBRE_MCP_LIBRARY that names no served Library, as both texts about it say it.
+const unservedSetting = (setting: string): string =>
+  `The setting CALIBRE_MCP_LIBRARY is "${setting}", and the Content Server serves no such Library`;
+
+const listedIds = (known: string[]): string => (known.length > 0 ? known.join(", ") : "none");
 
 // The server reads its settings once, so a changed one needs a restart.
 const SETTING_FIX = "the user can fix or remove it and restart this server";
 
 /** What the model reads when no Library could be chosen, and the Library IDs it may pass instead. */
 export function describeLibraryNotFound(error: LibraryNotFound): string {
-  const known = error.known.length > 0 ? error.known.join(", ") : "none";
-  return `${notFoundCause(error)} Pass library_id as one of these Library IDs: ${known} (calibre_list_libraries lists them with their names).`;
+  return `${notFoundCause(error)} Pass library_id as one of these Library IDs: ${listedIds(error.known)} (calibre_list_libraries lists them with their names).`;
 }
 
 function notFoundCause(error: LibraryNotFound): string {

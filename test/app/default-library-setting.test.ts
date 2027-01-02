@@ -72,6 +72,17 @@ describe("the Default Library a user set", () => {
     },
   );
 
+  it("loses to a named or bound Library when it is unset and when one Library is served", async () => {
+    for (const purpose of ["read", "write"] as const) {
+      expect(await resolve(undefined, { purpose, requested: "Work Books" })).toEqual(chosen("Work_Books"));
+      expect(await resolve(undefined, { purpose, boundLibraryId: "Work_Books" })).toEqual(chosen("Work_Books"));
+      expect(await resolve("Wrok", { purpose, requested: "My Books" }, server([myBooks]))).toEqual(chosen("My_Books"));
+      expect(await resolve("Wrok", { purpose, boundLibraryId: "My_Books" }, server([myBooks]))).toEqual(
+        chosen("My_Books"),
+      );
+    }
+  });
+
   it("is read even when the Content Server's own default is not a Library it serves", async () => {
     expect(await resolve("Work_Books", read, server([myBooks, work], ""))).toEqual(chosen("Work_Books"));
   });

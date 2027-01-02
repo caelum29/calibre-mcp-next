@@ -4,7 +4,7 @@
 // scopes to (#498, ADR-0044). A failed count, column or name read leaves that Library listed with that
 // fact unknown; only a failed library-info fails the listing. Domain + ports only.
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
-import { chooseDefaultLibrary } from "../domain/library/library-choice.js";
+import { defaultLibraryIdOf } from "../domain/library/library-choice.js";
 import type { LibraryListing } from "../domain/library/library-listing.js";
 import { listedNames } from "../domain/library/named-searches.js";
 import { ok, type Result } from "../domain/kernel/result.js";
@@ -24,8 +24,7 @@ export async function listLibraries(ports: ListLibrariesPorts): Promise<Result<L
   if (!info.ok) return info;
   const { libraries, defaultLibraryId } = info.value;
   const setting = ports.settings?.library;
-  const chosen = chooseDefaultLibrary(info.value, setting);
-  const defaultId = chosen.ok ? chosen.value : undefined;
+  const defaultId = defaultLibraryIdOf(info.value, setting);
   const listed = await Promise.all(
     libraries.map(async (library) => {
       // side by side: a slow column read does not hold up the count, and the names share its request
@@ -50,7 +49,8 @@ export async function listLibraries(ports: ListLibrariesPorts): Promise<Result<L
     }),
   );
   // An empty default is no default at all, not one to warn about; with the setting, no read uses it.
-  const unlistedDefault = setting !== undefined || chosen.ok || defaultLibraryId === "" ? null : defaultLibraryId;
+  const unlistedDefault =
+    setting !== undefined || defaultId !== undefined || defaultLibraryId === "" ? null : defaultLibraryId;
   return ok({ libraries: listed, unlistedDefault });
 }
 
