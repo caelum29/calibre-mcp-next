@@ -86,7 +86,7 @@ export async function findIsbn(
         { libraryId, bookId, format },
         { endsAt: ports.clock.now() + SIDE_DOWNLOAD_MS, signal: request.signal },
       ),
-    extract: (format, bytes) => ports.extractor.extract({ format, bytes }, request.signal, ISBN_SCAN_BOUND),
+    extract: (file) => ports.extractor.extract(file, request.signal, ISBN_SCAN_BOUND),
   });
   if (!scan.ok) return inLibrary(libraryId, scan);
   const { format, candidates, none } = scan.value;

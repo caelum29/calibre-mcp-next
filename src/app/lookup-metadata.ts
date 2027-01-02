@@ -131,7 +131,7 @@ async function keysOf(
   const scan = await scanBookForIsbns(book.formats, {
     download: (format) =>
       server.formatFile({ libraryId, bookId: book.id, format }, { endsAt: clock.now() + SIDE_DOWNLOAD_MS, signal }),
-    extract: (format, bytes) => extractor.extract({ format, bytes }, signal, ISBN_SCAN_BOUND),
+    extract: (file) => extractor.extract(file, signal, ISBN_SCAN_BOUND),
   });
   if (!scan.ok) {
     if (scan.error.code === "conversion_aborted") return err(scan.error);

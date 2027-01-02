@@ -1,12 +1,9 @@
 // The BookTextSource port: a port over other ports, implemented by the use-case in app/book-text.ts
 // and bound in CalibreCoreModule (ADR-0019), so its file takes that name rather than an adapter group's.
-import type { BookNotFound } from "../../domain/book/book-details.js";
-import type { AskedFormatNotFound } from "../../domain/book-text/extract-format.js";
-import type { ExtractionError } from "../../domain/book-text/extraction-error.js";
+import type { BookTextError } from "../../domain/book-text/failure-cause.js";
 import type { MadeFrom } from "../../domain/book-text/format-stamp.js";
 import type { BookTextRead } from "../../domain/book-text/read-limits.js";
 import type { TextIdentity } from "../../domain/book-text/text-identity.js";
-import type { ContentServerError } from "../../domain/content-server/content-server-error.js";
 import type { Result } from "../../domain/kernel/result.js";
 import type { OutlineSources } from "../../domain/outline/outline-sources.js";
 
@@ -33,8 +30,8 @@ export interface BookText extends TextIdentity {
   madeFrom: MadeFrom;
 }
 
-/** Every way getting a Book text can fail, each a value with its ErrorCode. */
-export type BookTextError = ContentServerError | BookNotFound | ExtractionError | AskedFormatNotFound;
+// the cause table of ADR-0063 has a row for each of its codes, so the union lives beside it
+export type { BookTextError } from "../../domain/book-text/failure-cause.js";
 
 /**
  * The Book text every Read use-case that reads inside a Book shares (ADR-0019): read, outline and
