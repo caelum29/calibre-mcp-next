@@ -66,7 +66,7 @@ describe("where a window near the end starts, 30 wide", () => {
   const lead = "one two three four five six seven eight nine ten. ";
 
   it("is where the width begins, when a sentence starts there", () => {
-    const end = "Salt is dry. Paxos kept lamps.";
+    const end = "Salt dry. Paxos kept lamps lit";
     expect(end).toHaveLength(30);
     expect(startOf(lead + end, "paxos", 30)).toBe(lead.length);
   });

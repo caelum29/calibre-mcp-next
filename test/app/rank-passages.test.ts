@@ -184,4 +184,17 @@ describe("what only the eval reads", () => {
     expect(passages.map(({ passage }) => passage.bookId)).toEqual([1, 2, 3]);
     expect(passages.every(({ forEval }) => forEval.cosine !== undefined)).toBe(true);
   });
+
+  it("in vector mode without a reranker no more is read than the limit", async () => {
+    const chunks = [
+      { ...chunk("The nearest, in the back index.", 0.9), matterKind: "back_index" as const },
+      chunk("The second, in the body.", 0.8),
+    ];
+    index.replaceBook(LIB, indexedBook({ bookId: 4, chunks }));
+    const nearest = { mode: "vector", books: [4], limit: 1 } as const;
+    expect(await excerpts(nearest, { embedder: onAxis })).toEqual(["The nearest, in the back index."]);
+    // a rerank reads on, and body text goes first
+    const reranker = new FakeReranker("broken");
+    expect(await excerpts(nearest, { embedder: onAxis, reranker })).toEqual(["The second, in the body."]);
+  });
 });
