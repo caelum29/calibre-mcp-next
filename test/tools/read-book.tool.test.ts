@@ -304,3 +304,30 @@ describe("calibre_read_book, fed a section of calibre_get_book_outline", () => {
     expect(textOf(result).split("\n").at(-1)).toBe(`Reached until: the Book goes on at offset ${until}.`);
   });
 });
+
+describe("calibre_read_book, the Place lines", () => {
+  const chaptered = `Chapter 1\n${PROSE}\nChapter 2\nThe lamp goes out.\n${PROSE}`;
+
+  it("names the section alone in a Book without pages", async () => {
+    const client = await connect(new FakeBookTextSource({ "My_Books/1": { epub: chaptered } }));
+    const start = chaptered.indexOf("Chapter 2");
+    const result = await read(client, { book_id: 1, offset: start });
+    const label = `[untrusted ${fakeNonce(1)}]\nChapter 2 — The lamp goes out.\n[/untrusted ${fakeNonce(1)}]`;
+    const line = `Starts in section ${start}–${chaptered.length}, titled:`;
+    expect(textOf(result)).toContain(`\n${line}\n${label}\nThe window:\n`);
+    expect(result.structuredContent).toMatchObject({ section: { label }, page: null });
+  });
+
+  it("says nothing of the Place in a Book without an Outline or pages", async () => {
+    const client = await connect(new FakeBookTextSource({ "My_Books/1": { epub: "An EPUB text." } }));
+    const result = await read(client, { book_id: 1 });
+    expect(textOf(result).split("\n")[2]).toBe(`[untrusted ${fakeNonce(1)}]`);
+    expect(result.structuredContent).toMatchObject({ section: null, page: null });
+  });
+
+  it("gives the range of offsets when one is past the end", async () => {
+    const client = await connect(places());
+    const result = await read(client, { book_id: 1, offset: 64_400 });
+    expect(textOf(result)).toContain("Pass an offset from 0 to 64399");
+  });
+});

@@ -166,3 +166,10 @@ describe("Read cursor with until", () => {
     expect(nextReadCursor(bounded, 1000, 10_000)).toBeNull();
   });
 });
+
+describe("Read cursor with an until at the end of the text", () => {
+  it("round-trips, as a read with an until past the end gives it", () => {
+    const toTheEnd: ReadPosition = { ...position, until: position.textLength };
+    expect(decodeReadCursor(encodeReadCursor(toTheEnd))).toEqual(toTheEnd);
+  });
+});
