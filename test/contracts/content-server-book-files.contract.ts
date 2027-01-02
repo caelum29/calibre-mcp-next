@@ -66,6 +66,20 @@ export function describeBookFilesContract(makeServer: (state?: CalibreState) => 
     });
   });
 
+  describe("a Format whose file is gone from the disk (#960)", () => {
+    const epub8 = { libraryId: "test-library", bookId: 8, format: "EPUB" };
+    const gone = { ok: false, error: { code: "format_file_missing", retryable: false, bookId: 8, format: "EPUB" } };
+
+    it("fails a download as format_file_missing, naming the Book and the Format", async () => {
+      const server = await makeServer("file-gone");
+      expect(await server.formatFile(epub8, { endsAt: undefined })).toMatchObject(gone);
+    });
+
+    it("fails a byte range the same way", async () => {
+      expect(await (await makeServer("file-gone")).formatRange(epub8, { start: 0, length: 1024 })).toMatchObject(gone);
+    });
+  });
+
   describe("formatFile, cancelled (#959)", () => {
     const pdf10 = { libraryId: "test-library", bookId: 10, format: "pdf" };
     const aborted = { ok: false, error: { code: "conversion_aborted", retryable: true, format: "pdf" } };

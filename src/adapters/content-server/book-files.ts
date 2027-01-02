@@ -10,7 +10,7 @@ import { err, ok, type Result } from "../../domain/kernel/result.js";
 import type { AdapterReads } from "./adapter-reads.js";
 import { parseDataFiles } from "./book-metadata-json.js";
 import type { Answer, Transport } from "./http/transport.js";
-import { rangeHeader, readRangeAnswer } from "./format-range-answer.js";
+import { formatRefusal, rangeHeader, readRangeAnswer } from "./format-range-answer.js";
 
 /**
  * A 404 of a Data file route, read or upload: an empty one is a Calibre whose router has no such route
@@ -69,7 +69,7 @@ export function bookFilesOver(
       if (limits.signal?.aborted) return err(conversionAborted(file.format));
       if (!outcome.ok) return outcome;
       const { status, bytes } = outcome.value;
-      return status === 200 ? ok(bytes) : err({ code: "bad_response", retryable: false, url: base, status });
+      return status === 200 ? ok(bytes) : err(formatRefusal(base, file, outcome.value));
     },
     async formatRange(file, range) {
       // one request per range: a reader asks for the next chunk, never for the whole file (ADR-0051)
@@ -78,7 +78,7 @@ export function bookFilesOver(
         target: formatTarget(file),
         range: rangeHeader(range),
       });
-      return outcome.ok ? readRangeAnswer(base, range, outcome.value) : outcome;
+      return outcome.ok ? readRangeAnswer(base, { file, range }, outcome.value) : outcome;
     },
   };
 }

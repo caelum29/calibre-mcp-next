@@ -21,7 +21,7 @@ type Request = Partial<CheckMetadataRequest>;
 /** A Library of these Books, each file holding a page of text unless `texts` gives its Book another. */
 function world(
   books: Book[],
-  { texts = {}, extractor = new FakeTextExtractor(), clock = new ManualClock() }: WorldOptions = {},
+  { texts = {}, extractor = new FakeTextExtractor(), clock = new ManualClock(), missingFiles }: WorldOptions = {},
 ) {
   const files = books.flatMap((book) =>
     book.formats.map((format) => {
@@ -30,6 +30,7 @@ function world(
     }),
   );
   const server = new FakeContentServer({
+    ...(missingFiles && { missingFiles }),
     info: { libraries: [myBooks], defaultLibraryId: myBooks.id },
     books: { [myBooks.id]: books },
     files: Object.fromEntries(files),
@@ -58,6 +59,8 @@ interface WorldOptions {
   texts?: Record<number, string>;
   extractor?: FakeTextExtractor;
   clock?: ManualClock;
+  /** Formats whose file is gone from the disk (#960). */
+  missingFiles?: string[];
 }
 
 const pdf = (id: number, over: Partial<Book> = {}) => aBook({ id, title: `Book ${id}`, formats: ["PDF"], ...over });
@@ -142,6 +145,21 @@ describe("checkMetadata: the Books no_text lists", () => {
     const unreachable = { code: "unreachable", retryable: true, url: "http://localhost:8080" } as const;
     server.failDownloadWith(unreachable);
     expect(await attempt({ checks: ["no_text"] })).toMatchObject({ ok: false, error: unreachable });
+  });
+});
+
+describe("checkMetadata: no_text of a Book whose file is gone (#960)", () => {
+  it("counts it as could not tell and goes on to the next Book", async () => {
+    const { run } = world([pdf(1), pdf(2)], {
+      texts: { 2: "" },
+      missingFiles: [formatFileKey(myBooks.id, 1, "PDF")],
+    });
+    const result = await run();
+    expect(result.textProgress).toEqual({ checked: 2, total: 2, unknown: 1 });
+    expect(result.issues.map((issue) => [issue.bookId, issue.severity])).toEqual([
+      [1, "info"],
+      [2, "warn"],
+    ]);
   });
 });
 

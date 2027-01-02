@@ -1,7 +1,7 @@
 # src/domain/ — pure types and logic
 
 One group per GLOSSARY area (kernel, library, content-server, book, book-text, outline, reading,
-passages, full-text, annotations, notes, diagnosis, write, widget, curation, ranking, language, models, figures). A file here imports
+passages, full-text, annotations, notes, diagnosis, write, widget, curation, ranking, language, models, figures, index-text). A file here imports
 other domain files only: no `node:`, no packages. I/O sits behind a port in `src/app/ports/`, and
 the use-case passes the data in.
 

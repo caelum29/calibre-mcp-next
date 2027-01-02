@@ -6,7 +6,7 @@ import { characterClean } from "../book-text/normalise.js";
 import type { Insertion } from "../book-text/offset-map.js";
 import { scanPageStarts } from "../book-text/page-offsets.js";
 import { canonicalLabel, matchBareLabel, matchCaptionElement, matchCaptionLine } from "./captions.js";
-import type { FigureEntry, FigureInventory } from "./inventory.js";
+import type { FigureEntry } from "./inventory.js";
 
 /** One placed marker; offsets index into the RETURNED (marker-injected) text. */
 interface FigureMarker {
@@ -40,9 +40,12 @@ export function formatMarker(
   return `[image #${index}:${pagePart} "${cap}"]`;
 }
 
+/** What an entry is placed by. */
+type PlaceableEntry = Pick<FigureEntry, "index" | "page" | "captioned" | "label" | "caption">;
+
 /** Where a captioned entry stands in a text. */
 export interface Placement {
-  entry: FigureEntry;
+  entry: PlaceableEntry;
   /** Offset of its caption line, or of its page. */
   at: number;
   /** The Caption as that place shows it. */
@@ -54,7 +57,7 @@ export interface Placement {
  * none, never a guess. Each caption line anchors at most one Figure, so a book with two "Figure 2.1" captions (bad
  * numbering exists) keeps document order.
  */
-export function placeFigures(text: string, entries: readonly FigureEntry[], format: string): Placement[] {
+export function placeFigures(text: string, entries: readonly PlaceableEntry[], format: string): Placement[] {
   // pdftotext output is plain text (a `*` or `_` there is literal); everything else is ebook-convert's Markdown
   const lines = scanCaptionLines(text, format !== "pdf");
   const pageStarts = format === "pdf" ? scanPageStarts(text) : [];
@@ -79,7 +82,11 @@ export function placeFigures(text: string, entries: readonly FigureEntry[], form
 }
 
 /** Inject a marker line above each captioned Figure's place. Uncaptioned entries get none. */
-export function injectFigureMarkers(text: string, inventory: FigureInventory, format: string): MarkedText {
+export function injectFigureMarkers(
+  text: string,
+  inventory: { entries: readonly PlaceableEntry[] },
+  format: string,
+): MarkedText {
   const placements = placeFigures(text, inventory.entries, format);
   const captioned = inventory.entries.filter((e) => e.captioned).length;
   const parts: string[] = [];
@@ -180,7 +187,7 @@ interface CaptionLines {
  */
 function findCaptionLine(
   { lines, from, pageStarts }: CaptionLines,
-  entry: FigureEntry,
+  entry: PlaceableEntry,
 ): { index: number; line: CaptionLine; byPage: boolean } | undefined {
   const label = canonicalLabel(entry.label ?? "");
   const full = comparable(entry.caption ?? "");
@@ -225,7 +232,7 @@ function comparable(s: string): string {
 }
 
 /** The Caption of a marker at a page start, where no line shows it. */
-function composeCaption(entry: FigureEntry): string {
+function composeCaption(entry: PlaceableEntry): string {
   return [entry.label ?? "", entry.caption ?? ""].filter((s) => s.length > 0).join(". ");
 }
 
