@@ -1,0 +1,21 @@
+package.json
+  s_1808591eee6c53::t_00ccf48ec8b5ab 64
+pnpm-lock.yaml
+  s_1808591eee6c53::t_ff854a8ffcde44 201-202,919-920,924,3442
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4e03f1addbbbf34737ebe82b569f70d87ee88056",
+  "prompts": {},
+  "sessions": {
+    "s_1808591eee6c53": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b3f4af00-bbdc-40ca-b0b7-8614eb4f0556",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
