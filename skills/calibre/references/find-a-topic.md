@@ -20,5 +20,6 @@ They chain:
 - Reading further: pass the Cursor of the last window back to `calibre_read_book`.
 
 Answer from the text you read, and say which Book it came from, and which
-chapter when the outline tells you. A snippet or an excerpt
+chapter when you know it: a Passage of `calibre_search_in_book` names its section and, in a PDF, its
+page; for other text the outline tells you. A snippet or an excerpt
 is a lead: read around it before quoting it as the Book's view.
