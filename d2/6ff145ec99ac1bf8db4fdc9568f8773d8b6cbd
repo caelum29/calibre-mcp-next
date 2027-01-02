@@ -1,0 +1,23 @@
+.github/workflows/merge-ready.yml
+  s_3dacee965d288c::t_f704766864966d 16
+scripts/lib/delegation.mjs
+  s_3dacee965d288c::t_7d59ad5071a56a 30-31
+scripts/lib/old-code-lookup.mjs
+  s_3dacee965d288c::t_30797a2bb85223 2-3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d26ff145ec99ac1bf8db4fdc9568f8773d8b6cbd",
+  "prompts": {},
+  "sessions": {
+    "s_3dacee965d288c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "45d407b5-da44-4b20-8fff-c7cf5f953834",
+        "model": "unknown"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
