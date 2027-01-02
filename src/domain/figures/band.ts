@@ -2,6 +2,8 @@
 // Caption sits under its Figure. Its words come from `pdftotext -bbox` and are matched one by one: poppler's lines
 // merge the text of a diagram into the Caption's. Ported from the Old server's src/domain/figures/band.ts.
 
+import { decodePlainEntities } from "../book-text/plain-entities.js";
+
 /** One word from `pdftotext -bbox`, in PDF points, origin top-left. */
 export interface BboxWord {
   x0: number;
@@ -23,7 +25,7 @@ export interface Band {
   bottom: number;
 }
 
-/** Parse the first `<page>` of `pdftotext -bbox` output (we run it single-page). */
+/** Parse the first `<page>` of `pdftotext -bbox` output (we run it single-page); null when there is none. */
 export function parseBboxPage(html: string): BboxPage | null {
   const pageTag = /<page\s+width="([\d.]+)"\s+height="([\d.]+)"/.exec(html);
   if (!pageTag) return null;
@@ -35,10 +37,19 @@ export function parseBboxPage(html: string): BboxPage | null {
       y0: Number(m[2]),
       x1: Number(m[3]),
       y1: Number(m[4]),
-      text: decodeXml(m[5] ?? ""),
+      text: decodePlainEntities(m[5] ?? ""),
     });
   }
-  return { width: Number(pageTag[1]), height: Number(pageTag[2]), words };
+  return { ...displayedSize(Number(pageTag[1]), Number(pageTag[2]), words), words };
+}
+
+/**
+ * The size of the page as it is displayed. poppler prints the one before the page's own rotation, while the words stand
+ * where the reader sees them: words past the edge tell a page turned by 90 degrees, as wide tables often are.
+ */
+function displayedSize(width: number, height: number, words: readonly BboxWord[]): { width: number; height: number } {
+  const turned = words.some(({ x0, y0 }) => x0 > width || y0 > height);
+  return turned ? { width: height, height: width } : { width, height };
 }
 
 // Caption keywords as standalone words; RU allows the fused no-space form (рис.15.7).
@@ -120,15 +131,4 @@ export function computeBand(page: BboxPage, anchor: AnchorMatch, othersAbove: An
 /** Label as printed → comparable form: trim trailing `.`/`:`/`,` (word tokens carry them). */
 function normalizeLabel(s: string): string {
   return s.replace(/[.:,]+$/, "");
-}
-
-/** Decode the XML entities `pdftotext -bbox` emits (numeric + the five named ones). */
-export function decodeXml(text: string): string {
-  return text
-    .replaceAll(/&#(\d+);/g, (_, n: string) => String.fromCodePoint(Number(n)))
-    .replaceAll("&amp;", "&")
-    .replaceAll("&lt;", "<")
-    .replaceAll("&gt;", ">")
-    .replaceAll("&quot;", '"')
-    .replaceAll("&apos;", "'");
 }

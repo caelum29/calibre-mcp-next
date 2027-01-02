@@ -9,6 +9,20 @@ export type NoFigureFormat =
   | { code: "format_not_found"; reason: "format_without_figures"; format: string }
   | { code: "format_not_found"; reason: "book_without_pdf"; bookId: number; formats: string[] };
 
+export const noFiguresIn = (format: string): NoFigureFormat => ({
+  code: "format_not_found",
+  reason: "format_without_figures",
+  format,
+});
+
+/** That the Book lacks the PDF, whatever Formats it has. */
+export const bookWithoutPdf = ({ bookId, formats }: { bookId: number; formats: string[] }): NoFigureFormat => ({
+  code: "format_not_found",
+  reason: "book_without_pdf",
+  bookId,
+  formats,
+});
+
 /** What the model reads when there is no Format with Figures to list. */
 export function describeNoFigureFormat(error: NoFigureFormat): string {
   if (error.reason === "format_without_figures") {
