@@ -76,6 +76,12 @@ describe("the Figures of a window", () => {
     expect((await read({ format: "epub" })).figures).toBeUndefined();
   });
 
+  it("asks for no inventory of a Format that has none", async () => {
+    const { read, inventories } = setup();
+    await read({ format: "epub" });
+    expect(inventories.requests).toEqual([]);
+  });
+
   it("reads the window all the same when the Figures cannot be read", async () => {
     const { read, inventories } = setup();
     inventories.failWith({ code: "extraction_failed", retryable: false, format: "pdf", detail: "broken" });

@@ -88,6 +88,12 @@ describe("calibre_read_book, the Figures of its window", () => {
     expect(fenceGaps(result.structuredContent, result.text)).toEqual([]);
   });
 
+  it("gives no count of unlisted Figures when it lists them all", async () => {
+    const read = await connect();
+    const result = await read({ offset: OFFSET, max_chars: 500 });
+    expect(result.structuredContent).not.toHaveProperty("unlisted_figures");
+  });
+
   it("says nothing of Figures for a window without one", async () => {
     const read = await connect();
     const result = await read({ max_chars: 500 });
