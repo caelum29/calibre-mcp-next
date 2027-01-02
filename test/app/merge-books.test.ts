@@ -38,11 +38,20 @@ interface Shelf {
   coverless?: number[];
   /** Serve the Work Library too. */
   two?: boolean;
+  /** Formats whose file is gone from the disk (#960). */
+  missingFiles?: string[];
 }
 
 /** test-library with three copies of Emma: 327 (a PDF), 1429 (a PDF, an EPUB, more Fields) and 1500 (a MOBI). */
-function shelf({ target = {}, source = {}, coverless = [327], two = false }: Shelf = {}): FakeContentServer {
+function shelf({
+  target = {},
+  source = {},
+  coverless = [327],
+  two = false,
+  missingFiles,
+}: Shelf = {}): FakeContentServer {
   return new FakeContentServer({
+    ...(missingFiles && { missingFiles }),
     info: { libraries: two ? [testLibrary, work] : [testLibrary], defaultLibraryId: testLibrary.id },
     books: {
       [testLibrary.id]: [
@@ -355,6 +364,39 @@ describe("mergeBooks: a step that fails", () => {
     server.failDownloadWith(slow);
     expect(await confirmed(server)).toEqual(err({ ...slow, libraryId: "test-library" }));
     expect(written(server)).toEqual(NOTHING_WRITTEN);
+  });
+
+  // #960: a read that failed wrote nothing, so no re-read follows it and it is never "may have landed"
+  it("fails with nothing written, naming the Format, when a Source Book's file is gone", async () => {
+    const server = shelf({ missingFiles: [formatFileKey(testLibrary.id, 1429, "EPUB")] });
+    expect(await confirmed(server)).toEqual(
+      err({
+        code: "format_file_missing",
+        retryable: false,
+        url,
+        bookId: 1429,
+        format: "EPUB",
+        libraryId: "test-library",
+      }),
+    );
+    expect(written(server)).toEqual(NOTHING_WRITTEN);
+  });
+
+  it("reports a later Source file that is gone as the failed step, not as an unconfirmed one", async () => {
+    const server = shelf({ missingFiles: [formatFileKey(testLibrary.id, 1500, "MOBI")] });
+    const report = await confirmed(server);
+    expect(report).toMatchObject({
+      ok: true,
+      value: {
+        outcome: "stopped",
+        steps: [{ step: "format", format: "EPUB", sourceId: 1429 }],
+        failed: {
+          step: { step: "format", format: "MOBI", sourceId: 1500 },
+          error: { code: "format_file_missing", bookId: 1500, format: "MOBI" },
+        },
+      },
+    });
+    expect(report.ok && "unconfirmed" in report.value).toBe(false);
   });
 
   it("stops before the Fields and the trash when a later Format fails, and lists the step done", async () => {

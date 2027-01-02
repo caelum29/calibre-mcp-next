@@ -1,0 +1,11 @@
+{
+  "target": "/get/EPUB/8/test-library",
+  "range": "bytes=0-1023",
+  "status": 404,
+  "headers": {
+    "content-length": "29",
+    "content-type": "text/plain; charset=UTF-8"
+  },
+  "encoding": "utf8",
+  "body": "No epub format for the book 8"
+}

@@ -145,6 +145,7 @@ const SERVER_FAULT: Record<ErrorCode, boolean> = {
   format_not_found: false,
   // no calibre:// handler is this machine's setup, not the call's
   viewer_unavailable: true,
+  format_file_missing: true,
   invalid_position: false,
   invalid_pattern: false,
   pattern_timeout: false,

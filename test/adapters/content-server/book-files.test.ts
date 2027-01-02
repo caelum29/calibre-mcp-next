@@ -21,13 +21,37 @@ describe("formatFile", () => {
     expect(server.requests.map((r) => r.target)).toEqual(["/get/PDF/3/My%20Books"]);
   });
 
-  it("calls a 404 (no such Format) a bad response", async () => {
-    const server = await replay({ intercept: () => ({ status: 404, body: "No book format PDF for id 3" }) });
-    const result = await createContentServer(settings(server.url)).formatFile({ ...EPUB_3, format: "PDF" }, NO_END);
+  // the recorded answers of a copy of the Test library that lacks the file of Book 8's EPUB (#960)
+  it("calls the 404 of a Format whose file is gone format_file_missing", async () => {
+    const server = await replay({ writeServer: "missing-file" });
+    const result = await createContentServer(settings(server.url)).formatFile({ ...EPUB_3, bookId: 8 }, NO_END);
+    expect(result).toEqual({
+      ok: false,
+      error: { code: "format_file_missing", retryable: false, url: server.url, bookId: 8, format: "EPUB" },
+    });
+    expect(server.requests).toHaveLength(1);
+  });
+
+  // Calibre answers the same text for a Format it does not list, so the adapter cannot tell the two apart
+  it("calls a 404 for a Format the Book does not list format_file_missing too", async () => {
+    const server = await replay({ writeServer: "missing-file" });
+    const result = await createContentServer(settings(server.url)).formatFile({ ...EPUB_3, format: "pdf" }, NO_END);
+    expect(result).toMatchObject({ ok: false, error: { code: "format_file_missing", format: "pdf" } });
+  });
+
+  it("calls the 404 of a Book that is gone a bad response", async () => {
+    const server = await replay({ writeServer: "missing-file" });
+    const result = await createContentServer(settings(server.url)).formatFile({ ...EPUB_3, bookId: 999 }, NO_END);
     expect(result).toEqual({
       ok: false,
       error: { code: "bad_response", retryable: false, url: server.url, status: 404 },
     });
+  });
+
+  it("calls a 404 with any other text a bad response", async () => {
+    const server = await replay({ intercept: () => ({ status: 404, body: "Not Found" }) });
+    const result = await createContentServer(settings(server.url)).formatFile(EPUB_3, NO_END);
+    expect(result).toMatchObject({ ok: false, error: { code: "bad_response", status: 404 } });
   });
 
   it("retries a 5xx like every other GET", async () => {
@@ -191,9 +215,21 @@ describe("formatRange (#712)", () => {
     });
   });
 
-  it("calls a 404 (no such Format) a bad response", async () => {
-    const server = await replay({ intercept: () => ({ status: 404, body: "No book format EPUB for id 10" }) });
-    const result = await createContentServer(settings(server.url)).formatRange({ ...pdf10, format: "EPUB" }, first4);
+  it("calls the recorded 404 of a range of a file that is gone format_file_missing (#960)", async () => {
+    const server = await replay({ writeServer: "missing-file" });
+    const epub8 = { libraryId: "test-library", bookId: 8, format: "EPUB" };
+    const result = await createContentServer(settings(server.url)).formatRange(epub8, { start: 0, length: 1024 });
+    expect(result).toEqual({
+      ok: false,
+      error: { code: "format_file_missing", retryable: false, url: server.url, bookId: 8, format: "EPUB" },
+    });
+  });
+
+  it("calls a range 404 for a Book that is gone a bad response", async () => {
+    const server = await replay({
+      intercept: () => ({ status: 404, body: "No book with id: 10 in library: test-library" }),
+    });
+    const result = await createContentServer(settings(server.url)).formatRange(pdf10, first4);
     expect(result).toEqual({
       ok: false,
       error: { code: "bad_response", retryable: false, url: server.url, status: 404 },

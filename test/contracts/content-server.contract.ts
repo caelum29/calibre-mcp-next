@@ -20,9 +20,10 @@ export type CalibreWrites = "allowed" | "refused";
 /**
  * The Calibre a contract case runs against: one of {@link CalibreWrites}, or `book-10-edited`, the
  * recorder's `book-edit` server after a metadata edit of Book 10, which changes the PDF it serves (#712),
- * or `calibre-9-22`, which gives its reason for refusing an expression (#1020).
+ * or `calibre-9-22`, which gives its reason for refusing an expression (#1020), or `file-gone`, whose
+ * Library lacks the file of Book 8's EPUB (#960).
  */
-export type CalibreState = CalibreWrites | "book-10-edited" | "calibre-9-22";
+export type CalibreState = CalibreWrites | "book-10-edited" | "calibre-9-22" | "file-gone";
 
 export function describeContentServerContract(
   name: string,

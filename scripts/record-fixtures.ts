@@ -129,8 +129,9 @@ async function recordWrites(sessions: readonly WriteSessionJob[]): Promise<void>
   const port = Number(process.env["RECORD_WRITE_PORT"] ?? "8096");
   const spawner = calibreServer(process.env["RECORD_CALIBRE_SERVER"] ?? "calibre-server");
   // one server at a time, each on its own fresh copy, so each starts from the same Library
-  for (const { server, flags, writes, save } of sessions) {
-    await withWriteSession({ source: TEST_LIBRARY, tmpRoot: tmpdir(), port, spawner, flags }, async (base) => {
+  for (const { server, flags, missing, writes, save } of sessions) {
+    const session = { source: TEST_LIBRARY, tmpRoot: tmpdir(), port, spawner, flags, missing };
+    await withWriteSession(session, async (base) => {
       await assertTestLibrary(base);
       // every write is sent, as later ones read what earlier ones wrote; only the selected are saved
       for (const write of writes) {
