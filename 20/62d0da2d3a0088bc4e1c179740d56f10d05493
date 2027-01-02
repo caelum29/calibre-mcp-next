@@ -1,0 +1,48 @@
+GLOSSARY.md
+  s_6f4290eb68ce48::t_78bdb0ec1984fd 258-263
+src/domain/AGENTS.md
+  s_6f4290eb68ce48::t_78bdb0ec1984fd 4
+src/cli.ts
+  s_6f4290eb68ce48::t_78bdb0ec1984fd 7,54-57
+test/cli.test.ts
+  s_6f4290eb68ce48::t_78bdb0ec1984fd 52
+src/main.ts
+  s_6f4290eb68ce48::t_78bdb0ec1984fd 23
+src/domain/models/download-text.ts
+  s_6f4290eb68ce48::t_78bdb0ec1984fd 3,24-25,29-30,34,49-51,53
+src/adapters/storage/model-files.ts
+  s_6f4290eb68ce48::t_78bdb0ec1984fd 5-6,62-63,77-93,96-97,99,101-109,135-136,138-146
+src/app/download-models.ts
+  s_6f4290eb68ce48::t_78bdb0ec1984fd 3,50
+test/adapters/storage/model-files.test.ts
+  s_6f4290eb68ce48::t_78bdb0ec1984fd 111-179
+src/adapters/runtime/node-runtime.ts
+  s_6f4290eb68ce48::t_78bdb0ec1984fd 1
+src/adapters/log/jsonl-log.ts
+  s_6f4290eb68ce48::t_78bdb0ec1984fd 170-171
+src/domain/models/model-file.ts
+  s_6f4290eb68ce48::t_78bdb0ec1984fd 15-17
+src/load-runtime.ts
+  s_6f4290eb68ce48::t_78bdb0ec1984fd 1
+test/domain/models/download-text.test.ts
+  s_6f4290eb68ce48::t_78bdb0ec1984fd 19,22-23,25-26
+  s_6f4290eb68ce48::t_62188c3f0d0186 6
+AGENTS.md
+  s_6f4290eb68ce48::t_78bdb0ec1984fd 21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2062d0da2d3a0088bc4e1c179740d56f10d05493",
+  "prompts": {},
+  "sessions": {
+    "s_6f4290eb68ce48": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "426525c7-50ba-4f2e-aa2f-322068a5c059",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
