@@ -1,0 +1,27 @@
+src/domain/book-text/normalise.ts
+  s_23de7288882680::t_092918b5d916e6 21-22
+src/domain/book-text/normalise/epub-artefacts.ts
+  s_23de7288882680::t_092918b5d916e6 1-3,39-40,55,58,98
+test/domain/book-text/epub-code.test.ts
+  s_23de7288882680::t_092918b5d916e6 68-117
+src/domain/book-text/normalise/markdown-code.ts
+  s_23de7288882680::t_092918b5d916e6 44-45,73-79,82-83
+src/adapters/storage/file-text-cache.ts
+  s_23de7288882680::t_092918b5d916e6 18
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8cff89778048cc9c083f02e3e015222f5c7d09cc",
+  "prompts": {},
+  "sessions": {
+    "s_23de7288882680": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b4fc4d15-cd66-4316-8719-7e962870eea3",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
