@@ -12,6 +12,7 @@ import {
   describeInvalidFigureHandle,
   describeNoFigureFormat,
   describeUnreadFigures,
+  describeUnservedPdf,
   NO_IMAGE_CONVERSION_TEXT,
   TWO_LIBRARIES_TEXT,
 } from "../domain/figures/figure-errors.js";
@@ -136,6 +137,9 @@ function describeError(error: GetFiguresError): string {
       return NO_IMAGE_CONVERSION_TEXT;
     case "format_not_found":
       return describeNoFigureFormat(error, "show");
+    case "timeout":
+    case "format_file_missing":
+      return describeUnservedPdf(error) ?? describeSharedError(error);
     default:
       return isExtractionError(error) ? describeUnreadFigures(error, "show") : describeSharedError(error);
   }

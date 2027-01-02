@@ -2,6 +2,7 @@
 // to another Format, which has no Figures, so the ones about the PDF are worded here. Pure.
 import { noTextReason } from "../book-text/extract-format.js";
 import { describeExtractionError, type ExtractionError } from "../book-text/extraction-error.js";
+import type { ContentServerError } from "../content-server/content-server-error.js";
 import { cut, oneLine } from "../kernel/one-line.js";
 import type { InvalidFigureHandle } from "./named-handles.js";
 
@@ -97,6 +98,20 @@ export function describeUnreadFigures(error: ExtractionError, purpose: FigurePur
     case "no_extractable_format":
       return describeExtractionError(error);
   }
+}
+
+type UnservedPdf = Extract<ContentServerError, { code: "timeout" | "format_file_missing" }>;
+
+/**
+ * What the model reads when the PDF to show did not come from the Content Server; undefined for a server that did
+ * not answer, whose shared text fits. The shared texts of these two advise another Format, and only a PDF can be shown.
+ */
+export function describeUnservedPdf(error: UnservedPdf): string | undefined {
+  if (error.code === "timeout") {
+    if (!error.stillReceiving) return undefined;
+    return "The PDF did not arrive in time from the Content Server: it is large or the connection is slow. Try again with the Figures or pages of one Book; if it happens again, tell the user.";
+  }
+  return `Calibre lists the PDF of Book ${error.bookId}, but its file is not there, so its Figures and pages cannot be shown. Ask the user to check the Library in Calibre.`;
 }
 
 const QUOTED_HANDLE_CHARS = 80;

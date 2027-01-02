@@ -362,6 +362,28 @@ describe("calibre_get_figures refusals", () => {
     expect(text).toMatch(/^\[converter_missing\] Showing the Figures and pages of a PDF needs pdftotext, .*poppler/);
   });
 
+  const url = "http://localhost:8080";
+  it.each([
+    [
+      { code: "timeout", retryable: true, url, attempts: 1, stillReceiving: true },
+      /^\[timeout\] The PDF did not arrive in time .*Try again with the Figures or pages of one Book/,
+    ],
+    [
+      { code: "format_file_missing", retryable: false, url, bookId: 1, format: "pdf" },
+      /^\[format_file_missing\] Calibre lists the PDF of Book 1, but its file is not there, .*check the Library/,
+    ],
+  ] as const)("says what to do about %j, and not to try another Format", async (fail, message) => {
+    const { get } = await connect({ fail });
+    const { text } = await get({ book_id: 1, labels: ["1.1"] });
+    expect(text).toMatch(message);
+    expect(text).not.toContain("another Format");
+  });
+
+  it("keeps the shared text of a Content Server that does not answer", async () => {
+    const { get } = await connect({ fail: { code: "timeout", retryable: true, url, attempts: 3 } });
+    expect((await get({ book_id: 1, labels: ["1.1"] })).text).toMatch(/^\[timeout\] .*http:\/\/localhost:8080/);
+  });
+
   it("sends a label in a scan to pages", async () => {
     const fail = { code: "no_text_layer", retryable: false, format: "pdf", reason: "a scan" } as const;
     const { get } = await connect({ fail });
