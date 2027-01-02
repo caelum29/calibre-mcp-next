@@ -384,7 +384,7 @@ describe("mergeBooks: a step that fails", () => {
 
   it("reports a later Source file that is gone as the failed step, not as an unconfirmed one", async () => {
     const server = shelf({ missingFiles: [formatFileKey(testLibrary.id, 1500, "MOBI")] });
-    const report = await confirmed(server);
+    const report = await confirmed(server, { targetId: 327, sourceIds: [1429, 1500] });
     expect(report).toMatchObject({
       ok: true,
       value: {
