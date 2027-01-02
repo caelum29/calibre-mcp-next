@@ -1,0 +1,23 @@
+scripts/lib/delegation-replay/plan.mjs
+  s_d9eccd801c96fc::t_c762465fc65072 1-12
+test/scripts/delegation-replay/plan.test.ts
+  s_d9eccd801c96fc::t_c762465fc65072 1-132
+scripts/lib/delegation-replay/plan.d.mts
+  s_d9eccd801c96fc::t_c762465fc65072 1-65
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "fef94ced3c78fd904a05a29c0a38d92572be0858",
+  "prompts": {},
+  "sessions": {
+    "s_d9eccd801c96fc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3a581df8-9263-4155-8f9e-c7c031adc187",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
