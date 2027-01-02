@@ -38,6 +38,7 @@ export interface LibraryIndex {
   findByWords(search: { scope: SearchScope; query: StemmedQuery; depth: number }): FoundChunk[];
   countWords(search: { scope: SearchScope; query: StemmedQuery }): WordCount[];
   languages(): Set<LanguageId | undefined>;
+  bookIds(): number[];
   /** Folds the log into the file, so that the file alone is the whole Index. */
   close(): void;
   /** Closes the connection and leaves the file and its log as they are. */
@@ -104,6 +105,11 @@ export function libraryIndex(db: DatabaseSync, decode: typeof decodeVector): Lib
       const rows = db.prepare("SELECT DISTINCT language FROM books").all();
       return new Set(rows.map(({ language }) => PACKS.find(({ id }) => id === language)?.id));
     },
+    bookIds: () =>
+      db
+        .prepare("SELECT book_id FROM books")
+        .all()
+        .map((row) => Number(row["book_id"])),
     close: () => {
       try {
         db.exec("PRAGMA wal_checkpoint(TRUNCATE)");

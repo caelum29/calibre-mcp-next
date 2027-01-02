@@ -13,6 +13,9 @@ export type BookTextRead =
 /** How long the conversion of one Format may take, both runs of ebook-convert together. */
 export const CONVERSION_MS = 120_000;
 
+/** The same for a Book of `index build`: a hung converter must not hold up a build of hours. */
+export const BUILD_CONVERSION_MS = 600_000;
+
 /** When the download must end, retries included; undefined for a build, which has no total. */
 export function downloadEndsAt(read: BookTextRead, now: number): number | undefined {
   if (read.kind === "build") return undefined;

@@ -91,9 +91,7 @@ export function createSqliteIndexStore({ files, clock, decode = decodeVector }: 
       if (claim.ok) claims.add(claim.value);
       return claim;
     },
-    bookIds: (libraryId) => {
-      throw new Error(`not implemented: ${files.pathOf(libraryId)}`);
-    },
+    bookIds: (libraryId) => onIndex(libraryId, (index) => index.bookIds()),
     stateOf: (libraryId) => files.look(libraryId, clock.now()),
     findByVector: (libraryId, search) => onIndex(libraryId, (index) => index.findByVector(search)),
     findByWords: (libraryId, search) => onIndex(libraryId, (index) => index.findByWords(search)),

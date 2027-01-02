@@ -3,7 +3,7 @@
 import type { ContentServerError } from "../content-server/content-server-error.js";
 import { err, ok, type Result } from "../kernel/result.js";
 import { searchHintsOf, type SearchTermsSource } from "./search-hints-of.js";
-import type { PageRequest, SearchPage } from "./search.js";
+import type { BookSort, PageRequest, SearchPage } from "./search.js";
 import { sentExpression } from "./sent-expression.js";
 
 /** The reads a Selection costs; the Content Server port has them. */
@@ -16,11 +16,13 @@ export interface SelectionQuery {
   libraryId: string;
   query: string;
   cap: number;
+  /** Omitted = Calibre's default order. */
+  sort?: BookSort;
 }
 
 /** What an expression selects. */
 export interface QuerySelection {
-  /** The ids of its Books up to the cap, in Calibre's order. */
+  /** The ids of its Books up to the cap, in the order asked for. */
   bookIds: number[];
   /** How many Books it selects, over the cap too. */
   total: number;
@@ -37,10 +39,10 @@ export interface QuerySelection {
  */
 export async function selectByQuery(
   server: SelectionSearcher,
-  { libraryId, query, cap }: SelectionQuery,
+  { libraryId, query, cap, sort }: SelectionQuery,
 ): Promise<Result<QuerySelection, ContentServerError>> {
   const sent = sentExpression(query);
-  const found = await server.search(libraryId, sent.query, { offset: 0, limit: cap });
+  const found = await server.search(libraryId, sent.query, { offset: 0, limit: cap, ...(sort && { sort }) });
   if (!found.ok) return err(found.error.code === "invalid_query" ? { ...found.error, query } : found.error);
   const { bookIds, total } = found.value;
   // A filler-word hint would send the model to a search of Book text, which names no set of Books.
