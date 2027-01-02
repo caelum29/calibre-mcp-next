@@ -4,8 +4,9 @@
 import { ISBN_SCAN_BOUND } from "../book/file-probe.js";
 import type { BookSummaryRecord } from "../book/book.js";
 import { chooseExtractFormat, noTextReason } from "../book-text/extract-format.js";
-import type { ConversionAborted, ExtractionError } from "../book-text/extraction-error.js";
-import { hasTextLayer } from "../book-text/text-layer.js";
+import { isExtractionError, type ConversionAborted, type ExtractionError } from "../book-text/extraction-error.js";
+import { causeOfFailure } from "../book-text/failure-cause.js";
+import { readFormatText, type FormatTextReads } from "../book-text/format-text.js";
 import type { ContentServerError } from "../content-server/content-server-error.js";
 import { err, ok, type Result } from "../kernel/result.js";
 import { NO_TEXT_BATCH } from "./check-run.js";
@@ -17,10 +18,7 @@ import type { MetadataIssue } from "./metadata-check.js";
 type TextBook = Pick<BookSummaryRecord, "id" | "title" | "formats">;
 
 /** How the check reads one Book: a Format's file, and its text within the add path's bound. */
-export interface TextReads {
-  download: (bookId: number, format: string) => Promise<Result<Uint8Array, ContentServerError | ConversionAborted>>;
-  extract: (format: string, bytes: Uint8Array) => Promise<Result<{ text: string }, ExtractionError>>;
-}
+export type TextReads = (bookId: number) => FormatTextReads<{ text: string }>;
 
 /** A failure that is not about one Book, so the call fails and its Cursor can be tried again. */
 export type TextRunStopped = ContentServerError | ConversionAborted;
@@ -101,24 +99,18 @@ async function verdictOn(book: TextBook, reads: TextReads): Promise<Result<Verdi
       ),
     );
   }
-  const file = await reads.download(book.id, format);
-  if (!file.ok) {
-    return endsTheRun(file.error) ? file : ok(unknown(`Calibre did not give its ${format.toUpperCase()} file`));
+  const extracted = await readFormatText(format, reads(book.id));
+  if (extracted.ok) return ok(TEXT);
+  const { error } = extracted;
+  if (isExtractionError(error)) {
+    return error.code === "conversion_aborted" ? err(error) : ok(verdictOfFailure(format, error));
   }
-  const raw = await reads.extract(format, file.value);
-  if (!raw.ok) {
-    return raw.error.code === "conversion_aborted" ? err(raw.error) : ok(verdictOfFailure(format, raw.error));
-  }
-  // the same rule the Book text use-case applies before it keeps a text
-  return ok(hasTextLayer(format, raw.value.text) ? TEXT : noText(noTextMessage(format)));
+  // Every other Book would meet a failure of the Content Server too. An unclear one may be this Book's alone: stopping
+  // at it, such as at the timeout of one huge file, would stop each new try of the run at the same Book.
+  return causeOfFailure(error) === "content_server"
+    ? err(error)
+    : ok(unknown(`Calibre did not give its ${format.toUpperCase()} file`));
 }
-
-/**
- * A failure every other Book would meet too, a cancelled call among them. A timeout is not one: one huge file would
- * stop the run for good.
- */
-const endsTheRun = ({ code }: ContentServerError | ConversionAborted): boolean =>
-  code === "unreachable" || code === "login_required" || code === "login_refused" || code === "conversion_aborted";
 
 function noTextMessage(format: string): string {
   const reason = noTextReason(format);

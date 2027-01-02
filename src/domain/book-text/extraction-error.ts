@@ -13,7 +13,11 @@ export type ExtractionError =
   | { code: Code<"file_encrypted">; retryable: false; format: string }
   /** `detail` is the converter's last error line, without file paths. */
   | { code: Code<"file_corrupted">; retryable: false; format: string; detail: string }
-  | { code: Code<"extraction_failed">; retryable: false; format: string; detail: string }
+  /**
+   * `retryable`: the converter was killed or did not start, which this computer may have caused. One that ran to its
+   * end would fail the same way again.
+   */
+  | { code: Code<"extraction_failed">; retryable: boolean; format: string; detail: string }
   | { code: Code<"conversion_timeout">; retryable: true; format: string; seconds: number }
   | { code: Code<"conversion_aborted">; retryable: true; format: string }
   | { code: Code<"converter_missing">; retryable: false; format: string; converter: ConverterProgram };
@@ -53,7 +57,7 @@ export interface ConverterExit {
   converter: ConverterProgram;
   /** The Format being converted, lower case. */
   format: string;
-  /** Null when the process was killed by a signal. */
+  /** Null when the process was killed by a signal, or never started. */
   exitCode: number | null;
   stderr: string;
 }
@@ -88,7 +92,7 @@ export function classifyConverterFailure(exit: ConverterExit): ExtractionError {
     if (CALIBRE_DRM.test(stderr)) return { code: "file_encrypted", retryable: false, format };
     if (BROKEN_ZIP.test(stderr)) return { code: "file_corrupted", retryable: false, format, detail: lastLine(exit) };
   }
-  return { code: "extraction_failed", retryable: false, format, detail: lastLine(exit) };
+  return { code: "extraction_failed", retryable: exitCode === null, format, detail: lastLine(exit) };
 }
 
 /** Every ExtractionError code, so a union of errors can tell these apart in one place. */
@@ -125,6 +129,9 @@ export function describeExtractionError(error: ExtractionError): string {
     case "file_corrupted":
       return `The ${format} file looks damaged (${error.detail}). ${OTHER_FORMAT} Or replace the file in Calibre.`;
     case "extraction_failed":
+      if (error.retryable) {
+        return `Converting the ${format} file to text stopped before it was done (${error.detail}). Try again in a moment. If it stops again: ${OTHER_FORMAT}`;
+      }
       return `Converting the ${format} file to text failed (${error.detail}). ${OTHER_FORMAT}`;
     case "conversion_timeout":
       return `Converting the ${format} file to text took longer than ${error.seconds} s. A large Book can take that long; try again in a moment, or try another Format.`;
