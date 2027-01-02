@@ -1,0 +1,29 @@
+scripts/frozen-check.mjs
+  s_3dacee965d288c::t_fa2b41704e2ee9 3-4,7-8,34-36
+scripts/lib/pr-body-check.mjs
+  s_3dacee965d288c::t_fa2b41704e2ee9 7,279-286,290,295,297-298,300-301,312-314
+scripts/lib/frozen-check.d.mts
+  s_3dacee965d288c::t_fa2b41704e2ee9 37-39
+scripts/lib/delegation.d.mts
+  s_3dacee965d288c::t_fa2b41704e2ee9 18-23
+scripts/lib/delegation.mjs
+  s_3dacee965d288c::t_fa2b41704e2ee9 23-32
+scripts/lib/frozen-check.mjs
+  s_3dacee965d288c::t_fa2b41704e2ee9 4-5,8,12,14,43,168-194,196,201,204-211,213-216,220,222,224,231-232,234,237,279-280,294
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ceef1cdd34633928a529fd452d48e0e60b2d88b7",
+  "prompts": {},
+  "sessions": {
+    "s_3dacee965d288c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "45d407b5-da44-4b20-8fff-c7cf5f953834",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
