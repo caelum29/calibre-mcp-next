@@ -1,7 +1,7 @@
 // The tool-selection eval's report (#25): per mode, the pass rates per split, layer and tag value,
 // each failure, the query-accuracy sections (#469), and what the run cost in tokens and dollars.
 // Markdown, for a PR comment or a file.
-import { accuracySections, detailSections } from "./accuracy-report.mjs";
+import { accuracySections, detailSections, journeySections } from "./accuracy-report.mjs";
 import type { Rate } from "./score.mjs";
 import type { Mode, ModeRun, PlayedCase, ToolEvalRun, ToolSearch, Usage } from "./run.mjs";
 
@@ -113,6 +113,7 @@ export function renderReport(run: ToolEvalRun): string {
     ...run.modes.flatMap(modeSection),
     ...accuracySections(run.accuracy, (m) => MODE_NAMES[m.mode]),
     ...detailSections(run.detail, (m) => MODE_NAMES[m.mode]),
+    ...journeySections(run.journeys, (m) => MODE_NAMES[m.mode]),
     "## Cost",
     "",
     "| mode | input tokens | output tokens | cache read | cache write | USD |",
@@ -123,6 +124,9 @@ export function renderReport(run: ToolEvalRun): string {
     ),
     ...(run.detail?.modes ?? []).map((m) =>
       costRow(`query accuracy detail, ${MODE_NAMES[m.mode]}`, m.usage, dollars(m.costUsd, run.model)),
+    ),
+    ...(run.journeys?.modes ?? []).map((m) =>
+      costRow(`query accuracy journeys, ${MODE_NAMES[m.mode]}`, m.usage, dollars(m.costUsd, run.model)),
     ),
     costRow("total", run.usage, dollars(run.costUsd, run.model)),
     "",

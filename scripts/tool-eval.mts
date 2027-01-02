@@ -1,12 +1,12 @@
 // `pnpm tool:eval`: the LLM tool-selection eval (#25, ADR-0008 "Checks that replace the cap"), the
-// query-accuracy eval (#469) and its detail cases (#660). Plays the cases in eval/tool-selection/
-// against Claude in two modes and reports pass rates per tag, the query-accuracy and detail scores
+// query-accuracy eval (#469), its detail cases (#660) and its journey cases (#975). Plays the cases in eval/tool-selection/
+// against Claude in two modes and reports pass rates per tag, the query-accuracy, detail and journey scores
 // and the run's cost. Run by hand: it calls the Claude API (it costs money) and needs a Content
 // Server that serves only the Test library (`pnpm test-library:serve` prints one's URL). Never part
 // of `pnpm check`.
 //
 //   ANTHROPIC_API_KEY=… CALIBRE_MCP_SERVER_URL=<the URL test-library:serve printed> \
-//   pnpm tool:eval [--model <id>; else TOOL_EVAL_MODEL; else claude-haiku-5-5] [--mode all|deferred] [--suite selection|accuracy|detail]
+//   pnpm tool:eval [--model <id>; else TOOL_EVAL_MODEL; else claude-haiku-5-5] [--mode all|deferred] [--suite selection|accuracy|detail|journeys]
 //     [--case <id>]… [--server-ref <sha>] [--changed-since origin/main]
 //
 // The report goes to stdout, progress to stderr. With --changed-since, a change that leaves tools/list
@@ -17,9 +17,11 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import {
   isDetailFile,
+  isJourneyFile,
   lintAccuracyCases,
   parseAccuracyCases,
   parseDetailCases,
+  parseJourneyCases,
 } from "./lib/tool-eval/accuracy-case.mjs";
 import { liveAccuracy } from "./lib/tool-eval/accuracy-live.mjs";
 import { resolveEvalModel } from "./lib/tool-eval/eval-model.mjs";
@@ -41,8 +43,8 @@ import { toolsListAt } from "./lib/tool-eval/tools-list-at.mjs";
 const REPO_ROOT = join(import.meta.dirname, "..");
 const EVAL_DIR = join("eval", "tool-selection");
 const MODES: readonly Mode[] = ["all", "deferred"];
-/** The tool-selection cases, the query-accuracy cases (#469) and the detail cases (#660). */
-const SUITES = ["selection", "accuracy", "detail"] as const;
+/** The tool-selection cases, the query-accuracy cases (#469), the detail cases (#660) and the journey cases (#975). */
+const SUITES = ["selection", "accuracy", "detail", "journeys"] as const;
 type Suite = (typeof SUITES)[number];
 
 /** One progress line on stderr, rewritten after each case. */
@@ -113,18 +115,23 @@ function casesOf(suites: readonly Suite[], catalog: Parameters<typeof lintCases>
   const keep = <T extends { id: string }>(all: T[]) =>
     caseIds === undefined ? all : all.filter((c) => caseIds.includes(c.id));
   const selectionFiles = suites.includes("selection") ? caseFiles(["cases", "holdout"]) : [];
-  // detail.json is linted with the rest, so an id cannot repeat; its dataset version is its own (#660)
+  // detail.json and journeys.json are linted with the rest, so an id cannot repeat; each has its own dataset version
   const allAccuracyFiles = suites.some((suite) => suite !== "selection") ? caseFiles(["query-accuracy"]) : [];
   failLint([...lintCases(selectionFiles, catalog), ...lintAccuracyCases(allAccuracyFiles)]);
-  const accuracyFiles = allAccuracyFiles.filter((file) => !isDetailFile(file.path));
+  const accuracyFiles = allAccuracyFiles.filter((file) => !isDetailFile(file.path) && !isJourneyFile(file.path));
   const detailFiles = allAccuracyFiles.filter((file) => isDetailFile(file.path));
+  const journeyFiles = allAccuracyFiles.filter((file) => isJourneyFile(file.path));
   const accuracy = suites.includes("accuracy")
     ? { cases: keep(parseAccuracyCases(accuracyFiles)), datasetVersion: datasetVersion(accuracyFiles) }
     : undefined;
   const detail = suites.includes("detail")
     ? { cases: keep(parseDetailCases(detailFiles)), datasetVersion: datasetVersion(detailFiles) }
     : undefined;
-  return { cases: keep(parseCases(selectionFiles)), datasetVersion: datasetVersion(selectionFiles), accuracy, detail };
+  const journeys = suites.includes("journeys")
+    ? { cases: keep(parseJourneyCases(journeyFiles)), datasetVersion: datasetVersion(journeyFiles) }
+    : undefined;
+  const version = datasetVersion(selectionFiles);
+  return { cases: keep(parseCases(selectionFiles)), datasetVersion: version, accuracy, detail, journeys };
 }
 
 /** One run against the server started from `root`. */
