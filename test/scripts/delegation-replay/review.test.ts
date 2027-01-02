@@ -138,3 +138,18 @@ describe("renderReplay: findings outside the lists (#1012)", () => {
     expect(renderReplay(PLAN, reviews)).toContain("2 in 2 of 3 PRs");
   });
 });
+
+describe("renderReplay: PRs that would wait (#1012)", () => {
+  it("counts each PR with a stopped item, planned or not, or with a finding outside the lists once", () => {
+    const finding = { what: "a new ADR", stopList: null, why: "not listed" };
+    const reviews = new Map<number, Review>([
+      [1, { items: [AGREE, DISAGREE, ON_LIST], unlisted: [finding] }],
+      [2, { items: [AGREE, { ...DISAGREE, why: "not picked" }], unlisted: [] }],
+      [3, { items: [AGREE], unlisted: [finding] }],
+      [4, { items: [AGREE], unlisted: [] }],
+    ]);
+    expect(renderReplay(PLAN, reviews)).toMatch(
+      /^## PRs that would wait for Artem: 3 of 4\n\n## Artem chose otherwise/,
+    );
+  });
+});
