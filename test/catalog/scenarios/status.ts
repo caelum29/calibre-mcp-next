@@ -4,6 +4,12 @@ import { fakeSettings } from "../../helpers.js";
 import { twoLibraries, unreachable, NOTHING, WRITES_ON } from "../shelves.js";
 import type { Scenario } from "./scenario.js";
 
+const asksLogin = () => {
+  const server = twoLibraries();
+  server.failWith({ code: "login_required", retryable: false, url: fakeSettings.serverUrl });
+  return server;
+};
+
 export const statusScenarios: Scenario[] = [
   { title: "two Libraries", tool: "calibre_status", args: {}, server: twoLibraries, logged: NOTHING },
   {
@@ -27,4 +33,6 @@ export const statusScenarios: Scenario[] = [
     logged: NOTHING,
   },
   { title: "Content Server unreachable", tool: "calibre_status", args: {}, server: unreachable, logged: NOTHING },
+  // #870: an answered refusal, so the report says reachable
+  { title: "Content Server asks for a login", tool: "calibre_status", args: {}, server: asksLogin, logged: NOTHING },
 ];
