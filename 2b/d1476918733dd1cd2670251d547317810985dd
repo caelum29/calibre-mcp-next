@@ -1,0 +1,18 @@
+src/adapters/local-files/local-files.ts
+  h_e22d73abc85ef9 24-32,45-49
+src/app/ports/local-files.ts
+  h_e22d73abc85ef9 21-22
+src/domain/write/add-books.ts
+  h_e22d73abc85ef9 145-153,167
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2bd1476918733dd1cd2670251d547317810985dd",
+  "prompts": {},
+  "humans": {
+    "h_e22d73abc85ef9": {
+      "author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
