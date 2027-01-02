@@ -1,0 +1,71 @@
+src/domain/ranking/keyword-plan.ts
+  s_92574babf1bf59::t_4e91bb03ce2bf4 1-120
+src/domain/ranking/rules/confidence.ts
+  s_92574babf1bf59::t_4e91bb03ce2bf4 1-34
+src/domain/ranking/rules/depth.ts
+  s_92574babf1bf59::t_4e91bb03ce2bf4 1-24
+src/domain/ranking/rules/fusion.ts
+  s_92574babf1bf59::t_4e91bb03ce2bf4 1-31
+src/domain/ranking/rules/rerank-order.ts
+  s_92574babf1bf59::t_4e91bb03ce2bf4 1-55
+src/domain/ranking/tie-order.ts
+  s_92574babf1bf59::t_4e91bb03ce2bf4 1-37
+test/domain/ranking/keyword-match.test.ts
+  s_92574babf1bf59::t_4e91bb03ce2bf4 1-170
+src/domain/ranking/ranking.ts
+  s_92574babf1bf59::t_4e91bb03ce2bf4 1-47
+src/domain/ranking/rules/matter-tier.ts
+  s_92574babf1bf59::t_4e91bb03ce2bf4 1-16
+test/domain/ranking/fusion.test.ts
+  s_92574babf1bf59::t_4e91bb03ce2bf4 1-86
+src/domain/ranking/hits.ts
+  s_92574babf1bf59::t_4e91bb03ce2bf4 1-43
+src/domain/ranking/keyword-match.ts
+  s_92574babf1bf59::t_4e91bb03ce2bf4 1-89
+test/domain/ranking/matter-placement.test.ts
+  s_92574babf1bf59::t_4e91bb03ce2bf4 1-144
+test/domain/ranking/rank.ts
+  s_92574babf1bf59::t_4e91bb03ce2bf4 1-36
+test/domain/ranking/tie-order.test.ts
+  s_92574babf1bf59::t_4e91bb03ce2bf4 1-83
+test/domain/ranking/vector.test.ts
+  s_92574babf1bf59::t_4e91bb03ce2bf4 1-53
+src/domain/outline/matter-kind.ts
+  s_92574babf1bf59::t_4e91bb03ce2bf4 1-2
+test/domain/ranking/rerank-candidates.test.ts
+  s_92574babf1bf59::t_4e91bb03ce2bf4 1-186
+src/domain/ranking/best-per-book.ts
+  s_92574babf1bf59::t_4e91bb03ce2bf4 1-27
+src/domain/AGENTS.md
+  s_92574babf1bf59::t_4e91bb03ce2bf4 4
+test/domain/ranking/keyword-plan.test.ts
+  s_92574babf1bf59::t_4e91bb03ce2bf4 1-236
+test/domain/ranking/low-confidence.test.ts
+  s_92574babf1bf59::t_4e91bb03ce2bf4 1-131
+test/domain/ranking/best-per-book.test.ts
+  s_92574babf1bf59::t_4e91bb03ce2bf4 1-53
+test/domain/ranking/ranking.test.ts
+  s_92574babf1bf59::t_4e91bb03ce2bf4 1-101
+src/domain/ranking/vector.ts
+  s_92574babf1bf59::t_4e91bb03ce2bf4 1-43
+test/domain/ranking/keyword-depth.test.ts
+  s_92574babf1bf59::t_4e91bb03ce2bf4 1-14
+src/domain/ranking/rules/fuse-halves.ts
+  s_92574babf1bf59::t_4e91bb03ce2bf4 1-48
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d604f2fd06aeda40819224d47a232838befbecb6",
+  "prompts": {},
+  "sessions": {
+    "s_92574babf1bf59": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b70f4b49-cc37-4fd3-8f7d-e8e9e6aa0cc8",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
