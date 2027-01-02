@@ -12,7 +12,9 @@ Checks that the ranking answers every list of the Old server's Baseline
   that changes a file here needs a `## Baseline re-freeze` section with the reason.
 - `ranking.ts`: the interface a ranking is connected through.
 - `gate.ts`: the gate. It compares 303 lists of Books and Passages per tier; the 36 of Figures are named
-  as not reproduced yet. It exits 0 only when all three tiers ran and every list is equal.
+  as not reproduced yet. It exits 0 only when all three tiers ran, every list is equal and every signal
+  of a model tier agrees: the best cosine within 0.01, whether the rerank ran, whether the match is weak
+  (`signal-diff.ts`).
 - `connected.ts`: the ranking the gate asks. A porting step connects its tiers there.
 - `thresholds.json`, `metrics.ts`, `leak-guard.ts`: the guards of the golden set and the metrics, read by
   their tests only.

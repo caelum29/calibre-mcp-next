@@ -46,6 +46,21 @@ describe("runGate", () => {
     expect(new Set(changed)).toEqual(new Set(["hybrid", "vector", "keyword"]));
   });
 
+  it.each([
+    ["rescored", "  hybrid/neg-01 (negative): best cosine changed: 0.806 → 0.826"],
+    ["unreranked", "  hybrid/neg-01 (negative): reranked changed: true → false"],
+    ["confident", "  hybrid/neg-01 (negative): low confidence changed: true → false"],
+  ] as const)("fails a tier with equal lists and a changed signal: %s", async (variant, moved) => {
+    const result = await runGate(stubConnect(variant));
+    expect(result.pass).toBe(false);
+    expect(result.lines).toContain("rerank-on: 0 of 303 lists changed; 1 confidence signal differs");
+    expect(result.lines).toContain(moved);
+  });
+
+  it("tolerates a best cosine within 0.01 of the Baseline's", async () => {
+    expect((await runGate(stubConnect("nudged"))).pass).toBe(true);
+  });
+
   it("counts the lists of a Baseline: one lost list fails the tier", async () => {
     const dir = copy();
     edit(dir, "baseline/hash.json", (data) => ({ ...data, perQuery: data.perQuery.slice(1) }));

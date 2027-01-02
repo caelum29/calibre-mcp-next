@@ -60,11 +60,22 @@ export function hitOfKey(key: string): Hit {
   return { bookId: Number(key) };
 }
 
+/** What a ranking answers to one question: the hits, and the confidence signals a ranked list cannot show. */
+export interface Answer {
+  /** The top hits, best first. */
+  hits: readonly Hit[];
+  /** The best cosine of the hits; absent when no vector ran. */
+  maxCosine?: number;
+  /** Whether the reranker scored this question. */
+  reranked: boolean;
+  /** Whether the hits are a weak match. */
+  lowConfidence: boolean;
+}
+
 /** What the eval needs of a ranking. */
 export interface Ranking {
   indexBook(book: CorpusBook): Promise<void>;
-  /** The top hits of one question, best first. */
-  ask(question: Question): Promise<readonly Hit[]>;
+  ask(question: Question): Promise<Answer>;
 }
 
 /** The ranking of one tier, or why that tier cannot run. */
