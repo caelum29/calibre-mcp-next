@@ -21,6 +21,9 @@ export type ExtractionError =
 /** A converter run stopped by its signal: the call was cancelled or the server is shutting down (#151). */
 export type ConversionAborted = Extract<ExtractionError, { code: "conversion_aborted" }>;
 
+/** A run that used up the time it was given. */
+export type ConversionTimeout = Extract<ExtractionError, { code: "conversion_timeout" }>;
+
 /** The {@link ConversionAborted} of a run on this Format; the one place that builds it. */
 export const conversionAborted = (format: string): ConversionAborted => ({
   code: "conversion_aborted",

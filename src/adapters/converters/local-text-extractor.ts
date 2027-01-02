@@ -204,7 +204,7 @@ export function createLocalTextExtractor(options: LocalTextExtractorOptions): Te
     const { format } = files;
     if (format === "pdf" && converters.pdftotext) {
       const poppler = { pdftotext: converters.pdftotext, pdfinfo: converters.pdfinfo };
-      if (bound !== undefined) return boundedPdf(poppler, files, bound.pages);
+      if (bound?.pages !== undefined) return boundedPdf(poppler, files, bound.pages);
       const job = { converter: "pdftotext", bin: poppler.pdftotext } as const;
       return versioned(job, files.signal, () => pdftotext(job.bin, files));
     }

@@ -5,7 +5,7 @@
 // outline and search inside a Book depend on (ADR-0019). Domain + ports only.
 import type { BookNotFound } from "../domain/book/book-details.js";
 import { keepsPageBreaks, recordedConverterVersion } from "../domain/book-text/converter-label.js";
-import type { ConversionAborted } from "../domain/book-text/extraction-error.js";
+import type { ConversionAborted, ConversionTimeout } from "../domain/book-text/extraction-error.js";
 import { noTextReason, whyNoFormat } from "../domain/book-text/extract-format.js";
 import { chooseFormat, type MadeFrom } from "../domain/book-text/format-stamp.js";
 import { normaliseText, ruleSetsFor } from "../domain/book-text/normalise.js";
@@ -124,7 +124,7 @@ interface SourceRead {
 function readOutlineSources(
   reader: OutlineSourceReader,
   { file, text, signal }: SourceRead,
-): Promise<Result<OutlineSources, ConversionAborted>> {
+): Promise<Result<OutlineSources, ConversionAborted | ConversionTimeout>> {
   return carriesOutlineSources(file.format) ? reader.read(file, text, signal) : Promise.resolve(ok({}));
 }
 

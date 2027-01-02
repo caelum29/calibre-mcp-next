@@ -123,7 +123,9 @@ export function createLocalOutlineSourceReader(options: LocalOutlineSourceReader
 
   return {
     // the read runs on every Book text conversion (ADR-0023): only a stopped run costs the text (#151)
-    read: (file, text, signal) =>
-      sourcesOf(file, text, anySignal(options.signal, signal)).catch((): OutlineReadResult => ok({})),
+    read: (file, text, stop) => {
+      const signal = stop !== undefined && "pageLeftMs" in stop ? stop.signal : stop;
+      return sourcesOf(file, text, anySignal(options.signal, signal)).catch((): OutlineReadResult => ok({}));
+    },
   };
 }
