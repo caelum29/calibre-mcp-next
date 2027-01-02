@@ -2,12 +2,19 @@
 // record, a file other than Markdown changed after it, an undecided Deviation, a Frozen-test
 // exception Artem has not approved yet, or no hand check of an `app-check` issue. PR #277 merged a `src/` change made after its review, PR #273 merged eight Deviations
 // with no decision recorded, and PRs #752 and #753 merged without the Code tab check their tickets name.
-import { DECISION_FORM, delegationRefusal, isDelegatedDecision, meansDelegatedDecision } from "./delegation.mjs";
+import {
+  DECISION_FORM,
+  delegationRefusal,
+  hasDelegationMark,
+  isDelegatedDecision,
+  meansDelegatedDecision,
+} from "./delegation.mjs";
 import {
   APPROVAL_FORM,
   DEVIATIONS,
   NONE,
   maskCode,
+  outsideSpans,
   pendingExceptions,
   proseOf,
   removeComments,
@@ -79,6 +86,22 @@ function deviationProblems(body, closed) {
   );
 }
 
+/**
+ * Whether `body` holds a line that decides or approves by delegation, complete or not. It only ever refuses,
+ * so it masks no fenced block that is never closed, which would hide the lines below it.
+ */
+export const holdsDelegationLine = (body) => hasDelegationMark(outsideSpans(removeComments(proseOf(body))));
+
+/**
+ * Why the delegation line of `body` cannot be checked when a closed issue was not read, unless a Deviation's
+ * own problem says it already.
+ */
+function unreadProblems(body, closed) {
+  if (closed?.failed === undefined || !holdsDelegationLine(body)) return [];
+  const said = deviationProblems(body, closed).some((problem) => problem.includes(closed.failed));
+  return said ? [] : [`the delegation line cannot be checked: ${closed.failed}`];
+}
+
 /** The Frozen-test items Artem has not approved yet, in one reason: they let the PR open, not merge. */
 function pendingProblems(body) {
   const pending = pendingExceptions(proseOf(body));
@@ -118,7 +141,12 @@ export function handCheckProblems(body, numbers) {
  * labelled `delegated` (ADR-0068), and never without them.
  */
 export function mergeProblems(body, changedFiles, closed) {
-  return [...reviewProblems(body, changedFiles), ...deviationProblems(body, closed), ...pendingProblems(body)];
+  return [
+    ...reviewProblems(body, changedFiles),
+    ...deviationProblems(body, closed),
+    ...unreadProblems(body, closed),
+    ...pendingProblems(body),
+  ];
 }
 
 /** What a body that passed mergeProblems was checked on, for a log line: the review and the Deviations. */

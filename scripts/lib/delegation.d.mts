@@ -12,6 +12,9 @@ export const DECISION_FORM: string;
 /** Whether `text`, with its code masked, holds a line that means to decide by delegation. */
 export function meansDelegatedDecision(text: string): boolean;
 
+/** Whether `text` holds a line that decides or approves by delegation, complete or not. */
+export function hasDelegationMark(text: string): boolean;
+
 /** Whether `text`, with its code masked, holds a complete decision by delegation. */
 export function isDelegatedDecision(text: string): boolean;
 

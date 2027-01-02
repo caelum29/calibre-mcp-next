@@ -11,11 +11,16 @@ const CHOICE = String.raw`[^\s*;](?:(?!\n[ \t]*(?:[-*+]|\d+[.)])[ \t])[\s\S])*?`
 const DECISION = new RegExp(
   String.raw`\bDecided by delegation \d{4}-\d{2}-\d{2}:[ \t*]*\([a-z]\)[ \t*]*${CHOICE};\s*reviewer:[ \t*]*[^\s*]`,
 );
+// the same for an approval too, in any spelling: the brake only refuses, so it reads more than what counts
+const ANY_MARK = /\b(?:decided|approved)[ \t]+by[ \t]+delegation[ \t*:]+\d{4}-\d{2}-\d{2}/i;
 /** The form of a decision by delegation, as the refusals quote it. */
 export const DECISION_FORM = "`Decided by delegation <YYYY-MM-DD>: (<letter>) <choice>; reviewer: <why>`";
 
 /** Whether `text`, with its code masked, holds a line that means to decide by delegation. */
 export const meansDelegatedDecision = (text) => DECISION_MARK.test(text);
+
+/** Whether `text` holds a line that decides or approves by delegation, complete or not. */
+export const hasDelegationMark = (text) => ANY_MARK.test(text);
 
 /** Whether `text`, with its code masked, holds a complete decision by delegation. */
 export const isDelegatedDecision = (text) => DECISION.test(text);

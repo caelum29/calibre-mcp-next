@@ -324,6 +324,8 @@ function itemAround(lines, at) {
 
 // a code span on one line: a mark quoted there is not a pending line
 const LINE_SPAN = /(`+)[^`]*?\1/g;
+/** `text` without the code spans that lie on one line. */
+export const outsideSpans = (text) => text.replaceAll(LINE_SPAN, "");
 
 /**
  * What `text` holds as still pending: the test files of each item with a `Pending Artem:` line, or the line
@@ -336,7 +338,7 @@ export function pendingExceptions(text) {
   if (from === -1) return [];
   const lines = removeComments(text.slice(from)).split("\n");
   const names = lines.flatMap((line, at) => {
-    if (!PENDING_MARK.test(line.replaceAll(LINE_SPAN, ""))) return [];
+    if (!PENDING_MARK.test(outsideSpans(line))) return [];
     const files = testFilesIn(itemAround(lines, at));
     return files.length > 0 ? files : [`"${line.trim()}"`];
   });

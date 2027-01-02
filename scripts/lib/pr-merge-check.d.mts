@@ -12,5 +12,8 @@ export function reviewedCommit(body: string): string | undefined;
  */
 export function mergeProblems(body: string, changedFiles: readonly string[], closed?: ClosedIssues): string[];
 
+/** Whether `body` holds a line that decides or approves by delegation, complete or not. */
+export function holdsDelegationLine(body: string): boolean;
+
 /** What a body that passed mergeProblems was checked on, for a log line: the review and the Deviations. */
 export function mergeRecord(body: string): string;

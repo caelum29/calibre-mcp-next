@@ -1,13 +1,18 @@
 // Whether a PR may merge (#280, #345), for guard-git and the merge-ready CI job alike: mergeProblems on
 // the files the branch changed after its code review, read from git, and the hand check of the `app-check`
-// issues it closes, read through `gh` (#759). A commit git cannot find is a problem, since the review then
+// issues it closes, read through `gh` (#759), as are the labels a decision by delegation needs and the brake
+// on delegated tickets (ADR-0068, #1010). A commit git cannot find is a problem, since the review then
 // cannot be checked; an issue `gh` cannot read is reported apart, since the hook lets such a merge through.
 import { spawnSync } from "node:child_process";
-import { closedIssues } from "./old-code-lookup.mjs";
-import { handCheckProblems, mergeProblems, reviewedCommit } from "./pr-merge-check.mjs";
+import { isDelegated } from "./delegation.mjs";
+import { gh } from "./gh-json.mjs";
+import { closedIssues, repositoryName } from "./old-code-lookup.mjs";
+import { handCheckProblems, holdsDelegationLine, mergeProblems, reviewedCommit } from "./pr-merge-check.mjs";
 
 // its acceptance criteria name a check only Artem can make in a running app
 const APP_CHECK = "app-check";
+// stands on an issue, open or closed, while no delegated PR may merge; it comes off only on Artem's word
+const BRAKE = "delegation-stopped";
 
 // a fetch over a slow line needs more than the 5 s `gh` gets
 const GIT_TIMEOUT_MS = 20_000;
@@ -47,20 +52,28 @@ function changedAfter(reviewed, { head, base, cwd }) {
   return { files: log.stdout.split("\0").filter((file) => file !== "") };
 }
 
-/** The `app-check` issues `body` closes, and why one could not be read. */
-function appCheckIssues(body, cwd) {
-  const { issues, failed } = closedIssues(body, cwd);
-  const labelled = issues.filter(({ labels }) => labels.some(({ name }) => name === APP_CHECK));
-  return { numbers: labelled.map(({ number }) => number), unread: failed };
+/**
+ * What the brake on delegated tickets holds against a PR that closes the issues `closed`. Only a PR that
+ * closes a `delegated` issue or holds a delegation line makes the lookup, and a failed one refuses it.
+ */
+function brakeProblems(body, { issues }, cwd) {
+  if (!issues.some(isDelegated) && !holdsDelegationLine(body)) return [];
+  const query = ["--label", BRAKE, "--state", "all", "--limit", "1", "--json", "number"];
+  const found = gh(["issue", "list", "--repo", repositoryName(), ...query], cwd);
+  if ("failed" in found) return [`the brake on delegated tickets could not be read (ADR-0068): ${found.failed}`];
+  return found.value.map(
+    ({ number }) =>
+      `the brake on delegated tickets is on (ADR-0068): #${number} has the label \`${BRAKE}\`, so no delegated PR merges until Artem says to go on`,
+  );
 }
 
 /** mergeProblems of `body` on what git says the branch changed after its review. */
-function reviewReadiness({ body, head, base, cwd, refresh }) {
+function reviewReadiness({ body, head, base, cwd, refresh }, closed) {
   const reviewed = reviewedCommit(body);
-  if (reviewed === undefined) return { problems: mergeProblems(body, []), gitFailed: false };
+  if (reviewed === undefined) return { problems: mergeProblems(body, [], closed), gitFailed: false };
   if (refresh !== undefined) git(cwd, "fetch", "-q", "origin", refresh);
   const { files = [], problem, gitFailed = false } = changedAfter(reviewed, { head, base, cwd });
-  const problems = mergeProblems(body, files);
+  const problems = mergeProblems(body, files, closed);
   return { problems: problem === undefined ? problems : [problem, ...problems], gitFailed };
 }
 
@@ -71,11 +84,17 @@ function reviewReadiness({ body, head, base, cwd, refresh }) {
  * would count what the PR merged from it on the server.
  */
 export function mergeReadiness(input) {
-  const { problems, gitFailed } = reviewReadiness(input);
-  const { numbers, unread } = appCheckIssues(input.body, input.cwd);
+  const { body, cwd } = input;
+  const closed = closedIssues(body, cwd);
+  const { problems, gitFailed } = reviewReadiness(input, closed);
+  const appChecks = closed.issues.filter(({ labels }) => labels.some(({ name }) => name === APP_CHECK));
+  const handChecks = handCheckProblems(
+    body,
+    appChecks.map(({ number }) => number),
+  );
   return {
-    problems: [...problems, ...handCheckProblems(input.body, numbers)],
+    problems: [...problems, ...handChecks, ...brakeProblems(body, closed, cwd)],
     gitFailed,
-    unread: unread && `the hand check was not checked: ${unread}`,
+    unread: closed.failed && `the hand check was not checked: ${closed.failed}`,
   };
 }
