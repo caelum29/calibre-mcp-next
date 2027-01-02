@@ -48,7 +48,7 @@ const LAYER_OF: [RegExp, Layer][] = [
   [/^src\/app\//, "app"],
   [/^src\/tools\//, "tools"],
   [/^src\/adapters\//, "adapters"],
-  [/^src\/(?:app|calibre-core|read|write|curation)\.module\.ts$/, "root"],
+  [/^src\/(?:app|calibre-core|read|figures|write|curation)\.module\.ts$/, "root"],
   // what the environment decides, built from the adapters once for AppModule.forRoot (#596)
   [/^src\/load-runtime\.ts$/, "root"],
   // the command line's own composition, without McpModule (ADR-0060, #991)
@@ -171,7 +171,7 @@ function contentServerViolations(files: readonly SourceFile[]): string[] {
 
 /** ADR-0019, ADR-0041: the Read, Write and Curation Slice modules never import each other; shared things are ports in the core module. */
 function sliceViolations(files: readonly SourceFile[]): string[] {
-  const slices = ["read", "write", "curation"];
+  const slices = ["read", "figures", "write", "curation"];
   return files.flatMap((f) => {
     const own = slices.find((slice) => f.path === `src/${slice}.module.ts`);
     if (!own) return [];
@@ -237,7 +237,7 @@ function splitParams(list: string): string[] {
 // ── use-cases in tools (ADR-0021) ──────────────────────────────────────────────────
 
 const USE_CASE_PATTERN =
-  "Bind the use-case over its ports with provideOverPorts (src/provide-over-ports.ts) in its Slice module (ReadModule in src/read.module.ts, WriteModule or CurationModule), and inject the bound use-case into the tool's field `run` (ADR-0021).";
+  "Bind the use-case over its ports with provideOverPorts (src/provide-over-ports.ts) in its Slice module (ReadModule in src/read.module.ts, FiguresModule, WriteModule or CurationModule), and inject the bound use-case into the tool's field `run` (ADR-0021).";
 
 /** A tool never wires providers: a use-case is bound over its ports in its Slice module. */
 function toolProviderViolations(files: readonly SourceFile[]): string[] {
@@ -674,6 +674,15 @@ describe("architecture detectors", () => {
     ).toHaveLength(1);
     expect(
       sliceViolations([file("src/read.module.ts", `import { CurationModule } from "./curation.module.js";`)]),
+    ).toHaveLength(1);
+  });
+
+  it("flags Figures importing Read, and Write importing Figures", () => {
+    expect(
+      sliceViolations([file("src/figures.module.ts", `import { ReadModule } from "./read.module.js";`)]),
+    ).toHaveLength(1);
+    expect(
+      sliceViolations([file("src/write.module.ts", `import { FiguresModule } from "./figures.module.js";`)]),
     ).toHaveLength(1);
   });
 

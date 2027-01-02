@@ -18,6 +18,8 @@ import { describeInvalidCursor } from "../../../src/domain/book/found-books.js";
 import { decodeFullTextCursor, encodeFullTextCursor } from "../../../src/domain/full-text/full-text-cursor.js";
 import { describeFullTextCursor } from "../../../src/domain/full-text/full-text-hits.js";
 import { decodeSearchCursor, encodeSearchCursor } from "../../../src/domain/book/search-cursor.js";
+import { decodeFigureCursor, encodeFigureCursor } from "../../../src/domain/figures/figure-cursor.js";
+import { describeInvalidFigureCursor } from "../../../src/domain/figures/figure-list.js";
 import { toBase64Url } from "../../../src/domain/kernel/base64url.js";
 import {
   CURSOR_KINDS,
@@ -152,6 +154,18 @@ const TOOLS: Record<CursorKind, Tool> = {
     }),
     decode: decodePassageCursor,
     describe: (tool) => describeInvalidPassageCursor({ code: "invalid_cursor", reason: "other_tool", tool }),
+  },
+  calibre_list_figures: {
+    token: encodeFigureCursor({
+      libraryId: "My_Books",
+      bookId: 8,
+      format: "pdf",
+      range: { start: 100 },
+      textFingerprint: "0".repeat(64),
+      next: 30,
+    }),
+    decode: decodeFigureCursor,
+    describe: (tool) => describeInvalidFigureCursor({ code: "invalid_cursor", reason: "other_tool", tool }),
   },
   calibre_check_metadata: {
     token: encodeCheckCursor({ libraryId: "My_Books", query: "", bookIds: [], checks: ["no_isbn"], offset: 50 }),

@@ -1,0 +1,110 @@
+[
+  {
+    "id": "en-list-figures",
+    "request": "List the figures of book 13",
+    "tags": {
+      "intent": "list-figures",
+      "difficulty": "easy",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_list_figures",
+          "arguments": {
+            "book_id": 13
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "ru-list-figures",
+    "request": "Какие рисунки есть в книге 14?",
+    "tags": {
+      "intent": "list-figures",
+      "difficulty": "easy",
+      "language": "ru",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_list_figures",
+          "arguments": {
+            "book_id": 14
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "uk-list-figures",
+    "request": "Які ілюстрації є в книзі 13? Дай перелік",
+    "tags": {
+      "intent": "list-figures",
+      "difficulty": "easy",
+      "language": "uk",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_list_figures",
+          "arguments": {
+            "book_id": 13
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-list-figures-count",
+    "request": "How many figures does book 14 have?",
+    "tags": {
+      "intent": "list-figures",
+      "difficulty": "medium",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_list_figures",
+          "arguments": {
+            "book_id": 14
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "uk-chapter-figures",
+    "request": "Які рисунки є в розділі про лінійну регресію з одним предиктором у книзі 13?",
+    "tags": {
+      "intent": "list-figures",
+      "difficulty": "hard",
+      "language": "uk",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_get_book_outline",
+          "arguments": {
+            "book_id": 13
+          }
+        },
+        {
+          "tool": "calibre_list_figures",
+          "arguments": {
+            "book_id": 13,
+            "start": 240869,
+            "end": 302589
+          }
+        }
+      ]
+    }
+  }
+]
