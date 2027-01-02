@@ -18,8 +18,15 @@ import type { FieldChanges } from "./field-values.js";
 /** Files per call: each one is read, searched for and uploaded in turn, inside the client's timeout. */
 export const MAX_FILES = 20;
 
-/** Why a path cannot be read: outside every Add root, or no regular file there. */
-export type PathRefusal = PathNotAllowed | { code: "file_not_found"; path: string };
+/** A file inside an Add root whose bytes cannot be read. */
+export interface FileUnreadable {
+  code: "file_unreadable";
+  path: string;
+  reason: "denied" | "too_large" | "read_failed";
+}
+
+/** Why a path cannot be read: outside every Add root, no regular file there, or a read that failed. */
+export type PathRefusal = PathNotAllowed | { code: "file_not_found"; path: string } | FileUnreadable;
 
 /** A file of a folder over Calibre's upload limit, refused by its size before it is read (ADR-0047). */
 export interface OversizeFile {
@@ -147,6 +154,8 @@ export function describeAddRefusal(error: AddRefusal): string {
     }
     case "file_not_found":
       return "No file is at this path. Check the path, then call again.";
+    case "file_unreadable":
+      throw new Error(`not implemented: describeAddRefusal ${error.reason}`);
     case "file_corrupted":
       return `The file is damaged or is not the format its name says (${error.detail}), so it was not uploaded.`;
     case "upload_too_large":
