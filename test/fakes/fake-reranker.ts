@@ -11,10 +11,13 @@ export class FakeReranker implements Reranker {
     this.#scoreOf = scoreOf;
   }
 
-  rerank(question: string, texts: readonly string[]): ReturnType<Reranker["rerank"]> {
+  rerank(question: string, texts: readonly string[], signal?: AbortSignal): ReturnType<Reranker["rerank"]> {
     this.calls.push({ question, texts: [...texts] });
+    if (signal?.aborted) return Promise.resolve(err({ code: "conversion_aborted" }));
     return Promise.resolve(
-      this.#scoreOf === "broken" ? err({ code: "models_unusable" }) : ok(texts.map(this.#scoreOf)),
+      this.#scoreOf === "broken"
+        ? err({ code: "models_unusable", path: "/models/reranker", reason: "broken by the test" })
+        : ok(texts.map(this.#scoreOf)),
     );
   }
 }

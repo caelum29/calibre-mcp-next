@@ -1,7 +1,10 @@
 # pnpm runs no dependency build scripts unless allowed here (strictDepBuilds fails the install on
 # any other). esbuild (via tsx/vite) needs its postinstall to fetch the platform binary.
+# onnxruntime-node ships its CPU binaries: its script only fetches CUDA files on Linux. protobufjs's only prints a warning.
 allowBuilds:
   esbuild: true
+  onnxruntime-node: false
+  protobufjs: false
 # Agent skills a dependency ships: pnpm asks before linking one. None is linked here (#693).
 permissions:
   "@cloudflare/oxlint-config":

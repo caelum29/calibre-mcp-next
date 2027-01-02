@@ -138,6 +138,10 @@ describe("toolCallLevel", () => {
     expect(toolCallLevel({ isError: true, errorCode: "format_file_missing" })).toBe("warn");
   });
 
+  it("logs model files that are not there as this machine's fault (#992)", () => {
+    expect(toolCallLevel({ isError: true, errorCode: "models_missing" })).toBe("error");
+  });
+
   it.each([
     [false, undefined, "info"],
     [true, "invalid_query", "warn"],

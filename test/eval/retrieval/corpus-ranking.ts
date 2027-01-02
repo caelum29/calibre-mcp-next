@@ -11,7 +11,7 @@ const TOP_K = 10;
 
 /** A ranking by these models; without a reranker it keeps the fused order. */
 export function corpusRanking({ embedder, reranker }: { embedder: Embedder; reranker?: Reranker }): Ranking {
-  const index = memoryIndexStore();
+  const index = memoryIndexStore(embedder.description);
   return {
     indexBook: async (book) => index.replaceBook(LIBRARY, await indexedText(book, embedder)),
     ask: async ({ query, mode, bookId, figures }) => {
