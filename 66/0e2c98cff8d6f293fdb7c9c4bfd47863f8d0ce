@@ -1,0 +1,21 @@
+test/e2e/index-build.test.ts
+  s_3bd51e62e7528c::t_96fcef6b2be5f7 37-40,143,161
+src/app/ports/storage.ts
+  s_3bd51e62e7528c::t_5953eff7cdd915 50-52
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "660e2c98cff8d6f293fdb7c9c4bfd47863f8d0ce",
+  "prompts": {},
+  "sessions": {
+    "s_3bd51e62e7528c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8bd2952a-f26f-4751-9e8e-de17603005d1",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
