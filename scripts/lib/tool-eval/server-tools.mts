@@ -56,6 +56,11 @@ export function connectServer(repoRoot: string, serverUrl: string): Promise<Serv
   return connectServerWith(repoRoot, serverUrl, { CALIBRE_MCP_ENABLE_WRITE: "1" });
 }
 
+/** The environment a script starts this repo's server with; `extra` wins over what is set here. */
+export function serverEnvironment(serverUrl: string, extra: Readonly<Record<string, string>>): Record<string, string> {
+  throw new Error(`not implemented: ${serverUrl} ${Object.keys(extra).join()}`);
+}
+
 /** An MCP client of this repo's server, started from `repoRoot` against `serverUrl` with `gate` as its only extra environment. */
 export async function connectClient(
   repoRoot: string,
