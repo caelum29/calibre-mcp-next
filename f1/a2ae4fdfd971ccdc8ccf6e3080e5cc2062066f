@@ -1,0 +1,25 @@
+GLOSSARY.md
+  s_ab728dd5ada250::t_1de25096d7d005 120-130
+docs/adr/0023-outline-sources-are-read-at-conversion-and-cached-with-the-book-text.md
+  s_ab728dd5ada250::t_a25e50eec86f92 19-22
+docs/adr/0070-a-book-text-is-identified-by-its-text-fingerprint.md
+  s_ab728dd5ada250::t_7dc8952098014a 1-53
+docs/adr/README.md
+  s_ab728dd5ada250::t_66867b1e23cb9e 89
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f1a2ae4fdfd971ccdc8ccf6e3080e5cc2062066f",
+  "prompts": {},
+  "sessions": {
+    "s_ab728dd5ada250": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "abce3dcf-64db-498c-b102-8ba0adc1271c",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
