@@ -39,8 +39,9 @@ export function claimIndex(
   if (taken.value) return busy(file, taken.value);
 
   let booksDone = 0;
-  /** Released or taken over; or `damage`, which every later write meets again. */
+  /** Released, taken over or met damage. */
   let isOver = false;
+  /** Answered to every later write, without another look at the file. */
   let damage: IndexError | undefined;
 
   function end(): void {

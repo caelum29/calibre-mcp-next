@@ -53,7 +53,7 @@ export function lookInto<T>(file: string, look: Look<T>): Result<T, IndexError> 
   const { libraryId, busyTimeoutMs } = look.wanted;
   // SQLite would make the file
   if (!statSync(file, { throwIfNoEntry: false })) return err({ code: "index_missing", libraryId });
-  // read-only, as the last connection that may write folds the log into the file when it closes
+  // read-only: such a connection leaves the file as it is, also when it closes
   const db = new DatabaseSync(file, { readOnly: true, ...(busyTimeoutMs !== undefined && { timeout: busyTimeoutMs }) });
   try {
     return examine(db, file, look);

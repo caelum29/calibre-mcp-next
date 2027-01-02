@@ -6,6 +6,7 @@ import type { IndexError } from "../../domain/index-file/index-error.js";
 import { ok, type Result } from "../../domain/kernel/result.js";
 import type { IndexFiles } from "./index-files.js";
 import { onFile } from "./sqlite-failure.js";
+import { closeWithoutCheckpoint } from "./sqlite/close-without-checkpoint.js";
 import { type LibraryIndex, libraryIndex } from "./sqlite/library-index.js";
 import { decodeVector } from "./vector-blob.js";
 import { claimIndex } from "./writer-claim.js";
@@ -33,8 +34,8 @@ export function createSqliteIndexStore({ files, clock, decode = decodeVector }: 
   const open = new Map<string, { index: LibraryIndex; mark: string | undefined }>();
   const claims = new Set<WriterClaim>();
 
-  function letGo(libraryId: string): void {
-    open.get(libraryId)?.index.close();
+  function letGo(libraryId: string, how: "close" | "abandon" = "close"): void {
+    open.get(libraryId)?.index[how]();
     open.delete(libraryId);
   }
 
@@ -51,7 +52,7 @@ export function createSqliteIndexStore({ files, clock, decode = decodeVector }: 
       open.set(libraryId, { index, mark: fileMark(path) });
       return ok(index);
     } catch (error) {
-      connection.value.close();
+      closeWithoutCheckpoint(connection.value);
       throw error;
     }
   }
@@ -65,11 +66,8 @@ export function createSqliteIndexStore({ files, clock, decode = decodeVector }: 
       const index = indexOf(libraryId, create);
       return index.ok ? ok(fn(index.value)) : index;
     });
-    if (!result.ok && result.error.code === "index_damaged") {
-      // nothing is remembered of it, so that a new file is found without a restart
-      open.get(libraryId)?.index.abandon();
-      open.delete(libraryId);
-    }
+    // nothing is remembered of a damaged file, so that a new one is found without a restart
+    if (!result.ok && result.error.code === "index_damaged") letGo(libraryId, "abandon");
     return result;
   }
 
