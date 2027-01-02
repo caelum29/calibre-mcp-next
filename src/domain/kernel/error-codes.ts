@@ -74,4 +74,10 @@ export type ErrorCode =
   /** The conversion was stopped before it ended: the server is shutting down. Retryable. */
   | "conversion_aborted"
   /** The converter for this Format (pdftotext, ebook-convert) is not installed. */
-  | "converter_missing";
+  | "converter_missing"
+  /** A model file could not be fetched: no connection, a cut one, or a folder that takes no file. */
+  | "download_failed"
+  /** A model file fails its check: it is not the pinned one. */
+  | "models_unusable"
+  /** The disk has no room for what is to be written. */
+  | "disk_full";
