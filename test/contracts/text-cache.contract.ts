@@ -1,12 +1,12 @@
 // What the TextCache port promises (ADR-0019), stated once and run against the in-memory fake and
-// the file adapter: the key is Library ID, book id, Format and last_modified, an entry comes back
+// the file adapter: the key is Library ID, book id, Format and what the text was made from (ADR-0071), an entry comes back
 // whole with its Outline sources (ADR-0023), and the least recently used entries go first when the
 // total size passes the limit.
 import { describe, expect, it } from "vitest";
 import type { CachedText, TextCache, TextCacheKey } from "../../src/app/ports/storage.js";
 import { TEXT_RULES_VERSION } from "../../src/domain/book-text/text-identity.js";
 import type { OutlineSources } from "../../src/domain/outline/outline-sources.js";
-import { SOME_IDENTITY } from "../fakes/text-identity.js";
+import { fromLastModified, SOME_IDENTITY, SOME_STAMP } from "../fakes/text-identity.js";
 
 /** Makes an empty cache that holds at most `maxBytes`. */
 export type MakeTextCache = (maxBytes: number) => Promise<TextCache>;
@@ -15,7 +15,7 @@ const key = (over: Partial<TextCacheKey> = {}): TextCacheKey => ({
   libraryId: "My Books",
   bookId: 7,
   format: "epub",
-  lastModified: "2026-11-01T09:00:00+00:00",
+  madeFrom: SOME_STAMP,
   ...over,
 });
 
@@ -86,7 +86,11 @@ export function describeTextCacheContract(name: string, make: MakeTextCache): vo
     });
 
     it.each([
-      ["a new last_modified", { lastModified: "2026-11-02T09:00:00+00:00" }],
+      ["a Format file of another size", { madeFrom: { ...SOME_STAMP, size: 1235 } }],
+      ["a Format file changed at another time", { madeFrom: { ...SOME_STAMP, mtime: "2026-11-02T09:00:00+00:00" } }],
+      // the same moment in another spelling: the mtime is compared as Calibre sent it
+      ["the same mtime written another way", { madeFrom: { ...SOME_STAMP, mtime: "2026-11-01T09:00:00.123456Z" } }],
+      ["a Format that lost its stamp", { madeFrom: fromLastModified(SOME_STAMP.mtime) }],
       ["another Format", { format: "pdf" }],
       ["another Book", { bookId: 8 }],
       ["another Library", { libraryId: "Other" }],
@@ -94,6 +98,14 @@ export function describeTextCacheContract(name: string, make: MakeTextCache): vo
       const cache = await make(1_000_000);
       await cache.put(key(), entry("text"));
       expect(await cache.get(key(change))).toBeUndefined();
+    });
+
+    it("gives back a text made from a Book's last_modified, and misses it under a new one", async () => {
+      const cache = await make(1_000_000);
+      await cache.put(key({ madeFrom: fromLastModified("2026-11-01T09:00:00+00:00") }), entry("text"));
+      const same = await cache.get(key({ madeFrom: fromLastModified("2026-11-01T09:00:00+00:00") }));
+      const changed = await cache.get(key({ madeFrom: fromLastModified("2026-11-02T09:00:00+00:00") }));
+      expect([same?.text, changed]).toEqual(["text", undefined]);
     });
 
     it("replaces the entry put again under the same key", async () => {

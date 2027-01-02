@@ -108,7 +108,7 @@ export class BookRecordsPart extends LibraryPart {
     return Promise.resolve(ok(summaries));
   }
 
-  book(libraryId: string, id: number) {
+  book(libraryId: string, id: number): Promise<Result<Book | undefined, ContentServerError>> {
     const failure = this.failure ?? this.#bookFailure;
     if (failure) return Promise.resolve(err(failure));
     if (!this.serves(libraryId)) return Promise.resolve(this.notFound());
