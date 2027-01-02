@@ -10,13 +10,15 @@ import { err, ok, type Result } from "../kernel/result.js";
  * named none and there is no usable Default Library (`no_default`), or is a write that named none
  * while more than one Library is served (`write_needs_library`, ADR-0026).
  */
-export type LibraryNotFoundReason = "unknown" | "no_default" | "write_needs_library";
+export type LibraryNotFoundReason = "unknown" | "unknown_setting" | "no_default" | "write_needs_library";
 
 /** The call named no served Library (`libraryId` null: it named none). */
 export interface LibraryNotFound {
   code: "library_not_found";
   reason: LibraryNotFoundReason;
   libraryId: string | null;
+  /** What CALIBRE_MCP_LIBRARY says, when it is the setting that names no served Library. */
+  setting?: string;
   /** The Library IDs the Content Server serves, so the message can offer them. */
   known: string[];
 }

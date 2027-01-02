@@ -14,12 +14,15 @@ import type {
   UnboundLibraryRequest,
   UnboundResolutionError,
 } from "./ports/library-resolver.js";
+import type { Settings } from "./ports/runtime.js";
 
 type LibraryResolverServer = Pick<ContentServer, "bookSummaries" | "libraryInfo" | "search">;
 
 /** The ports the resolver composes. */
 export interface LibraryResolverPorts {
   server: LibraryResolverServer;
+  /** Read for the Default Library a user set; without it the Content Server's own is the default. */
+  settings?: Pick<Settings, "library">;
 }
 
 /** A {@link BookResolver}, which is the LibraryResolver too, over the given ports. */

@@ -8,11 +8,14 @@ import type { LibraryListing } from "../domain/library/library-listing.js";
 import { listedNames } from "../domain/library/named-searches.js";
 import { ok, type Result } from "../domain/kernel/result.js";
 import type { ContentServer } from "./ports/content-server.js";
+import type { Settings } from "./ports/runtime.js";
 
 type ListLibrariesServer = Pick<ContentServer, "bookCount" | "customColumns" | "libraryInfo" | "namedSearches">;
 
 export interface ListLibrariesPorts {
   server: ListLibrariesServer;
+  /** Read for the Default Library a user set, which is the one marked. */
+  settings?: Pick<Settings, "library">;
 }
 
 export async function listLibraries(ports: ListLibrariesPorts): Promise<Result<LibraryListing, ContentServerError>> {
