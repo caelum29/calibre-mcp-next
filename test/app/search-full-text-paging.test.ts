@@ -60,6 +60,7 @@ function session(server: FakeContentServer, snippetCostMs = 0) {
       },
       search: (library, query, page) => server.search(library, query, page),
       searchTerms: (library) => server.searchTerms(library),
+      bookSummaries: (library, ids) => server.bookSummaries(library, ids),
     },
     libraries: createLibraryResolver({ server }),
     stemmer: createSnowballStemmer(),

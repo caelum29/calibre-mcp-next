@@ -1,7 +1,7 @@
 // The day rule (#393): the day a human set in Calibre, read back from the UTC instant Calibre stores
 // for local midnight, right for Libraries from UTC−11 to UTC+12.
 import { describe, expect, it } from "vitest";
-import { calendarDay } from "../../../src/domain/book/calendar-day.js";
+import { calendarDay, publicationYear } from "../../../src/domain/book/calendar-day.js";
 
 describe("calendarDay", () => {
   it("should_read_book_8s_kyiv_midnight_as_the_first_of_june", () => {
@@ -34,5 +34,11 @@ describe("calendarDay", () => {
 
   it("should_give_back_a_value_it_cannot_read_as_it_came", () => {
     expect(calendarDay("sometime in May")).toBe("sometime in May");
+  });
+});
+
+describe("publicationYear", () => {
+  it("should_give_no_year_for_a_hand_mangled_date_that_only_holds_one", () => {
+    expect(publicationYear("about 1813- or so")).toBeUndefined();
   });
 });
