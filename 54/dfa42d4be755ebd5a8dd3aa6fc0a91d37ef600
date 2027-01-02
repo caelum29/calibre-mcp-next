@@ -1,0 +1,19 @@
+.claude/skills/run-ticket/DELEGATED.md
+  s_bbb8587def7dfb::t_064ed07d8de143 45,63-64,80-81
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "54dfa42d4be755ebd5a8dd3aa6fc0a91d37ef600",
+  "prompts": {},
+  "sessions": {
+    "s_bbb8587def7dfb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b307998e-8e5c-402d-a488-833822d23d72",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
