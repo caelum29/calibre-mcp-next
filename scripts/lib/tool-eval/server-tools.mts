@@ -2,6 +2,7 @@
 // Write gate on (so write tools are listed and a wrong pick can be seen), and pointed at a Content
 // Server that serves only the Test library. The runner sends it read calls only (run.mts). A second
 // server with the gate off serves the cases that ask for it (#36).
+import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/client";
 import { getDefaultEnvironment, StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { asJson, type CatalogTool } from "./case.mjs";
@@ -11,6 +12,11 @@ import type { RecordedCall } from "./score.mjs";
 
 /** The only Library the eval may run against (docs/test-library.md). */
 export const TEST_LIBRARY = "test-library";
+
+// Script calls must stay out of the user's Server log (#891). One folder, so the key that signs a
+// Preview's confirmation outlives a run; found from this file, so a --server-ref worktree, which is
+// deleted after the run, never holds it.
+const DATA_DIR = join(import.meta.dirname, "../../..", "reports", "data-dir");
 
 /** The connected server: its tools, the ones a client always loads, a runner, and a way to stop it. */
 export interface ServerTools {
@@ -58,10 +64,11 @@ export function connectServer(repoRoot: string, serverUrl: string): Promise<Serv
 
 /** The environment a script starts this repo's server with; `extra` wins over what is set here. */
 export function serverEnvironment(serverUrl: string, extra: Readonly<Record<string, string>>): Record<string, string> {
-  throw new Error(`not implemented: ${serverUrl} ${Object.keys(extra).join()}`);
+  // only what the server needs: no API key or other secret reaches it
+  return { ...getDefaultEnvironment(), CALIBRE_MCP_DATA_DIR: DATA_DIR, ...extra, CALIBRE_MCP_SERVER_URL: serverUrl };
 }
 
-/** An MCP client of this repo's server, started from `repoRoot` against `serverUrl` with `gate` as its only extra environment. */
+/** An MCP client of this repo's server, started from `repoRoot` against `serverUrl` with `gate` as the extra environment (see `serverEnvironment`). */
 export async function connectClient(
   repoRoot: string,
   serverUrl: string,
@@ -71,8 +78,7 @@ export async function connectClient(
     command: process.execPath,
     args: ["--import", "tsx", "src/main.ts"],
     cwd: repoRoot,
-    // only what the server needs: no API key or other secret reaches it
-    env: { ...getDefaultEnvironment(), ...gate, CALIBRE_MCP_SERVER_URL: serverUrl },
+    env: serverEnvironment(serverUrl, gate),
     stderr: "ignore",
   });
   const client = new Client({ name: "calibre-mcp-tool-eval", version: "0" });
@@ -80,7 +86,7 @@ export async function connectClient(
   return client;
 }
 
-/** As `connectServer`, with `gate` as the only extra environment the server gets (`pnpm test-library:call`, and the eval's server with the gate off). */
+/** As `connectServer`, with `gate` as the extra environment (`pnpm test-library:call`, and the eval's server with the gate off). */
 export async function connectServerWith(
   repoRoot: string,
   serverUrl: string,
