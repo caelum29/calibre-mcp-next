@@ -1,0 +1,19 @@
+test/scripts/delegation-replay/review.test.ts
+  s_d9eccd801c96fc::t_6e7a974b9e78d3 141-155
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d7e0f1f8de54dcbdadef59dd5039a89a7ca0584c",
+  "prompts": {},
+  "sessions": {
+    "s_d9eccd801c96fc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3a581df8-9263-4155-8f9e-c7c031adc187",
+        "model": "unknown"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
