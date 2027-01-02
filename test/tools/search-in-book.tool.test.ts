@@ -286,7 +286,7 @@ describe("calibre_search_in_book", () => {
     const start = CHAPTERS.indexOf("Chapter 2");
     expect(textOf(result)).toContain(
       `- Passage at offset ${CHAPTERS.indexOf("lamp")}, section ${start}–${CHAPTERS.length} (its titles are the first line):\n` +
-        `[untrusted ${fakeNonce(1)}]\nChapter 2\n`,
+        `[untrusted ${fakeNonce(1)}]\nChapter 2 — The lamp goes out.\n`,
     );
     expect(result.structuredContent).toMatchObject({
       passages: [{ page: null, section: { start, end: CHAPTERS.length } }],

@@ -30,7 +30,7 @@ const at = (text: string, words: string): number => text.indexOf(words);
 // enough lines for the chapter detector to take the headings
 const PROSE = "The keeper counted the ships that passed in the night.\n".repeat(20);
 const CHAPTERS = `Chapter 1\n${PROSE}\nChapter 2\nThe lamp goes out.\n${PROSE}`;
-const CHAPTER_2 = { label: ["Chapter 2"], start: at(CHAPTERS, "Chapter 2"), end: CHAPTERS.length };
+const CHAPTER_2 = { label: ["Chapter 2 — The lamp goes out."], start: at(CHAPTERS, "Chapter 2"), end: CHAPTERS.length };
 
 function setup() {
   const server = new FakeContentServer({ info: { libraries: [myBooks], defaultLibraryId: myBooks.id } });
