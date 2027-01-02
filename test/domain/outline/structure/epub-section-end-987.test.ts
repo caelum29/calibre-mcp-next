@@ -209,7 +209,7 @@ describe("the end of an EPUB section (#987)", () => {
     expect(ends(book).Wicks).toBe(book.text.indexOf("## Summary"));
   });
 
-  it.each(["## CHAPTER 1", "## 1", "## IV", "## Part II"])(
+  it.each(["## CHAPTER 1", "## 1", "## IV", "## Part II", "## CHAPTER ONE", "## Appendix A"])(
     "keeps its end when all it opens with is %s and its title stands in other words",
     (number) => {
       const body = `${part(number)}${part("## Routing")}`;
@@ -236,6 +236,16 @@ describe("the end of an EPUB section (#987)", () => {
     ]);
     const end = book.text.indexOf("## Summary");
     expect(ends(book)).toMatchObject({ Alpha: end, Oil: end });
+  });
+
+  it("does not end the section above before a chapter that only counts has ended", () => {
+    const book = epub([
+      { entry: "Alpha", body: part("# Alpha") },
+      { entry: "Routing in depth", level: 2, body: part("# CHAPTER 1") + part("# Routing") },
+      NEXT,
+    ]);
+    const end = book.text.indexOf("## Beta");
+    expect(ends(book)).toMatchObject({ Alpha: end, "Routing in depth": end });
   });
 
   it("reads a text of very many headings", () => {

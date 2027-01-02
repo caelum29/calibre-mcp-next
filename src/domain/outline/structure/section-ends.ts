@@ -6,10 +6,14 @@ import { normalizeTitle } from "./front-matter-titles.js";
 import { type Heading, scanHeadings } from "./headings.js";
 import type { SectionRange } from "./sections.js";
 
+const LABEL_WORDS = "chapter|part|section|appendix|глава|часть|раздел|розділ|частина|додаток";
+
 // the number a title or a heading may lead with, which the other one may leave out. A roman one alone needs its
 // dot, colon or bracket: "Vi basics" has no number
-const NUMBER_LABEL =
-  /^\s*(?:(?:chapter|part|section|appendix|глава|часть|раздел|розділ|частина|додаток)\s+(?:\d+(?:\.\d+)*|[ivxl]+)[.:)]?|\d+(?:\.\d+)*[.:)]?|[ivxl]+[.:)])\s+(?=\S)/iu;
+const NUMBER_LABEL = new RegExp(
+  String.raw`^\s*(?:(?:${LABEL_WORDS})\s+(?:\d+(?:\.\d+)*|[ivxl]+)[.:)]?|\d+(?:\.\d+)*[.:)]?|[ivxl]+[.:)])\s+(?=\S)`,
+  "iu",
+);
 
 /** A title's words without its number. */
 const unnumbered = (title: string): string => normalizeTitle(title.replace(NUMBER_LABEL, ""));
@@ -17,9 +21,9 @@ const unnumbered = (title: string): string => normalizeTitle(title.replace(NUMBE
 /** Whether a heading says the entry's title, whatever number either of them leads with. */
 const saysTitle = (heading: Heading, title: string): boolean => unnumbered(heading.title) === unnumbered(title);
 
-// a heading that only counts says which chapter it is, not where its title stands or how deep it is
-const NUMBER_ONLY =
-  /^(?:(?:chapter|part|section|appendix|глава|часть|раздел|розділ|частина|додаток) )?(?:\d+(?: \d+)*|[ivxl]+)$/u;
+// a heading that only counts says which chapter it is, not where its title stands or how deep it is. After
+// "chapter" or "part" any one word counts, as it may be spelled out ("One") or a letter
+const NUMBER_ONLY = new RegExp(String.raw`^(?:(?:${LABEL_WORDS}) \S+(?: \d+)*|\d+(?: \d+)*|[ivxl]+)$`, "u");
 
 const onlyNumbers = (headings: readonly Heading[]): boolean =>
   headings.every((heading) => NUMBER_ONLY.test(normalizeTitle(heading.title)));
@@ -63,7 +67,7 @@ function openingHeadings(text: string, stretch: readonly Heading[], from: number
   return stretch.slice(0, count);
 }
 
-/** The headings that are one entry's own, and the number of `#` its level has in the text. */
+/** The headings that are one entry's own, and the number of `#` its level has in the text, 0 when none shows it. */
 interface Own {
   headings: Heading[];
   depth: number;
@@ -76,7 +80,7 @@ const shallowest = (headings: readonly Heading[]): number =>
  * The entry's own headings: those its section opens with and, when none of them says its title, those further
  * down that do, since a document may open with something else. Its depth is that of the opening one that says
  * its title. Else it is the shallowest of its own ones, and of one before its start that says its title, where
- * the entry's document was found late. Null when no heading can be taken for the entry's title.
+ * the entry's document was found late. Null when it has no heading of its own.
  */
 function ownHeadings(text: string, headings: readonly Heading[], { title, before, from, to }: Stretch): Own | null {
   const stretch = within(headings, from, to);
@@ -86,7 +90,9 @@ function ownHeadings(text: string, headings: readonly Heading[], { title, before
   if (named.length > 0) return { headings: opening, depth: shallowest(named) };
   const below = stretch.slice(opening.length).filter(says);
   const own = [...opening, ...below];
-  if (own.length === 0 || (below.length === 0 && onlyNumbers(opening))) return null;
+  if (own.length === 0) return null;
+  // depth 0 is a level no heading has: the section keeps its end, and the ones above do not end before it
+  if (below.length === 0 && onlyNumbers(opening)) return { headings: opening, depth: 0 };
   const early = below.length > 0 ? [] : within(headings, before, from).filter(says);
   return { headings: own, depth: shallowest([...own, ...early]) };
 }
@@ -146,8 +152,8 @@ function ownEnds(
 
 /**
  * The sections of an EPUB table of contents, each ended before the first heading of its level or higher that
- * is no entry's own. A section without a heading of its own has no level in the text and keeps its end. A
- * section does not end before an entry under it has ended; one without its own heading ends with the one
+ * is no entry's own. A section with no heading of its own, or whose headings only count it, keeps its end. A
+ * section does not end before an entry under it has ended; one without a heading of its own ends with the one
  * above it at the latest.
  */
 export function endAtUnlistedHeadings(
