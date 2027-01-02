@@ -75,6 +75,13 @@ describe.skipIf(process.platform === "win32")("a conversion given its length", (
     expect(await allGone([converter, worker])).toBe(true);
   });
 
+  it("counts the length from the call, not from the first run", async () => {
+    const ebookConvert = script("late-convert", `printf words > "$2"`);
+    const ticks = [0];
+    const extractor = createLocalTextExtractor({ converters: { ebookConvert }, now: () => ticks.shift() ?? 5000 });
+    expect(await extractor.extract(epub, undefined, { timeoutMs: 5000 })).toEqual(timedOut("epub", 5));
+  });
+
   it("converts the whole PDF, not a page range", async () => {
     const pdftotext = script(
       "whole-pdftotext",
