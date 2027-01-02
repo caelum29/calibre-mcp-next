@@ -78,7 +78,7 @@ function openingHeadings(text: string, stretch: readonly Heading[], from: number
   return stretch.slice(0, count);
 }
 
-/** The headings that are one entry's own, and the number of `#` its level has in the text, 0 when none shows it. */
+/** The headings that are one entry's own, and the number of `#` its level has in the text. */
 interface Own {
   headings: Heading[];
   depth: number;
@@ -93,8 +93,8 @@ const shallowest = (headings: readonly Heading[]): number =>
  * The entry's own headings: those its section opens with and, when none of them says its title, those further
  * down that do, since a document may open with something else. Its depth is that of the opening one that says
  * its title. Else it is the shallowest of its own ones, and of one before its start that says its title, where
- * the entry's document was found late, or 0 when all it has is a number it opens with. Null when it has no
- * heading of its own.
+ * the entry's document was found late. Null when the text shows no level: it has no heading of its own, or
+ * only a bare number it opens with.
  */
 function ownHeadings(text: string, headings: readonly Heading[], { title, before, from, to }: Stretch): Own | null {
   const stretch = within(headings, from, to);
@@ -104,11 +104,10 @@ function ownHeadings(text: string, headings: readonly Heading[], { title, before
   if (named.length > 0) return { headings: opening, depth: shallowest(named), shownAt: from };
   const below = stretch.slice(opening.length).filter(says);
   const own = [...opening, ...below];
-  if (own.length === 0) return null;
   // the title stands further down, so nothing above it ends the section
   if (below[0]) return { headings: own, depth: shallowest(own), shownAt: below[0].start };
-  // depth 0 is a level no heading has: the section keeps its end, and the ones above do not end before it
-  if (onlyNumbers(opening)) return { headings: opening, depth: 0, shownAt: from };
+  // also true when it opens with no heading at all
+  if (onlyNumbers(opening)) return null;
   const early = within(headings, before, from).filter(says);
   return { headings: own, depth: shallowest([...own, ...early]), shownAt: from };
 }
