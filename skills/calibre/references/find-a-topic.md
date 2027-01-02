@@ -23,6 +23,6 @@ They chain:
 - Reading further: pass the Cursor of the last window back to `calibre_read_book`.
 
 Answer from the text you read, and say which Book it came from, and which
-chapter when you know it: a Passage of `calibre_search_in_book` and a window of `calibre_read_book`
-name their section and, in a PDF, their page; when they name none, the outline may. A snippet or an
-excerpt is a lead: read around it before quoting it as the Book's view.
+chapter when you know it: a Passage of `calibre_search_in_book` names its section and, in a PDF, its
+page; for other text the outline tells you. A snippet or an excerpt
+is a lead: read around it before quoting it as the Book's view.
