@@ -266,6 +266,12 @@ now, out of how many the Library has. A Book made by another version of any of t
 cannot be indexed, such as a scan with no text layer, are a count of their own.
 _Avoid_: index status, progress
 
+**Search models**:
+The two models that search by meaning runs on this computer: the embedder, which turns a text into a
+vector, and the reranker, which orders what was found. Their files are pinned, and `models download`
+puts them into the models folder.
+_Avoid_: LLM, AI model
+
 **Calibre full-text search**:
 Calibre's own book-level full-text index, queried through the Content Server. Needs no Index of ours
 and has no location below the Book.
