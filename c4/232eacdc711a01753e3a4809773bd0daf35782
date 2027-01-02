@@ -1,0 +1,30 @@
+test/domain/book-text/fence-legend.test.ts
+  s_5c4f75fa905b7f::t_7516b9b75cc0d2 43
+test/catalog/catalog-lint.ts
+  s_5c4f75fa905b7f::t_baaf013193694f 99-103
+src/tools/search-in-book.tool.ts
+  s_5c4f75fa905b7f::t_9c9e52cbcdd484 2-3,15,68-69,93-98
+  s_5c4f75fa905b7f::t_112c5d2ef5cc0c 70-72
+src/app/search-in-book.ts
+  s_5c4f75fa905b7f::t_9c9e52cbcdd484 3-4,21,29,135,138,140,147-148,152-153,173
+skills/calibre/references/find-a-topic.md
+  s_5c4f75fa905b7f::t_9c9e52cbcdd484 23-24
+src/domain/passages/book-passages.ts
+  s_5c4f75fa905b7f::t_9c9e52cbcdd484 1-3,6,12-14,28,66-80,85
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c4232eacdc711a01753e3a4809773bd0daf35782",
+  "prompts": {},
+  "sessions": {
+    "s_5c4f75fa905b7f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b1a88ee3-ad18-407f-b241-9230d594be25",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
