@@ -1,22 +1,21 @@
 // Use-case: open a Book's PDF in the Reader at a page or a character offset (ADR-0051, #713, #715).
-// Loads the Book, checks it has a PDF, finds the place from the page breaks of its Book text, names the
-// Outline section there, and issues the Reader's Handle for the file's current version. Without the
-// Book text a page still opens, its page count unknown; an offset does not. Domain + ports only.
+// Loads the Book, checks it has a PDF, asks outline/place.ts for the page and the section there, and issues
+// the Reader's Handle for the file's current version. Without the Book text or its page breaks a page still
+// opens, its page count unknown; an offset does not. Domain + ports only.
 import { chooseExtractFormat } from "../domain/book-text/extract-format.js";
-import { pdfPageAt, pdfPageSpans, type PageSpan } from "../domain/book-text/page-offsets.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
 import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
 import type { LibraryNotFound } from "../domain/library/library-choice.js";
-import { buildOutline, sectionTitleAt } from "../domain/outline/book-outline.js";
+import { bookPlaces, pageLabelAt, pageSpanAt, placeAt, type BookPlaces } from "../domain/outline/place.js";
 import { issueReaderHandle, type OpenedPlace } from "../domain/widget/reader-handle.js";
 import { QUOTE_CHARS, quoteAt } from "../domain/widget/reader-quote.js";
 import type {
   InvalidPlace,
   NoPdf,
   OffsetOutOfRange,
+  OffsetWithoutPage,
   PageOutOfRange,
-  PdfPages,
   ShownBook,
   ShownHighlight,
   ShownPlace,
@@ -59,7 +58,7 @@ export interface ShowBookResult extends ShownBook, ShownPlace, ShownHighlight {
 }
 
 /** What stops the Book from opening once the Library is chosen. */
-type ShowInError = BookTextError | NoPdf | PageOutOfRange | OffsetOutOfRange | InvalidPlace;
+type ShowInError = BookTextError | NoPdf | PageOutOfRange | OffsetOutOfRange | OffsetWithoutPage | InvalidPlace;
 
 export type ShowBookError = ContentServerError | LibraryNotFound | InvalidPlace | InLibrary<ShowInError>;
 
@@ -158,50 +157,53 @@ function foreignText(formats: string[], { format, offset }: ShowBookRequest): In
 }
 
 /** The place the Book opens at: the page, and what its Book text says of it. */
-type Place = Pick<ShownBook, "page" | "pages"> & ShownPlace;
+type Place = Pick<ShownBook, "page" | "pages" | "noPageBreaks"> & ShownPlace;
 
-/** Without the Book text a page still opens, its count unknown; a character offset means nothing then. */
+/**
+ * Without the Book text a page still opens, its count unknown; a character offset means nothing then. So
+ * it is with a Book text that has no page breaks: nothing says which page an offset stands on.
+ */
 function placeIn(
   book: Result<BookText, BookTextError>,
   { page = 1, offset }: ShowBookRequest,
-): Result<Place, BookTextError | PageOutOfRange | OffsetOutOfRange> {
-  if (book.ok) return offset === undefined ? placeOfPage(book.value, page) : placeOfOffset(book.value, offset);
-  if (offset !== undefined) return book;
-  const pages = pagesAt(null, page);
-  return pages.ok ? ok({ page, pages: pages.value, offset: null, quote: null, section: null }) : pages;
-}
-
-/** The place of a page: its section is the one holding the page's start (#715). */
-function placeOfPage({ text, outlineSources }: BookText, page: number): Result<Place, PageOutOfRange> {
-  const pages = pagesAt(pdfPageSpans(text), page);
-  if (!pages.ok) return pages;
-  const start = pages.value?.span.start ?? 0;
-  const section = sectionTitleAt(buildOutline(text, outlineSources), start);
-  return ok({ page, pages: pages.value, offset: null, quote: null, section });
-}
-
-/**
- * The place of an offset: its page, the quote there, and the section holding the character itself,
- * since a section often starts below its page's running header (decided by Artem 2026-12-19, #715).
- */
-function placeOfOffset({ text, outlineSources }: BookText, offset: number): Result<Place, OffsetOutOfRange> {
+): Result<Place, BookTextError | PageOutOfRange | OffsetOutOfRange | OffsetWithoutPage> {
+  if (!book.ok) return offset === undefined ? uncountedPage(page) : book;
+  const { text } = book.value;
+  const places = bookPlaces(book.value);
+  const { pageStarts } = places;
+  if (pageStarts === null) {
+    return offset === undefined
+      ? uncountedPage(page, { noPageBreaks: true })
+      : err({ code: "invalid_position", reason: "no_page_breaks" });
+  }
+  const pages = { count: pageStarts.length };
+  if (offset === undefined) {
+    const start = pageStarts[page - 1];
+    if (start === undefined) return err({ code: "invalid_position", page, pageCount: pages.count });
+    // the section holding the page's start (#715)
+    const section = sectionTitle(places, start);
+    return ok({ page, pages: { ...pages, span: pageSpanAt(text, start) }, offset: null, quote: null, section });
+  }
   if (offset < 0 || offset >= text.length) return err({ code: "invalid_position", offset, totalChars: text.length });
-  const spans = pdfPageSpans(text);
-  const page = pdfPageAt(spans, offset);
-  const span = spans[page - 1];
-  // unreachable: the offset is in the text, so a page holds it
-  if (span === undefined) throw new Error(`No page of the PDF's Book text holds offset ${offset}`);
-  const section = sectionTitleAt(buildOutline(text, outlineSources), offset);
-  return ok({ page, pages: { count: spans.length, span }, offset, quote: quoteAt(text, offset), section });
+  return ok({
+    page: pageLabelAt(pageStarts, offset),
+    pages: { ...pages, span: pageSpanAt(text, offset) },
+    offset,
+    quote: quoteAt(text, offset),
+    // the section holding the character itself, since a section often starts below its page's running
+    // header (decided by Artem 2026-12-19, #715)
+    section: sectionTitle(places, offset),
+  });
 }
 
-/** The page count and `page`'s span; null with the spans unknown; invalid_position for a page the PDF lacks. */
-function pagesAt(spans: PageSpan[] | null, page: number): Result<PdfPages | null, PageOutOfRange> {
-  const outside = err<PageOutOfRange>({ code: "invalid_position", page, pageCount: spans?.length ?? null });
-  if (page < 1) return outside;
-  if (spans === null) return ok(null);
-  const span = spans[page - 1];
-  return span === undefined ? outside : ok({ count: spans.length, span });
+/** The innermost title alone: the result names one section. */
+const sectionTitle = (places: BookPlaces, offset: number): string | null =>
+  placeAt(places, offset).section?.label.at(-1) ?? null;
+
+/** A page of a PDF whose page count is unknown: only a page below 1 is known not to be there. */
+function uncountedPage(page: number, why: Pick<ShownBook, "noPageBreaks"> = {}): Result<Place, PageOutOfRange> {
+  if (page < 1) return err({ code: "invalid_position", page, pageCount: null });
+  return ok({ page, pages: null, ...why, offset: null, quote: null, section: null });
 }
 
 /** showBook bound to its ports: what the tool injects (ADR-0021). */
