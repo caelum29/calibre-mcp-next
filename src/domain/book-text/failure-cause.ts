@@ -52,7 +52,7 @@ export function causeOfFailure(error: BookTextError): FailureCause {
     case "timeout":
       return error.stillReceiving ? "limit" : "unclear";
     case "extraction_failed":
-      // of this code the flag is the fact itself: it is set only when the converter was killed or did not start
+      // for this code the flag is the fact itself: it is set only when the converter was killed or did not start
       return error.retryable ? "unclear" : "book_or_converter";
     default:
       return CAUSE[error.code];
