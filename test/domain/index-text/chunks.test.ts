@@ -185,7 +185,7 @@ describe("bookChunks: borders at Figure markers", () => {
   it("places the Figures of a cached inventory where the Old server placed those of the file", async () => {
     const pageText = [
       "Figure 1.1. Eﬃcient lamps of the har-\nbour\nThe keeper cleaned the glass.\n",
-      `Figure 1.2. ${"The clockwork and the weights, the lens and the rail, ".repeat(6)}\n`,
+      `Figure 1.2. ${"The clockwork and the weights, the lens and the rail, ".repeat(5)}\n`,
     ].join("\f");
     const { text } = normaliseText(pageText, ruleSetsFor("pdftotext"));
     const { figures } = bookFigures(text, "pdftotext", { pageText, rasters: [] });
