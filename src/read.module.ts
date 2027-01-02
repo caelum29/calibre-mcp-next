@@ -38,7 +38,7 @@ const useCases: Provider[] = [
     log: SERVER_LOG,
     converters: CONVERTER_LOOKUP,
   }),
-  provideOverPorts(LIST_LIBRARIES, createListLibraries, { server: CONTENT_SERVER }),
+  provideOverPorts(LIST_LIBRARIES, createListLibraries, { server: CONTENT_SERVER, settings: SETTINGS }),
   provideOverPorts(FIND_BOOKS, createFindBooks, { server: CONTENT_SERVER, libraries: LIBRARY_RESOLVER }),
   provideOverPorts(GET_BOOK, createGetBook, {
     server: CONTENT_SERVER,

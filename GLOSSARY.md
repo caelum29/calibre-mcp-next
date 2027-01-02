@@ -19,9 +19,9 @@ The identifier the Content Server uses for a Library in its routes (`My_Books`).
 _Avoid_: library name (when the identifier is meant)
 
 **Default Library**:
-The Library the Content Server serves when a call names none: the first one it lists, which need not
-be the one open in the Calibre GUI. A read may use it; a write may not while more than one Library is
-served.
+The Library a call gets when it names none: for a read the one `CALIBRE_MCP_LIBRARY` names, else the
+first one the Content Server lists, which need not be the one open in the Calibre GUI. A read may use
+it; a write may not while more than one Library is served, and never takes it from the setting.
 _Avoid_: current library, open library
 
 **Content Server**:
