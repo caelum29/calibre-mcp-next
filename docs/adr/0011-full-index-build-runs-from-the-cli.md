@@ -15,7 +15,7 @@ timeouts, and a stdio server dies with the client that started it. The MCP Tasks
 long work, but `@nestjs/mcp` 0.0.5 gives no way to register its handlers (issue #10; findings in
 [claude-code-mastery-v3 `research/mcp-tasks-extension.md`](https://github.com/caelum29/claude-code-mastery-v3/blob/main/research/mcp-tasks-extension.md)).
 
-Note of 2027-01-02: our patched `@nestjs/mcp` can register such handlers now
+Note of 2027-01-02: `@nestjs/mcp` can register such handlers now, through its `extensions` option
 ([ADR-0052](0052-mcp-extensions-take-the-sdks-server-extension-shape.md)), so that reason is gone. The others hold, and
 ADR-0060 leaves Tasks out of the first version. Issue #10 waits for an Index build it could run.
 
