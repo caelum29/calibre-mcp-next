@@ -29,6 +29,16 @@ describe("pageView", () => {
     });
   });
 
+  it("starts at the nearest Caption above, whatever the order of the Figures", () => {
+    const words = page(line("Figure 1. A boat.", 100), line("Figure 2. A pier.", 250), line("Figure 3. A mast.", 500));
+    expect(pageView(figure("3", 2), words, [figure("2", 1), figure("1")])).toMatchObject({ top: 260 });
+  });
+
+  it("is a band that ends at the foot of the page under a Caption printed there", () => {
+    const words = page(line("Figure 1. A boat.", 100), line("Figure 3. A mast.", 830));
+    expect(pageView(figure("3", 2), words, [figure("1")])).toMatchObject({ kind: "crop", top: 110, bottom: 842 });
+  });
+
   it("leaves out a Figure of the page whose label is not among the words", () => {
     const words = page(line("Figure 3. A mast.", 500));
     expect(pageView(figure("3"), words, [figure("3"), figure("8", 1)])).toMatchObject({ top: 0, bottom: 513 });
@@ -73,16 +83,26 @@ describe("the anchor of a Caption", () => {
     expect(top(page(line("Figure 3.: A mast.", 300)))).toBe(300);
   });
 
+  it("is the lowest on the page, whatever the order of the words", () => {
+    expect(top(page(line("Figure 3. A mast.", 400), line("Figure 3. shows one.", 100)))).toBe(400);
+  });
+
+  it.each(["Table 3 Masts of boats.", "рис.9 Мачта"])("is not %j, which names something else", (other) => {
+    expect(top(page(line("Figure 3. A mast.", 300), line(other, 400)))).toBe(300);
+  });
+
   it("reads the word after a fused label, not the one before", () => {
     const words = page(line("слово рис.3 42", 400), line("рис.3 Мачта", 300));
     expect(top(words)).toBe(300);
   });
 });
 
-/** The size read from a page that prints 595 by 842 and has one word at `x`, `y`. */
+const wordTag = (x: number, y: number) => `<word xMin="${x}" yMin="${y}" xMax="${x + 10}" yMax="${y + 10}">a</word>`;
+
+/** The size read from a page that prints 595 by 842 and has a word at its start and one at `x`, `y`. */
 function sizeWithWordAt(x: number, y: number) {
-  const word = `<word xMin="${x}" yMin="${y}" xMax="${x + 10}" yMax="${y + 10}">a</word>`;
-  const { width, height } = parseBboxPage(`<page width="595.0" height="842.0">${word}</page>`) ?? {};
+  const html = `<page width="595.0" height="842.0">${wordTag(10, 10)}${wordTag(x, y)}</page>`;
+  const { width, height } = parseBboxPage(html) ?? {};
   return [width, height];
 }
 
@@ -90,6 +110,10 @@ describe("parseBboxPage, the size of a page", () => {
   it.each([
     [
       [700, 10],
+      [842, 595],
+    ],
+    [
+      [10, 850],
       [842, 595],
     ],
     [
