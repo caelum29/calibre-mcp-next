@@ -238,9 +238,11 @@ export interface ContentServerWrites {
    * Set Fields of one Book (`/cdb/set-fields`). Each Field named in `changes` gets its whole new
    * value, nothing is merged (an `identifiers` change is the full map). Values are in the units of
    * {@link ContentServer.book} (rating in stars, a custom rating column's too). The answer is the
-   * Book's Fields as stored. A `cover` replaces the Book's cover, as #489 recorded on Calibre 9.20: its
-   * old cover is not kept in Calibre's trash, so a caller that must keep one sets it only on a Book
-   * without one. Calibre takes a JPEG or a PNG and answers anything else 400, a `bad_response`.
+   * Book's Fields as stored, except Comments and html comments columns: from Calibre 9.22 it gives them
+   * re-written (`&quot;` as `"`, `&nbsp;` as U+00A0, scripts gone), not as stored (#1021).
+   * A `cover` replaces the Book's cover, as #489 recorded on Calibre 9.20: its old cover is not kept in
+   * Calibre's trash, so a caller that must keep one sets it only on a Book without one. Calibre takes a
+   * JPEG or a PNG and answers anything else 400, a `bad_response`.
    */
   setFields(call: SetFieldsCall): Promise<Result<StoredFields, ContentServerError>>;
   /**
