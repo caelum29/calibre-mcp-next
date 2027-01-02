@@ -7,6 +7,9 @@ date: 2027-01-02
 
 Decided with Artem on 2027-01-02, in a grilling about building the Semantic slice without him.
 
+Amended by [ADR-0069](0069-a-delegated-pr-waits-only-for-what-cannot-be-left-out.md): it holds the
+stop-list and the brake now, and lets the session take the reviewer's option or leave an addition out.
+
 Amends [ADR-0014](0014-test-first-at-seams-agreed-in-the-ticket.md), on who approves a changed RED line, and
 [ADR-0008](0008-narrow-tools-for-host-tool-search.md), on who decides a raise of `MAX_CATALOG_CHARS`. Both
 only for the tickets named below.
