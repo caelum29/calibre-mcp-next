@@ -83,13 +83,13 @@ describe("the end of an EPUB section (#987)", () => {
     expect(ends(book).Alpha).toBe(book.text.indexOf("## Beta"));
   });
 
-  it("does not let an entry under it run past it", () => {
+  it("does not end while an entry under it goes on", () => {
     const book = epub([
       { entry: "Alpha", body: part("## Alpha") },
       { entry: "Oil", level: 2, body: part("# Oil") + part("## Summary") },
       NEXT,
     ]);
-    const end = book.text.indexOf("## Summary");
+    const end = book.text.indexOf("## Beta");
     expect(ends(book)).toMatchObject({ Alpha: end, Oil: end });
   });
 
