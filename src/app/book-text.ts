@@ -15,7 +15,7 @@ import { err, ok, type Result } from "../domain/kernel/result.js";
 import { carriesOutlineSources, type OutlineSources } from "../domain/outline/outline-sources.js";
 import type { BookText, BookTextError, BookTextRequest, BookTextSource } from "./ports/book-text.js";
 import type { ContentServer } from "./ports/content-server.js";
-import type { FormatFile, OutlineSourceReader, TextExtractor } from "./ports/converters.js";
+import type { FigureSourceReader, FormatFile, OutlineSourceReader, TextExtractor } from "./ports/converters.js";
 import type { CachedText, TextCache } from "./ports/storage.js";
 
 type BookTextServer = Pick<ContentServer, "book" | "formatFile">;
@@ -25,6 +25,7 @@ export interface BookTextPorts {
   server: BookTextServer;
   extractor: TextExtractor;
   reader: OutlineSourceReader;
+  figures: FigureSourceReader;
   cache: TextCache;
 }
 

@@ -16,7 +16,7 @@ export type ExtractionError =
   | { code: Code<"extraction_failed">; retryable: false; format: string; detail: string }
   | { code: Code<"conversion_timeout">; retryable: true; format: string; seconds: number }
   | { code: Code<"conversion_aborted">; retryable: true; format: string }
-  | { code: Code<"converter_missing">; retryable: false; format: string; converter: Converter };
+  | { code: Code<"converter_missing">; retryable: false; format: string; converter: ConverterProgram };
 
 /** A converter run stopped by its signal: the call was cancelled or the server is shutting down (#151). */
 export type ConversionAborted = Extract<ExtractionError, { code: "conversion_aborted" }>;
@@ -31,9 +31,12 @@ export const conversionAborted = (format: string): ConversionAborted => ({
 /** The local programs that turn a Format into text (ADR-0004). */
 export type Converter = "pdftotext" | "ebook-convert";
 
+/** The programs a read of a Format can miss: the converters, and the one that lists the images of a PDF. */
+export type ConverterProgram = Converter | "pdfimages";
+
 /** How a converter process ended, when it did not succeed. */
 export interface ConverterExit {
-  converter: Converter;
+  converter: ConverterProgram;
   /** The Format being converted, lower case. */
   format: string;
   /** Null when the process was killed by a signal. */
