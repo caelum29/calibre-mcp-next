@@ -96,4 +96,20 @@ describe("download models", () => {
       total: ALL_BYTES,
     });
   });
+
+  it("reports the bytes so far once per tenth, however small the parts are", async () => {
+    const files = fakeModelFiles();
+    // every file arrives in a thousand parts
+    files.download = async (file, received) => {
+      const size = Math.ceil(file.bytes / 1000);
+      for (let sent = 0; sent < file.bytes; sent += size) received(Math.min(size, file.bytes - sent));
+      return { ok: true, value: undefined };
+    };
+
+    const { steps } = await run(files);
+    const done = steps.flatMap((step) => (step.kind === "received" ? [Math.floor((step.done * 10) / step.total)] : []));
+
+    // the big reranker weights are one thousandth per part, so no tenth is skipped
+    expect(done).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  });
 });

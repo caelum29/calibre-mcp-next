@@ -30,6 +30,21 @@ describe("loadRuntime", () => {
     expect(log.snapshot().logFile).toContain(join(root, "logs"));
   });
 
+  it("puts the models where CALIBRE_MCP_MODELS_DIR says, else in the Data directory", () => {
+    expect(load().modelsDir).toBe(join(root, "models"));
+    expect(load({ CALIBRE_MCP_MODELS_DIR: join(root, "elsewhere") }).modelsDir).toBe(join(root, "elsewhere"));
+  });
+
+  it("gives a command as the built entry of this checkout (ADR-0067)", () => {
+    const entry = join(import.meta.dirname, "..", "dist", "main.js");
+    expect(load().command("models download")).toBe(`node "${entry}" models download`);
+  });
+
+  it("opens no log file when a command asks for none", () => {
+    const { log } = loadRuntime({ CALIBRE_MCP_DATA_DIR: root }, undefined, { logFile: false });
+    expect([log.snapshot().logFile, readdirSync(root)]).toEqual([null, []]);
+  });
+
   it("filters the Server log by CALIBRE_MCP_LOG_LEVEL", () => {
     const written = vi.spyOn(process.stderr, "write").mockImplementation(() => true);
     const { log } = load({ CALIBRE_MCP_LOG_LEVEL: "error" });

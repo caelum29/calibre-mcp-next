@@ -1,6 +1,15 @@
 // The models folder and the download into it, on real files; `fetch` is the one thing stubbed.
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -101,6 +110,19 @@ describe("model files", () => {
     await expect(createModelFiles(folder).held(FILE)).resolves.toBe("wrong");
   });
 
+  it("holds a file as missing when a folder on its way is a file", async () => {
+    writeFileSync(folder, "x");
+
+    await expect(createModelFiles(folder).held(FILE)).resolves.toBe("missing");
+  });
+
+  it("holds a file that cannot be read as wrong", async () => {
+    put(final, CONTENT);
+    chmodSync(final, 0o000);
+
+    await expect(createModelFiles(folder).held(FILE)).resolves.toBe("wrong");
+  });
+
   it("fetches the file by its commit and leaves only the final name", async () => {
     const fetched = answers(() => new Response(CONTENT));
 
@@ -146,6 +168,38 @@ describe("model files", () => {
       ok: false,
       error: { code: "download_failed", reason: `redirected to ${origin}, which is not Hugging Face` },
     });
+    expect(fetched).toHaveBeenCalledTimes(1);
+  });
+
+  it("follows any 3xx that names a location", async () => {
+    const fetched = vi.fn<typeof fetch>(async (url) =>
+      String(url).endsWith("/m")
+        ? new Response(CONTENT)
+        : new Response(null, { status: 300, headers: { location: "/m" } }),
+    );
+    vi.stubGlobal("fetch", fetched);
+
+    await expect(download()).resolves.toMatchObject({ result: { ok: true } });
+  });
+
+  it("takes a 200 that also names a location as the file", async () => {
+    const fetched = answers(() => new Response(CONTENT, { headers: { location: "https://example.com/m" } }));
+
+    await expect(download()).resolves.toMatchObject({ result: { ok: true } });
+    expect(fetched).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    [204, undefined],
+    [302, undefined],
+    [404, "/elsewhere"],
+  ])("answers HTTP %i with the location %j as a refusal, asking nothing more", async (status, location) => {
+    const headers: Record<string, string> = location === undefined ? {} : { location };
+    const fetched = answers(() => new Response(null, { status, headers }));
+
+    const { result } = await download();
+
+    expect(result).toMatchObject({ ok: false, error: { reason: `the server answered HTTP ${status}` } });
     expect(fetched).toHaveBeenCalledTimes(1);
   });
 
@@ -246,6 +300,37 @@ describe("model files", () => {
     await createModelFiles(folder).clearPartials([FILE]);
 
     expect([existsSync(left), existsSync(running), existsSync(other)]).toEqual([false, true, true]);
+  });
+
+  it("keeps the part files of other names and other files beside the file", async () => {
+    const otherPart = join(dirname(final), `model.fp32.onnx.${DEAD_PID}.part`);
+    const beside = `${final}.${DEAD_PID}`;
+    for (const path of [otherPart, beside]) put(path, "x");
+
+    await createModelFiles(folder).clearPartials([FILE]);
+
+    expect([existsSync(otherPart), existsSync(beside)]).toEqual([true, true]);
+  });
+
+  it("keeps the part file of a process it may not signal", async () => {
+    // process 1 belongs to the system: signalling it answers EPERM unless the test runs as root
+    const theirs = `${final}.1.part`;
+    put(theirs, "x");
+
+    await createModelFiles(folder).clearPartials([FILE]);
+
+    expect(existsSync(theirs)).toBe(true);
+  });
+
+  it("goes on when a part file cannot be removed", async () => {
+    const left = `${final}.${DEAD_PID}.part`;
+    put(left, "x");
+    chmodSync(dirname(final), 0o500);
+
+    await expect(createModelFiles(folder).clearPartials([FILE])).resolves.toBeUndefined();
+
+    chmodSync(dirname(final), 0o700);
+    expect(existsSync(left)).toBe(true);
   });
 
   it("clears nothing, and fails nothing, when the folder is not there", async () => {
