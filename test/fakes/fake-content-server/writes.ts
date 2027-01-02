@@ -5,7 +5,7 @@ import type { Book } from "../../../src/domain/book/book.js";
 import type { ContentServerError } from "../../../src/domain/content-server/content-server-error.js";
 import { err, ok, type Result } from "../../../src/domain/kernel/result.js";
 import type { CategoryItemChange } from "../../../src/domain/write/category-item-change.js";
-import type { FieldChanges } from "../../../src/domain/write/field-values.js";
+import type { FieldChanges, StoredFields } from "../../../src/domain/write/field-values.js";
 import { storedFieldsOf } from "../../../src/domain/write/book-update.js";
 import type { NamedBook, UploadAnswer, UploadFile } from "../../../src/domain/write/upload.js";
 import { aBook } from "../builders.js";
@@ -49,6 +49,33 @@ export interface WritesOptions extends MetadataLookupOptions {
    * without metadata: its name without the extension, by "Unknown".
    */
   uploads?: Record<string, UploadedMetadata>;
+  /**
+   * The Calibre whose `set-fields` answer the fake gives (#1021). From 9.22 it answers Comments and an
+   * html comments column re-written, though it stores them as sent; absent, or 9.21: the stored value.
+   */
+  calibre?: "9.21" | "9.22";
+}
+
+/** HTML as Calibre 9.22's `remove_scripts` writes it back, as far as #1021 saw it. */
+const rewritten = (html: string): string =>
+  html
+    .replaceAll(/<script\b[^]*?<\/script>/g, "")
+    .replaceAll("&quot;", '"')
+    .replaceAll("&nbsp;", "\u00a0");
+
+/** The Fields of `book` as 9.22 answers them: `long-text` and `short-text` columns come back as stored. */
+function answeredBy922(book: Book): StoredFields {
+  const html = new Set(
+    book.customFields
+      .filter((field) => field.datatype === "comments" && (field.interpretAs ?? "html") === "html")
+      .map((field) => field.key),
+  );
+  return Object.fromEntries(
+    Object.entries(storedFieldsOf(book)).map(([field, value]) => [
+      field,
+      (field === "comments" || html.has(field)) && typeof value === "string" ? rewritten(value) : value,
+    ]),
+  );
 }
 
 /** A file name without its extension, as Calibre titles a file without metadata. */
@@ -65,6 +92,7 @@ function sameNamedBook(book: NamedBook, other: NamedBook): boolean {
 /** `setFields`, `addBook`, `deleteBooks` and `changeCategoryItem`. */
 export class WritesPart extends MetadataLookupPart {
   readonly #uploadMetadata: Map<string, UploadedMetadata>;
+  readonly #answered: (book: Book) => StoredFields;
   readonly #nextFailures = new Map<keyof ContentServerWrites, PlannedFailure>();
   #nextItemCount: number | undefined;
   /** Every write, in order. */
@@ -79,6 +107,7 @@ export class WritesPart extends MetadataLookupPart {
   constructor(options: WritesOptions = {}) {
     super(options);
     this.#uploadMetadata = new Map(Object.entries(options.uploads ?? {}));
+    this.#answered = options.calibre === "9.22" ? answeredBy922 : storedFieldsOf;
   }
 
   /**
@@ -122,7 +151,7 @@ export class WritesPart extends MetadataLookupPart {
       this.touch(libraryId, bookId);
     }
     if (planned) return Promise.resolve(err(planned.error));
-    return Promise.resolve(ok(storedFieldsOf(structuredClone(applied))));
+    return Promise.resolve(ok(this.#answered(structuredClone(applied))));
   }
 
   addBook(libraryId: string, file: UploadFile, allowDuplicate: boolean) {

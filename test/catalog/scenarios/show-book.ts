@@ -30,6 +30,14 @@ const scannedPdf = () => {
   return [{ token: BOOK_TEXT_SOURCE, value: texts }];
 };
 
+/** Book 42's PDF text as ebook-convert writes it: no page breaks, so its pages are unknown. */
+const unpagedPdf = () => {
+  const texts = new FakeBookTextSource({
+    "My_Books/42": { pdf: "Fluent Python explains the data model. ".repeat(20) },
+  });
+  return [{ token: BOOK_TEXT_SOURCE, value: texts }];
+};
+
 export const showBookScenarios: Scenario[] = [
   {
     title: "page 2 of a three-page PDF",
@@ -86,6 +94,22 @@ export const showBookScenarios: Scenario[] = [
     args: { book_id: 42, offset: 999_999, format: "PDF" },
     server: oneBookShelf,
     ports: outlined,
+    logged: BOOK_42,
+  },
+  {
+    title: "a page of a PDF whose text has no page breaks",
+    tool: "calibre_show_book",
+    args: { book_id: 42, page: 12 },
+    server: oneBookShelf,
+    ports: unpagedPdf,
+    logged: BOOK_42,
+  },
+  {
+    title: "an offset in a PDF whose text has no page breaks",
+    tool: "calibre_show_book",
+    args: { book_id: 42, offset: 30, format: "PDF" },
+    server: oneBookShelf,
+    ports: unpagedPdf,
     logged: BOOK_42,
   },
 ];
