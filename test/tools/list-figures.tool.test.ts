@@ -259,12 +259,43 @@ describe("calibre_list_figures refusals", () => {
     );
   });
 
+  it.each<[NonNullable<Options["fail"]>, RegExp]>([
+    [{ code: "file_encrypted", retryable: false, format: "pdf" }, /^\[file_encrypted\] The PDF is encrypted/],
+    [
+      { code: "file_corrupted", retryable: false, format: "pdf", detail: "no trailer" },
+      /^\[file_corrupted\] The PDF looks damaged \(no trailer\).*replace the file/,
+    ],
+    [
+      { code: "extraction_failed", retryable: false, format: "pdf", detail: "exit 9" },
+      /^\[extraction_failed\] Reading the Figures of the PDF failed \(exit 9\)/,
+    ],
+    [
+      { code: "conversion_timeout", retryable: true, format: "pdf", seconds: 60 },
+      /^\[conversion_timeout\] Reading the Figures of the PDF took longer than 60 s\..*try again/,
+    ],
+    [
+      { code: "converter_missing", retryable: false, format: "pdf", converter: "pdfimages" },
+      /^\[converter_missing\] .* needs pdfimages, .*brew install poppler/,
+    ],
+    [
+      { code: "converter_missing", retryable: false, format: "pdf", converter: "ebook-convert" },
+      /^\[converter_missing\] .* needs pdftotext, .*brew install poppler/,
+    ],
+    [{ code: "conversion_aborted", retryable: true, format: "pdf" }, /^\[conversion_aborted\] .*Try again/],
+    [{ code: "book_not_found", id: "1", libraryId: "My_Books" }, /^\[book_not_found\] .*calibre_find_books/],
+  ])("says what to do about %j, and never to try another Format", async (fail, message) => {
+    const { list } = await connect({ fail });
+    const { text } = await list({ book_id: 1 });
+    expect(text).toMatch(message);
+    expect(text).not.toMatch(/another Format/);
+  });
+
   it("says that the Book text changed when a cursor's PDF is gone", async () => {
     const { list } = await connect();
     const { next_cursor } = listed.parse((await list({ book_id: 1, limit: 1 })).structuredContent);
     const gone = await connect({ fail: { code: "format_not_found", bookId: 1, format: "pdf", formats: [] } });
     expect((await gone.list({ book_id: 1, cursor: next_cursor })).text).toMatch(
-      /^\[invalid_cursor\] The Book's text changed since this cursor was issued/,
+      /^\[invalid_cursor\] The Book's text or its Figures changed since this cursor was issued/,
     );
     expect((await gone.list({ book_id: 1 })).text).toContain("and Book 1 has no Format at all.");
   });

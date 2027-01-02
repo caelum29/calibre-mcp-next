@@ -169,7 +169,7 @@ function contentServerViolations(files: readonly SourceFile[]): string[] {
     });
 }
 
-/** ADR-0019, ADR-0041: the Read, Write and Curation Slice modules never import each other; shared things are ports in the core module. */
+/** ADR-0019, ADR-0041: the Slice modules never import each other; shared things are ports in the core module. */
 function sliceViolations(files: readonly SourceFile[]): string[] {
   const slices = ["read", "figures", "write", "curation"];
   return files.flatMap((f) => {
@@ -471,7 +471,7 @@ describe("architecture", () => {
     expect(useCaseViolations(files)).toEqual([]);
   });
 
-  it("the Read, Write and Curation modules never import each other", () => {
+  it("the Read, Figures, Write and Curation modules never import each other", () => {
     expect(sliceViolations(files)).toEqual([]);
   });
 

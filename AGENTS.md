@@ -97,7 +97,7 @@ read _Code comments_ there.
 - **One Nest module per Slice.** `CalibreCoreModule` exports only port tokens; `ReadModule`,
   `FiguresModule`, `WriteModule` and `CurationModule` never import each other (architecture test); `WriteModule`, whose destructive tools ask for a
   Confirmation signed through the `Signer` port that `CalibreCoreModule` binds, is registered only when
-  writes are enabled; `FiguresModule`, and `CurationModule`, whose tools only propose, whatever the Write gate says
+  writes are enabled; `FiguresModule` is registered whatever the Write gate says, and so is `CurationModule`, whose tools only propose
   ([ADR-0041](docs/adr/0041-curation-tools-propose-and-metadata-lookup-goes-through-calibre.md)); `AppModule` is the root
   ([ADR-0019](docs/adr/0019-use-cases-compose-through-ports-and-modules-follow-slices.md)).
 - **Test first** with the `tdd` skill, at the seams the ticket's **Seams under test** section names;

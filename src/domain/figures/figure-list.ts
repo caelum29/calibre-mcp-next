@@ -1,7 +1,6 @@
 // The Figures of one Book, as calibre_list_figures reports them, a page at a time. Captions and section titles are
 // Book text, so they go inside the Untrusted fence (one nonce per result). Pure. The tool maps it to its
 // structuredContent.
-import { noTextReason } from "../book-text/extract-format.js";
 import { UNTRUSTED_FENCE_LEGEND, untrustedFence, type UntrustedFence } from "../book-text/untrusted-fence.js";
 import { describeOtherToolCursor, type InvalidCursor } from "../kernel/cursor.js";
 import type { Limit } from "../kernel/limit.js";
@@ -13,13 +12,15 @@ import { figureHandle, type FigureSource } from "./figure-handle.js";
 
 /** One Figure of the list, with its Place: a Figure with no place in the Book text has its page alone. */
 export interface ListedFigure extends Place {
-  /** Names this Figure in another call, without the Book or the Format. */
+  /** Its Handle: names it without the Book or the Format. */
   handle: string;
   label: string;
   /** Cut with `…` when it is long; empty when the Book prints a label alone. */
   caption: string;
   /** Where it stands in the Book text; null when it has no place there. */
   offset: number | null;
+  /** Always known: the page of its Caption. */
+  pageLabel: number;
 }
 
 export interface FigureList extends FigureSource {
@@ -55,11 +56,6 @@ const SIZING_FENCE = untrustedFence("0".repeat(8));
 
 /** Why calibre_list_figures refused a Cursor: also another list's, or one of a text that changed. */
 export type InvalidFigureCursor = InvalidCursor<"other_list" | "text_changed">;
-
-/** No Figures to list: the Format asked for never has any, or the Book lacks the one that has. */
-export type NoFigureFormat =
-  | { code: "format_not_found"; reason: "format_without_figures"; format: string }
-  | { code: "format_not_found"; reason: "book_without_pdf"; bookId: number; formats: string[] };
 
 /** The Figures of a range, and in a narrowed one how many it leaves out as they have no place. */
 export function figuresInRange(
@@ -134,7 +130,7 @@ function summaryLines({ libraryId, bookId, format, range, total, withoutPlace, u
 function figureBlock({ handle, label, caption, offset, section, pageLabel }: ListedFigure, fence: UntrustedFence) {
   const facts = [
     `- Figure ${label}`,
-    ...(pageLabel === null ? [] : [`PDF page ${pageLabel}`]),
+    `PDF page ${pageLabel}`,
     offset === null ? "no place in the Book text" : `offset ${offset}`,
     ...(section ? [`section ${section.start}–${section.end} (its titles are the first line)`] : []),
     ...(caption === "" ? ["printed without Caption text"] : []),
@@ -185,24 +181,8 @@ export function describeInvalidFigureCursor(error: InvalidFigureCursor): string 
     case "other_list":
       return `This cursor continues another list: another Book, Format, Library, start or end. Pass it with the same book_id (and library_id, format, start and end, if any) it came from. ${LIST_AGAIN}`;
     case "text_changed":
-      return `The Book's text changed since this cursor was issued (the PDF was replaced or converted again), so its Figures may be others. ${LIST_AGAIN}`;
+      return `The Book's text or its Figures changed since this cursor was issued (the PDF was replaced or read again), so the list is no longer the same. ${LIST_AGAIN}`;
     case "other_tool":
       return describeOtherToolCursor(error.tool, "calibre_list_figures");
   }
 }
-
-/** What the model reads when there is no Format with Figures to list. */
-export function describeNoFigureFormat(error: NoFigureFormat): string {
-  if (error.reason === "format_without_figures") {
-    return `Figures can be listed from the PDF of a Book only, not from ${quotedFormat(error.format)}. Leave format out to list the Figures of its PDF.`;
-  }
-  const has = error.formats.length === 0 ? "no Format at all" : error.formats.join(", ");
-  return `Figures can be listed from a PDF only, and Book ${error.bookId} has ${has}. Tell the user that its Figures cannot be listed.`;
-}
-
-// the argument as the call gave it, which may be anything
-const quotedFormat = (format: string): string => cut(oneLine(format), 20).toUpperCase();
-
-/** What the model reads for a PDF without text: no other Format has Figures, so none is offered. */
-export const describeNoTextForFigures = (format: string): string =>
-  `The ${format.toUpperCase()} has no text layer: ${noTextReason(format)}. Figures are found by their Captions in the text, so none can be listed.`;

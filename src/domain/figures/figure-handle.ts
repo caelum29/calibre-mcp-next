@@ -1,4 +1,4 @@
-// The Handle of a Figure (GLOSSARY, ADR-0061): a short name that any call can carry without the Book or the Format.
+// The Handle of a Figure (GLOSSARY, ADR-0061): a short name for a later call, which needs no Book or Format beside it.
 // Unsigned: it selects nothing the caller could not ask for by label. Its check value tells when the Figure index
 // has come to mean another Figure, as in a replaced file. Pure.
 import { fnv1a } from "../kernel/checksum.js";

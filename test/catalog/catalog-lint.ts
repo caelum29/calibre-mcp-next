@@ -113,7 +113,7 @@ export const OUTPUT_SCHEMA_EXCEPTIONS = {
  * 85,000 to 90,000 on 2026-12-23, when #500 (calibre_manage_virtual_libraries) brought it to 86,446;
  * 90,000 to 95,000 on 2026-12-26, when #493 (calibre_merge_books) brought it to 90,302;
  * 95,000 to 100,000 on 2026-12-27, when #476 (uuids in every book_id and book_ids) brought it to 95,066;
- * 100,000 to 115,000 on 2027-01-02, when #966 (calibre_list_figures) brought it to 100,153: #851 measured
+ * 100,000 to 115,000 on 2027-01-02, when #966 (calibre_list_figures) brought it to 100,216: #851 measured
  * 114,774 with the other tools of Figures and Semantic search, and accepted the raise for all of them.
  */
 export const MAX_CATALOG_CHARS = 115_000;

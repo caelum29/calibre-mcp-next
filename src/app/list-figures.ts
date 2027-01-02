@@ -11,8 +11,8 @@ import {
   pageOfFigures,
   type FigureList,
   type InvalidFigureCursor,
-  type NoFigureFormat,
 } from "../domain/figures/figure-list.js";
+import type { NoFigureFormat } from "../domain/figures/figure-errors.js";
 import { givenText } from "../domain/kernel/cursor.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
 import { calledBook } from "../domain/library/called-book.js";
