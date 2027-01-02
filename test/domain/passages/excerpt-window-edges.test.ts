@@ -93,7 +93,7 @@ describe("where a window near the end starts, 30 wide", () => {
   });
 });
 
-it("ends before a lone surrogate pair that it would split", () => {
+it("ends before a surrogate pair that it would split", () => {
   const text = `Paxos sees 𝔸 and then all the rest of it. ${FILLER}`;
   expect(excerptWindow(text, "paxos", { width: 12, stemmer }).text).toBe("Paxos sees ");
 });

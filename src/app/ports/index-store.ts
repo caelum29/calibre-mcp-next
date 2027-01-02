@@ -69,7 +69,9 @@ export type SearchScope = "library" | { bookIds: readonly number[] } | { bookId:
 export interface FoundBook {
   title: string;
   authors: string[];
+  /** Of publication; null when Calibre has none. */
   year: number | null;
+  /** Lower case. */
   format: string;
   /** When it is not the server's, an offset of the hit may have moved. */
   textRulesVersion: number;
