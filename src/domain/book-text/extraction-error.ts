@@ -13,7 +13,11 @@ export type ExtractionError =
   | { code: Code<"file_encrypted">; retryable: false; format: string }
   /** `detail` is the converter's last error line, without file paths. */
   | { code: Code<"file_corrupted">; retryable: false; format: string; detail: string }
-  | { code: Code<"extraction_failed">; retryable: false; format: string; detail: string }
+  /**
+   * `retryable`: the converter was killed or did not start, which this computer may have caused. One that ran to its
+   * end would fail the same way again.
+   */
+  | { code: Code<"extraction_failed">; retryable: boolean; format: string; detail: string }
   | { code: Code<"conversion_timeout">; retryable: true; format: string; seconds: number }
   | { code: Code<"conversion_aborted">; retryable: true; format: string }
   | { code: Code<"converter_missing">; retryable: false; format: string; converter: ConverterProgram };
