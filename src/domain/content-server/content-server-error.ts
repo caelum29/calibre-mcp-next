@@ -86,7 +86,8 @@ export function unknownSortField(url: string, query: string, sort: string): Cont
   };
 }
 
-// Exhaustive, so a new code does not compile until someone says whether Calibre answered with it.
+// Read only for a failed Library list (#870): false where it got no answer. Exhaustive, so a new
+// code does not compile until it is placed.
 const ANSWERED: Record<ContentServerError["code"], boolean> = {
   unreachable: false,
   timeout: false,
@@ -102,7 +103,7 @@ const ANSWERED: Record<ContentServerError["code"], boolean> = {
   fts_disabled: true,
 };
 
-/** Whether the Content Server answered at all: a refusal is an answer, silence is not (#870). */
+/** Whether the Content Server answered the failed Library list: a refusal is an answer, silence is not. */
 export const serverAnswered = (error: ContentServerError): boolean => ANSWERED[error.code];
 
 /** What the model reads when a Content Server call failed: the cause and the next step. */

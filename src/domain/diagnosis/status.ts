@@ -26,9 +26,9 @@ export type StatusReport = {
   contentServer: { url: string; reachable: boolean; problem: StatusProblem | null };
   /** `9.19.0`, or `unknown` when the Content Server could not be used or sent no `Server: calibre X` header. */
   calibreVersion: string;
-  /** `unknown` when the Content Server could not be asked. */
+  /** `unknown` when the Content Server could not be used. */
   libraries: LibraryStatus[] | "unknown";
-  /** The login scheme that worked; `unknown` when the Content Server could not be asked. */
+  /** The login scheme that worked; `unknown` when the Content Server could not be used. */
   login: AuthScheme | "unknown";
   writeGate: "on" | "off";
   /** Whether Calibre accepts writes from this login, whatever the Write gate says (#223). */
