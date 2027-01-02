@@ -1,0 +1,36 @@
+test/eval/retrieval/gate-process.test.ts
+  s_7b4a33b61d4d0a::t_f4121e3c7ed4f3 1-14,24-75
+  s_7b4a33b61d4d0a::t_25e1c9677df8d5 15-23
+test/eval/retrieval/connected.ts
+  s_7b4a33b61d4d0a::t_f4121e3c7ed4f3 1-6
+package.json
+  s_7b4a33b61d4d0a::t_f4121e3c7ed4f3 36
+test/scripts/frozen-baseline.test.ts
+  s_7b4a33b61d4d0a::t_f4121e3c7ed4f3 1-101
+test/eval/retrieval/gate.test.ts
+  s_7b4a33b61d4d0a::t_f4121e3c7ed4f3 1-45,47-81
+  s_7b4a33b61d4d0a::t_25e1c9677df8d5 46
+test/eval/retrieval/gate.ts
+  s_7b4a33b61d4d0a::t_f4121e3c7ed4f3 1-20
+test/eval/retrieval/stub.ts
+  s_7b4a33b61d4d0a::t_f4121e3c7ed4f3 1-32,34-35,37-57,59-63
+  s_7b4a33b61d4d0a::t_25e1c9677df8d5 33,36,58
+scripts/eval.mts
+  s_7b4a33b61d4d0a::t_f4121e3c7ed4f3 1-5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "75e2f83cd59f4623cad617aeb75935d924e5fe7a",
+  "prompts": {},
+  "sessions": {
+    "s_7b4a33b61d4d0a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8149891f-8dfc-40d3-a65c-ebe8d0783595",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
