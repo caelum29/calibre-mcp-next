@@ -98,8 +98,8 @@ const shallowest = (headings: readonly Heading[]): number =>
  * the entry's document was found late. Null when the text shows no level: it has no heading of its own, or
  * only a bare number it opens with.
  */
-function ownHeadings(text: string, headings: readonly Heading[], stretchOf: Stretch): Own | null {
-  const { title, before, from, to, atStart } = stretchOf;
+function ownHeadings(text: string, headings: readonly Heading[], bounds: Stretch): Own | null {
+  const { title, before, from, to, atStart } = bounds;
   const stretch = within(headings, from, to);
   const says = (heading: Heading): boolean => saysTitle(heading, title);
   const opening = openingHeadings(text, stretch, from);
