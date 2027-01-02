@@ -34,6 +34,10 @@ describe("describeExtractionError", () => {
       { code: "converter_missing", retryable: false, format: "pdf", converter: "pdfimages" },
       ["Figures of a PDF", "pdfimages", "poppler", "can still be read"],
     ],
+    [
+      { code: "converter_missing", retryable: false, format: "pdf", converter: "pdftoppm" },
+      ["page of a PDF", "pdftoppm", "poppler", "can still be read"],
+    ],
   ])("names the cause and the next step for %j", (error, parts) => {
     const message = describeExtractionError(error);
     for (const part of parts) expect(message).toContain(part);

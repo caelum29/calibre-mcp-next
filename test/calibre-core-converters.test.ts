@@ -7,9 +7,13 @@ import { Test } from "@nestjs/testing";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   CONVERTER_LOOKUP,
+  IMAGE_CONVERTER,
   METADATA_READER,
+  PDF_IMAGE_READER,
   type ConverterLookup,
+  type ImageConverter,
   type MetadataReader,
+  type PdfImageReader,
 } from "../src/app/ports/converters.js";
 import { SERVER_LOG } from "../src/app/ports/log.js";
 import { CalibreCoreModule } from "../src/calibre-core.module.js";
@@ -51,6 +55,13 @@ describe.skipIf(process.platform === "win32")("CalibreCoreModule, converters", (
         path: join(bin, name),
       })),
     );
+    await app.close();
+  });
+
+  it("gives the image ports the programs found on PATH", async () => {
+    const app = await core();
+    const missing = [app.get<PdfImageReader>(PDF_IMAGE_READER), app.get<ImageConverter>(IMAGE_CONVERTER)];
+    expect(missing.map((port) => port.missing())).toEqual([undefined, undefined]);
     await app.close();
   });
 

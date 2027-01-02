@@ -120,6 +120,12 @@ describe.skipIf(process.platform === "win32")("the PDF image reader, what it ask
       args: "-png -singlefile -f 4 -l 4 -r 144 -y 200 -H 600 DIR/book.pdf DIR/page",
     },
     {
+      what: "a part of a page higher than it is wide",
+      program: "pdftoppm",
+      call: (pdf) => pdf.draw({ ...CROP, top: 100, bottom: 820 }, 1440),
+      args: "-png -singlefile -f 4 -l 4 -r 144 -y 200 -H 1440 DIR/book.pdf DIR/page",
+    },
+    {
       what: "the rasters of one page",
       program: "pdfimages",
       call: (pdf) => pdf.draw(RASTER, 1024),

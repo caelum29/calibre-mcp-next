@@ -71,6 +71,7 @@ const SIZE = 'echo "  pixelWidth: 4"; echo "  pixelHeight: 4"';
 describe.skipIf(process.platform === "win32")("the image converter, when sips fails", () => {
   it.each([
     ["gives no size", "exit 0", "the image could not be converted"],
+    ["gives one side", 'echo "  pixelWidth: 4"', "the image could not be converted"],
     ["cannot write a file", `[ "$1" = -g ] || exit 1; ${SIZE}`, "the image could not be converted"],
     ["writes nothing", SIZE, "the image could not be converted"],
   ])("fails when sips %s", async (name, body, detail) => {

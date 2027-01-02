@@ -36,6 +36,14 @@ describe("findConverters", () => {
     });
   });
 
+  it("looks for sips on macOS only, where a program of that name converts images", () => {
+    const sips = script("bin-sips", "sips", "exit 0");
+    const found = (["darwin", "linux"] as const).map(
+      (platform) => findConverters({ PATH: join(root, "bin-sips") }, { extraDirs: [], platform }).sips,
+    );
+    expect(found).toEqual([sips, undefined]);
+  });
+
   it("also looks in the install directories an MCP client's short PATH leaves out", () => {
     const pdftotext = script("homebrew", "pdftotext", "exit 0");
     expect(findConverters({ PATH: "" }, { extraDirs: [join(root, "homebrew")] }).pdftotext).toBe(pdftotext);

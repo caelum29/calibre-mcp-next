@@ -282,6 +282,17 @@ describe("calibre_get_figures", () => {
     expect(text).toMatch(reason);
   });
 
+  it("names a page whose image does not fit, which has no handle", async () => {
+    const { get } = await connect({ bytesAt: () => 2_000_000 });
+    const { text } = await get({ book_id: 1, pages: [2] });
+    expect(text).toContain("\nFound but not shown: 1:\n- PDF page 2, Book 1: its image is too large");
+  });
+
+  it("explains the fence when a Caption alone is fenced", async () => {
+    const { get } = await connect();
+    expect((await get({ book_id: 1, labels: ["1.2"] })).text).toMatch(/^1 image, .*\nBook text between \[untrusted/);
+  });
+
   it("says that an image too large for any result is not worth asking for alone", async () => {
     const { get } = await connect({ bytesAt: () => 2_000_000 });
     const { text } = await get({ book_id: 1, labels: ["1.1"] });

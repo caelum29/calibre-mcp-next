@@ -16,6 +16,12 @@ export function describeImageConverterContract(
   describe.skipIf(skip)(`ImageConverter contract: ${name}`, () => {
     it.each([
       { does: "makes a wide image smaller to the longest side", from: [400, 200], maxSide: 100, to: [100, 50] },
+      {
+        does: "makes an image smaller when one side alone is too long",
+        from: [400, 200],
+        maxSide: 300,
+        to: [300, 150],
+      },
       { does: "makes a high image smaller to the longest side", from: [200, 400], maxSide: 100, to: [50, 100] },
       { does: "keeps the size of an image within the longest side", from: [100, 50], maxSide: 400, to: [100, 50] },
       { does: "keeps an image exactly as long as the longest side", from: [100, 50], maxSide: 100, to: [100, 50] },
