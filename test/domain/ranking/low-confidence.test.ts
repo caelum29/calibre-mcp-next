@@ -73,6 +73,12 @@ describe("low confidence", () => {
     });
   });
 
+  it("has no maximum of a score that no hit has", () => {
+    const r = rank({}, { mode: "hybrid", scope: "books", limit: 10 }, {});
+    expect(r).not.toHaveProperty("maxCosine");
+    expect(r).not.toHaveProperty("maxRerank");
+  });
+
   it("only the hits shown count", () => {
     const vector = [0.9, 0.7].map((score, i) => hitOf({ book: i + 1 }, `c${i + 1}`, { score }));
     const r = rank({ vector }, request("books", 1), { c1: 0.1, c2: 0.2 });

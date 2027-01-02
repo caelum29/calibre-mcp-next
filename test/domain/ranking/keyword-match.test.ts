@@ -44,6 +44,7 @@ describe("identifiersOf", () => {
   it.each([
     [".net is-a v2.0", [".net", "is-a", "v2.0"]],
     ["streams in node.js.", ["node.js"]],
+    ["and node.js...", ["node.js"]],
     ["C# and c# again", ["c#"]],
     ["snake_case camelCase v2", []],
     ["+++ ... -- #", []],
@@ -86,6 +87,17 @@ describe("keywordMatch (#651)", () => {
     expect(keywordMatch("the node.js runtime", stats({ the: 900 })).match).toBe(
       '{body_stem book_meta} : ("node" OR "js" OR "runtim") OR "node.js" OR "node.js."',
     );
+  });
+
+  it("keeps an identifier with one pruned stem and one that is not", () => {
+    expect(keywordMatch("is-a relation", stats({ is: 900 })).match).toBe(
+      '{body_stem book_meta} : ("a" OR "relat") OR "is-a" OR "is-a."',
+    );
+  });
+
+  it("keeps an identifier that has no stems of its own", () => {
+    const query = { ...stemmed("the raft"), identifiers: [{ raw: "c++", stems: [] }] };
+    expect(matchOf(query, stats({ the: 900 })).match).toBe('{body_stem book_meta} : ("raft") OR "c++" OR "c++."');
   });
 
   it("keeps the rarest stem when every stem is too common", () => {

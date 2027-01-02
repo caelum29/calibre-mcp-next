@@ -221,6 +221,12 @@ describe("planKeywordQuery (#651)", () => {
       expect(plan(tokens).phrases).toEqual(phrases);
     });
 
+    it("no bigram reaches into a quoted span that follows", () => {
+      expect(plan(toks("token", "[1]split")).phrases).toEqual([
+        { column: "body", tokens: ["split"], source: "quoted" },
+      ]);
+    });
+
     it("bigrams: false emits no bigrams but keeps quoted phrases", () => {
       expect(plan(toks("token", "bucket", "[1]split", "[1]brain"), 0.5, { bigrams: false }).phrases).toEqual([
         { column: "body", tokens: ["split", "brain"], source: "quoted" },
