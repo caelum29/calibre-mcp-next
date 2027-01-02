@@ -1,5 +1,6 @@
 // Use-case: the Passages that answer a question, in the order of the ranking rules (src/domain/ranking/). One Book is
 // ranked by its Passages, several by the best Passage of each (ADR-0059).
+import type { IndexError } from "../domain/index-file/index-error.js";
 import { ok, type Result } from "../domain/kernel/result.js";
 import { BODY_KIND, type MatterKind } from "../domain/outline/matter-kind.js";
 import { passageExcerpt } from "../domain/passages/excerpt-window.js";
@@ -67,7 +68,7 @@ export interface RankedPassages {
 export async function rankPassages(
   ports: RankPassagesPorts,
   request: RankPassagesRequest,
-): Promise<Result<RankedPassages, never>> {
+): Promise<Result<RankedPassages, IndexError>> {
   const scope = scopeOf(request.books);
   const inOneBook = typeof scope === "object" && "bookId" in scope;
   const ranking: RankingRequest = {
@@ -76,7 +77,9 @@ export async function rankPassages(
     limit: request.limit,
     reranks: ports.reranker !== undefined,
   };
-  const open = startRanking(await halvesOf(ports, request, { scope, ranking }), ranking);
+  const halves = await halvesOf(ports, request, { scope, ranking });
+  if (!halves.ok) return halves;
+  const open = startRanking(halves.value, ranking);
   const { hits, reranked, lowConfidence, maxCosine } = finishRanking(open, await scoresOf(ports, request, open.pairs));
   const shownBy = { question: request.question, inOneBook, stemmer: ports.stemmer };
   return ok({
@@ -96,23 +99,28 @@ function scopeOf(books: RankPassagesRequest["books"]): SearchScope {
 
 /** What each half finds; a half the mode leaves out finds nothing and costs nothing. */
 async function halvesOf(
-  { index, embedder, stemmer }: RankPassagesPorts,
-  { libraryId, question }: RankPassagesRequest,
+  ports: RankPassagesPorts,
+  request: RankPassagesRequest,
   { scope, ranking }: { scope: SearchScope; ranking: RankingRequest },
-): Promise<Halves<FoundChunk>> {
+): Promise<Result<Halves<FoundChunk>, IndexError>> {
   const search = { scope, depth: halfDepth(ranking) };
-  const vector =
-    ranking.mode === "keyword"
-      ? []
-      : index.findByVector(libraryId, { ...search, vector: await embedder.embedQuery(question) });
-  const keyword =
-    ranking.mode === "vector"
-      ? []
-      : index.findByWords(libraryId, {
-          ...search,
-          query: stemQuery(question, stemmer, index.languages(libraryId)),
-        });
-  return { vector, keyword };
+  // the words first: an Index that cannot be used is found out before the model is loaded
+  const keyword = ranking.mode === "vector" ? ok([]) : keywordHalf(ports, request, search);
+  if (!keyword.ok) return keyword;
+  if (ranking.mode === "keyword") return ok({ vector: [], keyword: keyword.value });
+  const question = await ports.embedder.embedQuery(request.question);
+  const vector = ports.index.findByVector(request.libraryId, { ...search, vector: question });
+  return vector.ok ? ok({ vector: vector.value, keyword: keyword.value }) : vector;
+}
+
+function keywordHalf(
+  { index, stemmer }: RankPassagesPorts,
+  { libraryId, question }: RankPassagesRequest,
+  search: { scope: SearchScope; depth: number },
+): Result<FoundChunk[], IndexError> {
+  const languages = index.languages(libraryId);
+  if (!languages.ok) return languages;
+  return index.findByWords(libraryId, { ...search, query: stemQuery(question, stemmer, languages.value) });
 }
 
 /** The rerank's scores of `chunks`; undefined when none ran. A rerank that fails costs the order, not the answer. */

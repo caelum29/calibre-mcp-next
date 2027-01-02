@@ -164,6 +164,24 @@ describe("the rerank", () => {
   });
 });
 
+describe("an Index that cannot be used", () => {
+  const missing = { ok: false, error: { code: "index_missing", libraryId: LIB } } as const;
+  const asked = { libraryId: LIB, question: "whale oil lamp", books: "library", limit: 10 } as const;
+
+  it.each(["languages", "findByWords"] as const)("is the answer before the question is embedded [%s]", async (call) => {
+    const embedder: Embedder = { ...hashEmbedder, embedQuery: () => Promise.reject(new Error("no model here")) };
+    const broken = { ...index, [call]: () => missing };
+    expect(await rankPassages({ index: broken, embedder, stemmer }, asked)).toEqual(missing);
+  });
+
+  it("is the answer also when only the search by vector meets it, and no rerank runs", async () => {
+    const reranker = new FakeReranker(keeperFirst);
+    const broken = { ...index, findByVector: () => missing };
+    expect(await rankPassages({ index: broken, embedder: hashEmbedder, stemmer, reranker }, asked)).toEqual(missing);
+    expect(reranker.calls).toEqual([]);
+  });
+});
+
 describe("what only the eval reads", () => {
   it("is the span in the text with markers, and the cosine of the vector half", async () => {
     const { passages, maxCosine } = await rank({ books: [1], question: WICK, limit: 1 });

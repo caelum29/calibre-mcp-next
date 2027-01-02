@@ -4,10 +4,18 @@
 import type { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { openIndex } from "../../../src/adapters/index-store/open-index.js";
-import { createSqliteIndexStore, type SqliteIndexStore } from "../../../src/adapters/index-store/sqlite-index-store.js";
+import { createSqliteIndexStore } from "../../../src/adapters/index-store/sqlite-index-store.js";
+import { createSystemClock } from "../../../src/adapters/runtime/system-clock.js";
 import { bookStems } from "../../../src/domain/index-text/book-stems.js";
 import { hashEmbedder, hashVector } from "../../fakes/hash-embedder.js";
-import { indexedBook, stemmer } from "../../fakes/indexed-books.js";
+import {
+  connectionFiles,
+  indexedBook,
+  stemmer,
+  type TestIndexStore,
+  valueOf,
+  withWrites,
+} from "../../fakes/indexed-books.js";
 import { type IndexFile, indexFile, LIB } from "./old-store.js";
 
 const SECTION = { title: "One", level: 1, charStart: 0, charEnd: 9, parent: null, frontMatter: false };
@@ -20,13 +28,14 @@ const FULL = (bookId: number) =>
   });
 
 let index: IndexFile;
-let store: SqliteIndexStore;
+let store: TestIndexStore;
 let raw: DatabaseSync;
 beforeEach(() => {
   index = indexFile();
-  store = createSqliteIndexStore((libraryId) =>
+  const files = connectionFiles((libraryId) =>
     openIndex(index.file, { libraryId, embedder: hashEmbedder.description }),
   );
+  store = withWrites(createSqliteIndexStore({ files, clock: createSystemClock() }));
   for (const bookId of [1, 2]) store.replaceBook(LIB, FULL(bookId));
   raw = index.raw();
   // what later tickets write
@@ -163,7 +172,7 @@ describe("the rows of a Book", () => {
 
 it("a hit of a Book without a year has none", () => {
   store.replaceBook(LIB, indexedBook({ bookId: 1, year: null, chunks: ["a fire"] }));
-  const [hit] = store.findByVector(LIB, { scope: { bookId: 1 }, vector: hashVector("fire"), depth: 1 });
+  const [hit] = valueOf(store.findByVector(LIB, { scope: { bookId: 1 }, vector: hashVector("fire"), depth: 1 }));
   expect(hit?.book.year).toBeNull();
 });
 
