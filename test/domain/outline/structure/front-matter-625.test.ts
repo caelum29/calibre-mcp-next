@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { chapterNumber } from "../../../../src/domain/outline/chapters.js";
 import { type EpubToc, epubTocChapters } from "../../../../src/domain/outline/epub-toc.js";
-import { frontMatterEnd } from "../../../../src/domain/outline/structure/front-matter.js";
+import { frontMatterEnd } from "../front-matter-end.js";
 import { type OutlineEntry, selectChapterEntries } from "../../../../src/domain/outline/pdf-outline.js";
 
 function isOutlineEntry(v: unknown): v is OutlineEntry {

@@ -1,10 +1,10 @@
-// Front-matter boundary for semantic-search demotion (D-016, #18): where a book's body
-// starts. The chapter detector's first chapter covers plain-text/PDF books; EPUB
-// conversions render title page, copyright, praise and TOC as Markdown headings, so the
-// detector sees a "chapter" at char 0 — the leading-heading rules below cover those (#102).
+// The Front matter end of an Outline (GLOSSARY, ADR-0065): where a book's body starts. The first
+// chapter-level section covers plain-text/PDF books; EPUB conversions render title page, copyright,
+// praise and TOC as Markdown headings, so the detector sees a "chapter" at char 0: the leading-heading
+// rules below cover those (#102).
 
 import { pastPageBreaks } from "../../book-text/page-offsets.js";
-import { chapterNumber, detectChapters, isNumberedChapterTitle, type DetectOptions } from "../chapters.js";
+import { chapterNumber, isNumberedChapterTitle } from "../chapters.js";
 import { isTocPart } from "../epub-toc.js";
 import { pickChapterLevel } from "../pdf-outline.js";
 import { isFrontMatterTitle } from "./front-matter-titles.js";
@@ -175,19 +175,6 @@ function runRule(hs: Heading[], text: string, cap: number): LeadingFrontMatter {
   return none;
 }
 
-/**
- * Char offset where the book's body starts: everything before it (TOC, praise pages,
- * preface) is front matter. Takes the later of the first detected chapter
- * (PDF outline / numeric / structural) and the heading-structured boundary
- * (`leadingFrontMatter`, #102). Returns 0 — "no front matter claimed" — when neither
- * finds a plausible boundary (both are capped at min(FM_MAX_FRACTION, FM_MAX_CHARS)).
- * Powers the front-matter demotion in semantic search (issue #18).
- */
-export function frontMatterEnd(text: string, opts: DetectOptions = {}): number {
-  const { chapters } = detectChapters(text, opts);
-  return cappedBodyStart(text, chapters[0]?.startChar ?? 0);
-}
-
 /** The deepest boundary any rule may claim: min(FM_MAX_FRACTION, FM_MAX_CHARS) of the text. */
 function frontMatterCap(text: string): number {
   return Math.min(FM_MAX_FRACTION * text.length, FM_MAX_CHARS);
@@ -213,7 +200,7 @@ function firstChapter(source: SectionSource, sections: readonly SectionRange[]):
 /**
  * Where the body starts, from the sections one Outline source placed (#127, ADR-0023): the first
  * chapter-level section (leading front matter dropped, parts expanded, wrapper levels descended),
- * with the cap and the heading rules of {@link frontMatterEnd}. No density veto: a source that
+ * with the cap and the heading rules of {@link leadingFrontMatter}. No density veto: a source that
  * placed for the sections places for the Front matter too, so the two never disagree.
  */
 export function placedFrontMatterEnd(text: string, placed: PlacedSections): number {

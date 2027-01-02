@@ -47,11 +47,12 @@ export interface PageSpan {
   end: number;
 }
 
-/** The sections and page starts of one Book text: built once per call, then asked for any offset. */
+/** The sections, Front matter end and page starts of one Book text: built once per call, then asked for any offset. */
 export function bookPlaces({ format, text, outlineSources }: PlacedText): BookPlaces {
+  const { sections, frontMatterEnd } = buildOutline(text, outlineSources);
   return {
-    sections: buildOutline(text, outlineSources).sections,
-    frontMatterEnd: 0,
+    sections,
+    frontMatterEnd,
     // a form feed in another Format is not a page break
     pageStarts: format === "pdf" ? pdfPageStarts(text) : null,
   };
