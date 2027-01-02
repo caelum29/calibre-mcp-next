@@ -371,19 +371,23 @@ the 25 failures are known from `main`; the other 22 ran again, here and on `main
 All runs for this ticket cost about $0.55.
 
 [#967](https://github.com/caelum29/calibre-mcp-next/issues/967) added 7 cases for `calibre_get_figures`: 188 cases,
-167 dev and 21 holdout, dataset `ccf2419fd22d`. Haiku 5.5, 2027-01-02, about $0.70. The 7 cases and the 9 others of
-`figures.json` and `reader.json` ran three times in both modes with the description as merged:
+167 dev and 21 holdout, dataset `d64d9d17d339`. Haiku 5.5, 2027-01-02, about $0.85. The 7 cases ran six times in
+deferred mode with the description as merged: 34 of the 42 runs passed (81%), 6 of 7 in four rounds and 5 of 7 in two. In
+the first three rounds `en-get-figure-label` is counted as passed: the model passed the label `2-2` for Figure 2.2, which
+the tool takes for the same, and the case accepts it since. What failed:
 
-- Every request that names a Figure by its number reached the tool, in Ukrainian, Russian and English.
-- `en-get-page-as-printed`, "Show me page 204 of book 14 as it is printed", went to `calibre_show_book` in all 6 runs.
-  `en-show-book-page` asks nearly the same and expects `calibre_show_book`, so the two cases cannot both pass: opening
-  the page in the Reader answers the user as well. `en-explain-figure-on-page` asks to explain the figure on the page
-  too, which needs the image, and reached the tool in all 6 runs.
-- `uk-show-book-page`, which opens a PDF at a page "to look at the graphs", went to `calibre_get_figures` in 1 of 3
-  deferred runs, and passed all 3 with all tools loaded.
+- `en-get-page-as-printed`, "Show me page 204 of book 14 as it is printed", in all six. Four times the model opened the
+  page with `calibre_show_book`. Twice it took 204 for the number printed on the page, worked out that this is page 230 of
+  the PDF, and passed 230 to `calibre_get_figures`. With all tools loaded it called `calibre_show_book` in all 6 runs.
+  `en-show-book-page` asks nearly the same and expects `calibre_show_book`, so the two cases cannot both pass.
+- `en-explain-figure-on-page`, which asks to explain the figure on that page too, in two: it reached the tool, with 7
+  calls over its budget of 6. With all tools loaded it passed every run.
 
 The eval gives the model the text of a result and not its images, so a model that wants to see more calls again:
 the cases that ask to explain a picture have a budget of 6 calls, the other page cases 3.
+
+`uk-show-book-page`, which opens a PDF at a page "to look at the graphs", went to `calibre_get_figures` in 2 of 6 deferred
+runs. On `main` it went to `calibre_list_figures` in 4 of 6.
 
 The other 151 dev cases ran once in deferred mode: 129 passed. 17 of the 22 failures are among those known above. Of the
 other five, `uk-update-books-publisher`, `ru-categories-languages` and one more passed every rerun, and `en-read-chapter`
