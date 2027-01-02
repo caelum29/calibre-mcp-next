@@ -1,0 +1,32 @@
+src/domain/figures/figure-result.ts
+  s_6f8c8afa61df37::t_755b09b52d10cd 29
+src/adapters/converters/sips-image-converter.ts
+  s_6f8c8afa61df37::t_755b09b52d10cd 33,83
+  s_6f8c8afa61df37::t_85caa6a74cfb86 30-31
+src/app/get-figures.ts
+  s_6f8c8afa61df37::t_755b09b52d10cd 299
+src/domain/figures/shown-figures.ts
+  s_6f8c8afa61df37::t_755b09b52d10cd 38-39
+test/adapters/converters/sips-image-converter.test.ts
+  s_6f8c8afa61df37::t_11783e3451463d 105-109
+test/app/get-figures-edges.test.ts
+  s_6f8c8afa61df37::t_ad72b31ba4208d 156,169
+test/tools/get-figures.tool.test.ts
+  s_6f8c8afa61df37::t_b08d357deb28e1 223-229
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8a7d811e7f9dc4f37596f8120d53fbce9780b73d",
+  "prompts": {},
+  "sessions": {
+    "s_6f8c8afa61df37": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d2e099cc-8dea-405d-9374-cfe0b858d1cf",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
