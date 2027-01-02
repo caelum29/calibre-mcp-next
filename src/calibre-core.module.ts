@@ -114,7 +114,7 @@ const coreProviders = ({ settings, log, dataDir, converters, signer }: LoadedRun
     cache: TEXT_CACHE,
   }),
   // Read and Write use-cases decide which Library a call means in one place (ADR-0026).
-  provideOverPorts(LIBRARY_RESOLVER, createLibraryResolver, { server: CONTENT_SERVER }),
+  provideOverPorts(LIBRARY_RESOLVER, createLibraryResolver, { server: CONTENT_SERVER, settings: SETTINGS }),
   // Both update tools and the Category item tools find an item's Library spelling in one place (ADR-0039).
   provideOverPorts(CATEGORY_ITEMS, createCategoryItems, { server: CONTENT_SERVER }),
   // The logger main.ts gives Nest: one per process (ADR-0020).

@@ -17,6 +17,7 @@ import {
   type TextMatch,
 } from "../domain/passages/passages.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
+import { bookPlaces, placeAt } from "../domain/outline/place.js";
 import { continuePassageCursor, nextPassageCursor, type PassagePosition } from "../domain/passages/passage-cursor.js";
 import {
   compileSafeRegex,
@@ -24,7 +25,7 @@ import {
   type PatternTimeout,
   type SafeRegex,
 } from "../domain/passages/safe-regex.js";
-import type { BookTextError, BookTextSource } from "./ports/book-text.js";
+import type { BookText, BookTextError, BookTextSource } from "./ports/book-text.js";
 import type { BookResolver } from "./ports/library-resolver.js";
 import type { RegexScanner } from "./ports/matching.js";
 
@@ -130,23 +131,25 @@ async function passagesIn(
   const { matches, more: capped } = found.value;
   // Every issued cursor names a match: none there means the text is not the one it was issued for.
   if (position && position.next >= matches.length) return refuse("text_changed");
-  return ok(pageOf(search, { text, format: book.value.format, matches, capped }));
+  return ok(pageOf(search, { book: book.value, matches, capped }));
 }
 
-/** What a search found in one Book text: the text, its Format, its matches, and whether they were capped. */
+/** What a search found in one Book text: the text, its matches, and whether they were capped. */
 interface BookMatches {
-  text: string;
-  format: string;
+  book: BookText;
   matches: TextMatch[];
   capped: boolean;
 }
 
 /** The page the request names out of everything found, and the Cursor that continues it. */
 function pageOf({ libraryId, bookId, request, position }: InBookSearch, found: BookMatches): BookPassages {
-  const { text, format, matches } = found;
+  const { book, matches } = found;
+  const { text, format } = book;
   const start = position?.next ?? 0;
   const shown = matches.slice(start, start + request.limit);
   const { query, mode } = request;
+  // one Outline for the whole page: building it is the costly part, each Place after it is not
+  const places = bookPlaces(book);
   const shownFrom: PassagePosition = {
     libraryId,
     bookId,
@@ -166,7 +169,7 @@ function pageOf({ libraryId, bookId, request, position }: InBookSearch, found: B
     totalCapped: found.capped,
     totalChars: text.length,
     first: shown.length === 0 ? 0 : start + 1,
-    passages: shown.map((m) => passageAt(text, m)),
+    passages: shown.map((m) => ({ ...passageAt(text, m), ...placeAt(places, m.index) })),
     nextCursor: nextPassageCursor(shownFrom, shown.length, matches.length),
     hint: matches.length === 0 ? NO_MATCH_HINT : null,
   };

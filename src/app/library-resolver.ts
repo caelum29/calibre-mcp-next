@@ -14,12 +14,15 @@ import type {
   UnboundLibraryRequest,
   UnboundResolutionError,
 } from "./ports/library-resolver.js";
+import type { Settings } from "./ports/runtime.js";
 
 type LibraryResolverServer = Pick<ContentServer, "bookSummaries" | "libraryInfo" | "search">;
 
 /** The ports the resolver composes. */
 export interface LibraryResolverPorts {
   server: LibraryResolverServer;
+  /** Read for the Default Library a user set; without it the Content Server's own is the default. */
+  settings?: Pick<Settings, "library">;
 }
 
 /** A {@link BookResolver}, which is the LibraryResolver too, over the given ports. */
@@ -29,7 +32,7 @@ export function createLibraryResolver(ports: LibraryResolverPorts): BookResolver
   async function resolve(request: LibraryRequest): Promise<Result<string, LibraryResolutionError>> {
     // No cache: a Library added or removed in Calibre counts from the next call on.
     const info = await ports.server.libraryInfo();
-    if (info.ok) return resolveLibrary(info.value, request);
+    if (info.ok) return resolveLibrary(info.value, request, ports.settings?.library);
     // A call bound to a Library names it even when library info failed, so the `tool call` line can (#120).
     return request.boundLibraryId === undefined ? info : inLibrary(request.boundLibraryId, info);
   }

@@ -33,3 +33,8 @@ call writes.
   the model learn of the wrong Library only after the write.
 - **A new error code `library_required`.** Rejected: the model's next step is the same as for an
   unknown Library (pass one of the listed Library IDs); only the message differs.
+
+Note of 2027-01-02 ([#701](https://github.com/caelum29/calibre-mcp-next/issues/701)): `CALIBRE_MCP_LIBRARY` names the
+Default Library of a read, by Library ID or display name. A write never takes its Library from it. When the Content
+Server does not serve the named Library, a read that names none is refused with `library_not_found`, never sent to
+another Library. The same ticket drops the Old settings `CALIBRE_MCP_MAX_BOOK_BYTES` and `CALIBRE_MCP_BOARD_STYLE`.
