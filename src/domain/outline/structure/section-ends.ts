@@ -15,11 +15,14 @@ const TENS =
   "двадцать|тридцать|сорок|пятьдесят|шестьдесят|семьдесят|восемьдесят|девяносто|" +
   "двадцять|тридцять|п[ '’ʼ]?ятдесят|шістдесят|сімдесят|вісімдесят|дев[ '’ʼ]?яносто";
 
+// Ukrainian writes "п'ятий" and "дев'ятий" with an apostrophe, which is a space once normalised (#1078)
+const APOSTROPHE_HEAD = "(?:(?:п|дев)[ '’](?=я))?";
+
 // the number a title or a heading may lead with, which the other one may leave out. A roman one alone, and one
 // spelled out or a letter after a word such as "chapter", need their dot, colon or bracket: "Vi basics" and
 // "Chapter summary" have no number
 const NUMBER_LABEL = new RegExp(
-  String.raw`^\s*(?:(?:${LABEL_WORDS})\s+(?:(?:\d+(?:\.\d+)*|[ivxl]+)[.:)]?|(?:(?:${TENS})[\s-]+)?\p{L}+[.:)])|\d+(?:\.\d+)*[.:)]?|[ivxl]+[.:)])\s+(?=\S)`,
+  String.raw`^\s*(?:(?:${LABEL_WORDS})\s+(?:(?:\d+(?:\.\d+)*|[ivxl]+)[.:)]?|(?:(?:${TENS})[\s-]+)?${APOSTROPHE_HEAD}\p{L}+[.:)])|\d+(?:\.\d+)*[.:)]?|[ivxl]+[.:)])\s+(?=\S)`,
   "iu",
 );
 
@@ -33,7 +36,7 @@ const saysTitle = (heading: Heading, title: string): boolean => unnumbered(headi
 // a word such as "chapter" or "appendix" any one word counts, as it may be spelled out ("One") or a letter,
 // and so does a second one after the tens ("Twenty-One")
 const NUMBER_ONLY = new RegExp(
-  String.raw`^(?:(?:${LABEL_WORDS}) (?:(?:${TENS}) )?\S+(?: \d+)*|\d+(?: \d+)*|[ivxl]+)$`,
+  String.raw`^(?:(?:${LABEL_WORDS}) (?:(?:${TENS}) )?${APOSTROPHE_HEAD}\S+(?: \d+)*|\d+(?: \d+)*|[ivxl]+)$`,
   "u",
 );
 
