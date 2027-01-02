@@ -14,6 +14,7 @@ import { FakeContentServer, formatFileKey } from "../../fakes/fake-content-serve
 import { FakeOutlineSourceReader } from "../../fakes/fake-outline-source-reader.js";
 import { InMemoryTextCache } from "../../fakes/in-memory-text-cache.js";
 import { stamped } from "../../fakes/text-identity.js";
+import { ManualClock } from "../../fakes/manual-clock.js";
 import type { BookFile, ExtractedFigure } from "./extraction.js";
 import { rasterBoxes } from "./raster-box.js";
 import { NOT_COMPUTED } from "./score.js";
@@ -37,8 +38,15 @@ async function inventoryOf(bytes: Uint8Array): Promise<Figure[]> {
   const cache = new InMemoryTextCache();
   const figures = createLocalFigureSourceReader({ converters });
   const extractor = createLocalTextExtractor({ converters });
-  const texts = createBookTextSource({ server, extractor, reader: new FakeOutlineSourceReader(), figures, cache });
-  const source = createFigureInventorySource({ texts, server, figures, cache });
+  const texts = createBookTextSource({
+    clock: new ManualClock(),
+    server,
+    extractor,
+    reader: new FakeOutlineSourceReader(),
+    figures,
+    cache,
+  });
+  const source = createFigureInventorySource({ clock: new ManualClock(), texts, server, figures, cache });
   const read = await source.figures({ libraryId: shelf.id, bookId: book.id });
   if (!read.ok) throw new Error(`no Figures: ${JSON.stringify(read.error)}`);
   return read.value.inventory?.figures ?? [];

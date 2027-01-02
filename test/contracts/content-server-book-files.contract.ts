@@ -66,6 +66,24 @@ export function describeBookFilesContract(makeServer: (state?: CalibreState) => 
     });
   });
 
+  describe("formatFile, cancelled (#959)", () => {
+    const pdf10 = { libraryId: "test-library", bookId: 10, format: "pdf" };
+    const aborted = { ok: false, error: { code: "conversion_aborted", retryable: true, format: "pdf" } };
+
+    it("gives conversion_aborted for a call cancelled before its download", async () => {
+      const server = await makeServer();
+      expect(await server.formatFile(pdf10, { endsAt: undefined, signal: AbortSignal.abort() })).toEqual(aborted);
+    });
+
+    it("gives conversion_aborted for a call cancelled during its download", async () => {
+      const server = await makeServer();
+      const call = new AbortController();
+      const download = server.formatFile(pdf10, { endsAt: undefined, signal: call.signal });
+      call.abort();
+      expect(await download).toEqual(aborted);
+    });
+  });
+
   describe("formatRange (#712)", () => {
     it("gives the first bytes of a PDF Format, the size of the file served and its version", async () => {
       const result = await rangeOf(makeServer(), { start: 0, length: 1024 });

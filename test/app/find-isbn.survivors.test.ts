@@ -9,6 +9,7 @@ import { err } from "../../src/domain/kernel/result.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeContentServer, formatFileKey } from "../fakes/fake-content-server.js";
 import { FakeTextExtractor } from "../fakes/fake-text-extractor.js";
+import { ManualClock } from "../fakes/manual-clock.js";
 
 const myBooks = aLibrary({ id: "My_Books", name: "My Books" });
 const ISBN = "9780306406157";
@@ -23,7 +24,13 @@ function world(text: string, over: Partial<Book> = {}, extractor = new FakeTextE
       [formatFileKey(myBooks.id, 7, "pdf")]: new TextEncoder().encode(text),
     },
   });
-  const ports = { server, libraries: createLibraryResolver({ server }), extractor, settings: { writeEnabled: true } };
+  const ports = {
+    server,
+    clock: new ManualClock(),
+    libraries: createLibraryResolver({ server }),
+    extractor,
+    settings: { writeEnabled: true },
+  };
   return { server, run: (request = {}) => findIsbn(ports, { bookId: 7, ...request }) };
 }
 

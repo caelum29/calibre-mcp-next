@@ -9,6 +9,7 @@ import { err } from "../../src/domain/kernel/result.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeContentServer, formatFileKey } from "../fakes/fake-content-server.js";
 import { FakeTextExtractor } from "../fakes/fake-text-extractor.js";
+import { ManualClock } from "../fakes/manual-clock.js";
 
 const myBooks = aLibrary({ id: "My_Books", name: "My Books" });
 const ISBN_A = "9780306406157"; // its ISBN-10 is 0306406152
@@ -29,7 +30,13 @@ function world(
     books: { [myBooks.id]: [book] },
     files: { [formatFileKey(myBooks.id, 7, "epub")]: new TextEncoder().encode(text) },
   });
-  const ports = { server, libraries: createLibraryResolver({ server }), extractor, settings: { writeEnabled } };
+  const ports = {
+    server,
+    clock: new ManualClock(),
+    libraries: createLibraryResolver({ server }),
+    extractor,
+    settings: { writeEnabled },
+  };
   const find = async (request: Partial<FindIsbnRequest> = {}) => {
     const result = await findIsbn(ports, { bookId: 7, ...request });
     if (!result.ok) throw new Error(JSON.stringify(result.error));

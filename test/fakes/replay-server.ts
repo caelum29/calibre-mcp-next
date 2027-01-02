@@ -21,6 +21,8 @@ export interface Login {
 export interface Canned {
   status?: number;
   body?: string;
+  /** The body in chunks, sent as they come, in place of `body`: one that never ends keeps the connection open (#959). */
+  chunks?: AsyncIterable<string>;
   /** Headers sent with it, such as a fresh `www-authenticate` challenge. */
   headers?: Record<string, string>;
   /** Never answer: the request ends only when the client gives up (see ManualClock). */
@@ -179,7 +181,18 @@ function answerCanned(req: IncomingMessage, res: ServerResponse, canned: Canned)
     req.socket.destroy();
     return;
   }
-  res.writeHead(canned.status ?? 200, { "content-type": "text/plain", ...canned.headers }).end(canned.body ?? "");
+  res.writeHead(canned.status ?? 200, { "content-type": "text/plain", ...canned.headers });
+  if (canned.chunks) void sendChunks(res, canned.chunks);
+  else res.end(canned.body ?? "");
+}
+
+/** Send each chunk as it comes; a client that gave up ends it. */
+async function sendChunks(res: ServerResponse, chunks: AsyncIterable<string>): Promise<void> {
+  for await (const chunk of chunks) {
+    if (res.destroyed) return;
+    res.write(chunk);
+  }
+  res.end();
 }
 
 function authorized(req: IncomingMessage, login: Login, challenge: Recording): boolean {

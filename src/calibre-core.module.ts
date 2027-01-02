@@ -122,6 +122,7 @@ const coreProviders = ({ settings, log, dataDir, converters, signer }: LoadedRun
     reader: OUTLINE_SOURCE_READER,
     figures: FIGURE_SOURCE_READER,
     cache: TEXT_CACHE,
+    clock: CLOCK,
   }),
   // The Figures of a Book text, for every Slice that names them (ADR-0058).
   provideOverPorts(FIGURE_INVENTORY_SOURCE, createFigureInventorySource, {
@@ -129,6 +130,7 @@ const coreProviders = ({ settings, log, dataDir, converters, signer }: LoadedRun
     server: CONTENT_SERVER,
     figures: FIGURE_SOURCE_READER,
     cache: TEXT_CACHE,
+    clock: CLOCK,
   }),
   // Read and Write use-cases decide which Library a call means in one place (ADR-0026).
   provideOverPorts(LIBRARY_RESOLVER, createLibraryResolver, { server: CONTENT_SERVER, settings: SETTINGS }),

@@ -26,6 +26,7 @@ const useCases: Provider[] = [
     server: CONTENT_SERVER,
     libraries: LIBRARY_RESOLVER,
     extractor: TEXT_EXTRACTOR,
+    clock: CLOCK,
     settings: SETTINGS,
   }),
   provideOverPorts(LOOKUP_METADATA, createLookupMetadata, {
