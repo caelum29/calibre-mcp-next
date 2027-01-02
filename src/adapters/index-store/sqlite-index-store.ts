@@ -1,6 +1,12 @@
 // The Index store over node:sqlite (ADR-0062): one Index per Library, its vectors in memory once a search needs them.
 import { statSync } from "node:fs";
-import type { BookWriter, CandidateSearch, IndexStates, WriterClaim } from "../../app/ports/index-store.js";
+import type {
+  BookWriter,
+  CandidateSearch,
+  IndexedBooks,
+  IndexStates,
+  WriterClaim,
+} from "../../app/ports/index-store.js";
 import type { Clock } from "../../app/ports/runtime.js";
 import type { IndexError } from "../../domain/index-file/index-error.js";
 import { ok, type Result } from "../../domain/kernel/result.js";
@@ -19,7 +25,7 @@ export interface IndexStoreParts {
 }
 
 /** The ports over connections that are opened on first use and kept until `close`, which also releases every claim. */
-export interface SqliteIndexStore extends BookWriter, CandidateSearch, IndexStates {
+export interface SqliteIndexStore extends BookWriter, CandidateSearch, IndexedBooks, IndexStates {
   close(): void;
 }
 
@@ -85,6 +91,7 @@ export function createSqliteIndexStore({ files, clock, decode = decodeVector }: 
       if (claim.ok) claims.add(claim.value);
       return claim;
     },
+    bookIds: (libraryId) => onIndex(libraryId, (index) => index.bookIds()),
     stateOf: (libraryId) => files.look(libraryId, clock.now()),
     findByVector: (libraryId, search) => onIndex(libraryId, (index) => index.findByVector(search)),
     findByWords: (libraryId, search) => onIndex(libraryId, (index) => index.findByWords(search)),

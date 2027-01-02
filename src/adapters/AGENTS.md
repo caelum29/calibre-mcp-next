@@ -16,7 +16,7 @@ tokens. `log/jsonl-log.ts` is the Server log and also Nest's logger.
   retries ([ADR-0025](../../docs/adr/0025-content-server-writes-own-port-sent-once.md)).
 - **Persistent state goes through ports:** `DataDir` (platform data dir named `calibre-mcp-next`
   until 1.0, override `CALIBRE_MCP_DATA_DIR`), `TextCache` (key: Library ID, book id, Format,
-  Format stamp, ADR-0071; about 500 MB size LRU; an in-memory fake with the same contract) and, from the
+  Format stamp, ADR-0071; size LRU of 2 GB, `CALIBRE_MCP_TEXT_CACHE_MB`, where what only a batch read stored goes first, ADR-0060; an in-memory fake with the same contract) and, from the
   Write Slice on, `Signer` (`runtime/hmac-signer.ts`: HMAC-SHA256, key from `CALIBRE_MCP_SECRET`, else
   `signer.key` generated into the data directory with mode `0600` on first use and shared by every
   process on it; bound in `CalibreCoreModule`, used by the Write Slice's Confirmation).

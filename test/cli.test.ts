@@ -30,9 +30,19 @@ describe("command line", () => {
         '  node "/checkout/dist/main.js" models download',
         "    downloads the two search models and checks them",
         '  node "/checkout/dist/main.js" index build',
-        "    builds the Index; not there yet",
+        "    indexes the Books of a Library for the search by meaning; run it again to go on",
+        "      --library <id>           the Library, when the Content Server serves several",
+        "      --within <expression>    only the Books this Calibre search finds",
+        "      --again                  with --within: makes those Books again, also the ones the Index holds",
       ].join("\n"),
     });
+  });
+
+  it.each([
+    ["index", "rebuild"],
+    ["books", "build"],
+  ])("knows no %s %s", async (...args) => {
+    await expect(run(args)).resolves.toMatchObject({ code: 1, written: expect.stringMatching(/^The commands are:/) });
   });
 
   it("says what it works with before the first request, then what failed and how to go on", async () => {

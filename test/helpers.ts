@@ -31,6 +31,7 @@ import { MCP_EXTENSIONS } from "../src/tools/extensions/registry.js";
 import { FakeContentServer } from "./fakes/fake-content-server.js";
 import { FakeBookViewer } from "./fakes/fake-book-viewer.js";
 import { FakeConverterLookup } from "./fakes/fake-converter-lookup.js";
+import { hashEmbedder } from "./fakes/hash-embedder.js";
 import { FakeSigner } from "./fakes/fake-signer.js";
 
 export const fakeRuntime: RuntimeInfo = {
@@ -104,6 +105,7 @@ export function aLoadedRuntime(values: Partial<LoadedRuntime> = {}): LoadedRunti
     converters: {},
     signer: new FakeSigner(),
     modelsDir: join(createDataDir(process.env).root(), "models"),
+    embedder: hashEmbedder,
     command: (name) => `node "/checkout/dist/main.js" ${name}`,
     ...values,
   };

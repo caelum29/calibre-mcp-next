@@ -111,7 +111,8 @@ export function resolveLibrary(
 const unservedSetting = (setting: string): string =>
   `The setting CALIBRE_MCP_LIBRARY is "${setting}", and the Content Server serves no such Library`;
 
-const listedIds = (known: string[]): string => (known.length > 0 ? known.join(", ") : "none");
+/** The Library IDs of a text, or that there are none. */
+export const listedIds = (known: string[]): string => (known.length > 0 ? known.join(", ") : "none");
 
 // The server reads its settings once, so a changed one needs a restart.
 const SETTING_FIX = "the user can fix or remove it and restart this server";

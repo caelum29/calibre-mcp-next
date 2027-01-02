@@ -13,6 +13,7 @@ import {
   describeUsage,
 } from "./domain/models/download-text.js";
 import { PINNED_FILES } from "./domain/models/model-pins.js";
+import { runIndexBuild } from "./index-build.js";
 import type { LoadedRuntime } from "./load-runtime.js";
 import { provideOverPorts } from "./provide-over-ports.js";
 
@@ -30,8 +31,11 @@ class CliModule {
   }
 }
 
-/** Whether `args` names `models download`, the one command there is. */
+/** Whether `args` names `models download`, which takes no flag. */
 export const isModelsDownload = (args: readonly string[]): boolean => args.join(" ") === "models download";
+
+/** Whether `args` begins with `index build`, whose flags follow. */
+const isIndexBuild = ([noun, verb]: readonly string[]): boolean => noun === "index" && verb === "build";
 
 const toStderr = (text: string): void => void process.stderr.write(`${text}\n`);
 
@@ -42,6 +46,7 @@ export async function runCommandLine(
   write = toStderr,
 ): Promise<number> {
   const { command, modelsDir } = runtime;
+  if (isIndexBuild(args)) return runIndexBuild(args.slice(2), runtime, { write });
   if (!isModelsDownload(args)) {
     write(describeUsage({ download: command("models download"), build: command("index build") }));
     return 1;

@@ -1,12 +1,12 @@
 // TextCache adapter (ADR-0019): one JSON file per Book text under <Data directory>/text-cache/, so
-// the cache survives restarts and two server processes share it. A file's mtime is its last use;
-// after each write, files of other versions go, then the least recently used files until the total
-// is under the limit (~500 MB). An entry keeps the Book text with its Outline sources (ADR-0023) and its Figure inventory (ADR-0058).
+// the cache survives restarts and two server processes share it. A file's mtime is its last use, in 1970 for one that
+// only batch reads stored; after each write, files of other versions go, then the least recently used files until the
+// total is under the limit. An entry keeps the Book text with its Outline sources (ADR-0023) and its Figure inventory (ADR-0058).
 // Best effort throughout: an unreadable entry is a miss, a failed write is skipped.
 import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readdir, readFile, rename, stat, unlink, utimes, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import type { CachedText, DataDir, TextCache, TextCacheKey } from "../../app/ports/storage.js";
+import type { CachedText, DataDir, TextCache, TextCacheKey, TextCacheUse } from "../../app/ports/storage.js";
 import type { JsonObject } from "../../domain/kernel/json.js";
 import { isConverterLabel } from "../../domain/book-text/converter-label.js";
 import { madeFromKey } from "../../domain/book-text/format-stamp.js";
@@ -49,11 +49,17 @@ const statOf = (path: string): Promise<CacheFile | undefined> =>
 
 const removeQuietly = (path: string): Promise<void> => unlink(path).catch(() => undefined);
 
+/** 2 GB: an entry took 0.79 MB on average on one Mac, so a build of a large Library keeps what it stored (ADR-0060). */
+export const TEXT_CACHE_BYTES = 2048 * 1024 * 1024;
+
+/** The last use a cold entry is given: older than any real one, and later for one stored later. */
+const coldStamp = (now: number): number => now / 1000;
+
 /** Where the cache lives, how big it may grow, and the clock for recency. */
 export interface FileTextCacheOptions {
   dataDir: DataDir;
-  /** Total size of the cache files to keep; default 500 MB. */
-  maxBytes?: number;
+  /** Total size of the cache files to keep; default {@link TEXT_CACHE_BYTES}. */
+  maxBytes?: number | undefined;
   /** Milliseconds since the epoch, for the recency stamps. */
   now?: () => number;
 }
@@ -152,20 +158,26 @@ function serialise(entry: CachedText): string {
 
 /** A {@link TextCache} of JSON files under `<Data directory>/text-cache/`. */
 export function createFileTextCache(options: FileTextCacheOptions): TextCache {
-  const maxBytes = options.maxBytes ?? 500 * 1024 * 1024;
+  const maxBytes = options.maxBytes ?? TEXT_CACHE_BYTES;
   const now = options.now ?? Date.now;
   const dir = (): string => join(options.dataDir.root(), "text-cache");
-  const touch = (path: string): Promise<void> => {
-    const at = new Date(now());
+  const touch = (path: string, usedAt = now()): Promise<void> => {
+    const at = new Date(usedAt);
     return utimes(path, at, at);
+  };
+  /** The last use of an entry that is about to be written; a batch read leaves the one it had. */
+  const lastUse = async (path: string, { cold }: TextCacheUse): Promise<number> => {
+    if (!cold) return now();
+    return Math.max(coldStamp(now()), (await statOf(path))?.used ?? 0);
   };
 
   /**
    * Delete crash-leftover temp files and entries of other versions (outside the budget, they would
    * stay forever), then the least recently used entries until the total fits. `kept` (the entry
-   * just written) never goes. A file another process removed first is skipped.
+   * just written) never goes, and a cold one takes the place of other cold entries only: the total may then be over by
+   * it, since the batch read asks for it again at once, for its Figures. A file another process removed first is skipped.
    */
-  async function evict(kept: string): Promise<void> {
+  async function evict(kept: string, { cold }: TextCacheUse): Promise<void> {
     const names = await readdir(dir());
     const at = (n: string) => join(dir(), n);
     const otherVersions = names.filter((n) => ANY_VERSION.test(n) && !n.endsWith(SUFFIX));
@@ -181,19 +193,20 @@ export function createFileTextCache(options: FileTextCacheOptions): TextCache {
     for (const file of entries.toSorted((a, b) => a.used - b.used)) {
       if (total <= maxBytes) break;
       if (file.path === kept) continue;
+      if (cold && file.used > coldStamp(now())) break;
       await removeQuietly(file.path);
       total -= file.size;
     }
   }
 
   return {
-    async get(key) {
+    async get(key, { cold } = {}) {
       const path = join(dir(), fileName(key));
       const entry = parse(await readFile(path, "utf8").catch(() => ""));
-      if (entry) await touch(path).catch(() => undefined);
+      if (entry && !cold) await touch(path).catch(() => undefined);
       return entry;
     },
-    async put(key, entry) {
+    async put(key, entry, use = {}) {
       const stored = serialise(entry);
       // an entry bigger than the whole cache would evict everything, itself included
       if (Buffer.byteLength(stored) > maxBytes) return;
@@ -203,9 +216,10 @@ export function createFileTextCache(options: FileTextCacheOptions): TextCache {
       try {
         await mkdir(dir(), { recursive: true, mode: DIR_MODE });
         await writeFile(temp, stored, { encoding: "utf8", mode: FILE_MODE });
+        const usedAt = await lastUse(path, use);
         await rename(temp, path);
-        await touch(path);
-        await evict(path);
+        await touch(path, usedAt);
+        await evict(path, use);
       } catch {
         await removeQuietly(temp);
       }

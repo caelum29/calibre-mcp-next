@@ -7,6 +7,7 @@ import type { UnknownDatatype } from "../../src/domain/content-server/unknown-da
 import { createProcessRecord, type ProcessRecord } from "../../src/domain/diagnosis/process-record.js";
 import type { ServerSnapshot } from "../../src/domain/diagnosis/recent-errors.js";
 import type { ArgumentsRejected, ResultRejected, UnknownTool } from "../../src/domain/diagnosis/sdk-rejections.js";
+import type { IndexBookFailed, IndexRunEnded, IndexRunStarted } from "../../src/domain/index-run/index-run-record.js";
 import type { ToolCallRecord } from "../../src/domain/diagnosis/tool-call.js";
 
 /** One `tool call` record as the fake received it. */
@@ -90,6 +91,21 @@ export class FakeServerLog implements ServerLog {
   /** Keep the event. */
   unknownTool(event: UnknownTool): void {
     this.rejections.push(["unknown tool", event]);
+  }
+
+  /** Every event of a run over an Index, named as in the log, in order. */
+  readonly indexRuns: [string, unknown][] = [];
+
+  indexRunStarted(event: IndexRunStarted): void {
+    this.indexRuns.push(["index run started", event]);
+  }
+
+  indexRunEnded(event: IndexRunEnded): void {
+    this.indexRuns.push(["index run ended", event]);
+  }
+
+  indexBookFailed(event: IndexBookFailed): void {
+    this.indexRuns.push(["index book failed", event]);
   }
 
   /** The `process` constructor argument, plus Recent errors and retry counts from the ProcessRecord. */

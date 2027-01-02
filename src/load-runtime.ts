@@ -2,11 +2,13 @@
 // (ADR-0019, #596): only main.ts reads the environment, and the Nest modules get values, never `env`.
 import { findConverters, type ConverterPaths } from "./adapters/converters/local-text-extractor.js";
 import { processLog, type JsonlLog } from "./adapters/log/jsonl-log.js";
-import { loadSettings } from "./adapters/runtime/env-settings.js";
+import { loadSettings, textCacheBytes } from "./adapters/runtime/env-settings.js";
 import { createHmacSigner } from "./adapters/runtime/hmac-signer.js";
 import { DIST_ENTRY } from "./adapters/runtime/node-runtime.js";
 import { createDataDir } from "./adapters/storage/data-dir.js";
-import { modelsDirPath, namedModelsDir } from "./adapters/storage/model-files.js";
+import { createTransformersEmbedder } from "./adapters/models/transformers-embedder.js";
+import { createModelFiles, modelsDirPath, namedModelsDir } from "./adapters/storage/model-files.js";
+import type { Embedder } from "./app/ports/embedder.js";
 import type { ServerLog } from "./app/ports/log.js";
 import type { Settings, Signer } from "./app/ports/runtime.js";
 import type { DataDir } from "./app/ports/storage.js";
@@ -17,10 +19,14 @@ export interface LoadedRuntime {
   settings: Settings;
   log: JsonlLog & ServerLog;
   dataDir: DataDir;
+  /** How big the Book text cache may grow (CALIBRE_MCP_TEXT_CACHE_MB); undefined = its default. */
+  textCacheBytes?: number | undefined;
   converters: ConverterPaths;
   signer: Signer;
   /** Where the two search models lie (CALIBRE_MCP_MODELS_DIR, ADR-0067). */
   modelsDir: string;
+  /** The model of the Index; its files are read when it is first needed. */
+  embedder: Embedder;
   /** The whole command a text asks the user to run (ADR-0067). */
   command: (name: CommandName) => string;
 }
@@ -38,13 +44,16 @@ export function loadRuntime(
   const log = processLog(env, { file: !downloadsModels || namedModelsDir(env) === undefined });
   logReady?.(log);
   const dataDir = createDataDir(env);
+  const modelsDir = modelsDirPath(env, dataDir);
   return {
     settings: loadSettings(env),
     log,
     dataDir,
+    textCacheBytes: textCacheBytes(env),
     converters: findConverters(env),
     signer: createHmacSigner({ env, dataDir }),
-    modelsDir: modelsDirPath(env, dataDir),
+    modelsDir,
+    embedder: createTransformersEmbedder({ files: createModelFiles(modelsDir) }),
     command: (name) => wholeCommand(DIST_ENTRY, name),
   };
 }
