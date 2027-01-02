@@ -3,12 +3,12 @@
 // what to rerank, finishRanking takes the scores.
 import type { Halves, Hit, RankedHit, RankingRequest } from "./hits.js";
 import { type Confidence, confidenceOf } from "./rules/confidence.js";
-import { canRerank, halfDepth } from "./rules/depth.js";
+import { canRerank, halfDepth, keywordChunkDepth } from "./rules/depth.js";
 import { type Fused, rankHalves } from "./rules/fuse-halves.js";
 import { isBody, placeFirst } from "./rules/matter-tier.js";
 import { admit, candidatesOf, orderByRerank, withoutSecond } from "./rules/rerank-order.js";
 
-export { halfDepth };
+export { halfDepth, keywordChunkDepth };
 
 /** A ranking that waits for the reranker's scores of `pairs`, in their order. */
 export interface OpenRanking<H> {

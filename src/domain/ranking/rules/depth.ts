@@ -16,3 +16,9 @@ export const forwardDepth = (request: RankingRequest): number =>
 /** How many hits to ask each half for. */
 export const halfDepth = (request: RankingRequest): number =>
   request.mode === "hybrid" ? HALF_DEPTH : forwardDepth(request);
+
+/**
+ * How many Chunks the keyword half reads, by `byBm25`, to find `books` Books: one long Book can hold many of
+ * the best. The cut decides which Books are found at all, so a store takes it from here.
+ */
+export const keywordChunkDepth = (books: number): number => Math.max(books * 20, 200);
