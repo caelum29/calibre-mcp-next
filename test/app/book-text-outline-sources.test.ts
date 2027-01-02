@@ -10,7 +10,7 @@ import { FakeContentServer, formatFileKey } from "../fakes/fake-content-server.j
 import { FakeOutlineSourceReader } from "../fakes/fake-outline-source-reader.js";
 import { FakeTextExtractor } from "../fakes/fake-text-extractor.js";
 import { InMemoryTextCache } from "../fakes/in-memory-text-cache.js";
-import { madeFrom } from "../fakes/text-identity.js";
+import { madeFrom, SOME_STAMP, stamped } from "../fakes/text-identity.js";
 import { PAGE_OF_PROSE } from "../fixtures/books/text.js";
 
 const shelf = aLibrary({ id: "Shelf" });
@@ -37,13 +37,13 @@ function setup(book: Book, raw: string, byFormat: Record<string, OutlineSources>
   const cache = new InMemoryTextCache();
   const source = createBookTextSource({ server, extractor, reader, cache });
   const request = { libraryId: shelf.id, bookId: book.id };
-  const stored = (format: string) => cache.get({ ...request, format, lastModified: book.lastModified });
+  const stored = (format: string) => cache.get({ ...request, format, madeFrom: SOME_STAMP });
   return { server, extractor, reader, source, request, stored };
 }
 
 describe("BookTextSource, Outline sources", () => {
   it("reads a PDF's outline from the one downloaded file and the normalised text, and caches it", async () => {
-    const book = aBook({ formats: ["PDF"] });
+    const book = aBook(stamped("PDF"));
     const { server, reader, source, request, stored } = setup(book, `ﬁrst page ${PAGE_OF_PROSE}\fsecond page`, {
       pdf: { pdfOutline },
     });
@@ -54,7 +54,7 @@ describe("BookTextSource, Outline sources", () => {
         format: "pdf",
         text: `first page ${PAGE_OF_PROSE}\fsecond page`,
         outlineSources: { pdfOutline },
-        ...madeFrom("pdftotext", book.lastModified),
+        ...madeFrom("pdftotext", SOME_STAMP),
       },
     });
     expect(server.downloads).toEqual([formatFileKey(shelf.id, book.id, "pdf")]);
@@ -65,7 +65,7 @@ describe("BookTextSource, Outline sources", () => {
   });
 
   it("serves the second request from the cache: no download, conversion or read again", async () => {
-    const book = aBook({ formats: ["PDF"] });
+    const book = aBook(stamped("PDF"));
     const { server, extractor, reader, source, request } = setup(book, PAGE_OF_PROSE, { pdf: { pdfOutline } });
     await source.bookText(request);
     const second = await source.bookText(request);
@@ -77,7 +77,7 @@ describe("BookTextSource, Outline sources", () => {
   });
 
   it("stores and returns an EPUB's table of contents", async () => {
-    const book = aBook({ formats: ["EPUB"] });
+    const book = aBook(stamped("EPUB"));
     const { source, request, stored } = setup(book, "# Opening\n\nText.", { epub: { epubToc } });
     const result = await source.bookText(request);
     expect(result.ok && result.value.outlineSources).toEqual({ epubToc });
@@ -85,14 +85,14 @@ describe("BookTextSource, Outline sources", () => {
   });
 
   it.each(["TXT", "MOBI"])("never reads a %s for Outline sources: it carries none", async (format) => {
-    const book = aBook({ formats: [format] });
+    const book = aBook(stamped(format));
     const { reader, source, request } = setup(book, "Chapter 1\nText.", { [format.toLowerCase()]: { pdfOutline } });
     const result = await source.bookText(request);
     expect([result.ok && result.value.outlineSources, reader.reads]).toEqual([{}, []]);
   });
 
   it("caches a file with no Outline sources as such and does not read it again", async () => {
-    const book = aBook({ formats: ["PDF"] });
+    const book = aBook(stamped("PDF"));
     const { reader, source, request, stored } = setup(book, PAGE_OF_PROSE);
     await source.bookText(request);
     const second = await source.bookText(request);
@@ -104,7 +104,7 @@ describe("BookTextSource, Outline sources", () => {
   });
 
   it("does not read the sources of a file that converts to whitespace, and caches nothing", async () => {
-    const book = aBook({ formats: ["PDF"] });
+    const book = aBook(stamped("PDF"));
     const { reader, source, request, stored } = setup(book, "\f \n\f", { pdf: { pdfOutline } });
     const result = await source.bookText(request);
     expect(result.ok ? "text" : result.error.code).toBe("no_text_layer");

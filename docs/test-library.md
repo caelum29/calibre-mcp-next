@@ -436,6 +436,38 @@ Recorded for [#712](https://github.com/caelum29/calibre-mcp-next/issues/712) on 
 - **Behind a login** (`--enable-auth`, digest) the answers are the same after the 401 challenge; that was
   probed by hand on 2026-12-17 and is not recorded (the recorder sends no login).
 
+## Converted text after a metadata edit
+
+Probed for [#915](https://github.com/caelum29/calibre-mcp-next/issues/915) on 2027-01-02 with Calibre 9.22.0, on a
+throwaway copy of the Test library: Book 7 was given every Format the server converts, made from its EPUB with
+`ebook-convert` (the ODT with `pandoc`). Each file was downloaded from `/get` and converted as the server does, before
+and after an edit of title, authors, tags and comments through `/cdb/set-fields`, again after a restart of the Content
+Server, and again after an edit of series, publisher, pubdate, languages, rating, identifiers and cover.
+
+| Format                        | Served bytes | Converted text | `size` and `mtime` |
+| ----------------------------- | ------------ | -------------- | ------------------ |
+| EPUB                          | changed      | same           | same               |
+| MD                            | same         | same           | same               |
+| MARKDOWN                      | same         | same           | same               |
+| TXT                           | same         | same           | same               |
+| TXTZ                          | same         | same           | same               |
+| TEXT                          | same         | same           | same               |
+| AZW3                          | changed      | same           | same               |
+| MOBI                          | changed      | same           | same               |
+| DOCX                          | same         | same           | same               |
+| ODT                           | same         | same           | same               |
+| HTMLZ                         | same         | same           | same               |
+| FB2                           | same         | same           | same               |
+| RTF                           | same         | same           | same               |
+| PDF (through `ebook-convert`) | changed      | same           | same               |
+
+- **No Format's text changes with a metadata edit**, so none needs `last_modified` in its cache key. The served bytes of
+  EPUB, AZW3, MOBI and PDF change; the other Formats are served as they are stored.
+- **The size and `mtime` are the same strings after a restart**, while `last_modified` came back without its
+  microseconds (`13:03:46.947000` became `13:03:46`).
+- `/ajax/book` and `/ajax/books` gave the same size and `mtime` for every file.
+- Not probed: edits in the Calibre GUI (Polish, the editor), a remote Library and the plain-text retry of `ebook-convert`.
+
 ## Serve for a live check
 
 Two commands, for a live check of this repo's server against the Test library (they work while the

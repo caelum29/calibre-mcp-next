@@ -6,6 +6,7 @@ import type { BookText, BookTextError, BookTextRequest, BookTextSource } from ".
 import { TEXT_RULES_VERSION } from "../../src/domain/book-text/text-identity.js";
 import { err, ok, type Result } from "../../src/domain/kernel/result.js";
 import type { OutlineSources } from "../../src/domain/outline/outline-sources.js";
+import { SOME_STAMP } from "./text-identity.js";
 
 /** A Format's text alone (no Outline sources), or with the Outline sources its file carries. */
 export type FakeText = string | { text: string; outlineSources: OutlineSources };
@@ -56,7 +57,7 @@ export class FakeBookTextSource implements BookTextSource {
         textFingerprint: createHash("sha256").update(text).digest("hex"),
         textRulesVersion: TEXT_RULES_VERSION,
         converter: "ebook-convert",
-        lastModified: "2026-11-01T00:00:00+00:00",
+        madeFrom: SOME_STAMP,
       }),
     );
   }

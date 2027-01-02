@@ -11,7 +11,7 @@ import { FakeContentServer, formatFileKey } from "../fakes/fake-content-server.j
 import { FakeTextExtractor } from "../fakes/fake-text-extractor.js";
 import { FakeOutlineSourceReader } from "../fakes/fake-outline-source-reader.js";
 import { InMemoryTextCache } from "../fakes/in-memory-text-cache.js";
-import { madeFrom } from "../fakes/text-identity.js";
+import { madeFrom, SOME_STAMP, stamped } from "../fakes/text-identity.js";
 import { PAGE_OF_PROSE } from "../fixtures/books/text.js";
 
 const shelf = aLibrary({ id: "Shelf" });
@@ -67,7 +67,7 @@ describe("BookTextSource", () => {
   });
 
   it("normalises the text and caches an Offset map back to the converter's output", async () => {
-    const book = aBook({ formats: ["PDF"] });
+    const book = aBook(stamped("PDF"));
     const raw = `ﬁnal soft­hyphen inter-\nnational. ${PAGE_OF_PROSE}`;
     const { source, cache } = setup([book], { [formatFileKey(shelf.id, book.id, "PDF")]: raw });
     const result = await source.bookText({ libraryId: shelf.id, bookId: book.id });
@@ -75,7 +75,7 @@ describe("BookTextSource", () => {
       libraryId: shelf.id,
       bookId: book.id,
       format: "pdf",
-      lastModified: book.lastModified,
+      madeFrom: SOME_STAMP,
     });
     if (!result.ok || !entry) throw new Error("expected Book text and its cache entry");
     const { text, offsetMap } = entry;
@@ -91,7 +91,7 @@ describe("BookTextSource", () => {
   });
 
   it("reads the same Book and Format from the cache the second time", async () => {
-    const book = aBook({ formats: ["EPUB"] });
+    const book = aBook(stamped("EPUB"));
     const { source, extractor, server } = setup([book]);
     await source.bookText({ libraryId: shelf.id, bookId: book.id });
     const second = await source.bookText({ libraryId: shelf.id, bookId: book.id });
@@ -101,14 +101,14 @@ describe("BookTextSource", () => {
         format: "epub",
         text: `EPUB of book ${book.id}`,
         outlineSources: {},
-        ...madeFrom("ebook-convert", book.lastModified),
+        ...madeFrom("ebook-convert", SOME_STAMP),
       },
     });
     expect([extractor.calls.length, server.downloads.length]).toEqual([1, 1]);
   });
 
-  it("converts again after the Book changed (a new last_modified)", async () => {
-    const book = aBook({ formats: ["EPUB"] });
+  it("converts again after a Book without a Format stamp changed (a new last_modified)", async () => {
+    const book = aBook({ formats: ["EPUB"], formatSizes: [] });
     const first = setup([book]);
     await first.source.bookText({ libraryId: shelf.id, bookId: book.id });
     const changed = setup([{ ...book, lastModified: "2026-11-26T10:00:00+00:00" }]);
