@@ -346,6 +346,48 @@ function epubOf(titles: readonly string[], levels: readonly number[] = []): Samp
   };
 }
 
+/** One spine document per entry, its body as the converter wrote it, with the entry's title and level. */
+function epubDocs(...docs: [title: string, level: number, body: string][]): SampleBook {
+  const starts = docs.map((_, i) => docs.slice(0, i).reduce((n, [, , body]) => n + body.length, 0));
+  return {
+    format: "epub",
+    text: docs.map(([, , body]) => body).join(""),
+    converter: "ebook-convert",
+    outlineSources: {
+      epubToc: {
+        entries: docs.map(([title, level], i) => ({ title, level, href: `${i}.xhtml` })),
+        anchors: starts.map((start, i) => ({ href: `${i}.xhtml`, start })),
+      },
+    },
+  };
+}
+const under = (h: string): string => `${h}\n\n${prose(300)}\n`;
+/** Where a section of a table of contents ends among headings the contents leave out. */
+const SECTION_ENDS: SampleBook[] = [
+  // the same level, a higher one, a lower one
+  ["## Fog", "# Fog", "### Fog"].map((h) =>
+    epubDocs(["Lamps", 1, under("## Lamps") + under(h)], ["Oil", 1, under("## Oil")]),
+  ),
+  // its own heading: split in two, below another one, too short to be said in part, none at all
+  [`## 1\n\n${under("## Lamps")}`, under("### Lamps at night") + under("## Lamps"), under("### 1") + under("## 1 Fog")]
+    .concat(prose(300) + under("## Fog"))
+    .map((body) => epubDocs(["Lamps", 1, body], ["Oil", 1, under("## Oil")])),
+  // under another entry: the entry's heading, a heading before it, a child whose heading is higher than its parent's
+  [
+    epubDocs(["Lamps", 1, under("# Lamps")], ["Wicks", 2, under("# Wicks")], ["Oil", 1, under("# Oil")]),
+    epubDocs(
+      ["Lamps", 1, under("# Lamps") + under("# Fog")],
+      ["Wicks", 2, under("## Wicks")],
+      ["Oil", 1, under("# Oil")],
+    ),
+    epubDocs(
+      ["Lamps", 1, under("## Lamps")],
+      ["Wicks", 2, under("# Wicks") + under("## Fog")],
+      ["Oil", 1, under("## Oil")],
+    ),
+  ],
+].flat();
+
 // ---- texts alone
 
 /** A line too long to be the title of a bare "Chapter 2" above it. */
@@ -539,6 +581,7 @@ export const SAMPLE_BOOKS: Record<string, SampleBook[]> = {
       b.map(([, l]) => l),
     ),
   ),
+  "the end of an EPUB section": SECTION_ENDS,
   "reading and placing an EPUB table of contents": [
     ...OPFS.map((opf) => epub(opf, { nav: NAV, ncx: NCX })),
     epub(OPF, { nav: PLAIN_NAV, ncx: NCX }),

@@ -5,4 +5,4 @@
  * Goes up with every change after which the same Format file and Book text, made by the same converter, give
  * another Outline or another Matter kind: the reading of Outline sources, the placing of sections, the Front matter, the Matter kinds.
  */
-export const OUTLINE_RULES_VERSION = 2;
+export const OUTLINE_RULES_VERSION = 3;
