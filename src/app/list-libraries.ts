@@ -47,7 +47,7 @@ export async function listLibraries(ports: ListLibrariesPorts): Promise<Result<L
       };
     }),
   );
-  // The Content Server's own default, which the setting does not change: a write may still fall back on it.
+  // The Content Server's own default: a write never takes its Library from the setting.
   const defaultListed = libraries.some((library) => library.id === defaultLibraryId);
   // An empty default is no default at all, not one to warn about.
   const unlistedDefault = defaultListed || defaultLibraryId === "" ? null : defaultLibraryId;
