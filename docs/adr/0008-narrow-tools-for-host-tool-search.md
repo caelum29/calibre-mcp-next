@@ -11,6 +11,8 @@ Amended by [ADR-0064](0064-the-write-gate-is-the-only-setting-that-changes-the-t
 
 Amended by [ADR-0068](0068-a-delegated-ticket-merges-on-a-session-and-a-reviewer.md):
 in a ticket labelled `delegated`, a raise of `MAX_CATALOG_CHARS` does not wait for Artem.
+Amended by [ADR-0069](0069-a-delegated-pr-waits-only-for-what-cannot-be-left-out.md): nor does an exception
+to a per-tool limit there.
 
 The old server capped itself at about 20 model-facing tools and folded several jobs into one tool behind a
 `mode` / `scope` / `action` parameter, because selection accuracy drops as confusable tools pile up. Hosts

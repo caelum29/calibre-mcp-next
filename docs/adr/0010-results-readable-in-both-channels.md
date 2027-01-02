@@ -9,6 +9,8 @@ Amended by [ADR-0050](0050-a-book-line-shows-the-fields-the-agent-asks-for-throu
 parameter of `calibre_find_books` names Calibre lookup names, not a closed enum of groups.
 Amended by [ADR-0059](0059-one-passage-search-tool-with-one-hit-shape.md): four search tools go
 past the `outputSchema` size.
+Amended by [ADR-0069](0069-a-delegated-pr-waits-only-for-what-cannot-be-left-out.md): in a ticket labelled
+`delegated`, an exception to the `outputSchema` size does not wait for Artem.
 
 A tool result has two channels: `content` (text) and `structuredContent` (JSON). Clients do not show the
 model the same one. Measured on the Old server (calibre-mcp #434): Claude Desktop shows the model the
