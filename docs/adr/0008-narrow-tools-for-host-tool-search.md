@@ -9,6 +9,9 @@ Amended by [ADR-0059](0059-one-passage-search-tool-with-one-hit-shape.md): searc
 tool with one hit shape and no ranking mode.
 Amended by [ADR-0064](0064-the-write-gate-is-the-only-setting-that-changes-the-tool-list.md): Toolsets are removed.
 
+Amended by [ADR-0068](0068-a-delegated-ticket-merges-on-a-session-and-a-reviewer.md):
+in a ticket labelled `delegated`, a raise of `MAX_CATALOG_CHARS` does not wait for Artem.
+
 The old server capped itself at about 20 model-facing tools and folded several jobs into one tool behind a
 `mode` / `scope` / `action` parameter, because selection accuracy drops as confusable tools pile up. Hosts
 now defer tool definitions: Claude Code loads only tool names at session start and finds the rest through
