@@ -10,13 +10,16 @@ Decided with Artem on 2027-01-02, in a grilling about building the Semantic slic
 Amended by [ADR-0069](0069-a-delegated-pr-waits-only-for-what-cannot-be-left-out.md): it holds the
 stop-list and the brake now, and lets the session take the reviewer's option or leave an addition out.
 
+Changed by Artem on 2027-01-02, after the trial: the label covers every ticket of the v1.0 plan, and as many
+delegated tickets run at once as share no files.
+
 Amends [ADR-0014](0014-test-first-at-seams-agreed-in-the-ticket.md), on who approves a changed RED line, and
 [ADR-0008](0008-narrow-tools-for-host-tool-search.md), on who decides a raise of `MAX_CATALOG_CHARS`. Both
 only for the tickets named below.
 
 It takes effect when the merge checks know the label and the two lines below, the files that say Artem decides
-each Deviation point here, the reviewer exists, and Artem has seen it run on past PRs and said to begin. Until
-then he decides everything, as before.
+each Deviation point here, the reviewer exists, and Artem has seen it run on past PRs and said to begin. All of
+that happened on 2027-01-02.
 
 ## Context
 
@@ -27,11 +30,15 @@ fifteen. Semantic search and Figures are 37 more tickets, many of which wait for
 
 ## Decision
 
-**Which tickets.** Those with the label `delegated`. Artem agreed to it for Semantic search (#983 to #1005),
-Figures (#964 to #970, #972, #975) and the tickets that block them (#914, #915, #918, #962, #971); another
-ticket gets it only on his word, and no ticket session sets it. The merge check reads the label of the issues
-a PR closes. A PR that closes none, or one without the label, is checked as before. The permission ends when
-the last of these tickets is closed.
+**Which tickets.** Those with the label `delegated`. Artem agreed to it for every ticket of the v1.0 plan:
+
+- Semantic search, Figures and what blocks them: #914, #915, #918, #959 to #962, #964 to #975, #983 to #1005, #1019;
+- fixes: #866 to #871, #976, #978, #1006, #1020, #1021;
+- the release: #699 to #702, #758, #773, #906.
+
+Another ticket gets it only on his word, and no ticket session sets it. The merge check reads the label of the
+issues a PR closes. A PR that closes none, or one without the label, is checked as before. The permission ends
+when the last of these tickets is closed.
 
 **Who decides.** The session recommends an option. A reviewer with a fresh context
 (`.claude/agents/delegation-reviewer.md`, Opus, read-only) gets the ticket, the diff, the ADRs and the
@@ -67,8 +74,8 @@ asked before the commit too.
 **A PR that waits** stays open, and Artem gets one question. Tickets that depend on it wait; others go on.
 `app-check` and `hitl` tickets still need Artem for their named step.
 
-**The queue.** The coordinator starts each ticket in a fresh thread, in order of dependency, at most two at
-once and never two that change the same files. At the 5-hour usage limit it waits and goes on afterwards.
+**The queue.** The coordinator starts each ticket in a fresh thread, in order of dependency, as many at once as
+change no file in common. At the 5-hour usage limit it waits and goes on afterwards.
 
 **The brake.** When `main` is red, two PRs in a row wait for Artem, Artem undoes a delegated decision, or he
 says stop, no delegated ticket starts and no delegated PR merges, one already open included. Work goes on only
@@ -80,7 +87,8 @@ becomes a new ticket, and what depends on it waits. A decision he says nothing a
 
 **Before the start**, the reviewer runs once on past PRs: the decisions where Artem chose otherwise, and 30
 ordinary ones. Artem sees how many of each it stopped and says whether to begin. #984 and #985 then go first,
-and the rest starts only when he has read their decisions and writes to go on.
+as a trial. On 2027-01-02 Artem accepted the trial and said to go on with the rest: #984 had merged without him,
+and #985 had waited for him on three lint, format and test exemptions that its own ticket asks for.
 
 ## Consequences
 
@@ -95,4 +103,7 @@ and the rest starts only when he has read their decisions and writes to go on.
 - **The Deviation classifier of #587.** Rejected: in its backtest it found something critical in 45% of the
   PRs that no fixed rule already sent to Artem, so the queue would stop at almost every second one.
 - **Silence as consent, in Artem's name.** Rejected: the record would claim a decision he never made.
-- **The rules for the whole repository.** Rejected: nothing shows yet how often the two agree on a mistake.
+- **The rules for the whole repository.** Rejected: nothing shows yet how often the two agree on a mistake. The
+  tickets after v1.0 still wait for Artem.
+- **Only Semantic search, Figures and their blockers**, the scope until the trial ended. Replaced: each fix for
+  v1.0 still asked Artem for letters, and he almost always took option (a).
