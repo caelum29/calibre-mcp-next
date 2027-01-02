@@ -1,0 +1,45 @@
+test/adapters/converters/local-text-extractor.test.ts
+  s_6f8c8afa61df37::t_3937802143379c 41-44
+  s_6f8c8afa61df37::t_fed5c752d1e645 39-40,45-46
+test/app/get-figures-edges.test.ts
+  s_6f8c8afa61df37::t_fed5c752d1e645 1-20,23-29,31-110,113,115-125,131,133-159
+  s_6f8c8afa61df37::t_3937802143379c 21-22,111-112,114,126-130,132
+  s_6f8c8afa61df37::t_4890b334d87c77 30
+test/domain/book-text/extraction-error-describe.test.ts
+  s_6f8c8afa61df37::t_fed5c752d1e645 37-40
+eval/tool-selection/cases/figures.json
+  s_6f8c8afa61df37::t_40f2a2687cb4e3 179,223
+eval/tool-selection/README.md
+  s_6f8c8afa61df37::t_fed5c752d1e645 374-383,386-390
+test/adapters/converters/sips-image-converter.test.ts
+  s_6f8c8afa61df37::t_fed5c752d1e645 74
+test/adapters/converters/local-pdf-image-reader.test.ts
+  s_6f8c8afa61df37::t_fed5c752d1e645 123-127
+  s_6f8c8afa61df37::t_0518ac880374a7 122
+test/domain/figures/figure-view.test.ts
+  s_6f8c8afa61df37::t_3937802143379c 55,57,82-87,89,91-104
+  s_6f8c8afa61df37::t_fed5c752d1e645 1-54,56,58-81,88,90,105-106
+test/tools/get-figures.tool.test.ts
+  s_6f8c8afa61df37::t_fed5c752d1e645 285-295
+test/calibre-core-converters.test.ts
+  s_6f8c8afa61df37::t_fed5c752d1e645 10,12,14,16,61-64
+  s_6f8c8afa61df37::t_5e65069d25275e 65-67
+test/contracts/image-converter.contract.ts
+  s_6f8c8afa61df37::t_fed5c752d1e645 19-24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "93027a36b604731370770a8213b06ee3546d7183",
+  "prompts": {},
+  "sessions": {
+    "s_6f8c8afa61df37": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d2e099cc-8dea-405d-9374-cfe0b858d1cf",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
