@@ -85,6 +85,18 @@ export interface BookWriter {
   claim(libraryId: string, request: ClaimRequest): Result<WriterClaim, IndexError>;
 }
 
+/** DI token for {@link BookWriter}. */
+export const BOOK_WRITER = Symbol("BookWriter");
+
+/** Says which Books an Index holds. */
+export interface IndexedBooks {
+  /** Their ids in no order; `index_missing` when there is no Index. */
+  bookIds(libraryId: string): Result<number[], IndexError>;
+}
+
+/** DI token for {@link IndexedBooks}. */
+export const INDEXED_BOOKS = Symbol("IndexedBooks");
+
 /** Says where an Index stands, for a diagnosis. */
 export interface IndexStates {
   /** An Index that can be used, with who writes into it; waits less for a lock than a search does. */
