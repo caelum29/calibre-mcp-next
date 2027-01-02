@@ -64,3 +64,19 @@ describe("describeSharedError", () => {
     expect(shared.code).toBe("invalid_cursor");
   });
 });
+
+describe("describeSharedError, a Format the Book does not have (#867)", () => {
+  const missing = { code: "format_not_found", bookId: 5, format: "pdf" } as const;
+
+  it("names the asked Format and the Book's, and says what to pass", () => {
+    expect(describeSharedError({ ...missing, formats: ["EPUB", "MOBI"] })).toBe(
+      "Book 5 has no PDF Format; it has EPUB, MOBI. Pass one of them as format, or omit format.",
+    );
+  });
+
+  it("says so of a Book without any Format", () => {
+    expect(describeSharedError({ ...missing, formats: [] })).toBe(
+      "Book 5 has no PDF Format; it has no Format at all, so there is no Book text to read.",
+    );
+  });
+});
