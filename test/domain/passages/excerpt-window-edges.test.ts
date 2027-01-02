@@ -93,7 +93,18 @@ describe("where a window near the end starts, 30 wide", () => {
   });
 });
 
-it("ends before a surrogate pair that it would split", () => {
-  const text = `Paxos sees 𝔸 and then all the rest of it. ${FILLER}`;
+// the characters whose halves are the first and the last surrogates
+it.each(["𝔸", "\u{10000}", "\u{10FFFF}"])("ends before a surrogate pair that it would split, %j", (pair) => {
+  const text = `Paxos sees ${pair} and then all the rest of it. ${FILLER}`;
   expect(excerptWindow(text, "paxos", { width: 12, stemmer }).text).toBe("Paxos sees ");
+});
+
+it("starts at the first sentence of a text that opens with a space inside one", () => {
+  const text = ` came by boat. ${FILLER}`;
+  expect(startOf(text, "paxos", 40)).toBe(text.indexOf("Salt"));
+});
+
+it("starts at 1 when a line break is all that the width leaves out", () => {
+  const text = "\nDry. Paxos kept the lamps lit all night long.";
+  expect(startOf(text, "paxos", text.length - 1)).toBe(1);
 });
