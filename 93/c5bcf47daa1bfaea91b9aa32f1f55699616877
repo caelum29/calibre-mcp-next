@@ -1,0 +1,29 @@
+src/domain/book-text/normalise/epub-artefacts.ts
+  s_703f45a2c0274c::t_5c0e5b0f94604b 3,61-79,109,120,148,163,168,175
+src/domain/book-text/normalise/markdown-code.ts
+  s_703f45a2c0274c::t_5c0e5b0f94604b 2,15-19,23-31,63,74,77,82,103-113,163,166-168,172,187,189
+src/domain/book-text/text-identity.ts
+  s_703f45a2c0274c::t_5c0e5b0f94604b 28
+src/domain/book-text/normalise/rules.ts
+  s_703f45a2c0274c::t_5c0e5b0f94604b 15-16
+test/domain/book-text/text-identity.test.ts
+  s_703f45a2c0274c::t_0fea4a7533138b 54-64
+test/fixtures/book-text/synthetic.ts
+  s_703f45a2c0274c::t_5c0e5b0f94604b 26-27
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "93c5bcf47daa1bfaea91b9aa32f1f55699616877",
+  "prompts": {},
+  "sessions": {
+    "s_703f45a2c0274c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8baa8db4-8515-4a56-af53-5cac58ab6c43",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
