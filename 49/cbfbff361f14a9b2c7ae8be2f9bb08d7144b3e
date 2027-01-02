@@ -1,0 +1,21 @@
+test/app/read-book-figures.test.ts
+  s_d9487207b98ea9::t_03b1216c5f1bc9 79-84
+test/tools/read-book-figures.tool.test.ts
+  s_d9487207b98ea9::t_b5c77384ae96b4 91-96
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "49cbfbff361f14a9b2c7ae8be2f9bb08d7144b3e",
+  "prompts": {},
+  "sessions": {
+    "s_d9487207b98ea9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "83608171-d3da-4e1f-a2b4-630d255f38f7",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
