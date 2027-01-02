@@ -1,0 +1,37 @@
+src/adapters/index-store/vector-blob.ts
+  s_2b8fe19b189d3e::t_c4664930fc01c7 1-6
+src/app/ports/index-store.ts
+  s_2b8fe19b189d3e::t_faf9a045d097dc 1-100
+test/fakes/indexed-books.ts
+  s_2b8fe19b189d3e::t_b8f4e77d7fde90 4,83-85
+  s_2b8fe19b189d3e::t_3a0c9e33ce1f8a 1-3,5-82,86-90
+src/app/ports/embedder.ts
+  s_2b8fe19b189d3e::t_faf9a045d097dc 1-20
+src/adapters/index-store/sqlite-index-store.ts
+  s_2b8fe19b189d3e::t_c4664930fc01c7 1-2,4-10,15,22
+  s_2b8fe19b189d3e::t_206f427d4e2028 3,11-14,16-21
+test/adapters/index-store/index-store.test.ts
+  s_2b8fe19b189d3e::t_3a0c9e33ce1f8a 1-9,11-43,46-77,83-152,154-160,162-179,185-188,191,193-283
+  s_2b8fe19b189d3e::t_8d7c767e6df000 10,44-45,153,161,189-190,192
+  s_2b8fe19b189d3e::t_c4664930fc01c7 78-82,180-184
+test/fakes/hash-embedder.ts
+  s_2b8fe19b189d3e::t_faf9a045d097dc 1-36
+src/adapters/index-store/open-index.ts
+  s_2b8fe19b189d3e::t_c4664930fc01c7 1-15
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "afe4bf4608a4802b855dfcf4795f3c90a24644c8",
+  "prompts": {},
+  "sessions": {
+    "s_2b8fe19b189d3e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "55eab1a5-c1d1-4eb8-b521-32f26c45f565",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
