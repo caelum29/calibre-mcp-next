@@ -1,6 +1,7 @@
 // An Embedder without a model: a text's words counted into 384 slots. It knows words and no meaning, and gives the
 // same vector on every computer. Ported from the Old server's test/eval/retrieval/hash-embedder.ts.
 import type { Embedder } from "../../src/app/ports/embedder.js";
+import { err, ok } from "../../src/domain/kernel/result.js";
 import { l2normalize } from "../../src/domain/ranking/vector.js";
 
 const DIMENSION = 384;
@@ -27,10 +28,19 @@ export function hashVector(text: string): Float32Array {
   return l2normalize(v);
 }
 
+/** How many tokens it makes of a text: its words, and two special ones as a real tokenizer adds. */
+export const hashEmbedderTokens = (text: string): number => (text.match(WORD)?.length ?? 0) + 2;
+
 export const hashEmbedder: Embedder = {
   description: { model: "hash", dimension: DIMENSION },
-  // two special tokens, as a real tokenizer adds
-  countTokens: (text) => (text.match(WORD)?.length ?? 0) + 2,
-  embedQuery: (text) => Promise.resolve(hashVector(text)),
-  embedPassages: (texts) => Promise.resolve(texts.map(hashVector)),
+  embedQuery: (text) => Promise.resolve(ok(hashVector(text))),
+  forPassages: () =>
+    Promise.resolve(
+      ok({
+        modelLibrary: "hash",
+        countTokens: hashEmbedderTokens,
+        embedPassages: (texts, signal) =>
+          Promise.resolve(signal?.aborted ? err({ code: "conversion_aborted" }) : ok(texts.map(hashVector))),
+      }),
+    ),
 };

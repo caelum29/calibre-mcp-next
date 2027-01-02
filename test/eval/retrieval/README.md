@@ -15,8 +15,10 @@ Checks that the ranking answers every list of the Old server's Baseline
   as not reproduced yet. It exits 0 only when all three tiers ran, every list is equal and every signal
   of a model tier agrees: the best cosine within 0.01, whether the rerank ran, whether the match is weak
   (`signal-diff.ts`).
-- `connected.ts`: the ranking the gate asks. The hash tier runs the ranking use-case over an Index in memory
-  (`corpus-ranking.ts`); the two model tiers are not connected yet, so the gate as a whole fails.
+- `connected.ts`: the ranking the gate asks, the ranking use-case over an Index in memory (`corpus-ranking.ts`).
+  The model tiers take the models from `CALIBRE_MCP_MODELS_DIR`, by default the folder that `models download` fills.
+  Without them both tiers are "not run", so the gate passes only on a computer that has them. The rerank takes
+  most of the time: run it on an idle Mac.
 - `thresholds.json`, `metrics.ts`, `leak-guard.ts`: the guards of the golden set and the metrics, read by
   their tests only.
 

@@ -7,8 +7,12 @@ import { describe, expect, it } from "vitest";
 
 const ROOT = join(import.meta.dirname, "../../..");
 
+// a folder that is not there: this computer may hold the models, and then their tiers would run for minutes
+const MODELS = "/nowhere/models";
+
 function run(...args: string[]): { status: number | null; lines: string[] } {
-  const child = spawnSync(process.execPath, ["--import", "tsx", ...args], { cwd: ROOT, encoding: "utf8" });
+  const env = { ...process.env, CALIBRE_MCP_MODELS_DIR: MODELS };
+  const child = spawnSync(process.execPath, ["--import", "tsx", ...args], { cwd: ROOT, encoding: "utf8", env });
   return { status: child.status, lines: child.stdout.trim().split("\n") };
 }
 
@@ -33,8 +37,8 @@ describe("pnpm eval --gate", () => {
       status: 1,
       lines: [
         `hash: ${EQUAL}`,
-        "rerank-on: not run: the models are not connected yet (#992)",
-        "rerank-off: not run: the models are not connected yet (#992)",
+        `rerank-on: not run: the models are missing from ${MODELS}`,
+        `rerank-off: not run: the models are missing from ${MODELS}`,
         "eval gate: FAIL",
       ],
     });

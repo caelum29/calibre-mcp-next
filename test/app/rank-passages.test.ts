@@ -3,6 +3,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Embedder } from "../../src/app/ports/embedder.js";
 import { rankPassages, type RankPassagesRequest } from "../../src/app/rank-passages.js";
+import { err, ok } from "../../src/domain/kernel/result.js";
+import type { ModelError } from "../../src/domain/models/model-error.js";
 import { MATTER_KINDS } from "../../src/domain/outline/matter-kind.js";
 import { FakeReranker } from "../fakes/fake-reranker.js";
 import { hashEmbedder } from "../fakes/hash-embedder.js";
@@ -78,7 +80,7 @@ function chunk(text: string, cosine: number) {
   vector[1] = Math.sqrt(1 - cosine * cosine);
   return { text, vector };
 }
-const onAxis: Embedder = { ...hashEmbedder, embedQuery: () => Promise.resolve(chunk("", 1).vector) };
+const onAxis: Embedder = { ...hashEmbedder, embedQuery: () => Promise.resolve(ok(chunk("", 1).vector)) };
 
 describe("the two halves", () => {
   // the other Books of the Library hold no lens, so the word is not too common to search for
@@ -178,6 +180,19 @@ describe("an Index that cannot be used", () => {
     const reranker = new FakeReranker(keeperFirst);
     const broken = { ...index, findByVector: () => missing };
     expect(await rankPassages({ index: broken, embedder: hashEmbedder, stemmer, reranker }, asked)).toEqual(missing);
+    expect(reranker.calls).toEqual([]);
+  });
+});
+
+describe("an embedder that fails", () => {
+  it.each<ModelError>([
+    { code: "models_missing", paths: ["/models/embedder/config.json"] },
+    { code: "models_unusable", path: "/models/embedder", reason: "the model does not run" },
+  ])("is the answer, and nothing is ranked by words alone [$code]", async (error) => {
+    const embedder: Embedder = { ...hashEmbedder, embedQuery: () => Promise.resolve(err(error)) };
+    const reranker = new FakeReranker(keeperFirst);
+    const asked = { libraryId: LIB, question: "whale oil lamp", books: "library", limit: 10 } as const;
+    expect(await rankPassages({ index, embedder, stemmer, reranker }, asked)).toEqual({ ok: false, error });
     expect(reranker.calls).toEqual([]);
   });
 });
