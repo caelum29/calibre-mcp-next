@@ -1,0 +1,147 @@
+src/domain/diagnosis/tool-call.ts
+  s_6f8c8afa61df37::t_009b205aa5c272 179-183
+test/domain/passages/excerpt-window-edges.test.ts
+  s_6f8c8afa61df37::t_009b205aa5c272 1-110
+src/adapters/converters/local-pdf.ts
+  s_6f8c8afa61df37::t_bdd85000b32b7c 66-70
+src/domain/AGENTS.md
+  s_6f8c8afa61df37::t_009b205aa5c272 4
+src/app/ports/reranker.ts
+  s_6f8c8afa61df37::t_009b205aa5c272 1-13
+test/app/rank-passages.test.ts
+  s_6f8c8afa61df37::t_009b205aa5c272 1-218
+test/adapters/index-store/exact-scan.test.ts
+  s_6f8c8afa61df37::t_009b205aa5c272 7,12,21-22,36-40
+src/app/ports/index-store.ts
+  s_6f8c8afa61df37::t_009b205aa5c272 1-3,7-9,60-73,75-91,101,103,111,124-127,129-132,134,136
+src/domain/index-file/index-error-text.ts
+  s_6f8c8afa61df37::t_009b205aa5c272 1-42
+test/app/check-metadata-no-text.survivors.test.ts
+  s_6f8c8afa61df37::t_009b205aa5c272 127-134
+test/fakes/fake-reranker.ts
+  s_6f8c8afa61df37::t_009b205aa5c272 1-20
+src/domain/passages/excerpt-window.ts
+  s_6f8c8afa61df37::t_009b205aa5c272 1-170
+test/app/rank-passages-excerpt.test.ts
+  s_6f8c8afa61df37::t_009b205aa5c272 1-99
+test/adapters/index-store/store-file.test.ts
+  s_6f8c8afa61df37::t_009b205aa5c272 1-68
+src/domain/curation/text-check.ts
+  s_6f8c8afa61df37::t_009b205aa5c272 7-9,21,102-106,108-112
+test/domain/book-text/failure-cause.test.ts
+  s_6f8c8afa61df37::t_009b205aa5c272 1-52
+GLOSSARY.md
+  s_6f8c8afa61df37::t_009b205aa5c272 285-290
+src/adapters/index-store/index-identity.ts
+  s_6f8c8afa61df37::t_009b205aa5c272 1-63
+src/adapters/index-store/sqlite/book-rows.ts
+  s_6f8c8afa61df37::t_009b205aa5c272 84,90
+src/domain/index-file/index-error.ts
+  s_6f8c8afa61df37::t_009b205aa5c272 1-19
+test/adapters/converters/local-figure-source-reader.test.ts
+  s_6f8c8afa61df37::t_009b205aa5c272 122
+src/adapters/index-store/writer-claim.ts
+  s_6f8c8afa61df37::t_009b205aa5c272 1-89
+test/adapters/index-store/old-store.ts
+  s_6f8c8afa61df37::t_009b205aa5c272 8-9,16,70-75,93,95,97,99
+src/domain/index-file/writer-claim.ts
+  s_6f8c8afa61df37::t_009b205aa5c272 1-23
+src/app/ports/book-text.ts
+  s_6f8c8afa61df37::t_009b205aa5c272 3,33-34
+src/adapters/index-store/sqlite/schema.ts
+  s_6f8c8afa61df37::t_009b205aa5c272 5,98-101
+  s_6f8c8afa61df37::t_f45a5e098f01aa 102
+src/domain/figures/figure-errors.ts
+  s_6f8c8afa61df37::t_009b205aa5c272 85,87
+  s_6f8c8afa61df37::t_bdd85000b32b7c 86
+src/domain/kernel/error-codes.ts
+  s_6f8c8afa61df37::t_009b205aa5c272 77,92-100
+test/adapters/index-store/index-store.test.ts
+  s_6f8c8afa61df37::t_009b205aa5c272 1,8-9,13-21,42,50,52-54,125,155-163,254,261-262,264-268,272,274-276,288
+src/app/lookup-metadata.ts
+  s_6f8c8afa61df37::t_009b205aa5c272 134
+test/eval/retrieval/corpus-ranking.ts
+  s_6f8c8afa61df37::t_009b205aa5c272 1-35
+src/app/book-text.ts
+  s_6f8c8afa61df37::t_009b205aa5c272 14,16,87-105,109-110
+test/domain/book-text/extraction-error-describe.test.ts
+  s_6f8c8afa61df37::t_009b205aa5c272 48-57
+test/eval/retrieval/README.md
+  s_6f8c8afa61df37::t_009b205aa5c272 18-19,23
+test/adapters/converters/converter-edges.test.ts
+  s_6f8c8afa61df37::t_009b205aa5c272 2-3,29,42-83
+  s_6f8c8afa61df37::t_f25efc3f81ec53 84
+test/eval/retrieval/gate-process.test.ts
+  s_6f8c8afa61df37::t_009b205aa5c272 1-2,27-29,31,35-37
+test/domain/index-file/index-error-text.test.ts
+  s_6f8c8afa61df37::t_009b205aa5c272 1-70
+src/domain/index-text/chunks.ts
+  s_6f8c8afa61df37::t_009b205aa5c272 13-14,70-74
+test/adapters/index-store/index-file.test.ts
+  s_6f8c8afa61df37::t_009b205aa5c272 1-398
+src/adapters/index-store/open-index.ts
+  s_6f8c8afa61df37::t_009b205aa5c272 16-17,37-40
+src/adapters/index-store/sqlite/found-chunks.ts
+  s_6f8c8afa61df37::t_009b205aa5c272 50-52,66
+src/adapters/index-store/sqlite-failure.ts
+  s_6f8c8afa61df37::t_009b205aa5c272 1-36
+test/domain/index-text/chunks.test.ts
+  s_6f8c8afa61df37::t_009b205aa5c272 143-152,345-352
+src/adapters/index-store/index-files.ts
+  s_6f8c8afa61df37::t_009b205aa5c272 1-85
+src/adapters/index-store/sqlite/claim-row.ts
+  s_6f8c8afa61df37::t_009b205aa5c272 1-57
+src/app/rank-passages.ts
+  s_6f8c8afa61df37::t_009b205aa5c272 1-161
+src/adapters/index-store/sqlite/close-without-checkpoint.ts
+  s_6f8c8afa61df37::t_009b205aa5c272 1-18
+src/domain/book-text/format-text.ts
+  s_6f8c8afa61df37::t_009b205aa5c272 1-38
+src/adapters/index-store/sqlite/library-index.ts
+  s_6f8c8afa61df37::t_009b205aa5c272 4,15-16,19,22-23,26-36,41,43-44,60-63,76-79,115
+src/domain/book-text/extraction-error.ts
+  s_6f8c8afa61df37::t_009b205aa5c272 16-20,63,98,135-137
+test/domain/book-text/format-text.test.ts
+  s_6f8c8afa61df37::t_009b205aa5c272 1-65
+src/domain/book-text/failure-cause.ts
+  s_6f8c8afa61df37::t_009b205aa5c272 1-60
+test/fakes/indexed-books.ts
+  s_6f8c8afa61df37::t_009b205aa5c272 2-5,9-12,14-16,18,80,92-155,157-158,161,165-166
+test/adapters/index-store/writer-claim.test.ts
+  s_6f8c8afa61df37::t_009b205aa5c272 1-205
+src/adapters/index-store/sqlite-index-store.ts
+  s_6f8c8afa61df37::t_009b205aa5c272 2-9,12,15-17,21-22,26-73,75-92,94-95
+src/app/check-metadata.ts
+  s_6f8c8afa61df37::t_009b205aa5c272 149-150,155-156
+test/domain/figures/figure-errors.test.ts
+  s_6f8c8afa61df37::t_009b205aa5c272 1-11
+  s_6f8c8afa61df37::t_63fa0a4c99b71d 12-14
+test/adapters/index-store/index-tables.test.ts
+  s_6f8c8afa61df37::t_009b205aa5c272 7-8,11-18,31,35,38,175,192
+src/domain/curation/isbn-scan.ts
+  s_6f8c8afa61df37::t_009b205aa5c272 7,22,25-26,29-31,35-36
+test/domain/passages/excerpt-window.test.ts
+  s_6f8c8afa61df37::t_009b205aa5c272 1-269
+src/app/find-isbn.ts
+  s_6f8c8afa61df37::t_009b205aa5c272 89
+test/eval/retrieval/connected.ts
+  s_6f8c8afa61df37::t_009b205aa5c272 1,3-4,7-12
+test/adapters/converters/local-pdf-image-reader.test.ts
+  s_6f8c8afa61df37::t_4ff88d527e87b2 157-162
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c495aa438476684cdc1c9d20d39569724b98c7cd",
+  "prompts": {},
+  "sessions": {
+    "s_6f8c8afa61df37": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d2e099cc-8dea-405d-9374-cfe0b858d1cf",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
