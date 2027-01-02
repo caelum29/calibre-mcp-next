@@ -9,6 +9,8 @@
     "src/tools/widgets/generated.ts",
     "src/tools/widgets/pdfjs.generated.json",
     "src/domain/write/iso-639.generated.ts",
+    // vendored Snowball stemmer: formatting it would end the byte-for-byte match with upstream
+    "src/adapters/matching/snowball/",
     "docs/deviation-backtest/rubric/"
   ]
 }
