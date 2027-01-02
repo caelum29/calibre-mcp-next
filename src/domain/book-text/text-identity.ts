@@ -11,7 +11,10 @@ export interface TextIdentity {
   /** The rules the text was made under: another one means the server would make another text. */
   textRulesVersion: number;
   converter: ConverterLabel;
-  /** The binary's version, a record only; `unknown` when it gave none, undefined for a `raw` text. */
+  /**
+   * The binary's version, a record only: `unknown` when it gave none or did not answer while the
+   * conversion's call waited, undefined for a `raw` text.
+   */
   converterVersion?: string | undefined;
 }
 

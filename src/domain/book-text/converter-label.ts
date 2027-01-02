@@ -13,8 +13,8 @@ const KNOWN: ReadonlySet<unknown> = new Set(CONVERTER_LABELS);
 export const isConverterLabel = (value: unknown): value is ConverterLabel => KNOWN.has(value);
 
 /**
- * The converter binary's version as a Book text records it, a record only: `unknown` when the binary
- * gave none, and none for a `raw` text, which no binary made.
+ * The converter binary's version as a Book text records it, a record only: `unknown` when none was
+ * read for this text, and none for a `raw` text, which no binary made.
  */
 export function recordedConverterVersion(converter: ConverterLabel, reported: string | undefined): string | undefined {
   return converter === "raw" ? undefined : (reported ?? "unknown");
