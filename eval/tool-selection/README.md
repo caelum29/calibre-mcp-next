@@ -339,6 +339,21 @@ as two quote characters, `""` as text, which is left to [#898](https://github.co
 unchanged case passed 1 of 3 (once with `book_ids` 3 and 10, once over the budget with 4 calls); the new one passed 3
 of 3, dataset `4fadff8003dd` with this case alone.
 
+[#966](https://github.com/caelum29/calibre-mcp-next/issues/966) added 5 cases for `calibre_list_figures`: 181 cases,
+160 dev and 21 holdout, dataset `997e8f08f8ef`. `en-list-figures` and `uk-list-figures` have a budget of 10 calls, as
+Book 13 has 181 Figures on 8 pages. Haiku 5.5, 2027-01-02, the 5 cases alone:
+
+| server                                                  | mode     | passes of 5 |
+| ------------------------------------------------------- | -------- | ----------- |
+| `calibre_read_book` does not name the new tool          | deferred | 2, 3        |
+| its description sends figures to `calibre_list_figures` | deferred | 5, 5, 5     |
+| its description sends figures to `calibre_list_figures` | all      | 5, 5        |
+
+In deferred mode the model went to `calibre_read_book` for a Book's figures until that description named the tool. Of
+the existing cases only the text, read, reader and book files were run (deferred, 24 of 29 passed), not all 176. Two
+failures were new, and each ran again on both servers: `ru-in-book-word` passed 2 of 2 reruns with the sentence, and
+`ru-show-book` failed 2 of 2 with it and 3 of 3 without it, so neither is a regression of the sentence.
+
 ## Gate in deferred mode
 
 For a PR that adds cases for new tools

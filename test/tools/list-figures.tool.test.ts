@@ -61,6 +61,7 @@ async function connect({ fail, realNonces = false, writeEnabled = false }: Optio
     "My_Books/1": { epub: "An EPUB.", pdf: { text: TEXT, outlineSources: { pdfOutline } } },
     "My_Books/2": { epub: "No PDF." },
     "My_Books/4": { pdf: "A plate." },
+    "My_Books/5": {},
     "My_Books/3": { pdf: { text: TEXT, outlineSources: { pdfOutline: longTitle } } },
   });
   if (fail) texts.failWith(fail);
@@ -257,6 +258,13 @@ describe("calibre_list_figures refusals", () => {
     const { list } = await connect();
     expect((await list({ book_id: 2 })).text).toBe(
       "[format_not_found] Figures can be listed from a PDF only, and Book 2 has EPUB. Tell the user that its Figures cannot be listed.",
+    );
+  });
+
+  it("says that a Book without files has no Format at all", async () => {
+    const { list } = await connect();
+    expect((await list({ book_id: 5 })).text).toBe(
+      "[format_not_found] Figures can be listed from a PDF only, and Book 5 has no Format at all. Tell the user that its Figures cannot be listed.",
     );
   });
 
