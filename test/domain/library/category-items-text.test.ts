@@ -83,6 +83,10 @@ describe("formatFoundCategoryItems, a query that cannot stand bare (#871)", () =
     const name = `one${lineBreak}two`;
     expect(textFor(name)).toContain(`\n- 1 Book, query: ${fence.wrap(`tags:"=${name}"`)}\n${fence.wrap(name)}\n`);
   });
+
+  it("leaves a short query bare when its name holds a tab", () => {
+    expect(textFor("one\ttwo")).toContain(`\n- 1 Book, query: tags:"=one\ttwo"\n${fence.wrap("one\ttwo")}\n`);
+  });
 });
 
 describe("CATEGORY_ITEMS_LIMIT (#385)", () => {
