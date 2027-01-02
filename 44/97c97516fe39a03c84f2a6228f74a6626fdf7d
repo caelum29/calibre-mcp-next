@@ -1,0 +1,25 @@
+test/adapters/storage/model-files.test.ts
+  s_6f4290eb68ce48::t_c843f473417940 3-12,113-125,174-205,305-334
+  s_6f4290eb68ce48::t_9e306a7e1cafe9 335
+test/load-runtime.test.ts
+  s_6f4290eb68ce48::t_c843f473417940 33-47
+test/app/download-models.test.ts
+  s_6f4290eb68ce48::t_c843f473417940 99-113
+  s_6f4290eb68ce48::t_90eaf2d83b0316 114
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4497c97516fe39a03c84f2a6228f74a6626fdf7d",
+  "prompts": {},
+  "sessions": {
+    "s_6f4290eb68ce48": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "426525c7-50ba-4f2e-aa2f-322068a5c059",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}

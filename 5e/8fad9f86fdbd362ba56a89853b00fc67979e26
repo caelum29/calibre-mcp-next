@@ -1,0 +1,48 @@
+src/domain/models/download.ts
+  s_6f4290eb68ce48::t_aa54c218f047b2 1-19
+src/domain/models/model-file.ts
+  s_6f4290eb68ce48::t_aa54c218f047b2 1-18
+test/app/download-models.test.ts
+  s_6f4290eb68ce48::t_aa54c218f047b2 1-99
+test/fakes/fake-model-files.ts
+  s_6f4290eb68ce48::t_aa54c218f047b2 1-40
+src/domain/diagnosis/whole-command.ts
+  s_6f4290eb68ce48::t_aa54c218f047b2 1-10
+src/domain/diagnosis/tool-call.ts
+  s_6f4290eb68ce48::t_4e4f90195c19c0 167-170
+src/app/download-models.ts
+  s_6f4290eb68ce48::t_aa54c218f047b2 1-19
+src/domain/models/model-pins.ts
+  s_6f4290eb68ce48::t_aa54c218f047b2 1-5
+test/domain/models/model-pins.test.ts
+  s_6f4290eb68ce48::t_aa54c218f047b2 1-76
+test/e2e/models-download.test.ts
+  s_6f4290eb68ce48::t_aa54c218f047b2 1-184
+src/app/ports/models.ts
+  s_6f4290eb68ce48::t_aa54c218f047b2 1-28
+test/fakes/hub-pins.mjs
+  s_6f4290eb68ce48::t_aa54c218f047b2 1-2
+src/domain/kernel/error-codes.ts
+  s_6f4290eb68ce48::t_aa54c218f047b2 77-83
+test/fakes/hub-preload.mjs
+  s_6f4290eb68ce48::t_aa54c218f047b2 1-18
+test/fakes/hub-server.ts
+  s_6f4290eb68ce48::t_aa54c218f047b2 1-76
+  s_6f4290eb68ce48::t_dbe7f452f42ec7 77
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5e8fad9f86fdbd362ba56a89853b00fc67979e26",
+  "prompts": {},
+  "sessions": {
+    "s_6f4290eb68ce48": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "426525c7-50ba-4f2e-aa2f-322068a5c059",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
