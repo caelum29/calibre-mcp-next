@@ -57,6 +57,11 @@ describe("the e5 embedder", () => {
     expect(vector.value[1]).toBeCloseTo(0.8, 6);
   });
 
+  it("gives no PassageEmbedder without its files", async () => {
+    models.remove();
+    expect(await connect().forPassages()).toMatchObject({ ok: false, error: { code: "models_missing" } });
+  });
+
   it("refuses a vector of another length", async () => {
     library.rowOf = () => [1, 2, 3];
     expect(await connect().embedQuery("red kites")).toMatchObject({

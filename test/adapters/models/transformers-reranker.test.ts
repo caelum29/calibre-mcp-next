@@ -38,6 +38,11 @@ describe("the bge reranker", () => {
     ]);
   });
 
+  it("loads no model for a call that is cancelled already", async () => {
+    await connect().rerank("q", ["p1"], AbortSignal.abort());
+    expect(library.imports).toBe(0);
+  });
+
   it("loads no model for no text", async () => {
     await connect().rerank("q", []);
     expect(library.imports).toBe(0);
