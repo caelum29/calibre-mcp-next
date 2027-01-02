@@ -29,6 +29,8 @@ describe("txtEncoding", () => {
     ["windows-1251", WINDOWS_1251, "needs-converter"],
     ["KOI8-R", KOI8_R, "needs-converter"],
     ["ISO-8859-1", LATIN_1, "needs-converter"],
+    // 0xEF is the first byte of the UTF-8 mark: one byte of a mark is no mark
+    ["windows-1251 that begins as a mark does", new Uint8Array([0xef, 0xf0, 0xe8]), "needs-converter"],
     ["UTF-8 with one bad byte", new Uint8Array([...utf8("caf"), 0xe9, 0x21]), "needs-converter"],
   ])("decides the encoding of %s", (_label, bytes, encoding) => {
     expect(txtEncoding(bytes)).toBe(encoding);
