@@ -12,6 +12,9 @@ Amended by [ADR-0060](0060-the-index-is-built-fresh-with-vectors-and-only-the-cl
 limit of the Book text cache becomes a setting, 2 GB by default, and an Index build stores its texts as
 entries that are evicted first.
 
+Amended by [ADR-0067](0067-a-next-step-names-the-whole-command-and-the-models-have-a-folder.md): the
+Data directory keeps the name `calibre-mcp-next` after 1.0, and the models folder has a setting of its own.
+
 Three decisions about the shape of the code that every [Slice](0001-port-by-vertical-slices.md) will
 copy. They are made before the first adapter exists so that later tickets do not each invent their own.
 

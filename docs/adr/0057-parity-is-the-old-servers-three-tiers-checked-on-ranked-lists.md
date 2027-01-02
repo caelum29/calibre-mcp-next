@@ -25,6 +25,9 @@ Another was decided with Artem on 2026-12-29. Every sentence that cites it was a
 
 - [Do `variants[]` recover the cross-lingual misses?](https://github.com/caelum29/calibre-mcp-next/issues/850), "Variants measurement".
 
+A third was decided with Artem on 2027-01-02, on [the pull request that brought it](https://github.com/caelum29/calibre-mcp-next/pull/PRNUM): in which
+two steps the 339 lists are reproduced.
+
 A number in code font (`#654`) is an issue of the Old server, left unlinked on purpose.
 
 ADR-0005 says the Semantic slice is done when it ranks exactly as the Old server does. Since then the
@@ -45,6 +48,10 @@ which Old server is meant and what "exactly" covers.
   are free from day one (Round 1, Q4).
 - **Figure indexing is inside parity**: the golden set holds 9 figure-caption queries, and the eval runs
   figure markers through the real path (Round 1, Q4).
+- **The 339 lists are reproduced in two steps** (2027-01-02). 303 of them are lists of Books or Passages: the ranking
+  use-case passes them in the hash tier, then the real models in all three tiers. The other 36 are lists of Figures, and
+  join when the Index holds Figures: the ticket of `calibre_find_figures` passes all 339 in all three tiers. Until then
+  the gate names the 36 as not reproduced yet, and never counts them as passed.
 - **The eval compares a hit with the Baseline by its span in the text that holds figure markers**
   (Round 9, Q5 as amended on 2026-12-28). The offsets of a Passage point into the clean Book text
   ([ADR-0061](0061-figures-are-pointers-and-markers-live-only-in-the-indexs-view.md)), so beside the Passage

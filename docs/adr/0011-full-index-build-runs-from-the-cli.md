@@ -7,6 +7,8 @@ date: 2026-11-25
 
 Amended by [ADR-0060](0060-the-index-is-built-fresh-with-vectors-and-only-the-cli-downloads-models.md): one writer is kept by a claim in the Index, not by a ported lock, and only the CLI downloads the
 models.
+Amended by [ADR-0067](0067-a-next-step-names-the-whole-command-and-the-models-have-a-folder.md): until 1.0 a build is
+started from the checkout, since `npx calibre-mcp` starts the Old server.
 
 Building the Index for a whole Library takes from minutes to hours. A tool call that long outlives client
 timeouts, and a stdio server dies with the client that started it. The MCP Tasks extension is meant for
@@ -20,5 +22,9 @@ So:
 - **The status tool reports Index coverage**: how many Books are indexed, how many are stale or missing.
 - **One writer at a time:** the Old server's index-busy lock is ported, so the CLI and a refresh never
   write the Index together.
+
+Note of 2027-01-02: `@nestjs/mcp` can register such handlers now
+([ADR-0052](0052-mcp-extensions-take-the-sdks-server-extension-shape.md)), so that reason is gone. The others hold, and
+ADR-0060 leaves Tasks out of the first version.
 
 Issue #10 revisits the Tasks extension once `@nestjs/mcp` can register it.
