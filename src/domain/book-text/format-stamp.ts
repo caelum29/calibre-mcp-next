@@ -1,6 +1,7 @@
 // What a Book text is made from (GLOSSARY: Format stamp): the one rule for "this Book's text did not change", which
 // needs the Book's record only, no download. The Book text cache is keyed by it, and the Index compares it (ADR-0071).
 import type { BookSummaryRecord } from "../book/book.js";
+import { chooseExtractFormat } from "./extract-format.js";
 
 /** The size and `mtime` of one Format file, as Calibre reports them. */
 export interface FormatStamp {
@@ -32,10 +33,23 @@ export type FormatRecord = Pick<BookSummaryRecord, "formats" | "formatSizes" | "
  * undefined when the Book has no Format with a text.
  */
 export function chooseFormat(book: FormatRecord, preference?: string): ChosenFormat | undefined {
-  throw new Error(`not implemented: ${book.lastModified} ${preference}`);
+  const format = chooseExtractFormat(book.formats ?? [], preference);
+  if (format === undefined) return undefined;
+  const file = book.formatSizes?.find((f) => f.format.toLowerCase() === format);
+  return {
+    format,
+    madeFrom:
+      file?.mtime === undefined
+        ? { kind: "last_modified", lastModified: book.lastModified }
+        : { kind: "format_stamp", size: file.size, mtime: file.mtime },
+  };
 }
 
 /** The value as one string for a cache key: two are equal only for the same kind with the same parts. */
 export function madeFromKey(madeFrom: MadeFrom): string {
-  throw new Error(`not implemented: ${madeFrom.kind}`);
+  return JSON.stringify(
+    madeFrom.kind === "format_stamp"
+      ? [madeFrom.kind, madeFrom.size, madeFrom.mtime]
+      : [madeFrom.kind, madeFrom.lastModified],
+  );
 }

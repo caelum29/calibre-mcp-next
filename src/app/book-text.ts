@@ -1,13 +1,13 @@
 // Use-case: the Book text of one Format (ADR-0004). Picks the Format, serves the cache when the
-// Book is unchanged, else downloads the file over the Content Server, converts it locally,
+// Format file is unchanged (ADR-0071), else downloads the file over the Content Server, converts it locally,
 // normalises it and reads its Outline sources from the same bytes (ADR-0023). A cancelled call stops
 // its own conversion and caches nothing (#151). It implements the BookTextSource port, which read,
 // outline and search inside a Book depend on (ADR-0019). Domain + ports only.
 import type { BookNotFound } from "../domain/book/book-details.js";
 import { recordedConverterVersion } from "../domain/book-text/converter-label.js";
 import type { ConversionAborted } from "../domain/book-text/extraction-error.js";
-import { chooseExtractFormat, noTextReason } from "../domain/book-text/extract-format.js";
-import type { MadeFrom } from "../domain/book-text/format-stamp.js";
+import { noTextReason } from "../domain/book-text/extract-format.js";
+import { chooseFormat, type MadeFrom } from "../domain/book-text/format-stamp.js";
 import { normaliseText, ruleSetsFor } from "../domain/book-text/normalise.js";
 import { TEXT_RULES_VERSION, textFingerprint } from "../domain/book-text/text-identity.js";
 import { hasTextLayer } from "../domain/book-text/text-layer.js";
@@ -43,11 +43,10 @@ async function bookText(ports: BookTextPorts, request: BookTextRequest): Promise
   const book = await ports.server.book(libraryId, bookId);
   if (!book.ok) return book;
   if (!book.value) return err<BookNotFound>({ code: "book_not_found", id: String(bookId), libraryId });
-  const { formats, lastModified } = book.value;
-  const format = chooseExtractFormat(formats, request.format);
+  const chosen = chooseFormat(book.value, request.format);
   // nothing to download: spreadsheets, archives and images have no text to convert
-  if (format === undefined) return err({ code: "no_extractable_format", retryable: false, formats });
-  const madeFrom: MadeFrom = { kind: "last_modified", lastModified };
+  if (!chosen) return err({ code: "no_extractable_format", retryable: false, formats: book.value.formats });
+  const { format, madeFrom } = chosen;
   const key = { libraryId, bookId, format, madeFrom };
   const hit = await ports.cache.get(key);
   if (hit) return ok(bookTextOf(hit, madeFrom));

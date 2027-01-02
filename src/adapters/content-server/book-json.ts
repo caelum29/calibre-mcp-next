@@ -150,14 +150,15 @@ function formatsOf(json: Field): string[] | undefined {
 }
 
 /**
- * Each Format's file size from `format_metadata` (#491); a Format Calibre gives no size for is left
+ * Each Format's file size and `mtime` from `format_metadata` (#491, #915); a Format Calibre gives no size for is left
  * out, so a Book with a missing file is still read.
  */
 function formatSizesFromMetadata(json: Field): FormatSize[] | undefined {
   if (!isObject(json)) return undefined;
   return Object.entries(json).flatMap(([format, file]) => {
-    const size = isObject(file) ? file["size"] : undefined;
-    return typeof size === "number" ? [{ format: format.toUpperCase(), size }] : [];
+    const { size, mtime } = isObject(file) ? file : {};
+    if (typeof size !== "number") return [];
+    return [{ format: format.toUpperCase(), size, ...(typeof mtime === "string" && { mtime }) }];
   });
 }
 
@@ -203,7 +204,16 @@ export function parseBookJson(json: unknown, id: number, readDatatype: ReadDatat
   const custom = customFields(json["user_metadata"], readDatatype);
   if (!required || optional === false || !identifiers || !custom) return undefined;
   const authorSort = authorSortOf(json["author_sort"]);
-  return { id, ...required, ...authorSort, ...optional, identifiers, customFields: custom };
+  const formatSizes = formatSizesFromMetadata(json["format_metadata"]);
+  return {
+    id,
+    ...required,
+    ...(formatSizes && { formatSizes }),
+    ...authorSort,
+    ...optional,
+    identifiers,
+    customFields: custom,
+  };
 }
 
 /**
