@@ -51,3 +51,6 @@ and the old numbers stay: `pnpm delegation-replay --reviewer <blob>` prints them
 The first run, `5ca6898f`, followed ADR-0068 and was not asked for a way out, so its report counts the PRs that would
 wait. Later reports count the PRs with any stop and those with a stop that has no way out, and list the stopped items
 outside the two groups too. They judge the reviewer: whether a session reworks a PR well shows only in a real ticket.
+
+The last run is `f8bf93a4`. On 2027-01-02, after the trial, the reviewer's text changed on exemptions a ticket asks for
+(ADR-0069), and it was not run again, so the bare command finds no answers until someone does: name the blob.
