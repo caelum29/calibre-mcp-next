@@ -1,0 +1,19 @@
+test/domain/library/category-items-text.test.ts
+  s_be031580f9ab29::t_437415816098a1 86-89
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "542e09b1b31a65429683f1c4a7a0723b5c3832bb",
+  "prompts": {},
+  "sessions": {
+    "s_be031580f9ab29": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b6dfbdcf-d4ce-4667-9ef8-738c7701adac",
+        "model": "unknown"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
