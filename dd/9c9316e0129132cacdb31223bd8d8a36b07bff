@@ -1,0 +1,21 @@
+test/adapters/models/transformers-embedder.test.ts
+  s_d0202c7b94e513::t_d5c49198a043fd 60-64
+test/adapters/models/transformers-reranker.test.ts
+  s_d0202c7b94e513::t_e41e84711f89f5 41-45
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "dd9c9316e0129132cacdb31223bd8d8a36b07bff",
+  "prompts": {},
+  "sessions": {
+    "s_d0202c7b94e513": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "61fdbd4a-48a0-4ed6-b5ae-aefe99c475cc",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
