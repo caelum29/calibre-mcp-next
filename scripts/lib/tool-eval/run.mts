@@ -7,8 +7,11 @@ import type { AccuracyScore, AccuracyTotals, BookSet } from "./accuracy-score.mj
 import type { CatalogTool, EvalCase, JsonObject } from "./case.mjs";
 import type { DetailScore } from "./detail-score.mjs";
 import { costOf } from "./cost.mjs";
+import type { JourneyCase } from "./journey-case.mjs";
+import type { JourneyCaseScore } from "./journey-score.mjs";
 import { runAccuracy } from "./accuracy-run.mjs";
 import { runDetail } from "./detail-run.mjs";
+import { runJourneys } from "./journey-run.mjs";
 import { playCase } from "./play.mjs";
 import { scoreCase, summarize, withOutput, type CaseScore, type RecordedCall, type Summary } from "./score.mjs";
 import { addUsage, ZERO_USAGE } from "./usage.mjs";
@@ -128,6 +131,8 @@ export interface ToolEvalRequest {
   accuracy?: { cases: readonly AccuracyCase[]; datasetVersion: string } | undefined;
   /** The detail cases (#660), played in the same modes and reported apart from every other score. */
   detail?: { cases: readonly DetailCase[]; datasetVersion: string } | undefined;
+  /** The journey cases (#975), each run several times in every mode and reported apart. */
+  journeys?: { cases: readonly JourneyCase[]; datasetVersion: string } | undefined;
 }
 
 /** One mode's query-accuracy scores, their sums, tokens and cost. */
@@ -162,6 +167,22 @@ export interface DetailRun {
   modes: DetailModeRun[];
 }
 
+/** One mode's journey scores, their sums over the medians, tokens and cost (#975). */
+export interface JourneyModeRun {
+  mode: Mode;
+  scores: JourneyCaseScore[];
+  totals: AccuracyTotals;
+  usage: Usage;
+  costUsd: number | undefined;
+}
+
+/** The journey part of a run (#975). */
+export interface JourneyRun {
+  datasetVersion: string;
+  caseCount: number;
+  modes: JourneyModeRun[];
+}
+
 /** A case's score with the tool searches behind its calls; `callsBefore` counts the whole case. */
 export interface PlayedCase extends CaseScore {
   searches: ToolSearch[];
@@ -188,6 +209,8 @@ export interface ToolEvalRun {
   accuracy?: AccuracyRun | undefined;
   /** Set when the request held detail cases (#660). */
   detail?: DetailRun | undefined;
+  /** Set when the request held journey cases (#975). */
+  journeys?: JourneyRun | undefined;
   usage: Usage;
   costUsd: number | undefined;
 }
@@ -218,15 +241,17 @@ async function runMode(ports: ToolEvalPorts, request: ToolEvalRequest, mode: Mod
 /** Play every case in every mode and score it. */
 export async function runToolEval(ports: ToolEvalPorts, request: ToolEvalRequest): Promise<ToolEvalRun> {
   const modes: ModeRun[] = [];
-  // a run of query-accuracy or detail cases alone plays no tool-selection mode, not even an empty one
-  const selection = request.cases.length > 0 || (request.accuracy === undefined && request.detail === undefined);
+  // a run of query-accuracy, detail or journey cases alone plays no tool-selection mode, not even an empty one
+  const others = [request.accuracy, request.detail, request.journeys];
+  const selection = request.cases.length > 0 || others.every((cases) => cases === undefined);
   for (const mode of selection ? request.modes : []) modes.push(await runMode(ports, request, mode));
   const accuracy = request.accuracy && (await runAccuracy(ports, request, request.accuracy));
   const detail = request.detail && (await runDetail(ports, request, request.detail));
-  const usage = [...modes, ...(accuracy?.modes ?? []), ...(detail?.modes ?? [])]
-    .map((run) => run.usage)
-    .reduce(addUsage, ZERO_USAGE);
+  const journeys = request.journeys && (await runJourneys(ports, request, request.journeys));
+  const runs = [...modes, ...[accuracy, detail, journeys].flatMap((part) => [...(part?.modes ?? [])])];
+  const usage = runs.map((run) => run.usage).reduce(addUsage, ZERO_USAGE);
   const { datasetVersion } = request;
   const run = { model: ports.model.id, datasetVersion, caseCount: request.cases.length, modes, usage };
-  return { ...run, ...(accuracy && { accuracy }), ...(detail && { detail }), costUsd: costOf(ports.model.id, usage) };
+  const parts = { ...(accuracy && { accuracy }), ...(detail && { detail }), ...(journeys && { journeys }) };
+  return { ...run, ...parts, costUsd: costOf(ports.model.id, usage) };
 }

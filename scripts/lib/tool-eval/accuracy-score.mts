@@ -96,7 +96,9 @@ export function scoreAccuracy(evalCase: AccuracyCase, played: PlayedSearch): Acc
 }
 
 /** The sums of a run's scores. */
-export function accuracyTotals(scores: readonly AccuracyScore[]): AccuracyTotals {
+export function accuracyTotals(
+  scores: readonly Pick<AccuracyScore, "success" | "calls" | "characters">[],
+): AccuracyTotals {
   return {
     succeeded: scores.filter((score) => score.success).length,
     total: scores.length,
