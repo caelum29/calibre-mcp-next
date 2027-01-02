@@ -51,6 +51,8 @@ const LAYER_OF: [RegExp, Layer][] = [
   [/^src\/(?:app|calibre-core|read|write|curation)\.module\.ts$/, "root"],
   // what the environment decides, built from the adapters once for AppModule.forRoot (#596)
   [/^src\/load-runtime\.ts$/, "root"],
+  // the command line's own composition, without McpModule (ADR-0060, #991)
+  [/^src\/cli\.ts$/, "root"],
   // the binding helper of the Slice modules (ADR-0021): root, so app/ and tools/ never see a Nest provider
   [/^src\/provide-over-ports\.ts$/, "root"],
   [/^src\/main\.ts$/, "entry"],

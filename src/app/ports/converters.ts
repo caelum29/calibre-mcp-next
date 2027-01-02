@@ -19,6 +19,11 @@ export interface FormatFile {
 export interface RawText {
   text: string;
   converter: ConverterLabel;
+  /**
+   * The binary's own version; undefined when it gave none or did not answer while the call waited,
+   * when no binary ran and for a bounded extraction.
+   */
+  converterVersion?: string | undefined;
 }
 
 /**
@@ -75,7 +80,8 @@ export const CONVERTER_LOOKUP = Symbol("ConverterLookup");
  * it is uploaded (#33). Best effort: a file without them, or one that cannot be read, gives `{}`.
  */
 export interface MetadataReader {
-  read(file: FormatFile): Promise<EmbeddedMetadata>;
+  /** `signal` is the call's own: when it aborts (the client cancelled, #978), the run stops. */
+  read(file: FormatFile, signal?: AbortSignal): Promise<EmbeddedMetadata>;
 }
 
 /** DI token for {@link MetadataReader}. */

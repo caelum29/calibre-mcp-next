@@ -4,7 +4,7 @@
 folders next to it include `fakes/` (in-memory ports and builders), `contracts/` (suites the real
 adapter and its fake both pass), `catalog/` (checks over every listed tool) and `fixtures/`
 (recorded responses, book variants). `eval/` mirrors nothing: the retrieval eval's corpus, Baselines and
-gate ([its README](eval/retrieval/README.md)).
+gate ([its README](eval/retrieval/README.md)), and the Figures golden set ([its README](eval/figures/README.md)).
 
 - **The main seam is the use-case** in `src/app/`, driven with the in-memory port fakes from
   `fakes/` through its public interface; no `vi.mock` of our own modules

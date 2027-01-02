@@ -1,0 +1,328 @@
+{
+  "books": [
+    {
+      "library": "Test library",
+      "book": 13,
+      "format": "pdf",
+      "file": "Mine Cetinkaya-Rundel/Introduction to Modern Statistics (2e) (13)/Introduction to Modern Statistics (2e) - Mine Cetinkaya-Rundel.pdf",
+      "figures": [
+        {
+          "n": 33,
+          "label": "2.2",
+          "page": 36,
+          "box": [160.0, 474.5, 412.5, 599.0],
+          "caption": "Asked to pick a sample of graduates, a nutrition major might inadvertently pick a disproportionate number of graduates from health-related majors.",
+          "entries": 2,
+          "old": {
+            "found": true,
+            "caption": "exact",
+            "crop": "wrong figure",
+            "entries": "ok"
+          },
+          "frozen": {
+            "found": true,
+            "caption": "exact",
+            "crop": "wrong figure",
+            "entries": "ok"
+          }
+        },
+        {
+          "n": 34,
+          "label": "2.5",
+          "page": 39,
+          "box": [141.5, 53.5, 489.5, 267.0],
+          "caption": "Examples of cluster and multistage sampling. In the top panel, cluster sampling was used: data were binned into nine clusters, three of these clusters were sampled, and all observations within these three clusters were included in the sample. In the bottom panel, multistage sampling was used, which differs from cluster sampling only in that we randomly select a subset of each cluster to be included in the sample rather than measuring every case in each sampled cluster.’",
+          "entries": 1,
+          "old": {
+            "found": true,
+            "caption": "prefix",
+            "crop": "ok",
+            "entries": "ok"
+          },
+          "frozen": {
+            "found": true,
+            "caption": "prefix",
+            "crop": "ok",
+            "entries": "ok"
+          }
+        },
+        {
+          "n": 35,
+          "label": "4.6",
+          "page": 68,
+          "box": [128.0, 293.5, 521.0, 435.0],
+          "caption": "A pie chart and bar plot of loan grades.",
+          "entries": 3,
+          "old": {
+            "found": true,
+            "caption": "exact",
+            "crop": "wrong figure",
+            "entries": "ok"
+          },
+          "frozen": {
+            "found": true,
+            "caption": "exact",
+            "crop": "wrong figure",
+            "entries": "ok"
+          }
+        },
+        {
+          "n": 36,
+          "label": "5.13",
+          "page": 93,
+          "box": [162.0, 60.5, 479.0, 707.0],
+          "caption": "Intensity maps of US counties",
+          "entries": 1,
+          "old": {
+            "found": true,
+            "caption": "exact",
+            "crop": "loose",
+            "entries": "ok"
+          },
+          "frozen": {
+            "found": true,
+            "caption": "exact",
+            "crop": "loose",
+            "entries": "ok"
+          }
+        },
+        {
+          "n": 37,
+          "label": "21.10",
+          "page": 373,
+          "box": [361.5, 175.0, 532.5, 278.5],
+          "caption": "Histogram of the differences in prices for each book sampled.",
+          "entries": 1,
+          "old": {
+            "found": true,
+            "caption": "exact",
+            "crop": "ok",
+            "entries": "ok"
+          },
+          "frozen": {
+            "found": true,
+            "caption": "exact",
+            "crop": "ok",
+            "entries": "ok"
+          }
+        },
+        {
+          "n": 38,
+          "label": "24.11",
+          "page": 421,
+          "box": [98.0, 258.5, 532.5, 407.5],
+          "caption": "Original and one bootstrap sample of the births data. It is difficult to differentiate between the two plots, as (within a single bootstrap sample) the observations which have been resampled twice are plotted as points on top of one another. The red circles represent points in the original data which were not included in the bootstrap sample. The blue circles represent a data point that was repeatedly resampled (and is therefore darker) in the bootstrap sample. The green circles represent a particular structure to the data which is observed in both the original and bootstrap samples.",
+          "entries": 1,
+          "old": {
+            "found": true,
+            "caption": "wrong",
+            "crop": "loose",
+            "entries": "ok"
+          },
+          "frozen": {
+            "found": true,
+            "caption": "wrong",
+            "crop": "loose",
+            "entries": "ok"
+          }
+        }
+      ],
+      "negativePages": []
+    },
+    {
+      "library": "Test library",
+      "book": 14,
+      "format": "pdf",
+      "file": "Harold Abelson/Structure and Interpretation of Computer Programs - 2nd Edition (14)/Structure and Interpretation of Computer P - Harold Abelson.pdf",
+      "figures": [
+        {
+          "n": 39,
+          "label": "1.1",
+          "page": 41,
+          "box": [164.5, 58.5, 255.0, 149.0],
+          "caption": "Tree representation, showing the value of each subcombination.",
+          "entries": 1,
+          "old": {
+            "found": true,
+            "caption": "exact",
+            "crop": "wrong figure",
+            "entries": "ok"
+          },
+          "frozen": {
+            "found": true,
+            "caption": "exact",
+            "crop": "wrong figure",
+            "entries": "ok"
+          }
+        },
+        {
+          "n": 40,
+          "label": "2.3",
+          "page": 161,
+          "box": [73.5, 158.5, 346.0, 286.0],
+          "caption": "Two ways to combine 1, 2, 3, and 4 using pairs.",
+          "entries": 2,
+          "old": {
+            "found": true,
+            "caption": "exact",
+            "crop": "loose",
+            "entries": "ok"
+          },
+          "frozen": {
+            "found": true,
+            "caption": "exact",
+            "crop": "loose",
+            "entries": "ok"
+          }
+        },
+        {
+          "n": 41,
+          "label": "2.7",
+          "page": 184,
+          "box": [52.0, 59.0, 367.5, 140.0],
+          "caption": "The signal-flow plans for the procedures sum-odd-squares (top) and even-fibs (bottom) reveal the commonality between the two programs.",
+          "entries": 1,
+          "old": {
+            "found": true,
+            "caption": "wrong",
+            "crop": "loose",
+            "entries": "ok"
+          },
+          "frozen": {
+            "found": true,
+            "caption": "wrong",
+            "crop": "loose",
+            "entries": "ok"
+          }
+        },
+        {
+          "n": 42,
+          "label": "2.11",
+          "page": 204,
+          "box": [142.0, 61.5, 268.5, 211.0],
+          "caption": "Images of William Barton Rogers, founder and first president of MIT, painted with respect to the same four frames as in Figure 2.10 (original image from Wikimedia Commons).",
+          "entries": 1,
+          "old": {
+            "found": true,
+            "caption": "wrong",
+            "crop": "wrong figure",
+            "entries": "ok"
+          },
+          "frozen": {
+            "found": true,
+            "caption": "wrong",
+            "crop": "wrong figure",
+            "entries": "ok"
+          }
+        },
+        {
+          "n": 43,
+          "label": "5.5",
+          "page": 708,
+          "box": [113.5, 83.0, 306.0, 409.5],
+          "caption": "Data paths and controller for the elaborated GCD machine.",
+          "entries": 1,
+          "old": {
+            "found": true,
+            "caption": "prefix",
+            "crop": "loose",
+            "entries": "ok"
+          },
+          "frozen": {
+            "found": true,
+            "caption": "prefix",
+            "crop": "loose",
+            "entries": "ok"
+          }
+        }
+      ],
+      "negativePages": [
+        {
+          "n": 46,
+          "page": 300,
+          "old": "ok",
+          "frozen": "ok"
+        }
+      ]
+    },
+    {
+      "library": "Test library",
+      "book": 21,
+      "format": "pdf",
+      "file": "Oscar Levin/Discrete Mathematics_ An Open Introduction (21)/Discrete Mathematics_ An Open Introduction - Oscar Levin.pdf",
+      "figures": [
+        {
+          "n": 44,
+          "label": "1.1.10",
+          "page": 40,
+          "box": [62.5, 52.5, 437.0, 176.0],
+          "caption": "Truth tables for logical connectives.",
+          "entries": 1,
+          "old": {
+            "found": false,
+            "caption": "none",
+            "crop": "none",
+            "entries": "wrong"
+          },
+          "frozen": {
+            "found": false,
+            "caption": "none",
+            "crop": "none",
+            "entries": "wrong"
+          }
+        },
+        {
+          "n": 45,
+          "label": "4.1.2",
+          "page": 332,
+          "box": [151.5, 171.5, 352.5, 238.0],
+          "caption": "The Towers of Hanoi puzzle.",
+          "entries": 1,
+          "old": {
+            "found": false,
+            "caption": "none",
+            "crop": "none",
+            "entries": "wrong"
+          },
+          "frozen": {
+            "found": false,
+            "caption": "none",
+            "crop": "none",
+            "entries": "wrong"
+          }
+        }
+      ],
+      "negativePages": []
+    },
+    {
+      "library": "Test library",
+      "book": 12,
+      "format": "pdf",
+      "file": "Oscar Levin/Discrete Mathematics_ An Open Introduction (12)/Discrete Mathematics_ An Open Introduction - Oscar Levin.pdf",
+      "figures": [],
+      "negativePages": [
+        {
+          "n": 47,
+          "page": 250,
+          "old": "ok",
+          "frozen": "ok"
+        }
+      ]
+    },
+    {
+      "library": "Test library",
+      "book": 10,
+      "format": "pdf",
+      "file": "Arthur Conan Doyle/The Memoirs of Sherlock Holmes (10)/The Memoirs of Sherlock Holmes - Arthur Conan Doyle.pdf",
+      "figures": [],
+      "negativePages": [
+        {
+          "n": 48,
+          "page": 128,
+          "old": "ok",
+          "frozen": "ok"
+        }
+      ]
+    }
+  ]
+}

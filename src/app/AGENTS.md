@@ -12,3 +12,5 @@ A file here imports domain and app files only: no adapters, no Nest, no MCP, no 
   `LibraryResolver`), so a use-case's factory lists only ports
   ([ADR-0019](../../docs/adr/0019-use-cases-compose-through-ports-and-modules-follow-slices.md)).
   The architecture test checks it.
+- **A use-case with several writes in a loop** takes the call's signal and starts no write after a
+  cancel; a write already sent, and what settles it, still runs.

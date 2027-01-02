@@ -6,7 +6,11 @@ import { describe, expect, it } from "vitest";
 import { classifyChunk } from "../../../../src/domain/outline/structure/matter-kind.js";
 
 const TEXT_LENGTH = 600_000;
-const place = (charStart: number, heading: string) => ({ position: charStart / TEXT_LENGTH, inFront: false, heading });
+const place = (charStart: number, heading: string) => ({
+  position: charStart / TEXT_LENGTH,
+  inFront: false,
+  titles: [heading],
+});
 
 // @574000: index entries wrapped over several lines ("orchard walls" / "brick compared with …").
 const INDEX_WRAPPED_574000 =
