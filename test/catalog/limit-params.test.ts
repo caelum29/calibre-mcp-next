@@ -44,6 +44,7 @@ describe("tools/list limit parameters (#426)", () => {
       "limit",
       "Most Passages to show, in text order, up to 30; default 10. The total counts them all.",
     ],
+    ["calibre_list_figures", "limit", "Figures per page, up to 100; default 30. Long Captions can end a page earlier."],
     [
       "calibre_search_full_text",
       "limit",

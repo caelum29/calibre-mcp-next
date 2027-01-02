@@ -1,6 +1,7 @@
 // Every tool provider, in tools/list order: @nestjs/mcp lists tools in discovery order, which follows
 // these arrays, so every connection sees one list (MCP 2026-07-28). A new tool class goes here: Read
-// into toolProviders, Curation into curationToolProviders, Write into writeToolProviders (ADR-0009).
+// into toolProviders, Figures into figuresToolProviders, Curation into curationToolProviders, Write into
+// writeToolProviders (ADR-0009).
 import { BookCardTool } from "../book-card.tool.js";
 import { CheckMetadataTool } from "../check-metadata.tool.js";
 import { FindDuplicatesTool } from "../find-duplicates.tool.js";
@@ -10,6 +11,7 @@ import { FindBooksTool } from "../find-books.tool.js";
 import { GetBookOutlineTool } from "../get-book-outline.tool.js";
 import { GetBookTool } from "../get-book.tool.js";
 import { ListCategoryItemsTool } from "../list-category-items.tool.js";
+import { ListFiguresTool } from "../list-figures.tool.js";
 import { ListLibrariesTool } from "../list-libraries.tool.js";
 import { LookupMetadataTool } from "../lookup-metadata.tool.js";
 import { OpenBookTool } from "../open-book.tool.js";
@@ -58,10 +60,13 @@ export const toolProviders = [
   ReaderView,
 ] as const;
 
-/** The Curation tools (ADR-0041), listed after the Read tools whatever the Write gate says: they only propose. */
+/** The Figures tools (ADR-0061), listed after the Read tools whatever the Write gate says. */
+export const figuresToolProviders = [ListFiguresTool] as const;
+
+/** The Curation tools (ADR-0041), listed after the Figures tools whatever the Write gate says: they only propose. */
 export const curationToolProviders = [CheckMetadataTool, FindIsbnTool, LookupMetadataTool, FindDuplicatesTool] as const;
 
-/** The Write tools, listed after the Read and Curation tools and only with the Write gate on. */
+/** The Write tools, listed after the Read, Figures and Curation tools and only with the Write gate on. */
 export const writeToolProviders = [
   AddBooksTool,
   RemoveBooksTool,
