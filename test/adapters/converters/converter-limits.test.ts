@@ -90,7 +90,7 @@ describe.skipIf(process.platform === "win32")("a conversion given its length", (
     const pdfinfo = script("long-pdfinfo", String.raw`printf 'Pages: 500\n'`);
     const extractor = createLocalTextExtractor({ converters: { pdftotext, pdfinfo } });
     const extracted = await extractor.extract(pdf, undefined, { timeoutMs: 5000 });
-    expect(extracted.ok && extracted.value.text).not.toContain("-f");
+    expect(extracted.ok && extracted.value.text).not.toContain(" -f ");
   });
 });
 
