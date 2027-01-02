@@ -80,9 +80,7 @@ async function convert(
   format: string,
 ): Promise<Result<CachedText, BookTextError>> {
   const { clock } = ports;
-  // a call that was cancelled too was not out of time: a batch run records nothing for it
-  const outOfTime = (ms: number) =>
-    err(signal?.aborted ? conversionAborted(format) : conversionTimeout(format, ms / 1000));
+  const outOfTime = (ms: number) => err(noTimeLeft(format, ms / 1000, signal));
   const pageEnded = () => pageLeftMs(read, clock.now()) === 0;
   // a page that already ended starts nothing
   if (pageEnded()) return outOfTime(0);
@@ -128,6 +126,11 @@ async function convert(
   });
 }
 
+/** Why an ended page fails: a call that was cancelled too was not out of time, and a batch run records nothing for it. */
+function noTimeLeft(format: string, seconds: number, signal: AbortSignal | undefined) {
+  return signal?.aborted ? conversionAborted(format) : conversionTimeout(format, seconds);
+}
+
 /** What the source readers read: the downloaded file, its normalised text, the call's signal, the kind of read. */
 interface SourceRead {
   file: FormatFile;
@@ -152,7 +155,7 @@ async function readOutlineSources(
   if (!sources.ok && sources.error.code === "conversion_aborted") return sources;
   // the reader's own timer may fire just before the clock reaches the page's end, so both are asked
   if (!sources.ok || pageLeftMs(read, clock.now()) === 0) {
-    return err(conversionTimeout(file.format, conversionSeconds));
+    return err(noTimeLeft(file.format, conversionSeconds, signal));
   }
   return sources;
 }
