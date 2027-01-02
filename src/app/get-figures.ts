@@ -296,7 +296,7 @@ async function drawOne(
 function failOne(tray: Tray, wanted: WantedImage, error: ExtractionError | ImageConversionUnavailable) {
   if (error.code === "conversion_aborted" || error.code === "image_conversion_unavailable") return error;
   tray.failure ??= error;
-  addSkipped(tray, wanted, { code: "unread", detail: failureDetail(error) });
+  addSkipped(tray, wanted, { code: "unread", detail: failureDetail(error), retryable: error.retryable });
   return undefined;
 }
 

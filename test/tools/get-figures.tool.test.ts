@@ -220,6 +220,13 @@ describe("calibre_get_figures", () => {
     expect(structuredContent).toMatchObject({ figures: [], not_found: ["9.9"], skipped_count: 1 });
   });
 
+  it("says to ask again for an image whose program was killed", async () => {
+    const killed = { code: "extraction_failed", retryable: true, format: "pdf", detail: "killed" } as const;
+    const { get } = await connect({ failDrawings: [killed] });
+    const { text } = await get({ book_id: 1, labels: ["1.1", "1.2"] });
+    expect(text).toContain(": it could not be drawn (killed): ask for it again in another call\n");
+  });
+
   it("asks for larger images with detail high", async () => {
     const { get, converter } = await connect();
     await get({ book_id: 1, pages: [1] });

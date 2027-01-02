@@ -102,6 +102,11 @@ describe.skipIf(process.platform === "win32")("the image converter, when sips fa
     });
   });
 
+  it("can be tried again when sips was killed", async () => {
+    const converter = createSipsImageConverter({ sips: standIn("killed", "kill -9 $$") });
+    expect(await converter.convert(request)).toMatchObject({ error: { code: "extraction_failed", retryable: true } });
+  });
+
   it("is unavailable when sips went away after the server started", async () => {
     const converter = createSipsImageConverter({ sips: join(root, "gone") });
     expect(await converter.convert(request)).toMatchObject({ error: { code: "image_conversion_unavailable" } });

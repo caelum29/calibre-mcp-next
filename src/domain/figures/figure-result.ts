@@ -26,7 +26,7 @@ export function describeSkip(reason: SkipReason): string {
         ? `its image is too large for a result, even at ${SMALLER_SIDES.at(-1)} pixels: tell the user`
         : "its image does not fit beside the others: ask for it alone in another call";
     case "unread":
-      return `it could not be drawn (${reason.detail}): tell the user`;
+      return `it could not be drawn (${reason.detail}): ${reason.retryable ? "ask for it again in another call" : "tell the user"}`;
   }
 }
 

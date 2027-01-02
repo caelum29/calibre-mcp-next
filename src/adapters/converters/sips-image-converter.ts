@@ -27,9 +27,10 @@ const UNAVAILABLE: ImageConversionUnavailable = { code: "image_conversion_unavai
 const FORMAT = "pdf";
 const JPEG_QUALITY = "80";
 
-const failed = (detail: string): Converted<never> =>
-  err({ code: "extraction_failed", retryable: false, format: FORMAT, detail });
+const failed = (detail: string, retryable = false): Converted<never> =>
+  err({ code: "extraction_failed", retryable, format: FORMAT, detail });
 const UNREADABLE = failed("the image could not be converted");
+const KILLED = failed("sips stopped before it was done", true);
 const NO_COPY = failed("its temporary copy could not be written");
 
 type RunSips = (args: string[]) => Promise<Converted<string>>;
@@ -79,6 +80,7 @@ export function createSipsImageConverter({ sips, timeoutMs = 60_000, ...options 
       const outcome = await runConverter(sips, args, { timeoutMs, signal, captureStdout: true });
       if (outcome.kind === "missing") return err(UNAVAILABLE);
       if (outcome.kind !== "exited") return err(stoppedRun(outcome.kind, FORMAT, timeoutMs));
+      if (outcome.exitCode === null) return KILLED;
       return outcome.exitCode === 0 ? ok(outcome.stdout ?? "") : UNREADABLE;
     };
     // sips goes by the content, not by the name

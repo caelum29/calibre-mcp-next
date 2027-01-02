@@ -153,7 +153,7 @@ const skippedBy = async (ports: Partial<GetFiguresPorts>) => {
 describe("getFigures, what costs one image", () => {
   it("is an image that cannot be converted", async () => {
     const converter = { missing: () => undefined, convert: () => Promise.resolve(err(BROKEN)) };
-    expect(await skippedBy({ converter })).toEqual([{ code: "unread", detail: "broken" }]);
+    expect(await skippedBy({ converter })).toEqual([{ code: "unread", detail: "broken", retryable: false }]);
   });
 
   it.each<[ExtractionError, string]>([
@@ -166,7 +166,7 @@ describe("getFigures, what costs one image", () => {
       open: (request, read) =>
         new FakePdfImageReader().open(request, (pdf) => read({ ...pdf, words: () => Promise.resolve(err(error)) })),
     };
-    expect(await skippedBy({ pdfs })).toEqual([{ code: "unread", detail }]);
+    expect(await skippedBy({ pdfs })).toEqual([{ code: "unread", detail, retryable: error.retryable }]);
   });
 });
 

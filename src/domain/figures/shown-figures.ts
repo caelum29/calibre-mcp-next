@@ -35,8 +35,8 @@ export type SkipReason =
   | { code: "over_limit" }
   /** `alone`: it is the first image of the result, so that a call for it alone ends the same way. */
   | { code: "too_large"; alone: boolean }
-  /** It could not be drawn; `detail` is the program's own error line. */
-  | { code: "unread"; detail: string };
+  /** It could not be drawn; `detail` is the program's own error line. `retryable`: another call may draw it. */
+  | { code: "unread"; detail: string; retryable: boolean };
 
 /** A Figure or a page without its image. */
 export interface SkippedFigure {
