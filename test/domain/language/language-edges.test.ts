@@ -50,7 +50,7 @@ describe("how many distinctive letters decide", () => {
   });
 
   it("counts a stop word written with ё", () => {
-    expect(detectBookLanguage("ещё ещё та")).toBe("ru");
+    expect(detectBookLanguage("ещё ещё і")).toBe("ru");
   });
 
   it("has no language for a script that no pack writes", () => {
