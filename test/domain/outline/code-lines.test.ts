@@ -61,6 +61,11 @@ describe("numbered chapter headings beside code", () => {
     const book = text("               Chapter 1", "", "The lamp.", "", "               Chapter 2", "", "The oil.");
     expect(titles(book, by)).toEqual(["Chapter 1 — The lamp.", "Chapter 2 — The oil."]);
   });
+
+  it("are read between two scene breaks of a TXT", () => {
+    const book = text("Chapter 1: Lamps", "", "~~~", "", "Chapter 2: Oil", "", "~~~", "", "Chapter 3: Fog");
+    expect(titles(book, "raw")).toEqual(["Chapter 1: Lamps", "Chapter 2: Oil", "Chapter 3: Fog"]);
+  });
 });
 
 it("the Front matter of an ebook-convert text has no fence", () => {

@@ -230,8 +230,9 @@ type ChosenHeading = Pick<Occurrence, "heading" | "startChar">;
 
 /**
  * Every numeric heading occurrence, in text order. A `# …` line counts in prose only, as it may be a comment
- * in code. A line led by its chapter word counts wherever it stands: a TXT centres it with spaces, and an EPUB
- * with no-break spaces, which reach the Book text as the four spaces of a `<pre>`.
+ * in code. Any other numbered line ("Chapter 3", "III. Oil", "第三章") counts wherever it stands. What looks
+ * like code there may be layout: a TXT centres it with spaces, an EPUB with no-break spaces that reach the
+ * Book text as the four spaces of a `<pre>`, and in a TXT it may stand between two scene breaks of tildes.
  */
 function collectOccurrences(lines: TextLine[], prose: readonly TextLine[]): Occurrence[] {
   const occ: Occurrence[] = [];
