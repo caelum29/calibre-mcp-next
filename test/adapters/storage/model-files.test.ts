@@ -192,7 +192,7 @@ describe("model files", () => {
   it.each([
     [204, undefined],
     [302, undefined],
-    [404, "/elsewhere"],
+    [400, "/elsewhere"],
   ])("answers HTTP %i with the location %j as a refusal, asking nothing more", async (status, location) => {
     const headers: Record<string, string> = location === undefined ? {} : { location };
     const fetched = answers(() => new Response(null, { status, headers }));
