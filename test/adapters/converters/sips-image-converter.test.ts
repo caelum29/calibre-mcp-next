@@ -67,6 +67,8 @@ const failure = (detail: string) => ({
   error: { code: "extraction_failed", retryable: false, format: "pdf", detail },
 });
 const SIZE = 'echo "  pixelWidth: 4"; echo "  pixelHeight: 4"';
+/** Gives the size of any file asked about; else goes on, with the file to write in `$last`. */
+const WRITE = `for last; do :; done; if [ "$1" = -g ]; then ${SIZE}; exit 0; fi`;
 
 describe.skipIf(process.platform === "win32")("the image converter, when sips fails", () => {
   it.each([
@@ -74,6 +76,16 @@ describe.skipIf(process.platform === "win32")("the image converter, when sips fa
     ["gives one side", 'echo "  pixelWidth: 4"', "the image could not be converted"],
     ["cannot write a file", `[ "$1" = -g ] || exit 1; ${SIZE}`, "the image could not be converted"],
     ["writes nothing", SIZE, "the image could not be converted"],
+    [
+      "writes the PNG alone",
+      `${WRITE}; case "$*" in *png*) echo made > "$last";; esac`,
+      "the image could not be converted",
+    ],
+    [
+      "cannot read what it made",
+      `${WRITE.replace(SIZE, `case "$last" in */in) ${SIZE};; *) exit 1;; esac`)}; echo made > "$last"`,
+      "the image could not be converted",
+    ],
   ])("fails when sips %s", async (name, body, detail) => {
     const converter = createSipsImageConverter({ sips: standIn(name.replaceAll(" ", "-"), body) });
     expect(await converter.convert(request)).toEqual(failure(detail));
