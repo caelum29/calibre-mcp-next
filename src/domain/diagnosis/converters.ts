@@ -1,8 +1,11 @@
 // The local converters as calibre_status reports them (ADR-0004, #111): where each one is, or that it
-// is missing. Wider than the Book-text `Converter`: pdftohtml makes no Book text, only an Outline source.
+// is missing. Wider than the Book-text `Converter`: pdftohtml and pdfimages make no Book text, only an Outline
+// source and the list of a PDF's images.
 
-/** The local programs that Book text and the Outline are made with. */
-export type LocalConverter = "pdftotext" | "pdftohtml" | "ebook-convert";
+import type { ConverterProgram } from "../book-text/extraction-error.js";
+
+/** The local programs that Book text, the Outline and the Figures are made with. */
+export type LocalConverter = ConverterProgram | "pdftohtml";
 
 /** One converter as the server found it at startup. */
 export type ConverterStatus =
@@ -15,6 +18,7 @@ const POPPLER = "Install poppler (brew install poppler, or the platform's popple
 const MISSING: Record<LocalConverter, string> = {
   pdftotext: `pdftotext is missing: PDFs are converted by ebook-convert instead, when that is installed, without page breaks. ${POPPLER}`,
   pdftohtml: `pdftohtml is missing: PDF bookmarks are not used for the Outline. ${POPPLER}`,
+  pdfimages: `pdfimages is missing: the Figures of PDFs cannot be listed. ${POPPLER}`,
   // a TXT in UTF-8 or UTF-16 is decoded by the server, so only another encoding needs it (#869)
   "ebook-convert":
     "ebook-convert is missing: Books in formats other than PDF and TXT cannot be read, and a PDF too when poppler is missing. Install Calibre or add its folder to PATH, then restart this server.",

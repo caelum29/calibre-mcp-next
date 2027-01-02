@@ -8,6 +8,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { z } from "zod";
 import { createFileTextCache } from "../../../src/adapters/storage/file-text-cache.js";
 import type { CachedText, TextCacheKey } from "../../../src/app/ports/storage.js";
+import { FIGURE_RULES_VERSION } from "../../../src/domain/figures/book-figures.js";
 import { SOME_IDENTITY, SOME_STAMP } from "../../fakes/text-identity.js";
 
 const dirs: string[] = [];
@@ -22,8 +23,8 @@ function tempRoot(): string {
 }
 
 // Bump the version with the field set: a reader of the old shape must never take the new one.
-const FIELDS_V5 = ["converter", "converterVersion", "format", "offsetMap", "outlineSources", "text"];
-const FIELDS_BY_VERSION = new Map([[5, [...FIELDS_V5, "textFingerprint", "textRulesVersion", "v"]]]);
+const FIELDS_V6 = ["converter", "converterVersion", "figures", "format", "offsetMap", "outlineSources", "text"];
+const FIELDS_BY_VERSION = new Map([[6, [...FIELDS_V6, "textFingerprint", "textRulesVersion", "v"]]]);
 
 const key = (bookId: number): TextCacheKey => ({
   libraryId: "Shelf",
@@ -38,6 +39,7 @@ const entry: CachedText = {
   converter: "pdftotext",
   outlineSources: { pdfOutline: [{ title: "Page two", page: 2, level: 1 }] },
   converterVersion: "26.11.0",
+  figures: { rulesVersion: FIGURE_RULES_VERSION, figures: [], uncaptioned: 2 },
   ...SOME_IDENTITY,
 };
 // what version 1 stored: no Outline sources

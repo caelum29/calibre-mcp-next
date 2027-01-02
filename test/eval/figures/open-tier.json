@@ -31,6 +31,7 @@
           "label": "2.5",
           "page": 39,
           "box": [141.5, 53.5, 489.5, 267.0],
+          "raster": true,
           "caption": "Examples of cluster and multistage sampling. In the top panel, cluster sampling was used: data were binned into nine clusters, three of these clusters were sampled, and all observations within these three clusters were included in the sample. In the bottom panel, multistage sampling was used, which differs from cluster sampling only in that we randomly select a subset of each cluster to be included in the sample rather than measuring every case in each sampled cluster.’",
           "entries": 1,
           "old": {
@@ -51,6 +52,7 @@
           "label": "4.6",
           "page": 68,
           "box": [128.0, 293.5, 521.0, 435.0],
+          "raster": true,
           "caption": "A pie chart and bar plot of loan grades.",
           "entries": 3,
           "old": {
@@ -91,6 +93,7 @@
           "label": "21.10",
           "page": 373,
           "box": [361.5, 175.0, 532.5, 278.5],
+          "raster": true,
           "caption": "Histogram of the differences in prices for each book sampled.",
           "entries": 1,
           "old": {
@@ -111,6 +114,7 @@
           "label": "24.11",
           "page": 421,
           "box": [98.0, 258.5, 532.5, 407.5],
+          "raster": true,
           "caption": "Original and one bootstrap sample of the births data. It is difficult to differentiate between the two plots, as (within a single bootstrap sample) the observations which have been resampled twice are plotted as points on top of one another. The red circles represent points in the original data which were not included in the bootstrap sample. The blue circles represent a data point that was repeatedly resampled (and is therefore darker) in the bootstrap sample. The green circles represent a particular structure to the data which is observed in both the original and bootstrap samples.",
           "entries": 1,
           "old": {
@@ -121,7 +125,7 @@
           },
           "frozen": {
             "found": true,
-            "caption": "wrong",
+            "caption": "prefix",
             "crop": "loose",
             "entries": "ok"
           }

@@ -29,6 +29,8 @@ export interface ConverterPaths {
   pdfinfo?: string | undefined;
   /** poppler's outline source (the Outline source reader runs it, not the extractor). */
   pdftohtml?: string | undefined;
+  /** poppler's list of a PDF's images (the Figure source reader runs it, not the extractor). */
+  pdfimages?: string | undefined;
 }
 
 /** The converters to run and how long one conversion may take. */
@@ -50,6 +52,7 @@ export function findConverters(env: NodeJS.ProcessEnv, options: { extraDirs?: st
     ebookConvert: find("ebook-convert"),
     pdfinfo: find("pdfinfo"),
     pdftohtml: find("pdftohtml"),
+    pdfimages: find("pdfimages"),
   };
 }
 

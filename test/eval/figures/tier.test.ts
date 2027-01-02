@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { tempDir, write } from "../../hooks/temp-repo.js";
 import { fromBookFiles, type ExtractedFigure } from "./extraction.js";
 import type { GoldenBook, GoldenSet, Verdict } from "./golden-set.js";
+import { NOT_COMPUTED } from "./score.js";
 import { reportLocalTier, reportOpenTier, type Tier } from "./tier.js";
 
 const CUT: Verdict = { found: true, caption: "prefix", crop: "ok", entries: "ok" };
@@ -89,6 +90,43 @@ describe("the open tier", () => {
       pass: false,
       lines: ["Open tier: skipped: no Figures code is connected yet"],
     });
+  });
+});
+
+describe("a tier with Figures that are not measured yet", () => {
+  const epub = {
+    library: "Kitchen",
+    book: 6,
+    format: "epub",
+    file: "kettles.pdf",
+    figures: [
+      { n: 3, label: "1", caption: "A lid", entries: 1, document: "a.xhtml", image: "a.png", old: CUT, frozen: CUT },
+    ],
+  } satisfies GoldenBook;
+  const noEpub = fromBookFiles(
+    () => Promise.resolve([{ ...entry, box: NOT_COMPUTED }]),
+    ({ format }) => (format === "epub" ? "no EPUB yet" : undefined),
+  );
+  const both = () => ({ ...tier(), set: { books: [epub, book] } });
+  const NOT_RUN = "- not run: Kitchen 6, 1 Golden figures: no EPUB yet";
+
+  it("passes the open tier, counts the crops it left out and names the Book it did not run", async () => {
+    const { pass, lines } = await reportOpenTier(both(), noEpub);
+    expect([pass, lines]).toEqual([
+      true,
+      [
+        "Open tier: PASS, every verdict as frozen: 0 of 1 Golden figures clean, 1 of 1 negative pages empty; 1 crops not computed yet, left out (#967)",
+        NOT_RUN,
+      ],
+    ]);
+  });
+
+  it("shows the same in the local tier, above its table", async () => {
+    expect((await reportLocalTier(both(), noEpub)).slice(0, 3)).toEqual([
+      "Local tier: 0 of 1 Golden figures clean, before 0 of 1: 0 worse and 0 better; 1 crops not computed yet, left out (#967)",
+      NOT_RUN,
+      "",
+    ]);
   });
 });
 

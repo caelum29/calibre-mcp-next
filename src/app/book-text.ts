@@ -1,21 +1,28 @@
 // Use-case: the Book text of one Format (ADR-0004). Picks the Format, serves the cache when the
 // Format file is unchanged (ADR-0071), else downloads the file over the Content Server, converts it locally,
-// normalises it and reads its Outline sources from the same bytes (ADR-0023). A cancelled call stops
+// normalises it and reads its Outline sources and Figures from the same bytes (ADR-0023, ADR-0058). A cancelled call stops
 // its own conversion and caches nothing (#151). It implements the BookTextSource port, which read,
 // outline and search inside a Book depend on (ADR-0019). Domain + ports only.
 import type { BookNotFound } from "../domain/book/book-details.js";
-import { recordedConverterVersion } from "../domain/book-text/converter-label.js";
+import { keepsPageBreaks, recordedConverterVersion } from "../domain/book-text/converter-label.js";
 import type { ConversionAborted } from "../domain/book-text/extraction-error.js";
 import { noTextReason, whyNoFormat } from "../domain/book-text/extract-format.js";
 import { chooseFormat, type MadeFrom } from "../domain/book-text/format-stamp.js";
 import { normaliseText, ruleSetsFor } from "../domain/book-text/normalise.js";
 import { TEXT_RULES_VERSION, textFingerprint } from "../domain/book-text/text-identity.js";
 import { hasTextLayer } from "../domain/book-text/text-layer.js";
+import { bookFigures, carriesFigures, type BookFigures } from "../domain/figures/book-figures.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
 import { carriesOutlineSources, type OutlineSources } from "../domain/outline/outline-sources.js";
 import type { BookText, BookTextError, BookTextRequest, BookTextSource } from "./ports/book-text.js";
 import type { ContentServer } from "./ports/content-server.js";
-import type { FormatFile, OutlineSourceReader, TextExtractor } from "./ports/converters.js";
+import type {
+  FigureSourceReader,
+  FormatFile,
+  OutlineSourceReader,
+  RawText,
+  TextExtractor,
+} from "./ports/converters.js";
 import type { CachedText, TextCache } from "./ports/storage.js";
 
 type BookTextServer = Pick<ContentServer, "book" | "formatFile">;
@@ -25,6 +32,7 @@ export interface BookTextPorts {
   server: BookTextServer;
   extractor: TextExtractor;
   reader: OutlineSourceReader;
+  figures: FigureSourceReader;
   cache: TextCache;
 }
 
@@ -33,8 +41,8 @@ export function createBookTextSource(ports: BookTextPorts): BookTextSource {
   return { bookText: (request) => bookText(ports, request) };
 }
 
-/** What a use-case sees of a cache entry: the Offset map stays in the cache. */
-function bookTextOf({ offsetMap: _, ...entry }: CachedText, madeFrom: MadeFrom): BookText {
+/** What a use-case sees of a cache entry: the Offset map stays in the cache, the Figures have their own port. */
+function bookTextOf({ offsetMap: _, figures: __, ...entry }: CachedText, madeFrom: MadeFrom): BookText {
   return { ...entry, madeFrom };
 }
 
@@ -56,7 +64,7 @@ async function bookText(ports: BookTextPorts, request: BookTextRequest): Promise
   return ok(bookTextOf(converted.value, madeFrom));
 }
 
-/** Download, convert and normalise one Format, then read its Outline sources from the same bytes. */
+/** Download, convert and normalise one Format, then read its Outline sources and Figures from the same bytes. */
 async function convert(
   ports: BookTextPorts,
   { libraryId, bookId, signal }: BookTextRequest,
@@ -73,9 +81,13 @@ async function convert(
   }
   const { converter, converterVersion } = raw.value;
   const { text, map } = normaliseText(raw.value.text, ruleSetsFor(converter));
-  const outlineSources = await readOutlineSources(ports.reader, { file: formatFile, text, signal });
+  const [outlineSources, figures] = await Promise.all([
+    readOutlineSources(ports.reader, { file: formatFile, text, signal }),
+    readFigures(ports.figures, { file: formatFile, text, signal, raw: raw.value }),
+  ]);
   // an aborted read is not "no outline": caching the text with `{}` would never read it again
   if (!outlineSources.ok) return outlineSources;
+  if (!figures.ok) return figures;
   return ok({
     format,
     text,
@@ -83,14 +95,15 @@ async function convert(
     converter,
     converterVersion: recordedConverterVersion(converter, converterVersion),
     outlineSources: outlineSources.value,
+    figures: figures.value,
     // computed here only: a cache hit gives back the stored one
     textFingerprint: await textFingerprint(text),
     textRulesVersion: TEXT_RULES_VERSION,
   });
 }
 
-/** What the Outline source reader reads: the downloaded file, its normalised text, the call's signal. */
-interface OutlineRead {
+/** What the source readers read: the downloaded file, its normalised text, the call's signal. */
+interface SourceRead {
   file: FormatFile;
   text: string;
   signal: AbortSignal | undefined;
@@ -103,7 +116,27 @@ interface OutlineRead {
  */
 function readOutlineSources(
   reader: OutlineSourceReader,
-  { file, text, signal }: OutlineRead,
+  { file, text, signal }: SourceRead,
 ): Promise<Result<OutlineSources, ConversionAborted>> {
   return carriesOutlineSources(file.format) ? reader.read(file, text, signal) : Promise.resolve(ok({}));
+}
+
+// A first read of a Book waits for its Figures too, and a client that gave up by then caches nothing, so each retry
+// would end the same way. The PDF outline has the same limit.
+const FIGURES_MS = 20_000;
+
+/**
+ * The Figures of a PDF, placed in its Book text. Undefined when they could not be read: the Book text is cached
+ * without them, and the FigureInventorySource reads them again. Only an aborted read fails the call, as above.
+ */
+async function readFigures(
+  reader: FigureSourceReader,
+  { file, text, signal, raw }: SourceRead & { raw: RawText },
+): Promise<Result<BookFigures | undefined, ConversionAborted>> {
+  if (!carriesFigures(file.format)) return ok(undefined);
+  // the Caption scan reads page by page, so a text without page breaks is no use to it
+  const pageText = keepsPageBreaks(raw.converter) ? raw.text : undefined;
+  const sources = await reader.read({ file, pageText, signal, totalMs: FIGURES_MS });
+  if (sources.ok) return ok(bookFigures(text, raw.converter, sources.value));
+  return sources.error.code === "conversion_aborted" ? err(sources.error) : ok(undefined);
 }

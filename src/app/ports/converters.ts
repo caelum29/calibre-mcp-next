@@ -5,6 +5,7 @@ import type { PageBound } from "../../domain/book-text/page-bound.js";
 import type { ConversionAborted, ExtractionError } from "../../domain/book-text/extraction-error.js";
 import type { ConverterStatus } from "../../domain/diagnosis/converters.js";
 import type { EmbeddedMetadata } from "../../domain/book/file-probe.js";
+import type { FigureSources } from "../../domain/figures/book-figures.js";
 import type { Result } from "../../domain/kernel/result.js";
 import type { OutlineSources } from "../../domain/outline/outline-sources.js";
 
@@ -63,9 +64,34 @@ export interface OutlineSourceReader {
 /** DI token for {@link OutlineSourceReader}. */
 export const OUTLINE_SOURCE_READER = Symbol("OutlineSourceReader");
 
+/** One read of the Figure sources of a PDF. */
+export interface FigureSourceRequest {
+  file: FormatFile;
+  /** pdftotext's raw text of the file when the caller has it; without it the reader runs pdftotext itself. */
+  pageText?: string | undefined;
+  /** The call's own signal: when it aborts (the client cancelled), the run stops. */
+  signal?: AbortSignal | undefined;
+  /** How long the whole read may take; without it only each run of a program has a limit. */
+  totalMs?: number | undefined;
+}
+
 /**
- * Where the local converters are (#111): the same lookup the {@link TextExtractor} and the
- * {@link OutlineSourceReader} run on, so the status and the extraction never disagree.
+ * Reads what the Figures of a PDF are made from: its page text, its raster images and the geometry of the pages
+ * with a bare Figure label. Nothing of a read is kept when a program fails, geometry apart: without that a Figure
+ * only lacks its Caption text. A read that reaches its `totalMs` is out of time, geometry or not.
+ */
+export interface FigureSourceReader {
+  /** What every read answers while a program it needs is not installed; starts no process. */
+  missing(): ExtractionError | undefined;
+  read(request: FigureSourceRequest): Promise<Result<FigureSources, ExtractionError>>;
+}
+
+/** DI token for {@link FigureSourceReader}. */
+export const FIGURE_SOURCE_READER = Symbol("FigureSourceReader");
+
+/**
+ * Where the local converters are (#111): the same lookup the {@link TextExtractor}, the
+ * {@link OutlineSourceReader} and the {@link FigureSourceReader} run on, so the status and the extraction never disagree.
  */
 export interface ConverterLookup {
   /** One entry per converter, found or missing; starts no process. */

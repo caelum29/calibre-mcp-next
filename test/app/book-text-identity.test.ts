@@ -9,6 +9,7 @@ import { TEXT_RULES_VERSION } from "../../src/domain/book-text/text-identity.js"
 import { ok } from "../../src/domain/kernel/result.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeContentServer, formatFileKey } from "../fakes/fake-content-server.js";
+import { FakeFigureSourceReader } from "../fakes/fake-figure-source-reader.js";
 import { FakeOutlineSourceReader } from "../fakes/fake-outline-source-reader.js";
 import { FakeTextExtractor } from "../fakes/fake-text-extractor.js";
 import { InMemoryTextCache } from "../fakes/in-memory-text-cache.js";
@@ -38,7 +39,13 @@ function setup(
     ),
   });
   const extractor = new FakeTextExtractor((file) => ok({ text: new TextDecoder().decode(file.bytes), ...made }));
-  const source = createBookTextSource({ server, extractor, reader: new FakeOutlineSourceReader(), cache });
+  const source = createBookTextSource({
+    server,
+    figures: new FakeFigureSourceReader(),
+    extractor,
+    reader: new FakeOutlineSourceReader(),
+    cache,
+  });
   const text = async () => {
     const result = await source.bookText({ libraryId: shelf.id, bookId: book.id });
     if (!result.ok) throw new Error(result.error.code);

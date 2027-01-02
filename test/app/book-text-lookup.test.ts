@@ -7,6 +7,7 @@ import { err } from "../../src/domain/kernel/result.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
 import { FakeTextExtractor } from "../fakes/fake-text-extractor.js";
+import { FakeFigureSourceReader } from "../fakes/fake-figure-source-reader.js";
 import { FakeOutlineSourceReader } from "../fakes/fake-outline-source-reader.js";
 import { InMemoryTextCache } from "../fakes/in-memory-text-cache.js";
 
@@ -20,6 +21,7 @@ describe("BookTextSource, Book lookup", () => {
     const extractor = new FakeTextExtractor();
     const source = createBookTextSource({
       server,
+      figures: new FakeFigureSourceReader(),
       extractor,
       reader: new FakeOutlineSourceReader(),
       cache: new InMemoryTextCache(),

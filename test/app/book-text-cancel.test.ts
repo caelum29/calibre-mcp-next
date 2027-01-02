@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { createBookTextSource } from "../../src/app/book-text.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeContentServer, formatFileKey } from "../fakes/fake-content-server.js";
+import { FakeFigureSourceReader } from "../fakes/fake-figure-source-reader.js";
 import { FakeOutlineSourceReader } from "../fakes/fake-outline-source-reader.js";
 import { FakeTextExtractor } from "../fakes/fake-text-extractor.js";
 import { InMemoryTextCache } from "../fakes/in-memory-text-cache.js";
@@ -25,7 +26,7 @@ function setup() {
   const extractor = new FakeTextExtractor();
   const reader = new FakeOutlineSourceReader({ pdf: { pdfOutline } });
   const cache = new InMemoryTextCache();
-  const source = createBookTextSource({ server, extractor, reader, cache });
+  const source = createBookTextSource({ server, figures: new FakeFigureSourceReader(), extractor, reader, cache });
   const request = { libraryId: shelf.id, bookId: book.id };
   const stored = () => cache.get({ ...request, format: "pdf", madeFrom: SOME_STAMP });
   return { extractor, reader, source, request, stored };

@@ -7,6 +7,7 @@ import { findConverters, createLocalTextExtractor } from "../../src/adapters/con
 import { createBookTextSource } from "../../src/app/book-text.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeContentServer, formatFileKey } from "../fakes/fake-content-server.js";
+import { FakeFigureSourceReader } from "../fakes/fake-figure-source-reader.js";
 import { FakeOutlineSourceReader } from "../fakes/fake-outline-source-reader.js";
 import { InMemoryTextCache } from "../fakes/in-memory-text-cache.js";
 import { EPUB_VARIANTS, PDF_VARIANTS, type BookVariant } from "../fixtures/books/variants.js";
@@ -24,7 +25,13 @@ async function extract(variant: BookVariant) {
   });
   const extractor = createLocalTextExtractor({ converters });
   const reader = new FakeOutlineSourceReader();
-  const source = createBookTextSource({ server, extractor, reader, cache: new InMemoryTextCache() });
+  const source = createBookTextSource({
+    server,
+    figures: new FakeFigureSourceReader(),
+    extractor,
+    reader,
+    cache: new InMemoryTextCache(),
+  });
   return source.bookText({ libraryId: shelf.id, bookId: book.id });
 }
 
