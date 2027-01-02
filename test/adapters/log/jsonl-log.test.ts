@@ -162,6 +162,15 @@ describe("the process logger", () => {
       { lvl: "warn", msg: "kept", pid: process.pid, ts: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/) },
     ]);
   });
+
+  it("keeps a daily log file in the Data directory unless it is asked for none", () => {
+    const dataDir = mkdtempSync(path.join(tmpdir(), "cmcp-plog-"));
+    onTestFinished(() => rmSync(dataDir, { recursive: true, force: true }));
+    const env = { CALIBRE_MCP_DATA_DIR: dataDir };
+
+    expect(processLog(env).snapshot().logFile).toContain(path.join(dataDir, "logs"));
+    expect(processLog(env, { file: false }).snapshot().logFile).toBeNull();
+  });
 });
 
 describe("Content Server retry lines (#70)", () => {
