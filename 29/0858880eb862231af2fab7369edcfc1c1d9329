@@ -1,0 +1,48 @@
+src/domain/language/detect.ts
+  s_92574babf1bf59::t_1d1386fceecff2 1-16,18-39,41-49,51-77
+  s_92574babf1bf59::t_c3ae69cb466246 17,40,50
+src/domain/language/packs.ts
+  s_92574babf1bf59::t_1d1386fceecff2 1-65
+test/domain/language/stem-variants.test.ts
+  s_92574babf1bf59::t_1e67c4cdec621d 1-57,59-76
+  s_92574babf1bf59::t_9e96f1d326773b 58
+test/domain/language/language-routing.test.ts
+  s_92574babf1bf59::t_1e67c4cdec621d 1-159
+test/domain/language/stem-version.test.ts
+  s_92574babf1bf59::t_1e67c4cdec621d 1-27
+test/domain/language/ukrainian-pack.test.ts
+  s_92574babf1bf59::t_1e67c4cdec621d 1-63
+test/domain/language/query-candidates.test.ts
+  s_92574babf1bf59::t_1e67c4cdec621d 1-44
+src/domain/language/stem-text.ts
+  s_92574babf1bf59::t_c3ae69cb466246 64
+  s_92574babf1bf59::t_1d1386fceecff2 1-63,65-72
+src/domain/language/language-pack.ts
+  s_92574babf1bf59::t_1d1386fceecff2 1-2,6-27
+test/domain/language/stem.test.ts
+  s_92574babf1bf59::t_1e67c4cdec621d 1-55
+src/domain/AGENTS.md
+  s_92574babf1bf59::t_1d1386fceecff2 4
+test/domain/language/language-registry.test.ts
+  s_92574babf1bf59::t_1e67c4cdec621d 1-46
+src/domain/language/routing.ts
+  s_92574babf1bf59::t_1d1386fceecff2 1-24,26-63,67-99
+  s_92574babf1bf59::t_c3ae69cb466246 25
+  s_92574babf1bf59::t_1e67c4cdec621d 64-66
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "290858880eb862231af2fab7369edcfc1c1d9329",
+  "prompts": {},
+  "sessions": {
+    "s_92574babf1bf59": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b70f4b49-cc37-4fd3-8f7d-e8e9e6aa0cc8",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
