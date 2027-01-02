@@ -1,2 +1,24 @@
-// What other groups may ask the Outline group about a Matter kind (GLOSSARY).
-export { BODY_KIND, isStrongMatter, type MatterKind } from "./structure/matter-kind.js";
+// The Matter kind (GLOSSARY) of each Chunk of a Book text, and what other groups may ask about one.
+import type { BookPlaces } from "./place.js";
+import type { MatterKind } from "./structure/matter-kind.js";
+
+export { BODY_KIND, isStrongMatter, MATTER_KINDS, type MatterKind } from "./structure/matter-kind.js";
+
+/** A Chunk: where it lies in the clean Book text, and its text as the Index sees it, with Figure markers. */
+export interface PlacedChunk {
+  charStart: number;
+  charEnd: number;
+  text: string;
+}
+
+/** The Chunks of one Book text. */
+export interface BookChunks {
+  /** Length of the clean Book text. */
+  totalChars: number;
+  chunks: readonly PlacedChunk[];
+}
+
+/** The Matter kind of every Chunk, in their order. `places` is built from the same Book text. */
+export function matterKinds(_places: BookPlaces, _book: BookChunks): MatterKind[] {
+  throw new Error("not implemented");
+}
