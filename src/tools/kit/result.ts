@@ -55,8 +55,8 @@ export function toolError(code: ErrorCode, message: string, facts: OutcomeFacts 
 }
 
 /**
- * A {@link toolError} whose code and message `structuredContent` carries too, for a client that reads the
- * failure by its code there (ADR-0010). Only for a file gone from the disk: every other failure is text alone.
+ * A {@link toolError} whose code and message `structuredContent` carries too, as ADR-0010 asks of an error
+ * code. `toolError` itself gives the text alone, so a failure is in both channels only through this builder.
  */
 export function toolErrorInBothChannels(
   { code, retryable }: { code: ErrorCode; retryable: boolean },
