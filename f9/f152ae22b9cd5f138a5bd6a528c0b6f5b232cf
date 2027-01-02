@@ -1,0 +1,59 @@
+src/domain/outline/matter-kind.ts
+  s_68ec3e4c18aa29::t_dd721d628adafc 1-2
+src/domain/ranking/keyword-match.ts
+  s_68ec3e4c18aa29::t_dd721d628adafc 1-30
+  s_68ec3e4c18aa29::t_d047a6fc219830 31-35
+test/domain/ranking/rank.ts
+  s_68ec3e4c18aa29::t_dd721d628adafc 1-36
+src/domain/ranking/best-per-book.ts
+  s_68ec3e4c18aa29::t_dd721d628adafc 1-17
+test/domain/ranking/rerank-candidates.test.ts
+  s_68ec3e4c18aa29::t_5256cc2ca2556a 5,165-173
+  s_68ec3e4c18aa29::t_d1f46cc0a6fc75 8-10,15-16,57,62-63,69-70,77,83-84,91-92,111-113,139-140
+  s_68ec3e4c18aa29::t_dd721d628adafc 1-4,6-7,11-14,17-56,58-61,64-68,71-76,78-82,85-90,93-110,114-138,141-164,174-186
+src/domain/ranking/tie-order.ts
+  s_68ec3e4c18aa29::t_dd721d628adafc 24-34
+test/domain/ranking/best-per-book.test.ts
+  s_68ec3e4c18aa29::t_dd721d628adafc 1-53
+test/domain/ranking/matter-placement.test.ts
+  s_68ec3e4c18aa29::t_5256cc2ca2556a 121,123,125,135,141
+  s_68ec3e4c18aa29::t_dd721d628adafc 1-18,25-33,36-54,56-61,63,65-73,75-82,86-108,110-113,122,124,126-134,136-140,142-145
+  s_68ec3e4c18aa29::t_d1f46cc0a6fc75 19-24,34-35,55,62,64,74,83-85,109,114-120
+src/domain/ranking/ranking.ts
+  s_68ec3e4c18aa29::t_dd721d628adafc 1-26,28,35
+  s_68ec3e4c18aa29::t_c509252cf3ae48 27,29-34
+test/domain/ranking/fusion.test.ts
+  s_68ec3e4c18aa29::t_dd721d628adafc 2
+test/domain/ranking/keyword-match.test.ts
+  s_68ec3e4c18aa29::t_dd721d628adafc 1-44,46-158
+  s_68ec3e4c18aa29::t_d1f46cc0a6fc75 45
+src/domain/ranking/hits.ts
+  s_68ec3e4c18aa29::t_dd721d628adafc 1-43
+test/domain/ranking/low-confidence.test.ts
+  s_68ec3e4c18aa29::t_5256cc2ca2556a 83-84
+  s_68ec3e4c18aa29::t_d1f46cc0a6fc75 86,89,95,101-103
+  s_68ec3e4c18aa29::t_dd721d628adafc 1-82,85,87-88,90-94,96-100,104-125
+test/domain/ranking/ranking.test.ts
+  s_68ec3e4c18aa29::t_d1f46cc0a6fc75 74-75
+  s_68ec3e4c18aa29::t_dd721d628adafc 1-73,76-101
+test/domain/ranking/tie-order.test.ts
+  s_68ec3e4c18aa29::t_dd721d628adafc 4-6,51,54-82
+  s_68ec3e4c18aa29::t_d1f46cc0a6fc75 52-53
+  s_68ec3e4c18aa29::t_36197f9ae02788 83
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f9f152ae22b9cd5f138a5bd6a528c0b6f5b232cf",
+  "prompts": {},
+  "sessions": {
+    "s_68ec3e4c18aa29": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b5e24d67-8f7e-427c-8bb4-43863da26265",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
