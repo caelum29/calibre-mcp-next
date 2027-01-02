@@ -30,12 +30,20 @@ describe("code of an Outline read from the text", () => {
     expect(titles(book, "raw")).toEqual(["One", "Two", "Three"]);
   });
 
+  it("does not start at a fence that only a line with text after it would close", () => {
+    expect(titles(text("# One", "~~~", "# Two", "~~~ x", "# Three"), "raw")).toEqual(["One", "Two", "Three"]);
+  });
+
+  it("is no title over an underline", () => {
+    expect(titles(text("# One", "", "    total", "=".repeat(20), "# Two"), "ebook-convert")).toEqual(["One", "Two"]);
+  });
+
   it("is not opened by a run of two", () => {
     expect(titles(text("# One", "~~", "# Two", "~~", "# Three"), "raw")).toEqual(["One", "Two", "Three"]);
   });
 
   it("makes no heading of a scene break with a rule under it", () => {
-    expect(titles(text("# One", "~~~", "====", "# Two"), "ebook-convert")).toEqual(["One", "Two"]);
+    expect(titles(text("# One", "~~~", "=".repeat(20), "# Two"), "ebook-convert")).toEqual(["One", "Two"]);
   });
 });
 

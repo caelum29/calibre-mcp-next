@@ -1,5 +1,5 @@
-// The one scanner of heading lines (#1048): which lines of a Book text are prose, so that no comment in
-// code is read as a heading and no scene break hides the headings after it.
+// The one scanner of heading lines: which lines of a Book text are prose, so that no comment in code is
+// read as a heading and a fence that never closes hides none.
 import { isMadeByEbookConvert, type ConverterLabel } from "../../book-text/converter-label.js";
 
 /** A line of a Book text and the offset it starts at. */
@@ -19,7 +19,7 @@ interface FenceLine {
 // a tab is the indent of list text, so code in a list item has its four spaces after the tabs; a page
 // break stands before the first line of a PDF page
 const CODE_INDENT = /^[\f\t]* {4}/;
-const FENCE = /^(`{3,}|~{3,})(.*)$/;
+const FENCE = /^(?:`{3,}|~{3,})/;
 
 /** The lines of `text`, each with its offset (handles \n and \r\n). */
 export function linesOf(text: string): TextLine[] {
@@ -32,8 +32,8 @@ export function linesOf(text: string): TextLine[] {
 }
 
 function fenceLine(line: string): FenceLine | null {
-  const [, run, rest] = FENCE.exec(line) ?? [];
-  return run === undefined ? null : { char: run.charAt(0), length: run.length, bare: rest === "" };
+  const run = FENCE.exec(line)?.[0];
+  return run === undefined ? null : { char: run.charAt(0), length: run.length, bare: run === line };
 }
 
 /**

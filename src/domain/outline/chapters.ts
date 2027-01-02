@@ -137,7 +137,8 @@ function collectStructHeadings(prose: readonly TextLine[]): StructHeading[] {
 /**
  * Collect ATX/setext structural headings with offsets, then keep the shallowest depth
  * with >= 2 distinct titles (the real chapter level in a "# Book / ## Chapter" layout);
- * fall back to all headings for a thin doc. Rejects bare-digit and punctuation-only titles. Runs only when numeric detection found nothing.
+ * fall back to all headings for a thin doc. Rejects bare-digit and punctuation-only titles.
+ * Runs only when numeric detection found nothing.
  */
 function structuralChapters(prose: readonly TextLine[]): StructHeading[] {
   const found = collectStructHeadings(prose);
@@ -229,7 +230,8 @@ type ChosenHeading = Pick<Occurrence, "heading" | "startChar">;
 
 /**
  * Every numeric heading occurrence, in text order. A `# …` line counts in prose only, as it may be a comment
- * in code. A line led by its chapter word counts wherever it stands: spaces can centre it on its page.
+ * in code. A line led by its chapter word counts wherever it stands: a TXT centres it with spaces, and an EPUB
+ * with no-break spaces, which reach the Book text as the four spaces of a `<pre>`.
  */
 function collectOccurrences(lines: TextLine[], prose: readonly TextLine[]): Occurrence[] {
   const occ: Occurrence[] = [];
