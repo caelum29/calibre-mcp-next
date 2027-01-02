@@ -1,0 +1,39 @@
+scripts/delegation-replay/plan.mjs
+  s_bbb8587def7dfb::t_b411623b326ea9 10,81-87,89-100,137
+scripts/delegation-replay/paths.mjs
+  s_bbb8587def7dfb::t_b411623b326ea9 17-25
+scripts/delegation-replay.mjs
+  s_bbb8587def7dfb::t_b411623b326ea9 1
+docs/agents/environment.md
+  s_bbb8587def7dfb::t_1c3c6ee471266d 67-68
+docs/agents/triage-labels.md
+  s_bbb8587def7dfb::t_1c3c6ee471266d 29-30
+  s_bbb8587def7dfb::t_fd85165ead3a32 19-28
+.claude/agents/delegation-reviewer.md
+  s_bbb8587def7dfb::t_1c3c6ee471266d 3,14-15,23,35-36,40-44,53-58,77-91,99-100,102,107
+AGENTS.md
+  s_bbb8587def7dfb::t_1c3c6ee471266d 48-49
+.claude/skills/run-ticket/DELEGATED.md
+  s_bbb8587def7dfb::t_1c3c6ee471266d 3-6,29-31,42-43,52-54,59-60,65-85
+  s_bbb8587def7dfb::t_77a26998ced014 86-90,96-98,106,112-113
+scripts/lib/delegation-replay/review.mjs
+  s_bbb8587def7dfb::t_e39a2bf7716f1b 2,5-7,15,19,45-50,57,72-100,111,114,118-120
+docs/delegation-replay/README.md
+  s_bbb8587def7dfb::t_f71021698818d4 4-5,39-41,50-53
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b603dc9fd7ec86463bc2c28b24de08c8f731c28e",
+  "prompts": {},
+  "sessions": {
+    "s_bbb8587def7dfb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b307998e-8e5c-402d-a488-833822d23d72",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
