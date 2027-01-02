@@ -1,0 +1,21 @@
+src/domain/curation/text-check.ts
+  s_a64847d9f1b12a::t_7aa40a012845a9 8,108-112
+src/domain/book-text/failure-cause.ts
+  s_a64847d9f1b12a::t_7aa40a012845a9 17-48,50-58
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0a530de0ae9eaa2582fc6eda98fb42ca6537453f",
+  "prompts": {},
+  "sessions": {
+    "s_a64847d9f1b12a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3b7e1a0f-5709-4b38-8b0c-27444c4b0a39",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
