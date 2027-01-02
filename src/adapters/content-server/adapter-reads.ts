@@ -2,8 +2,9 @@
 // transport: a GET and how an answer is read or refused, the init document, the datatype reader, and the search that
 // Book records offers and Full text counts a restriction with. One exception to plain retries lives
 // here: a 5xx to a search with a non-empty expression is not retried but probed once with the empty
-// expression, because Calibre answers 500 to an expression it cannot parse. A template search is
-// refused before any request (#172).
+// expression, because Calibre up to 9.21 answers 500 to an expression it cannot parse. From 9.22 on it
+// answers 400 with its reason, which needs no probe (#1020). A template search is refused before any
+// request (#172).
 import type { ContentServer } from "../../app/ports/content-server.js";
 import type { ServerLog } from "../../app/ports/log.js";
 import { DEFAULT_BOOK_SORT, type PageRequest, type SearchPage } from "../../domain/book/search.js";
@@ -28,6 +29,13 @@ export interface JsonAnswer {
   headers: Headers;
 }
 
+/** Why Calibre did not count an expression. */
+export interface RefusedCount {
+  error: ContentServerError;
+  /** Calibre's own words, which it gives from 9.22 on; the `reason` of an older one's `error` is this server's. */
+  calibreReason?: string;
+}
+
 /** The reads every capability builder of the adapter takes, over one transport. */
 export interface AdapterReads {
   /** A GET read; `retry5xx: false` hands a 5xx back as an answer, for the caller to classify. */
@@ -47,6 +55,8 @@ export interface AdapterReads {
   /** The datatype reader of one Library, naming a custom column of an unknown datatype once (#430). */
   readDatatypeIn: (libraryId: string) => ReadDatatype;
   search: ContentServer["search"];
+  /** A count of the Books of `query` alone, for a request Calibre refused with it and gave no reason. */
+  countAlone: (libraryId: string, query: string) => Promise<Result<SearchPage, RefusedCount>>;
 }
 
 /** The end of Calibre's 404 text for a Sort that names a Field it cannot sort by. */
@@ -109,19 +119,44 @@ export function adapterReadsOver(transport: Transport, log: Pick<ServerLog, "unk
     );
   }
 
-  const search: ContentServer["search"] = async (libraryId, query, page) => {
+  /** A 400 to an expression (#1020): an unknown name in it when there is one, otherwise Calibre's reason. */
+  async function refusedWithReason(
+    libraryId: string,
+    query: string,
+    reason: string,
+  ): Promise<Result<never, ContentServerError>> {
+    const unknownName = await unknownNameIn(libraryId, query);
+    return err({
+      code: "invalid_query",
+      retryable: false,
+      url: base,
+      query,
+      reason,
+      ...(unknownName && { unknownName }),
+    });
+  }
+
+  /** Calibre's answer to a search, a 5xx to an expression already looked into. */
+  async function askSearch(libraryId: string, query: string, page: PageRequest): Promise<Outcome> {
     // Before Calibre 9.2.1 a template runs inside Calibre and can be python: code, so none is sent
     // on any version; this is where every search leaves, a hand-made cursor's included.
     if (isTemplateSearch(query)) return err(templateSearchRefused(base, query));
     // Only the empty expression keeps 5xx retries: there is nothing in it for the model to fix.
     const first = await get(searchTarget(libraryId, query, page), query === "");
-    const outcome =
-      first.ok && first.value.status >= 500 ? await classifyFailedSearch(libraryId, query, first.value) : first;
+    return first.ok && first.value.status >= 500 ? classifyFailedSearch(libraryId, query, first.value) : first;
+  }
+
+  /** What an answer of {@link askSearch} says: the page, or why there is none. */
+  async function searchPageOf(
+    libraryId: string,
+    { query, page }: { query: string; page: PageRequest },
+    outcome: Outcome,
+  ): Promise<Result<SearchPage, ContentServerError>> {
     if (!outcome.ok) return outcome;
-    // Calibre 9.19 answers 400 only to a template, with its refusal as the body. The guard above
-    // stops one written in the expression; one Calibre finds elsewhere still ends here.
+    // Calibre up to 9.21 answers 400 only to a template, which askSearch stops when it is written in
+    // the expression; one Calibre finds elsewhere ends here. From 9.22 on so does all it cannot parse.
     if (outcome.value.status === 400) {
-      return invalidQuery(query, reasonOf(outcome.value.text));
+      return refusedWithReason(libraryId, query, reasonOf(outcome.value.text));
     }
     // Calibre answers 404 `"<sort> is not a valid sort field"` to a Field it cannot sort by (#392).
     if (outcome.value.status === 404 && outcome.value.text.trim().endsWith(UNKNOWN_SORT_FIELD)) {
@@ -131,10 +166,33 @@ export function adapterReadsOver(transport: Transport, log: Pick<ServerLog, "unk
     if (!res.ok) return res;
     const parsed = parseSearchPage(res.value.json);
     return parsed ? ok(parsed) : unreadable();
-  };
+  }
+
+  const search: ContentServer["search"] = async (libraryId, query, page) =>
+    searchPageOf(libraryId, { query, page }, await askSearch(libraryId, query, page));
+
+  async function countAlone(libraryId: string, query: string): Promise<Result<SearchPage, RefusedCount>> {
+    const page = { offset: 0, limit: 0 };
+    const outcome = await askSearch(libraryId, query, page);
+    const counted = await searchPageOf(libraryId, { query, page }, outcome);
+    if (counted.ok) return counted;
+    const calibreReason = outcome.ok && outcome.value.status === 400 ? reasonOf(outcome.value.text) : "";
+    return err({ error: counted.error, ...(calibreReason !== "" && { calibreReason }) });
+  }
 
   const readDatatypeIn = datatypeReader((event) => log.unknownDatatype(event));
-  return { get, getJson, initDocument, namedSearches, jsonOf, unreadable, invalidQuery, readDatatypeIn, search };
+  return {
+    get,
+    getJson,
+    initDocument,
+    namedSearches,
+    jsonOf,
+    unreadable,
+    invalidQuery,
+    readDatatypeIn,
+    search,
+    countAlone,
+  };
 }
 
 const isDefaultOrder = (terms: readonly SortTerm[]): boolean =>

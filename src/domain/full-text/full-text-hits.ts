@@ -194,11 +194,12 @@ export function describeFtsQueryError(query: string, reason: string): string {
 export function describeInvalidWithin(
   within: string,
   unknownName?: UnknownNamedSearch,
-  _calibreReason?: string,
+  calibreReason?: string,
 ): string {
   const head = `Calibre could not parse \`within\` ${JSON.stringify(within)}, a Calibre search expression as calibre_find_books' query takes`;
   if (unknownName) return `${head}: ${describeUnknownNamedSearch(unknownName)}`;
-  return `${head}. Check its quotes and parentheses, and that every vl: or search: name in it exists in the Library.`;
+  const why = calibreReason === undefined ? "" : `: ${calibreReason}`;
+  return `${head}${why}. Check its quotes and parentheses, and that every vl: or search: name in it exists in the Library.`;
 }
 
 /** Why calibre_search_full_text refused a cursor, and how to go on. */
