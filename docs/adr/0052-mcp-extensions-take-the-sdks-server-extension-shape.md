@@ -31,6 +31,6 @@ waited for. `@nestjs/mcp` 1.0.0 still has no option that reaches it
 
 ## Note of 2027-01-02
 
-`@nestjs/mcp` 1.1.0 passes `extensions` through itself, with the same type, so the patch is deleted
+`@nestjs/mcp` 1.1.0 passes `extensions` through itself and takes the same array, so the patch is deleted
 ([#1039](https://github.com/caelum29/calibre-mcp-next/issues/1039)). What this ADR says about `setup`
 still holds; read "the patch" above as the module's own option.
