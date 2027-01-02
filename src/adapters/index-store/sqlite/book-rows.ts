@@ -81,11 +81,13 @@ function insertChunks(
      VALUES (?, ?, ?, ?, ?, ?)`,
   );
   const text = db.prepare("INSERT INTO chunk_texts (chunk_id, body_stem, body, book_meta) VALUES (?, ?, ?, ?)");
+  const cleanText = db.prepare("INSERT INTO chunk_clean_texts (chunk_id, body) VALUES (?, ?)");
   const vector = db.prepare("INSERT INTO chunk_vectors (chunk_id, vector) VALUES (?, ?)");
   for (const chunk of chunks) {
     const { charStart, charEnd, marked, matterKind } = chunk;
     const { lastInsertRowid: id } = place.run(bookId, charStart, charEnd, marked.start, marked.end, matterKind);
     text.run(id, chunk.stems, chunk.text, nameStems);
+    if (chunk.cleanText !== chunk.text) cleanText.run(id, chunk.cleanText);
     vector.run(id, blobOf(chunk));
   }
 }

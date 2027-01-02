@@ -222,13 +222,13 @@ describe("index_incompatible", () => {
   it("is an Index of another schema", () => {
     build();
     change("UPDATE index_info SET schema_version = 7");
-    expectRefused({ code: "index_incompatible", file, what: "schema", found: "7", expected: "1" });
+    expectRefused({ code: "index_incompatible", file, what: "schema", found: "7", expected: "2" });
   });
 
   it("is a database that is no Index of this server", () => {
     mkdirSync(dirname(file), { recursive: true });
     change("CREATE TABLE meta (key TEXT, value TEXT)");
-    expectRefused({ code: "index_incompatible", file, what: "schema", found: "none", expected: "1" });
+    expectRefused({ code: "index_incompatible", file, what: "schema", found: "none", expected: "2" });
   });
 
   it("is an Index whose vectors come from another model", () => {
@@ -252,7 +252,7 @@ describe("index_incompatible", () => {
     writer.close();
     writeFileSync(file, copy.file);
     writeFileSync(`${file}-wal`, copy.log);
-    expectRefused({ code: "index_incompatible", file, what: "schema", found: "7", expected: "1" });
+    expectRefused({ code: "index_incompatible", file, what: "schema", found: "7", expected: "2" });
     expect(readFileSync(`${file}-wal`).equals(copy.log)).toBe(true);
   });
 });
