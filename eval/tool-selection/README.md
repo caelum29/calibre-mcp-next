@@ -391,7 +391,8 @@ The 21 holdout cases, the 5 of `calibre_list_figures` and the 4 of `reader.json`
 three times on `main`. `en-show-book-page`, `uk-show-book-page` and `ru-holdout-copy-publisher` failed 1 of 3.
 `ru-show-book` and `en-find-then-show` failed 3 of 3, as on `main`.
 
-The other 151 dev cases ran once in deferred mode: 129 passed. 17 of the 22 failures are among those known above. Of the
+The other 151 dev cases ran once in deferred mode, while the description of `calibre_list_figures` still named the new
+tool, which it no longer does: 129 passed. 17 of the 22 failures are among those known above. Of the
 other five, `uk-update-books-publisher`, `ru-categories-languages` and one more passed every rerun, and `en-read-chapter`
 passed one of three, as on `main`. `uk-curation-three-books`, over its budget of 2 calls, failed 2 of 3 runs and none of 3
 on `main`, which the gate's rule calls a regression. Ten more runs on each passed 7 on the branch and 6 on `main`, so it is

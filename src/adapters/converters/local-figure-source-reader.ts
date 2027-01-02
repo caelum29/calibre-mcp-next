@@ -44,12 +44,13 @@ interface OneRead extends TempCopy, RunBounds {
 }
 
 /** Runs one program to its end; its stdout, when the job keeps it. */
-const run = (job: PopplerJob, one: OneRead): Promise<Read<string>> =>
-  runPoppler(job, {
-    ...one,
-    timeoutMs:
-      one.end === undefined ? one.timeoutMs : Math.max(1, Math.min(one.timeoutMs, one.end - performance.now())),
-  });
+async function run(job: PopplerJob, one: OneRead): Promise<Read<string>> {
+  const timeoutMs =
+    one.end === undefined ? one.timeoutMs : Math.max(1, Math.min(one.timeoutMs, one.end - performance.now()));
+  const done = await runPoppler(job, { ...one, timeoutMs });
+  // not retryable for a killed program either: what this failure tells the user is that the Figures cannot be listed
+  return !done.ok && done.error.code === "extraction_failed" ? pdfFailed(done.error.detail) : done;
+}
 
 /** The page text, by the same arguments the TextExtractor gives pdftotext. */
 async function readPageText(bin: string, one: OneRead): Promise<Read<string>> {

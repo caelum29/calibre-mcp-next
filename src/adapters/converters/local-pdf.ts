@@ -63,10 +63,6 @@ export async function runPoppler(
   if (outcome.kind === "missing") return err(missingProgram(converter));
   if (outcome.kind !== "exited") return err(stoppedRun(outcome.kind, FORMAT, limitMs));
   if (answer !== undefined && outcome.exitCode === answer) return ok(undefined);
-  if (outcome.exitCode !== 0) {
-    const error = classifyConverterFailure({ ...outcome, converter, format: FORMAT });
-    // not retryable for a killed program either: what this failure tells the user is that no Figure can be had
-    return error.code === "extraction_failed" ? pdfFailed(error.detail) : err(error);
-  }
+  if (outcome.exitCode !== 0) return err(classifyConverterFailure({ ...outcome, converter, format: FORMAT }));
   return ok(outcome.stdout ?? "");
 }

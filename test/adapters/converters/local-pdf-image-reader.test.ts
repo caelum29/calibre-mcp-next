@@ -154,12 +154,6 @@ describe.skipIf(process.platform === "win32")("the PDF image reader, when popple
       bodies: { pdfimages: 'echo "Syntax Error" >&2; exit 1' },
       detail: "Syntax Error",
     },
-    {
-      it: "is killed",
-      view: PAGE,
-      bodies: { pdftoppm: "kill -9 $$" },
-      detail: "pdftoppm exited with code none (killed)",
-    },
     { it: "breaks off", view: PAGE, bodies: { pdftoppm: 'echo "No memory" >&2; exit 2' }, detail: "No memory" },
   ])("fails when it $it", async ({ it: name, view, bodies, detail }) => {
     const { converters } = standIns(name.replaceAll(" ", "-"), bodies);
@@ -171,6 +165,12 @@ describe.skipIf(process.platform === "win32")("the PDF image reader, when popple
     const { converters } = standIns("damaged", { pdftotext: 'echo "Syntax Error: no xref" >&2; exit 1' });
     const done = await createLocalPdfImageReader({ converters }).open({ file }, (pdf) => pdf.words(1));
     expect(done).toMatchObject({ value: { ok: false, error: { code: "file_corrupted" } } });
+  });
+
+  it("can be tried again when a program was killed", async () => {
+    const { converters } = standIns("killed", { pdftoppm: "kill -9 $$" });
+    const done = await createLocalPdfImageReader({ converters }).open({ file }, (pdf) => pdf.draw(PAGE, 100));
+    expect(done).toMatchObject({ value: { ok: false, error: { code: "extraction_failed", retryable: true } } });
   });
 
   it("is out of time when a program is", async () => {
