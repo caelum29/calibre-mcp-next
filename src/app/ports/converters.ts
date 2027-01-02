@@ -19,6 +19,11 @@ export interface FormatFile {
 export interface RawText {
   text: string;
   converter: ConverterLabel;
+  /**
+   * The binary's own version; undefined when it gave none or did not answer while the call waited,
+   * when no binary ran and for a bounded extraction.
+   */
+  converterVersion?: string | undefined;
 }
 
 /**
