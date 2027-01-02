@@ -86,6 +86,26 @@ export function unknownSortField(url: string, query: string, sort: string): Cont
   };
 }
 
+// Read only for a failed Library list (#870): false where it got no answer. Exhaustive, so a new
+// code does not compile until it is placed.
+const ANSWERED: Record<ContentServerError["code"], boolean> = {
+  unreachable: false,
+  timeout: false,
+  login_required: true,
+  login_refused: true,
+  server_error: true,
+  bad_response: true,
+  calibre_too_old: true,
+  write_unconfirmed: true,
+  write_access_denied: true,
+  upload_too_large: true,
+  invalid_query: true,
+  fts_disabled: true,
+};
+
+/** Whether the Content Server answered the failed Library list: a refusal is an answer, silence is not. */
+export const serverAnswered = (error: ContentServerError): boolean => ANSWERED[error.code];
+
 /** What the model reads when a Content Server call failed: the cause and the next step. */
 export function describeContentServerError(error: ContentServerError): string {
   switch (error.code) {
