@@ -1,0 +1,43 @@
+AGENTS.md
+  s_3dacee965d288c::t_2767c0e43dcd94 48
+test/scripts/frozen-delegation.test.ts
+  s_3dacee965d288c::t_ed3cc4807af905 9,192-222
+  s_3dacee965d288c::t_6302c09e9cb60c 223
+scripts/lib/delegation.d.mts
+  s_3dacee965d288c::t_2767c0e43dcd94 3-9,12,20,23,34-36,38
+test/scripts/merge-readiness.test.ts
+  s_3dacee965d288c::t_ed3cc4807af905 175-218
+scripts/lib/old-code-lookup.mjs
+  s_3dacee965d288c::t_2767c0e43dcd94 6,18-19,24,28
+scripts/lib/frozen-check.mjs
+  s_3dacee965d288c::t_2767c0e43dcd94 205-207,213-215
+  s_3dacee965d288c::t_ed3cc4807af905 210
+  s_3dacee965d288c::t_c586c884b93f12 179
+scripts/lib/pr-merge-check.mjs
+  s_3dacee965d288c::t_2767c0e43dcd94 8,10,68,93
+scripts/lib/delegation.mjs
+  s_3dacee965d288c::t_2767c0e43dcd94 20,23,30-31,39-41,43,52-53
+test/scripts/pr-merge-delegation.test.ts
+  s_3dacee965d288c::t_ed3cc4807af905 112-140,142
+  s_3dacee965d288c::t_e17ffdabd719c9 141,143-144
+scripts/lib/merge-readiness.mjs
+  s_3dacee965d288c::t_2767c0e43dcd94 5-6,8,91
+docs/agents/environment.md
+  s_3dacee965d288c::t_2767c0e43dcd94 40,64,155-156
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6162dd6af0b63590ea13cc18a7038996c8550fdc",
+  "prompts": {},
+  "sessions": {
+    "s_3dacee965d288c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "45d407b5-da44-4b20-8fff-c7cf5f953834",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
