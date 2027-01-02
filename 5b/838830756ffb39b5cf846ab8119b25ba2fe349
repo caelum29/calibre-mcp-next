@@ -1,0 +1,20 @@
+test/app/figure-inventory.test.ts
+  s_d9487207b98ea9::t_3d9847322fd1ae 73-74,83,192-214
+  s_d9487207b98ea9::t_61d7b0ca505a73 215
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5b838830756ffb39b5cf846ab8119b25ba2fe349",
+  "prompts": {},
+  "sessions": {
+    "s_d9487207b98ea9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "83608171-d3da-4e1f-a2b4-630d255f38f7",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
