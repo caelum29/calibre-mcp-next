@@ -209,14 +209,22 @@ describe("the end of an EPUB section (#987)", () => {
     expect(ends(book).Wicks).toBe(book.text.indexOf("## Summary"));
   });
 
-  it.each(["## CHAPTER 1", "## 1", "## IV", "## Part II", "## CHAPTER ONE", "## Appendix A"])(
-    "keeps its end when all it opens with is %s and its title stands in other words",
-    (number) => {
-      const body = `${part(number)}${part("## Routing")}`;
-      const book = epub([{ entry: "Routing in depth", body }, NEXT]);
-      expect(ends(book)["Routing in depth"]).toBe(book.text.indexOf("## Beta"));
-    },
-  );
+  it.each([
+    "## CHAPTER 1",
+    "## 1",
+    "## IV",
+    "## Part II",
+    "## CHAPTER ONE",
+    "## Appendix A",
+    "## CHAPTER TWENTY-ONE",
+    "## Глава двадцать первая",
+    "## Розділ п'ятдесят другий",
+    "## Розділ девʼяносто перший",
+  ])("keeps its end when all it opens with is %s and its title stands in other words", (number) => {
+    const body = `${part(number)}${part("## Routing")}`;
+    const book = epub([{ entry: "Routing in depth", body }, NEXT]);
+    expect(ends(book)["Routing in depth"]).toBe(book.text.indexOf("## Beta"));
+  });
 
   it("does not cut an entry under it at a heading lower than that entry's own", () => {
     const book = epub([
@@ -271,6 +279,13 @@ describe("the end of an EPUB section (#987)", () => {
     ]);
     const end = book.text.indexOf("# Interlude");
     expect(ends(book)).toMatchObject({ Alpha: end, Oil: end });
+  });
+
+  it("does not end before the heading that says its title", () => {
+    const opening = `${part("## CHAPTER 1")}${part("## In this chapter")}`;
+    const body = `${opening}${part("## Routing")}${part("## Summary")}`;
+    const book = epub([{ entry: "Routing", body }, NEXT]);
+    expect(ends(book).Routing).toBe(book.text.indexOf("## Summary"));
   });
 
   it("reads a text of very many headings", () => {

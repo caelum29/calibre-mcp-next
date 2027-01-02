@@ -21,9 +21,20 @@ const unnumbered = (title: string): string => normalizeTitle(title.replace(NUMBE
 /** Whether a heading says the entry's title, whatever number either of them leads with. */
 const saysTitle = (heading: Heading, title: string): boolean => unnumbered(heading.title) === unnumbered(title);
 
+// the tens a number above twenty starts with when spelled out, as normalised: an apostrophe is a space there,
+// save the letter one (U+02BC)
+const TENS =
+  "twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|" +
+  "двадцать|тридцать|сорок|пятьдесят|шестьдесят|семьдесят|восемьдесят|девяносто|" +
+  "двадцять|тридцять|п[ ʼ]?ятдесят|шістдесят|сімдесят|вісімдесят|дев[ ʼ]?яносто";
+
 // a heading that only counts says which chapter it is, not where its title stands or how deep it is. After
-// a word such as "chapter" or "appendix" any one word counts, as it may be spelled out ("One") or a letter
-const NUMBER_ONLY = new RegExp(String.raw`^(?:(?:${LABEL_WORDS}) \S+(?: \d+)*|\d+(?: \d+)*|[ivxl]+)$`, "u");
+// a word such as "chapter" or "appendix" any one word counts, as it may be spelled out ("One") or a letter,
+// and so does a second one after the tens ("Twenty-One")
+const NUMBER_ONLY = new RegExp(
+  String.raw`^(?:(?:${LABEL_WORDS}) (?:(?:${TENS}) )?\S+(?: \d+)*|\d+(?: \d+)*|[ivxl]+)$`,
+  "u",
+);
 
 const onlyNumbers = (headings: readonly Heading[]): boolean =>
   headings.every((heading) => NUMBER_ONLY.test(normalizeTitle(heading.title)));
@@ -71,6 +82,8 @@ function openingHeadings(text: string, stretch: readonly Heading[], from: number
 interface Own {
   headings: Heading[];
   depth: number;
+  /** Where the section cannot have ended yet: the heading that says its title, else its first own one. */
+  shownAt: number;
 }
 
 const shallowest = (headings: readonly Heading[]): number =>
@@ -80,21 +93,24 @@ const shallowest = (headings: readonly Heading[]): number =>
  * The entry's own headings: those its section opens with and, when none of them says its title, those further
  * down that do, since a document may open with something else. Its depth is that of the opening one that says
  * its title. Else it is the shallowest of its own ones, and of one before its start that says its title, where
- * the entry's document was found late, or 0 when all it has is a number it opens with. Null when it has no heading of its own.
+ * the entry's document was found late, or 0 when all it has is a number it opens with. Null when it has no
+ * heading of its own.
  */
 function ownHeadings(text: string, headings: readonly Heading[], { title, before, from, to }: Stretch): Own | null {
   const stretch = within(headings, from, to);
   const says = (heading: Heading): boolean => saysTitle(heading, title);
   const opening = openingHeadings(text, stretch, from);
   const named = opening.filter(says);
-  if (named.length > 0) return { headings: opening, depth: shallowest(named) };
+  if (named.length > 0) return { headings: opening, depth: shallowest(named), shownAt: from };
   const below = stretch.slice(opening.length).filter(says);
   const own = [...opening, ...below];
   if (own.length === 0) return null;
+  // the title stands further down, so nothing above it ends the section
+  if (below[0]) return { headings: own, depth: shallowest(own), shownAt: below[0].start };
   // depth 0 is a level no heading has: the section keeps its end, and the ones above do not end before it
-  if (below.length === 0 && onlyNumbers(opening)) return { headings: opening, depth: 0 };
-  const early = below.length > 0 ? [] : within(headings, before, from).filter(says);
-  return { headings: own, depth: shallowest([...own, ...early]) };
+  if (onlyNumbers(opening)) return { headings: opening, depth: 0, shownAt: from };
+  const early = within(headings, before, from).filter(says);
+  return { headings: own, depth: shallowest([...own, ...early]), shownAt: from };
 }
 
 /** What ends a section early: a heading of its depth or a shallower one that is no entry's, in `(after, end)`. */
@@ -135,10 +151,9 @@ function ownEnds(
   for (const [i, section] of [...sections.entries()].toReversed()) {
     const entry = own[i];
     const held = under[i];
-    const first = entry?.headings[0];
     if (!held) continue; // unreachable: under has one per section
-    if (entry && first) {
-      const after = Math.max(first.start, held.start, held.end - 1);
+    if (entry) {
+      const after = Math.max(entry.shownAt, held.start, held.end - 1);
       ends[i] = cutEnd(headings, { after, end: section.charEnd, depth: entry.depth, isEntry });
     }
     const above = section.parent === null ? undefined : under[section.parent];
@@ -153,7 +168,7 @@ function ownEnds(
 /**
  * The sections of an EPUB table of contents, each ended before the first heading of its level or higher that
  * is no entry's own. A section with no heading of its own, or whose headings only count it, keeps its end. A
- * section does not end before an entry under it has ended; one without a heading of its own ends with the one
+ * section does not end before the heading that says its title, nor before an entry under it has ended; one without a heading of its own ends with the one
  * above it at the latest.
  */
 export function endAtUnlistedHeadings(
