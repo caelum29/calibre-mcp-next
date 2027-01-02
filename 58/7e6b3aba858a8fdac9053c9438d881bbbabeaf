@@ -1,0 +1,31 @@
+.github/workflows/frozen-tests.yml
+  s_3dacee965d288c::t_6aee16a76da46c 3-4,14-15,36
+.claude/hooks/guard-git.mjs
+  s_3dacee965d288c::t_6aee16a76da46c 11-12
+.github/pull_request_template.md
+  s_3dacee965d288c::t_6aee16a76da46c 11
+AGENTS.md
+  s_3dacee965d288c::t_6aee16a76da46c 47-48
+.github/workflows/merge-ready.yml
+  s_3dacee965d288c::t_6aee16a76da46c 16-17
+docs/agents/environment.md
+  s_3dacee965d288c::t_6aee16a76da46c 31-32,66-81
+docs/agents/triage-labels.md
+  s_3dacee965d288c::t_6aee16a76da46c 19-30
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "587e6b3aba858a8fdac9053c9438d881bbbabeaf",
+  "prompts": {},
+  "sessions": {
+    "s_3dacee965d288c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "45d407b5-da44-4b20-8fff-c7cf5f953834",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
