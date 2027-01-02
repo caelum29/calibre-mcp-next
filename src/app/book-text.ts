@@ -6,7 +6,7 @@
 import type { BookNotFound } from "../domain/book/book-details.js";
 import { recordedConverterVersion } from "../domain/book-text/converter-label.js";
 import type { ConversionAborted } from "../domain/book-text/extraction-error.js";
-import { noTextReason } from "../domain/book-text/extract-format.js";
+import { noTextReason, whyNoFormat } from "../domain/book-text/extract-format.js";
 import { chooseFormat, type MadeFrom } from "../domain/book-text/format-stamp.js";
 import { normaliseText, ruleSetsFor } from "../domain/book-text/normalise.js";
 import { TEXT_RULES_VERSION, textFingerprint } from "../domain/book-text/text-identity.js";
@@ -44,8 +44,8 @@ async function bookText(ports: BookTextPorts, request: BookTextRequest): Promise
   if (!book.ok) return book;
   if (!book.value) return err<BookNotFound>({ code: "book_not_found", id: String(bookId), libraryId });
   const chosen = chooseFormat(book.value, request.format);
-  // nothing to download: spreadsheets, archives and images have no text to convert
-  if (!chosen) return err({ code: "no_extractable_format", retryable: false, formats: book.value.formats });
+  // nothing to download: the asked Format is not there, or spreadsheets, archives and images have no text
+  if (!chosen) return err(whyNoFormat({ bookId, formats: book.value.formats }, request.format));
   const { format, madeFrom } = chosen;
   const key = { libraryId, bookId, format, madeFrom };
   const hit = await ports.cache.get(key);

@@ -74,9 +74,10 @@ export async function readBook(
   if (position && position.bookId !== bookId) return refuse("other_book");
   const format = position?.format ?? request.format;
   const book = inLibrary(libraryId, await ports.texts.bookText({ libraryId, bookId, format, signal: request.signal }));
-  if (!book.ok) return book;
+  // a Cursor holds its own Format: one that left the Book is a changed text, not a Format the call got wrong
+  if (!book.ok) return position && book.error.code === "format_not_found" ? refuse("text_changed") : book;
   // A re-converted Book has another text: the old offset would point somewhere else in it.
-  if (position && (book.value.format !== position.format || book.value.text.length !== position.textLength)) {
+  if (position && book.value.text.length !== position.textLength) {
     return refuse("text_changed");
   }
   return inLibrary(libraryId, windowOf({ libraryId, bookId, request, position }, book.value));

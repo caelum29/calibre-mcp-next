@@ -31,6 +31,26 @@ const FINGERPRINTS = new Map<number, Record<ConverterLabel, string>>([
       raw: "b7ba0d18531609fd1e24e6831ea17d85955a0426487c90c12922291b4f1cbd8b",
     },
   ],
+  // 2 changed how a TXT is decoded (#869), not what the normalisation makes of a decoded text
+  [
+    2,
+    {
+      pdftotext: "29dfbacc12673ad14f8cd8f0289fef8f66ba5dbbf84d1ae5f39f3d79c1768fb1",
+      "ebook-convert": "448afdff567797e2d19f5ac969164096ebc5099ab5b4e83430a2bcf2dae1146a",
+      "ebook-convert:plain": "d456d1a2b4dffd24a2878777436e2fb725f00121b39643a7b51d2b59de8c8836",
+      raw: "b7ba0d18531609fd1e24e6831ea17d85955a0426487c90c12922291b4f1cbd8b",
+    },
+  ],
+  // 3 took tildes for text in EPUB output (#1046); every sample moved, as the synthetic lines gained one
+  [
+    3,
+    {
+      pdftotext: "ba6c2084ca86242dc9e63ddb5e3364ea1e770edf1532ad8a997e2159b2333f50",
+      "ebook-convert": "66a8296f4768ac9b66ccabcd25816618d38fc0e1919d57f3b20bebb407a59bae",
+      "ebook-convert:plain": "7788478d3bc32b17e48d2fc54cb630f23cc607c5bc4b93fb6a473c6dad1e2c01",
+      raw: "22882fff22029e0ad195a5bec2a2e61010e0cfde81ffe39e06571c7c75aa30f5",
+    },
+  ],
 ]);
 
 describe("textFingerprint", () => {

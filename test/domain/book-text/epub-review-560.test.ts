@@ -37,9 +37,9 @@ describe("backslash runs unescape in pairs (#560 review)", () => {
 });
 
 describe("fences close only on a matching fence (#560 review)", () => {
-  it("does not close a tilde fence on a backtick line", () => {
-    const raw = "~~~py\nx\n```\nstill \\(in\\)\n~~~\nout \\(k\\)";
-    expect(epub(raw)).toBe("~~~py\nx\n```\nstill \\(in\\)\n~~~\nout (k)");
+  it("does not close a backtick fence on a tilde line", () => {
+    const raw = "```py\nx\n~~~\nstill \\(in\\)\n```\nout \\(k\\)";
+    expect(epub(raw)).toBe("```py\nx\n~~~\nstill \\(in\\)\n```\nout (k)");
   });
 
   it("does not close a four-backtick fence on a three-backtick line", () => {

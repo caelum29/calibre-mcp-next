@@ -75,13 +75,17 @@ describe("where a code block starts and ends (#1019)", () => {
     ["in a new inner quote, after one that ended in a list", `> > + Item\n>\n> >     ${CODE}`],
     ["in a fence nobody closes", `\`\`\`\n${CODE}`],
     ["in a fence that holds a line with an info string", `\`\`\`\n\`\`\`js\n${CODE}\n\`\`\``],
-    ["in a tilde fence whose info string has a backtick", `~~~ \`a\n${CODE}\n~~~`],
   ])("is code %s", (_where, raw) => {
     expect(epub(raw)).toBe(raw);
   });
 
   it("ends a fence on a line with trailing spaces", () => {
     expect(epub("```\n\\(a\\)\n```  \n\\(b\\)")).toBe("```\n\\(a\\)\n```  \n(b)");
+  });
+
+  // #1046: Calibre writes no tilde fence, so such a line is the book's own text
+  it("takes a line of tildes with a backtick behind it for prose", () => {
+    expect(epub(`~~~ \`a\n${CODE}\n~~~`)).toBe("~~~ `a\nf(x) <\n~~~");
   });
 
   it("reads the line ends Calibre writes on Windows", () => {

@@ -1,12 +1,15 @@
-// Finds the code in the Markdown Calibre's ebook-convert writes: fenced blocks, `<pre>` blocks
-// (indented by four spaces, never fenced) and code spans. It reads the raw output, because the
-// character rules turn the no-break spaces that open a paragraph into the plain ones of a `<pre>`.
+// Finds the code in ebook-convert's Markdown: `<pre>` blocks (indented by four spaces), code spans
+// and backtick fences (Calibre 9.22 writes none). It reads the raw output, because the character
+// rules turn the no-break spaces that open a paragraph into the plain ones of a `<pre>`.
 
 import type { CodeRanges, CodeSpan, Range } from "./rules.js";
 
 const CODE_INDENT = 4;
-/** Opens or closes a fence: its characters, then the info string. */
-const FENCE = /^[ \t]*(`{3,}|~{3,})([^\n]*)$/;
+/**
+ * Opens or closes a fence: its backticks, then the info string. Tildes make no fence: Calibre writes
+ * none, and a paragraph of the book that starts with them comes out bare.
+ */
+const FENCE = /^[ \t]*(`{3,})([^\n]*)$/;
 /** The `>` of a quote with its space, or a list marker with its padding. */
 const CONTAINER = /(>) ?|(?:\+|\d+\.)(?: +|$)/y;
 
@@ -14,7 +17,6 @@ type LineKind = "blank" | "code" | "prose";
 
 interface Fence {
   start: number;
-  char: string;
   length: number;
 }
 
@@ -116,14 +118,14 @@ function pairRuns(runs: readonly TickRun[]): CodeSpan[] {
  */
 function openedFence(line: string, start: number): Fence | undefined {
   const [, run, info = ""] = FENCE.exec(line) ?? [];
-  if (run === undefined || (run.startsWith("`") && info.includes("`"))) return undefined;
-  return { start, char: run.charAt(0), length: run.length };
+  if (run === undefined || info.includes("`")) return undefined;
+  return { start, length: run.length };
 }
 
-/** A fence closes only on a line of the same character, at least as long, with nothing after it. */
+/** A fence closes only on a run of backticks at least as long, with nothing after it. */
 function closes(fence: Fence, line: string): boolean {
   const [, run = "", info = ""] = FENCE.exec(line) ?? [];
-  return run.startsWith(fence.char) && run.length >= fence.length && info.trim() === "";
+  return run.length >= fence.length && info.trim() === "";
 }
 
 /** The code of `raw`, ebook-convert's Markdown, in document order. */
