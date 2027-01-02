@@ -24,7 +24,7 @@ export const CURSOR_KINDS = [
 export type CursorKind = (typeof CURSOR_KINDS)[number];
 
 /** The kinds whose tool is a write tool, listed only with the Write gate on (ADR-0064). */
-export const WRITE_CURSOR_KINDS: readonly CursorKind[] = [];
+export const WRITE_CURSOR_KINDS: readonly CursorKind[] = ["calibre_add_books"];
 
 /**
  * Why a Cursor was refused: `unreadable` = not one this server issued as it is (an older one
@@ -102,7 +102,9 @@ export function nextOffset(offset: number, shown: number, total: number): number
 
 /** What the model reads when a tool was given another tool's Cursor: where it belongs, and how to go on here. */
 export function describeOtherToolCursor(issuer: CursorKind, tool: CursorKind): string {
-  return `This cursor continues ${issuer}: pass it there, or call ${tool} without a cursor.`;
+  // the same with the gate on and off, true in both: a write tool's name comes with what lists it
+  const note = WRITE_CURSOR_KINDS.includes(issuer) ? ", a write tool, listed only with CALIBRE_MCP_ENABLE_WRITE=1" : "";
+  return `This cursor continues ${issuer}${note}: pass it there, or call ${tool} without a cursor.`;
 }
 
 /** A non-negative integer: an offset, a count, a Book id. */
