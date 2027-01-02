@@ -101,6 +101,10 @@ describe("the edges of code spans (#1019)", () => {
     expect(epub(raw)).toBe(book);
   });
 
+  it("never run from one paragraph into the next", () => {
+    expect(epub("a ` b\n\n\\(c\\) ` d")).toBe("a ` b\n\n(c) ` d");
+  });
+
   it("stays linear on a long run of backslashes", () => {
     const from = performance.now();
     epub("\\".repeat(200_000));
