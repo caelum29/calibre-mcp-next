@@ -1,0 +1,32 @@
+vitest.config.ts
+  s_92574babf1bf59::t_b6372cb3042f11 16-17
+src/adapters/matching/snowball-stemmer.ts
+  s_92574babf1bf59::t_719d20ab6684af 1-3,6-7,14,18-25,29-30,32
+oxlint.config.ts
+  s_92574babf1bf59::t_b6372cb3042f11 31-50
+  s_92574babf1bf59::t_ef087ff4c69a73 30
+src/adapters/matching/snowball/base-stemmer.ts
+  s_92574babf1bf59::t_719d20ab6684af 1-467
+src/adapters/matching/snowball/ukrainian-stemmer.ts
+  s_92574babf1bf59::t_719d20ab6684af 1-1881
+.oxfmtrc.json
+  s_92574babf1bf59::t_b6372cb3042f11 12-13
+test/architecture.test.ts
+  s_92574babf1bf59::t_b6372cb3042f11 398-400,403-415
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c6c85d6c79f77168f253b7eab65871396c1dcb1a",
+  "prompts": {},
+  "sessions": {
+    "s_92574babf1bf59": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b70f4b49-cc37-4fd3-8f7d-e8e9e6aa0cc8",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
