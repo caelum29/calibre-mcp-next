@@ -24,7 +24,7 @@ export type ListedLibrary = {
 
 export type LibraryListing = {
   libraries: ListedLibrary[];
-  /** The server's default Library ID when it names no listed Library and no setting replaces it; tools must then be told one. */
+  /** The server's default Library ID when it names no listed Library; tools must then be told one. */
   unlistedDefault: string | null;
 };
 

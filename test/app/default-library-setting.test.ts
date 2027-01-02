@@ -186,9 +186,9 @@ function unsetSettings(): Settings {
 const unlisted = () => server([myBooks, work], "Old_Library");
 
 describe("a Content Server default that is not one it lists", () => {
-  it("is not warned about with a setting that names no served Library either", async () => {
+  it("is warned about with a setting that names no served Library too", async () => {
     const listed = await listLibraries({ server: unlisted(), settings: { library: "Wrok" } });
-    expect(listed.ok && listed.value.unlistedDefault).toBeNull();
+    expect(listed.ok && listed.value.unlistedDefault).toBe("Old_Library");
   });
 
   it("brings no warning about the setting when the setting is unset", async () => {

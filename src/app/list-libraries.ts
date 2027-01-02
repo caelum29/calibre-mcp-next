@@ -23,8 +23,7 @@ export async function listLibraries(ports: ListLibrariesPorts): Promise<Result<L
   const info = await ports.server.libraryInfo();
   if (!info.ok) return info;
   const { libraries, defaultLibraryId } = info.value;
-  const setting = ports.settings?.library;
-  const defaultId = defaultLibraryIdOf(info.value, setting);
+  const defaultId = defaultLibraryIdOf(info.value, ports.settings?.library);
   const listed = await Promise.all(
     libraries.map(async (library) => {
       // side by side: a slow column read does not hold up the count, and the names share its request
@@ -48,9 +47,10 @@ export async function listLibraries(ports: ListLibrariesPorts): Promise<Result<L
       };
     }),
   );
-  // An empty default is no default at all, not one to warn about; with the setting, no read uses it.
-  const unlistedDefault =
-    setting !== undefined || defaultId !== undefined || defaultLibraryId === "" ? null : defaultLibraryId;
+  // The Content Server's own default, which the setting does not change: a write may still fall back on it.
+  const defaultListed = libraries.some((library) => library.id === defaultLibraryId);
+  // An empty default is no default at all, not one to warn about.
+  const unlistedDefault = defaultListed || defaultLibraryId === "" ? null : defaultLibraryId;
   return ok({ libraries: listed, unlistedDefault });
 }
 
