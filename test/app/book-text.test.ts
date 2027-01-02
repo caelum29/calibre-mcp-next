@@ -11,6 +11,7 @@ import { FakeContentServer, formatFileKey } from "../fakes/fake-content-server.j
 import { FakeTextExtractor } from "../fakes/fake-text-extractor.js";
 import { FakeOutlineSourceReader } from "../fakes/fake-outline-source-reader.js";
 import { InMemoryTextCache } from "../fakes/in-memory-text-cache.js";
+import { madeFrom } from "../fakes/text-identity.js";
 import { PAGE_OF_PROSE } from "../fixtures/books/text.js";
 
 const shelf = aLibrary({ id: "Shelf" });
@@ -96,7 +97,12 @@ describe("BookTextSource", () => {
     const second = await source.bookText({ libraryId: shelf.id, bookId: book.id });
     expect(second).toEqual({
       ok: true,
-      value: { format: "epub", text: `EPUB of book ${book.id}`, outlineSources: {} },
+      value: {
+        format: "epub",
+        text: `EPUB of book ${book.id}`,
+        outlineSources: {},
+        ...madeFrom("ebook-convert", book.lastModified),
+      },
     });
     expect([extractor.calls.length, server.downloads.length]).toEqual([1, 1]);
   });
