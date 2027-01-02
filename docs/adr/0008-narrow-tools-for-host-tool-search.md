@@ -112,7 +112,8 @@ stable; until then the Untrusted fence protects Book text ([ADR-0001](0001-port-
    - **The only bound on the number of tools.** There is no tool-count cap (_Shape_, above), and the
      per-tool limits do not bound that number.
    - **A raise is a Deviation.** A raise of `MAX_CATALOG_CHARS`, or a per-tool exception, is a
-     Deviation of the PR that crosses the limit, decided by Artem like any other. A new
+     Deviation of the PR that crosses the limit, decided by Artem like any other (a raise in a ticket labelled
+     `delegated`: by [ADR-0068](0068-a-delegated-ticket-merges-on-a-session-and-a-reviewer.md)). A new
      `MAX_CATALOG_CHARS` is rounded up to the next multiple of 5,000. The PR shows the size before and
      after of each tool it changed.
    - **Two PRs that each pass alone** are held apart by the strict required checks of the
