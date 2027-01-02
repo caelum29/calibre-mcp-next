@@ -172,3 +172,76 @@ describe("mergeReadiness: the hand check of the issues a body closes (#759)", ()
     expect(closing(ISSUES, line).problems).toEqual([REFUSAL]);
   });
 });
+
+/** closing() with the brake lookup failing when `fails`, and the calls `gh` got after it read the issues. */
+function braked(issues: IssueAnswers, { line = "", fails = false } = {}) {
+  vi.stubEnv("FAKE_BRAKE", fails ? "fail" : "answer");
+  ghCalls();
+  return { ready: closing(issues, line), calls: ghCalls().slice(2) };
+}
+
+describe("mergeReadiness: the brake on delegated tickets (#1010)", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  const LOOKUP =
+    "issue list --repo caelum29/calibre-mcp-next --label delegation-stopped --state all --limit 1 --json number";
+  const ONE = { 474: { labels: ["hitl"] }, 475: { labels: ["delegated"] } };
+  const NONE = { 474: { labels: ["hitl"] }, 475: null };
+  const BRAKE = { 1013: { labels: ["delegation-stopped"] } };
+  const ON =
+    "the brake on delegated tickets is on (ADR-0068): #1013 has the label `delegation-stopped`, so no delegated PR merges until Artem says to go on";
+  const APPROVED = "## Frozen-test exception\n\n- a.test.ts: x. Approved by delegation 2027-01-10: kind 2 a typo";
+
+  it("refuses a PR that closes one delegated issue among others", () => {
+    expect(braked({ ...ONE, ...BRAKE })).toEqual({ ready: { problems: [ON], gitFailed: false }, calls: [LOOKUP] });
+  });
+
+  it("refuses a PR that only holds a delegation line", () => {
+    expect(braked({ ...NONE, ...BRAKE }, { line: APPROVED }).ready.problems).toEqual([ON]);
+  });
+
+  it("has no problem while it is off", () => {
+    expect(braked(ONE)).toEqual({ ready: { problems: [], gitFailed: false }, calls: [LOOKUP] });
+  });
+
+  it("refuses when it cannot be read", () => {
+    expect(braked(ONE, { fails: true }).ready.problems).toEqual([
+      "the brake on delegated tickets could not be read (ADR-0068): error connecting to api.github.com",
+    ]);
+  });
+
+  it("makes no lookup for any other PR", () => {
+    expect(braked({ ...NONE, ...BRAKE })).toEqual({ ready: { problems: [], gitFailed: false }, calls: [] });
+  });
+});
+
+/** The problems of a reviewed body with a decision by delegation that names issue 474 as `closes` writes it. */
+function delegatedDecision(closes: string) {
+  const { root, reviewed } = repo();
+  for (const [name, value] of Object.entries(ghEnv({ 474: { labels: ["delegated"] } }))) {
+    if (name === "PATH" || name.startsWith("FAKE_")) vi.stubEnv(name, value);
+  }
+  const item = "- The cap is 50. Decided by delegation 2027-01-10: (a) 50; reviewer: the ticket says so";
+  const body = `${bodyFor(reviewed).replace("none", item)}\n${closes}\n`;
+  return mergeReadiness({ body, head: "HEAD", base: ORIGIN_MAIN, cwd: root }).problems;
+}
+
+describe("mergeReadiness: which closing line lets a delegation line count (#1010)", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("is one GitHub reads", () => {
+    expect(delegatedDecision("Closes #474.")).toEqual([]);
+  });
+
+  it.each([
+    ["in a comment", "<!-- Closes #474 -->"],
+    ["in a comment never closed", "<!-- Closes #474"],
+    ["in a code span", "`Closes #474`"],
+  ])("is not one %s", (_label, closes) => {
+    expect(delegatedDecision(closes)).toEqual([expect.stringContaining("because the body closes no issue")]);
+  });
+});

@@ -4,6 +4,7 @@
 // and PR #231 decided a Deviation and deferred work with no issue (#247). PR #373's Frozen-test exception
 // approval had no colon after the date, and only CI's frozen check said so (#408).
 import { basename } from "node:path";
+import { isDelegatedApproval } from "./delegation.mjs";
 
 const REFERENCE = String.raw`((?:[\w.-]+\/[\w.-]+)?#\d+)`;
 // GitHub's closing keywords, then an optional colon, then an issue reference
@@ -118,6 +119,13 @@ export const removeComments = (text) =>
     const unclosed = cut !== undefined || (opener !== undefined && closer === undefined);
     return unclosed ? match.replaceAll(WITHIN_BLOCK, (part) => (part.startsWith("<!--") ? "" : part)) : match;
   });
+
+// GitHub hides all below a comment that opens a line and is never closed
+const UNCLOSED_COMMENT = /^ {0,3}<!--[\s\S]*/m;
+
+/** The text of `body` that GitHub shows and reads: no comment, closed or not, and its code as filler. */
+export const shownText = (body) =>
+  maskCode(removeComments(body.replaceAll("\r\n", "\n"))).replace(UNCLOSED_COMMENT, "");
 
 /** `body` as its sections are read: LF line ends (GitHub's web form types CRLF), fenced blocks removed. */
 export const proseOf = (body) => body.replaceAll("\r\n", "\n").replaceAll(FENCE, "");
@@ -275,20 +283,29 @@ export function named(text, path, files) {
   return text.includes(path) || (unique && text.includes(name));
 }
 
-const isApproval = (text) => APPROVAL.test(text) && !PENDING_MARK.test(text);
+/** Whether Artem's own approval stands in `text`, whatever else it holds. */
+export const approvedByArtem = (text) => APPROVAL.test(text);
+
+const isApproval = (text, delegated) =>
+  (APPROVAL.test(text) || (delegated && isDelegatedApproval(text))) && !PENDING_MARK.test(text);
+
+/** The `items` that name `path`. */
+export const itemsNaming = (items, path, files) => items.filter(({ text }) => named(text, path, files));
 
 /** Whether at least one item names `path`, and each that does passes `test`. */
 function everyNaming(items, { path, files }, test) {
-  const naming = items.filter(({ text }) => named(text, path, files));
+  const naming = itemsNaming(items, path, files);
   return naming.length > 0 && naming.every(({ unquoted }) => test(unquoted));
 }
 
 /**
- * Whether Artem approved `path` in every list item that names it, and at least one does: PR #340's
+ * Whether every list item that names `path` holds an approval, and at least one does: PR #340's
  * exception sat in a paragraph outside the decisions he answered (#345). `items` come from
- * sectionListItems: an approval is read outside code spans and fenced blocks only.
+ * sectionListItems: an approval is read outside code spans and fenced blocks only. One by delegation counts
+ * when `delegated` says so (ADR-0068).
  */
-export const approved = (items, path, files) => everyNaming(items, { path, files }, isApproval);
+export const approved = (items, { path, files }, delegated) =>
+  everyNaming(items, { path, files }, (text) => isApproval(text, delegated));
 
 /** The test files `text` names, each once, in the order it names them. */
 const testFilesIn = (text) =>
@@ -299,8 +316,9 @@ const NO_TEST_FILE_ADVICE = `\`## Frozen-test exception\` names no test file: wr
 const noApprovalAdvice = (files) =>
   `\`## Frozen-test exception\` has no approval with a kind for ${files.join(", ")}: write ${APPROVAL_FORM}, with a colon right after the date, into the list item that names each file, once Artem has approved it. ${KIND_ADVICE}`;
 
-// a PR opens on a pending item; only a merge waits for the approval (#724)
-const settled = (text) => APPROVAL.test(text) || PENDING_WITH_WHY.test(text);
+// a PR opens on a pending item; only a merge waits for the approval (#724). Whether an approval by delegation
+// counts is the frozen check's to say, which reads the labels
+const settled = (text) => APPROVAL.test(text) || isDelegatedApproval(text) || PENDING_WITH_WHY.test(text);
 
 const opensItem = (line) => ITEM.test(line) || HEADING.test(line);
 
@@ -313,6 +331,8 @@ function itemAround(lines, at) {
 
 // a code span on one line: a mark quoted there is not a pending line
 const LINE_SPAN = /(`+)[^`]*?\1/g;
+/** `text` without the code spans that lie on one line. */
+export const outsideSpans = (text) => text.replaceAll(LINE_SPAN, "");
 
 /**
  * What `text` holds as still pending: the test files of each item with a `Pending Artem:` line, or the line
@@ -325,7 +345,7 @@ export function pendingExceptions(text) {
   if (from === -1) return [];
   const lines = removeComments(text.slice(from)).split("\n");
   const names = lines.flatMap((line, at) => {
-    if (!PENDING_MARK.test(line.replaceAll(LINE_SPAN, ""))) return [];
+    if (!PENDING_MARK.test(outsideSpans(line))) return [];
     const files = testFilesIn(itemAround(lines, at));
     return files.length > 0 ? files : [`"${line.trim()}"`];
   });

@@ -8,7 +8,8 @@
 // closes (#314). It refuses a push or `gh pr edit` on a PR that is already merged or closed (#264), and
 // a merge with no code review, with a file other than Markdown changed after it, or with an undecided
 // Deviation (#280); a merge it checked and allows leaves a line in the transcript (#345). It refuses
-// turning auto-merge on, which merges later with no hook looking (#409).
+// turning auto-merge on, which merges later with no hook looking (#409). A delegated PR does not merge while
+// the brake label of ADR-0068 is set, or when it cannot be read (#1010).
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { checkClosedOldCode } from "../../scripts/lib/old-code-lookup.mjs";

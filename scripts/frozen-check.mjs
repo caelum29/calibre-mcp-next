@@ -1,9 +1,11 @@
 // `pnpm frozen:check`: fails when a later commit on the branch changed or removed a line a RED commit
 // added to a test, unless the PR body has a Frozen-test exception naming the file (ADR-0014, #100).
-// Reads only git, so it runs locally before a PR as it runs in the PR job.
+// Reads only git, so it runs locally before a PR as it runs in the PR job; only a body with an approval by
+// delegation makes it ask `gh` for the labels of the issues that body closes (ADR-0068).
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
-import { frozenCheck } from "./lib/frozen-check.mjs";
+import { frozenCheck, holdsDelegatedApproval } from "./lib/frozen-check.mjs";
+import { closedIssues } from "./lib/old-code-lookup.mjs";
 
 const USAGE = "usage: pnpm frozen:check [--base <ref>] [--pr-body <file>]";
 const HELP = `${USAGE}
@@ -29,7 +31,9 @@ function main(argv) {
     throw new UsageError(HELP);
   }
   const body = values["pr-body"] === undefined ? undefined : readBody(values["pr-body"]);
-  const { code, report } = frozenCheck({ cwd: process.cwd(), base: values.base ?? "origin/main", body });
+  const cwd = process.cwd();
+  const closed = body !== undefined && holdsDelegatedApproval(body) ? closedIssues(body, cwd) : undefined;
+  const { code, report } = frozenCheck({ cwd, base: values.base ?? "origin/main", body, closed });
   // a failed git command is not a check result: it goes to stderr, like a usage error
   (code === 2 ? process.stderr : process.stdout).write(`${report}\n`);
   return code;

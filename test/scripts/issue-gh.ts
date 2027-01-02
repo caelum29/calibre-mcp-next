@@ -1,6 +1,7 @@
 // A stand-in `gh` that answers `gh api repos/<owner>/<repo>/issues/<N>` from a table, for the tests that
 // run a check in a child process: the checks read the closed issues (#314, #759), never GitHub. It answers
-// `gh pr view` with FAKE_PR, whatever it does about the issues.
+// `gh pr view` with FAKE_PR, whatever it does about the issues, and `gh issue list --label <label>` with the
+// issues of the table that have the label (#1010).
 import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -14,7 +15,11 @@ appendFileSync(join(__dirname, "calls.log"), args.join(" ") + "\n");
 const issues = JSON.parse(process.env.FAKE_ISSUES ?? "{}");
 const number = /\/issues\/(\d+)$/.exec(args[1] ?? "")?.[1];
 if (args[0] === "pr" && args[1] === "view") process.stdout.write(process.env.FAKE_PR ?? "");
-else if (process.env.FAKE_GH === "slow") setTimeout(() => {}, 20_000);
+else if (args[0] === "issue" && args[1] === "list" && process.env.FAKE_BRAKE !== "fail") {
+  const label = args[args.indexOf("--label") + 1];
+  const found = Object.keys(issues).filter((key) => issues[key]?.labels?.includes(label));
+  process.stdout.write(JSON.stringify(found.map((key) => ({ number: Number(key) }))));
+} else if (process.env.FAKE_GH === "slow") setTimeout(() => {}, 20_000);
 else if (process.env.FAKE_GH === "fail" || !(number in issues)) {
   process.stderr.write("error connecting to api.github.com\n");
   process.exitCode = 1;
