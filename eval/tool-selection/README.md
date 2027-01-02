@@ -398,6 +398,11 @@ passed one of three, as on `main`. `uk-curation-three-books`, over its budget of
 on `main`, which the gate's rule calls a regression. Ten more runs on each passed 7 on the branch and 6 on `main`, so it is
 a case that passes about two times in three. With the descriptions as merged it passed 3 of 3.
 
+[#969](https://github.com/caelum29/calibre-mcp-next/issues/969) added no case. It made the description, the `handle`
+text and the list hint of `calibre_list_figures` name `calibre_get_figures`. The 12 cases of `figures.json` ran in
+deferred mode on Haiku 5.5, 2027-01-02, dataset `6073bb66442e`, for $0.02: 11 of 12 passed.
+`en-get-page-as-printed` failed 3 of 3 runs, as it did every time for #967.
+
 ## Gate in deferred mode
 
 For a PR that adds cases for new tools
