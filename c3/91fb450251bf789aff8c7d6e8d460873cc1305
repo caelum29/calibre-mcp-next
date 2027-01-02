@@ -1,0 +1,19 @@
+test/domain/book-text/txt-encoding.test.ts
+  s_0c49cf20f777da::t_74adaee2691447 32-33
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c391fb450251bf789aff8c7d6e8d460873cc1305",
+  "prompts": {},
+  "sessions": {
+    "s_0c49cf20f777da": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "27ed4965-d6c9-47ab-8969-03e111e19316",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
