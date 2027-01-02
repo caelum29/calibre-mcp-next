@@ -10,6 +10,8 @@ export interface Chunk extends PlacedChunk {
   /** Its span in the text with markers; longer than the clean one where the Chunk holds a marker or a part of one. */
   marked: { start: number; end: number };
   matterKind: MatterKind;
+  /** What the clean Book text holds at its span, which is what an agent is shown. */
+  cleanText: string;
 }
 
 /** What an embedded text says of its Book. */
@@ -65,5 +67,9 @@ export async function bookChunks(book: BookToCut, { countTokens, places }: Chunk
     marked: { start: charStart, end: charEnd },
   }));
   const kinds = matterKinds(places, { totalChars: book.text.length, chunks: placed });
-  return placed.map((chunk, i) => ({ ...chunk, matterKind: kinds[i] ?? "body" }));
+  return placed.map((chunk, i) => ({
+    ...chunk,
+    matterKind: kinds[i] ?? "body",
+    cleanText: book.text.slice(chunk.charStart, chunk.charEnd),
+  }));
 }

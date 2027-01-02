@@ -1,5 +1,5 @@
-// `pnpm eval --gate` as a process: its exit code and message with no ranking, with a missing tier, with one
-// changed list and with every list equal. Exit 0 must mean that every tier was compared.
+// `pnpm eval --gate` as a process: the connected ranking in the hash tier, and the exit code and message with a
+// missing tier, with one changed list and with every list equal. Exit 0 must mean that every tier was compared.
 
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
@@ -24,14 +24,17 @@ const stub = (variant: string) =>
 
 const EQUAL = "303 of 303 lists equal the Baseline; 36 lists of Figures are not reproduced yet (#1002)";
 
+// this one test indexes the whole corpus and asks 303 questions
+const HASH_TIER = { timeout: 60_000 };
+
 describe("pnpm eval --gate", () => {
-  it("fails today and says that no ranking is connected", () => {
+  it("answers every list of Books and Passages of the hash tier as the Old server did", HASH_TIER, () => {
     expect(run("scripts/eval.mts", "--gate")).toEqual({
       status: 1,
       lines: [
-        "hash: not run: no ranking is connected",
-        "rerank-on: not run: no ranking is connected",
-        "rerank-off: not run: no ranking is connected",
+        `hash: ${EQUAL}`,
+        "rerank-on: not run: the models are not connected yet (#992)",
+        "rerank-off: not run: the models are not connected yet (#992)",
         "eval gate: FAIL",
       ],
     });

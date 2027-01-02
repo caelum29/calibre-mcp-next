@@ -15,8 +15,10 @@ Checks that the ranking answers every list of the Old server's Baseline
   as not reproduced yet. It exits 0 only when all three tiers ran, every list is equal and every signal
   of a model tier agrees: the best cosine within 0.01, whether the rerank ran, whether the match is weak
   (`signal-diff.ts`).
-- `connected.ts`: the ranking the gate asks. A porting step connects its tiers there.
+- `connected.ts`: the ranking the gate asks. The hash tier runs the ranking use-case over an Index in memory
+  (`corpus-ranking.ts`); the two model tiers are not connected yet, so the gate as a whole fails.
 - `thresholds.json`, `metrics.ts`, `leak-guard.ts`: the guards of the golden set and the metrics, read by
   their tests only.
 
+`pnpm test` runs the hash tier in `gate-process.test.ts`, with a time limit of its own.
 `pnpm mutate` leaves the gate's tests out (`vitest.mutation.config.ts`).

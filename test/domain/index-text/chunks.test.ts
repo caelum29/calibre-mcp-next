@@ -140,6 +140,16 @@ describe("bookChunks: borders at Figure markers", () => {
     ]);
   });
 
+  it("carries the clean text of each Chunk, also of one that ends, lies or starts inside a marker", async () => {
+    const caption = `The lamp room of the harbour light with its brass rail, the clockwork and ${"a lens ".repeat(8)}`;
+    const text = `The keeper climbed the stairs.\nFigure 1. ${caption}\nThe glass was cleaned.\n`;
+    const source: BookToCut = { text, converter: "pdftotext", figures: [figure(caption)], title: "T", authors: [] };
+    const chunks = await bookChunks(source, { countTokens: characters(80), places: NO_PLACES });
+    expect(chunks.map(({ cleanText }) => cleanText).join("")).toBe(text);
+    expect(chunks.map(({ cleanText }) => cleanText)).toEqual(cleanSlices(text, chunks));
+    expect(chunks.some(({ cleanText }) => cleanText === "")).toBe(true);
+  });
+
   it("finds the clean text of Chunks that end, lie and start inside a marker", async () => {
     const caption =
       "The lamp room of the harbour light with its brass rail, the clockwork that turns the lens and the keeper's desk";
@@ -332,7 +342,14 @@ describe("embeddedText", () => {
     const source: BookToCut = { ...book, text: "The lamp was lit.", converter: "raw", figures: [] };
     const chunks = await bookChunks(source, { countTokens: countWords, places: NO_PLACES });
     expect(chunks).toEqual([
-      { text: "The lamp was lit.", charStart: 0, charEnd: 17, marked: { start: 0, end: 17 }, matterKind: "body" },
+      {
+        text: "The lamp was lit.",
+        cleanText: "The lamp was lit.",
+        charStart: 0,
+        charEnd: 17,
+        marked: { start: 0, end: 17 },
+        matterKind: "body",
+      },
     ]);
   });
 });

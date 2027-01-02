@@ -98,7 +98,9 @@ export type SearchScope = "library" | { bookIds: readonly number[] } | { bookId:
 export interface FoundBook {
   title: string;
   authors: string[];
+  /** Of publication; null when Calibre has none. */
   year: number | null;
+  /** Lower case. */
   format: string;
   /** When it is not the server's, an offset of the hit may have moved. */
   textRulesVersion: number;
@@ -106,7 +108,7 @@ export interface FoundBook {
 }
 
 /** A Chunk that one half found; `text` holds its Figure markers. */
-export interface FoundChunk extends Hit, Pick<Chunk, "charStart" | "charEnd" | "marked"> {
+export interface FoundChunk extends Hit, Pick<Chunk, "charStart" | "charEnd" | "marked" | "cleanText"> {
   book: FoundBook;
 }
 
