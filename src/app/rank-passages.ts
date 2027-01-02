@@ -2,6 +2,7 @@
 // ranked by its Passages, several by the best Passage of each (ADR-0059).
 import type { IndexError } from "../domain/index-file/index-error.js";
 import { ok, type Result } from "../domain/kernel/result.js";
+import type { ModelError } from "../domain/models/model-error.js";
 import { BODY_KIND, type MatterKind } from "../domain/outline/matter-kind.js";
 import { passageExcerpt } from "../domain/passages/excerpt-window.js";
 import type { Halves, RankedHit, RankingMode, RankingRequest } from "../domain/ranking/hits.js";
@@ -68,7 +69,7 @@ export interface RankedPassages {
 export async function rankPassages(
   ports: RankPassagesPorts,
   request: RankPassagesRequest,
-): Promise<Result<RankedPassages, IndexError>> {
+): Promise<Result<RankedPassages, IndexError | ModelError>> {
   const scope = scopeOf(request.books);
   const inOneBook = typeof scope === "object" && "bookId" in scope;
   const ranking: RankingRequest = {
@@ -102,14 +103,15 @@ async function halvesOf(
   ports: RankPassagesPorts,
   request: RankPassagesRequest,
   { scope, ranking }: { scope: SearchScope; ranking: RankingRequest },
-): Promise<Result<Halves<FoundChunk>, IndexError>> {
+): Promise<Result<Halves<FoundChunk>, IndexError | ModelError>> {
   const search = { scope, depth: halfDepth(ranking) };
   // the words first: an Index that cannot be used is found out before the model is loaded
   const keyword = ranking.mode === "vector" ? ok([]) : keywordHalf(ports, request, search);
   if (!keyword.ok) return keyword;
   if (ranking.mode === "keyword") return ok({ vector: [], keyword: keyword.value });
   const question = await ports.embedder.embedQuery(request.question);
-  const vector = ports.index.findByVector(request.libraryId, { ...search, vector: question });
+  if (!question.ok) throw new Error("not implemented");
+  const vector = ports.index.findByVector(request.libraryId, { ...search, vector: question.value });
   return vector.ok ? ok({ vector: vector.value, keyword: keyword.value }) : vector;
 }
 

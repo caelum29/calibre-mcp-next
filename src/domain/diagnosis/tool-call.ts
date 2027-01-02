@@ -173,6 +173,7 @@ const SERVER_FAULT: Record<ErrorCode, boolean> = {
   file_corrupted: false,
   // the models, the network to their host and the disk are this machine's, not the call's
   download_failed: true,
+  models_missing: true,
   models_unusable: true,
   disk_full: true,
   // what an Index is missing or is broken by lies on this machine; no other arguments mend it

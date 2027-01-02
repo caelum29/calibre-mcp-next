@@ -38,7 +38,7 @@ export interface ChunkOptions {
 const MAX_TOKENS = 512;
 
 /** What the embedder puts before every text of the Index, as the card of e5 demands. */
-const PASSAGE_PREFIX = "passage: ";
+export const PASSAGE_PREFIX = "passage: ";
 
 /** What a Chunk may hold at least: a very long title must not leave it next to nothing. */
 const MIN_TOKEN_BUDGET = 64;

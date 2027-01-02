@@ -9,7 +9,8 @@ const BGE = {
   commit: "6f5ff65298512715a1e669753bc754d2bc8f367b",
 };
 
-export const PINNED_FILES: readonly ModelFile[] = [
+/** The files of the `Embedder`. */
+export const EMBEDDER_FILES: readonly ModelFile[] = [
   {
     ...E5,
     path: "config.json",
@@ -34,6 +35,10 @@ export const PINNED_FILES: readonly ModelFile[] = [
     bytes: 118_308_185,
     sha256: "f80102d3f2a1229f387d3c81909990d8945513e347b0eab049f7de3c6f98c193",
   },
+];
+
+/** The files of the `Reranker`. */
+export const RERANKER_FILES: readonly ModelFile[] = [
   {
     ...BGE,
     path: "config.json",
@@ -59,3 +64,5 @@ export const PINNED_FILES: readonly ModelFile[] = [
     sha256: "912fc1215c2dbff6499700534bd8d31253af01573861abbfc43afd1fab6cce5d",
   },
 ];
+
+export const PINNED_FILES: readonly ModelFile[] = [...EMBEDDER_FILES, ...RERANKER_FILES];

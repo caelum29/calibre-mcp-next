@@ -84,7 +84,8 @@ const ALLOWED: Record<Layer, { layers: Layer[]; packages: RegExp; fix: string }>
   adapters: {
     layers: ["domain", "app", "adapters"],
     // snowball-stemmers: the Snowball stemmer behind the Stemmer port (calibre-mcp #308 repair).
-    packages: /^(?:node:|snowball-stemmers$)/,
+    // @huggingface/transformers: the models behind Embedder and Reranker; modelLibraryViolations says where and how.
+    packages: /^(?:node:|snowball-stemmers$|@huggingface\/transformers$)/,
     fix: "adapters/ implement ports from src/app/ports/<group>.ts and must not reach into tools/ or the framework.",
   },
   root: {
@@ -273,6 +274,24 @@ function toolPortViolations(files: readonly SourceFile[]): string[] {
         ),
       ),
     );
+}
+
+// ── the model library (ADR-0060) ───────────────────────────────────────────────────
+
+const MODEL_LIBRARY = "@huggingface/transformers";
+const MODEL_LIBRARY_HOME = "src/adapters/models/lazy-model.ts";
+
+/** One file names the model library, and only inside `import()`: a server that needs no model must not load it. */
+function modelLibraryViolations(files: readonly SourceFile[]): string[] {
+  return files.flatMap((f) => {
+    const imports = importSpecifiers(f.source).filter((spec) => spec === MODEL_LIBRARY);
+    const lazy = [...stripComments(f.source).matchAll(/\bimport\(\s*["']@huggingface\/transformers["']\s*\)/g)];
+    return imports.length === 0 || (f.path === MODEL_LIBRARY_HOME && lazy.length === imports.length)
+      ? []
+      : [
+          `${f.path}: imports ${MODEL_LIBRARY}. Only ${MODEL_LIBRARY_HOME} names it, as import("${MODEL_LIBRARY}"), so that a server that needs no model starts without it (ADR-0060). Take the loaded library from there.`,
+        ];
+  });
 }
 
 // ── fenced results (#117) ───────────────────────────────────────────────────────────
@@ -513,6 +532,10 @@ describe("architecture", () => {
 
   it("the tools root holds only *.tool.ts files", () => {
     expect(toolsRootViolations(files)).toEqual([]);
+  });
+
+  it("only the model adapters load the model library, and only when a call needs it", () => {
+    expect(modelLibraryViolations(files)).toEqual([]);
   });
 
   it("a tool fences Book text only through fencedToolOk", () => {
@@ -786,6 +809,16 @@ describe("architecture detectors", () => {
     ]);
     expect(kernelViolations([file("src/domain/kernel/cursor.ts", `import { ok } from "./result.js";`)])).toEqual([]);
     expect(kernelViolations([file("src/domain/book/x.ts", `import { ok } from "../kernel/result.js";`)])).toEqual([]);
+  });
+
+  it("flags the model library anywhere but in an import() of the model adapters' one file", () => {
+    const lazy = `const load = () => import("@huggingface/transformers"); // from "@huggingface/transformers"`;
+    const still = `import { pipeline } from "@huggingface/transformers";`;
+    expect(modelLibraryViolations([file(MODEL_LIBRARY_HOME, lazy)])).toEqual([]);
+    expect(modelLibraryViolations([file(MODEL_LIBRARY_HOME, `${still}\n${lazy}`)])).toHaveLength(1);
+    expect(modelLibraryViolations([file("src/adapters/models/transformers-embedder.ts", lazy)])).toEqual([
+      expect.stringContaining("so that a server that needs no model starts without it"),
+    ]);
   });
 
   it("flags stdout writes but not comments about them", () => {

@@ -75,13 +75,15 @@ export type ErrorCode =
   | "extraction_failed"
   /** The converter ran past its time limit. Retryable: a finished conversion is cached. */
   | "conversion_timeout"
-  /** The conversion was stopped before it ended: the server is shutting down. Retryable. */
+  /** The conversion was stopped before it ended: the server is shutting down. Retryable. Also a download or a model run of a cancelled call. */
   | "conversion_aborted"
   /** The converter for this Format (pdftotext, ebook-convert) is not installed. */
   | "converter_missing"
   /** A model file could not be fetched: no connection, a cut one, or a folder that takes no file. */
   | "download_failed"
-  /** A model file fails its check: it is not the pinned one. */
+  /** A file of a search model is not in the models folder. */
+  | "models_missing"
+  /** A model file fails its check: it is not the pinned one. Or the model does not load or run. */
   | "models_unusable"
   /** The disk has no room for what is to be written. */
   | "disk_full"

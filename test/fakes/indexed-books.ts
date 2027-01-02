@@ -98,13 +98,15 @@ export type TextInput = Omit<BookToCut, "language" | "converter"> & { bookId: nu
  */
 export async function indexedText(book: TextInput, embedder: Embedder = hashEmbedder): Promise<IndexedBook> {
   const { bookId, title, authors, text } = book;
+  const passages = await embedder.forPassages();
+  if (!passages.ok) throw new Error(`Book ${bookId}: ${JSON.stringify(passages.error)}`);
+  const { countTokens, embedPassages } = passages.value;
   const language = detectBookLanguage(text);
   const places = bookPlaces({ format: "txt", text, outlineSources: {} });
-  const chunks = await bookChunks(
-    { ...book, language, converter: "pdftotext" },
-    { countTokens: (slice) => embedder.countTokens(slice), places },
-  );
-  const vectors = await embedder.embedPassages(chunks.map((chunk) => embeddedText(book, chunk.text)));
+  const chunks = await bookChunks({ ...book, language, converter: "pdftotext" }, { countTokens, places });
+  const embedded = await embedPassages(chunks.map((chunk) => embeddedText(book, chunk.text)));
+  if (!embedded.ok) throw new Error(`Book ${bookId}: ${JSON.stringify(embedded.error)}`);
+  const vectors = embedded.value;
   const texts = chunks.map((chunk) => chunk.text);
   const made = indexedBook({ bookId, title, authors, language, places, format: "txt", chunks: texts });
   return {
