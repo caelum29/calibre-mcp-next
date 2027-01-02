@@ -2,7 +2,7 @@
 // file into raw text and read its Outline sources (ADR-0004).
 import type { ConverterLabel } from "../../domain/book-text/converter-label.js";
 import type { PageBound } from "../../domain/book-text/page-bound.js";
-import type { ConversionAborted, ExtractionError } from "../../domain/book-text/extraction-error.js";
+import type { ConversionAborted, ConversionTimeout, ExtractionError } from "../../domain/book-text/extraction-error.js";
 import type { ConverterStatus } from "../../domain/diagnosis/converters.js";
 import type { EmbeddedMetadata } from "../../domain/book/file-probe.js";
 import type { BboxPage } from "../../domain/figures/band.js";
@@ -25,18 +25,22 @@ export interface RawText {
   converter: ConverterLabel;
   /**
    * The binary's own version; undefined when it gave none or did not answer while the call waited,
-   * when no binary ran and for a bounded extraction.
+   * when no binary ran and for a page-bounded extraction.
    */
   converterVersion?: string | undefined;
 }
 
 /**
- * How much of a Format file one extraction reads, and how long it may take (#233): the add path's
- * ISBN scan needs only the front and back matter, never the whole file.
+ * How much of a Format file one extraction reads, and how long it may take: the add path's ISBN scan
+ * needs only the front and back matter, never the whole file (#233), and a batch read of a Book text
+ * gives the whole file its own length (ADR-0063).
  */
 export interface ExtractBound {
-  /** Pages from the start and from the end of a PDF converted by pdftotext; other Formats are whole. */
-  pages: PageBound;
+  /**
+   * Pages from the start and from the end of a PDF converted by pdftotext; other Formats are whole.
+   * Omitted = the whole file.
+   */
+  pages?: PageBound | undefined;
   /** The whole extraction's time budget, in place of the adapter's limit per conversion. */
   timeoutMs: number;
 }
@@ -45,7 +49,7 @@ export interface ExtractBound {
 export interface TextExtractor {
   /**
    * `signal` is the call's own: when it aborts (the client cancelled, #151), the run stops.
-   * Without `bound` the whole file is converted, as the Book text cache needs it.
+   * Without `bound.pages` the whole file is converted, as the Book text cache needs it.
    */
   extract(file: FormatFile, signal?: AbortSignal, bound?: ExtractBound): Promise<Result<RawText, ExtractionError>>;
 }
@@ -54,14 +58,25 @@ export interface TextExtractor {
 export const TEXT_EXTRACTOR = Symbol("TextExtractor");
 
 /**
+ * What stops an Outline read before its own limit: the call's signal (when it aborts, the client cancelled and
+ * the run stops), and for one Book of a page, how long is left of it.
+ */
+export type OutlineStop = AbortSignal | { signal?: AbortSignal | undefined; pageLeftMs: number };
+
+/**
  * Reads the Outline sources inside a Format file (ADR-0004, ADR-0023): a PDF's outline (bookmarks)
  * or an EPUB's table of contents anchored in its normalised Book text. Best effort: a Format
- * without one, or one that cannot be read in time, gives `{}` and the chapter detector takes over.
- * The one failure is a run stopped by a signal (#151): `{}` then would be cached as if real.
+ * without one, or one that cannot be read in its own time, gives `{}` and the chapter detector takes over.
+ * It fails only for a run stopped by a signal (#151) or by the end of a page (ADR-0063): `{}` then would
+ * be cached as if real.
  */
 export interface OutlineSourceReader {
-  /** `signal` is the call's own: when it aborts (the client cancelled), the run stops. */
-  read(file: FormatFile, text: string, signal?: AbortSignal): Promise<Result<OutlineSources, ConversionAborted>>;
+  /** A run that only got what was left of a page, and used it up, fails as `conversion_timeout` (ADR-0063). */
+  read(
+    file: FormatFile,
+    text: string,
+    stop?: OutlineStop,
+  ): Promise<Result<OutlineSources, ConversionAborted | ConversionTimeout>>;
 }
 
 /** DI token for {@link OutlineSourceReader}. */

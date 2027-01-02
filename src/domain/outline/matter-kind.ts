@@ -2,7 +2,7 @@
 import { sectionPathAt, type BookPlaces } from "./place.js";
 import { classifyChunk, isFrontMatterSpan, type MatterKind } from "./structure/matter-kind.js";
 
-export { BODY_KIND, isStrongMatter, MATTER_KINDS, type MatterKind } from "./structure/matter-kind.js";
+export { BODY_KIND, isStrongMatter, MATTER_KINDS, matterKindOf, type MatterKind } from "./structure/matter-kind.js";
 
 /** A Chunk: where it lies in the clean Book text, and its text as the Index sees it, with Figure markers. */
 export interface PlacedChunk {
