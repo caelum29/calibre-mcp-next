@@ -172,6 +172,14 @@ describe("FigureInventorySource, another Figure rules version", () => {
 });
 
 describe("FigureInventorySource, other texts", () => {
+  it("reads the Figures of a Book text the cache cannot hold, each time", async () => {
+    const { texts, server, reader, request } = setup();
+    const source = createFigureInventorySource({ texts, server, figures: reader, cache: new InMemoryTextCache(0) });
+    expect(await source.figures(request)).toMatchObject({ ok: true, value: { inventory: INVENTORY } });
+    expect(await source.figures(request)).toMatchObject({ ok: true, value: { inventory: INVENTORY } });
+    expect(reader.reads).toHaveLength(3);
+  });
+
   it("has no inventory for a Format that is no PDF, and reads none", async () => {
     const { source, request, reader } = setup({ format: "MOBI" });
     expect(await source.figures(request)).toMatchObject({ ok: true, value: { format: "mobi", inventory: undefined } });

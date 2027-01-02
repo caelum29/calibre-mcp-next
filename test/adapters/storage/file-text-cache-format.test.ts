@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { createFileTextCache } from "../../../src/adapters/storage/file-text-cache.js";
 import type { TextCacheKey } from "../../../src/app/ports/storage.js";
+import { FIGURE_RULES_VERSION } from "../../../src/domain/figures/book-figures.js";
 import { SOME_IDENTITY, SOME_STAMP } from "../../fakes/text-identity.js";
 
 const root = mkdtempSync(join(tmpdir(), "text-cache-format-"));
@@ -14,7 +15,7 @@ afterAll(() => rmSync(root, { recursive: true, force: true }));
 
 const key: TextCacheKey = { libraryId: "Shelf", bookId: 5, format: "epub", madeFrom: SOME_STAMP };
 const stored = {
-  v: 5,
+  v: 6,
   format: "epub",
   converter: "ebook-convert",
   text: "Chapter one.",
@@ -22,6 +23,22 @@ const stored = {
   outlineSources: {},
   ...SOME_IDENTITY,
 };
+
+/** What the cache gives for `key` when its file holds `content`. */
+async function readBack(content: unknown) {
+  const cache = createFileTextCache({ dataDir: { root: () => root } });
+  await cache.put(key, {
+    format: "epub",
+    converter: "ebook-convert",
+    text: "Chapter one.",
+    offsetMap: { edits: [] },
+    outlineSources: {},
+    ...SOME_IDENTITY,
+  });
+  const [file = ""] = readdirSync(join(root, "text-cache"));
+  writeFileSync(join(root, "text-cache", file), JSON.stringify(content));
+  return cache.get(key);
+}
 
 describe("file TextCache entries", () => {
   it.each([
@@ -43,17 +60,21 @@ describe("file TextCache entries", () => {
     ["a converter version that is not a string", { ...stored, converterVersion: 9 }],
     ["not an object", [stored]],
   ])("misses an entry with %s", async (_label, content) => {
-    const cache = createFileTextCache({ dataDir: { root: () => root } });
-    await cache.put(key, {
-      format: "epub",
-      converter: "ebook-convert",
-      text: "Chapter one.",
-      offsetMap: { edits: [] },
-      outlineSources: {},
-      ...SOME_IDENTITY,
-    });
-    const [file = ""] = readdirSync(join(root, "text-cache"));
-    writeFileSync(join(root, "text-cache", file), JSON.stringify(content));
-    expect(await cache.get(key)).toBeUndefined();
+    expect(await readBack(content)).toBeUndefined();
+  });
+
+  // without it a new version would make every test above pass for the wrong reason
+  it("gives back the entry those tests damage", async () => {
+    expect(await readBack(stored)).toMatchObject({ text: "Chapter one.", converter: "ebook-convert" });
+  });
+
+  const figures = { rulesVersion: FIGURE_RULES_VERSION, figures: [], uncaptioned: 2 };
+  it.each([
+    ["is no object", []],
+    ["has no list of Figures", { ...figures, figures: "none" }],
+    ["does not count the uncaptioned images", { ...figures, uncaptioned: undefined }],
+  ])("gives back the text without an inventory that %s", async (_label, damaged) => {
+    const entry = await readBack({ ...stored, figures: damaged });
+    expect([entry?.text, entry?.figures]).toEqual(["Chapter one.", undefined]);
   });
 });

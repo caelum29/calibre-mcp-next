@@ -1,6 +1,15 @@
 // The Figure source reader over poppler (#965): the contract against the real programs, then what poppler is asked
 // and how each way it can end comes back, with stand-in programs.
-import { chmodSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it, vi } from "vitest";
@@ -91,6 +100,12 @@ describe.skipIf(process.platform === "win32")("the Figure source reader, what it
     ]);
   });
 
+  it("runs no pdftotext for a given page text without a bare label", async () => {
+    const { converters } = standIns("asks-no-layout");
+    await createLocalFigureSourceReader({ converters }).read({ file, pageText: "Text." });
+    expect(existsSync(`${converters.pdftotext}.args`)).toBe(false);
+  });
+
   it("asks pdftotext for the page text when the caller has none, as the Book text is asked for", async () => {
     const { converters, runs } = standIns("asks-text", { pdftotext: 'printf "Text." > "$4"' });
     const read = await createLocalFigureSourceReader({ converters }).read({ file });
@@ -115,6 +130,14 @@ describe.skipIf(process.platform === "win32")("the Figure source reader, when po
     const { converters } = standIns("no-text");
     const read = await createLocalFigureSourceReader({ converters }).read({ file });
     expect(read).toEqual(failure("pdftotext wrote no text"));
+  });
+
+  it("fails as pdftotext does when it cannot read the file", async () => {
+    const { converters } = standIns("damaged", { pdftotext: 'echo "Syntax Error: no xref" >&2; exit 1' });
+    expect(await createLocalFigureSourceReader({ converters }).read({ file })).toEqual({
+      ok: false,
+      error: { code: "file_corrupted", retryable: false, format: "pdf", detail: "Syntax Error: no xref" },
+    });
   });
 
   it.each([
@@ -182,4 +205,15 @@ describe.skipIf(process.platform === "win32")("the Figure source reader, stopped
       expect(await allGone([pids.converter, pids.worker])).toBe(true);
     },
   );
+
+  it("fails as aborted when the call is cancelled during the layout run", async () => {
+    const slow = slowConverter(join(root, "slow-layout-run"), "pdftotext");
+    const { pdfimages } = standIns("layout-cancelled").converters;
+    const call = new AbortController();
+    const reader = createLocalFigureSourceReader({ converters: { pdftotext: slow.bin, pdfimages } });
+    const read = reader.read({ file, pageText: BARE_LABELS, signal: call.signal });
+    await slow.started();
+    call.abort();
+    expect(await read).toMatchObject({ ok: false, error: { code: "conversion_aborted" } });
+  });
 });
