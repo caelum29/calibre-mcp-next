@@ -9,6 +9,7 @@ import { TEXT_RULES_VERSION } from "../../src/domain/book-text/text-identity.js"
 import { aLibrary } from "../fakes/builders.js";
 import { FakeBookTextSource } from "../fakes/fake-book-text-source.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
+import { SOME_STAMP } from "../fakes/text-identity.js";
 
 const myBooks = aLibrary({ id: "My_Books", name: "My Books" });
 
@@ -120,7 +121,7 @@ describe("searchInBook: the Place of each Passage", () => {
             textFingerprint: "forty lamps",
             textRulesVersion: TEXT_RULES_VERSION,
             converter: "ebook-convert",
-            lastModified: "2026-11-01T00:00:00+00:00",
+            madeFrom: SOME_STAMP,
             // the Outline is built from these sources, so each build reads them
             get outlineSources() {
               read += 1;
