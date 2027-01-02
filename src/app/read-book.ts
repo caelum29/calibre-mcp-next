@@ -1,7 +1,6 @@
-// Use-case: one window of a Book text (ADR-0004 text, ADR-0010 budget), with the Place it starts at,
-// read on to the end of the text or up to `until` (ADR-0059). The text comes from the BookTextSource
-// port; a Cursor continues the window before it and is refused, never restarted at 0, when it is
-// foreign, hand-made or older than the text. Domain + ports only.
+// Use-case: one window of a Book text (ADR-0004, ADR-0010) and the Place it starts at, up to the end or
+// to `until` (ADR-0059). A Cursor continues the window before it and is refused, never restarted at 0,
+// when it is foreign, hand-made or older than the text. Domain + ports only.
 import { numericBookRef } from "../domain/book/book-ref.js";
 import { chunkText } from "../domain/reading/content-chunk.js";
 import {
@@ -148,22 +147,16 @@ function untilOf(position: ReadPosition | undefined, request: ReadBookRequest, l
 
 /** The request's cursor, when the call continues its text; none without one. */
 function cursorOf(request: ReadBookRequest): Result<ReadPosition | undefined, InvalidReadCursor | InvalidPosition> {
-  // Stays here: which parameters go together is the request's form, not a value the Cursor holds.
-  const refused = refusedForm(request);
-  if (refused) return err(refused);
-  if (request.cursor === undefined) return ok(undefined);
-  return continueReadCursor(request.cursor, { bookId: numericBookRef(request.id), format: request.format });
-}
-
-/** Why the request names its place twice or leaves nothing to read; undefined when it does neither. */
-function refusedForm({ cursor, offset, until, maxChars }: ReadBookRequest): InvalidPosition | undefined {
-  const code = "invalid_position";
-  if (cursor !== undefined) {
-    if (offset !== undefined) return { code, reason: "cursor_and_offset" };
-    return until === undefined ? undefined : { code, reason: "cursor_and_until" };
+  const { cursor, offset, until } = request;
+  if (cursor === undefined) {
+    const from = offset ?? 0;
+    return until === undefined || until > from
+      ? ok(undefined)
+      : err({ code: "invalid_position", reason: "until_not_after_offset", offset: from, until });
   }
-  if (until === undefined) return undefined;
-  if (maxChars !== undefined) return { code, reason: "until_and_max_chars" };
-  const from = offset ?? 0;
-  return until > from ? undefined : { code, reason: "until_not_after_offset", offset: from, until };
+  // Stays here: two places to start is the request's form, not a value the Cursor holds.
+  if (offset !== undefined) {
+    return err({ code: "invalid_position", reason: "cursor_and_offset" });
+  }
+  return continueReadCursor(cursor, { bookId: numericBookRef(request.id), format: request.format });
 }

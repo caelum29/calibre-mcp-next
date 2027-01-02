@@ -3,9 +3,8 @@
 // so it cannot be replayed on another Book, and a Book re-converted to a different text is
 // refused instead of read from a shifted offset. Unsigned by choice, though a Signer port exists:
 // a checksum catches edited and hand-made tokens, and a forged offset could only read the same
-// Book anyway. A read up to an offset carries it here, so the next call passes the Cursor alone.
-// The token format is the kernel's (#389); whether a call continues the text, and the next
-// window's token, are decided here (#390).
+// Book anyway. The token format is the kernel's (#389); whether a call continues the text, and the
+// next window's token, are decided here (#390).
 import { fnv1a } from "../kernel/checksum.js";
 import {
   continuePosition,
@@ -29,7 +28,7 @@ export interface ReadPosition {
   /** Length of the Book text the offset counts into. */
   textLength: number;
   offset: number;
-  /** Where a read up to an offset stops; absent for one that reads on to the end of the text. */
+  /** Where a read up to an offset stops, so the next call passes the Cursor alone; else absent. */
   until?: number | undefined;
 }
 

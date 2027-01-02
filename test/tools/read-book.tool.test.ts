@@ -270,3 +270,34 @@ describe("calibre_read_book up to until", () => {
     expect(textOf(result)).toMatch(message);
   });
 });
+
+const PROSE = "The keeper counted the ships that passed in the night.\n".repeat(20);
+/** Two chapters, each with its heading at the top of a page. */
+const CHAPTERED = `A lamp before it all.\n\fThe Watch\n${PROSE}\fThe Storm\nThe lamp goes out.\n\f`;
+
+describe("calibre_read_book, fed a section of calibre_get_book_outline", () => {
+  it("reads exactly that section with its start as offset and its end as until", async () => {
+    const pdfOutline = [
+      { title: "The Watch", level: 1, page: 2 },
+      { title: "The Storm", level: 1, page: 3 },
+    ];
+    const texts = new FakeBookTextSource({
+      "My_Books/1": { pdf: { text: CHAPTERED, outlineSources: { pdfOutline } } },
+    });
+    const client = await connect(texts);
+    const outline = await client.callTool({ name: "calibre_get_book_outline", arguments: { book_id: 1 } });
+    const { sections } = z
+      .object({ sections: z.array(z.object({ char_start: z.number(), char_end: z.number() })) })
+      .parse(outline.structuredContent);
+    const { char_start: offset, char_end: until } = sections[0] ?? { char_start: 0, char_end: 0 };
+    const result = await read(client, { book_id: 1, offset, until });
+    expect(result.structuredContent).toMatchObject({
+      start: offset,
+      end: until,
+      section: { start: offset, end: until },
+      text: `[untrusted ${fakeNonce(2)}]\n${CHAPTERED.slice(offset, until)}\n[/untrusted ${fakeNonce(2)}]`,
+      next_cursor: null,
+    });
+    expect(textOf(result).split("\n").at(-1)).toBe(`Reached until: the Book goes on at offset ${until}.`);
+  });
+});

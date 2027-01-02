@@ -1,8 +1,6 @@
-// One window of a Book text, as calibre_read_book reports it: the Place it starts at (ADR-0059), the
-// window and where the read goes on. Book text, the Section label included, goes inside the Untrusted
-// fence (calibre-mcp #643): the text names the fence without its nonce, so the real closing delimiter
-// appears only where a fence ends. Pure: the use-case in app/read-book.ts gathers the facts. The tool
-// maps the result to its structuredContent.
+// One window of a Book text, as calibre_read_book reports it, with its Place (ADR-0059). Book text, the
+// Section label included, goes inside the Untrusted fence (calibre-mcp #643), which the text names
+// without its nonce, so a real closing delimiter appears only where a fence ends. Pure.
 import { UNTRUSTED_FENCE_LEGEND, type UntrustedFence } from "../book-text/untrusted-fence.js";
 import { describeOtherToolCursor, type InvalidCursor } from "../kernel/cursor.js";
 import type { Limit } from "../kernel/limit.js";
@@ -32,11 +30,11 @@ export const WINDOW_CHARS_LIMIT = { max: 12_000, default: 8000, min: 500 } as co
 export type InvalidReadCursor = InvalidCursor<"other_book" | "text_changed">;
 
 /**
- * Why the place to read is not one: two parameters that exclude each other, an until that leaves nothing
- * to read, or an offset outside the text.
+ * Why the place to read from is not one: both a cursor and an offset, an until that leaves nothing to
+ * read, or an offset outside the text.
  */
 export type InvalidPosition =
-  | { code: "invalid_position"; reason: "cursor_and_offset" | "cursor_and_until" | "until_and_max_chars" }
+  | { code: "invalid_position"; reason: "cursor_and_offset" }
   | { code: "invalid_position"; reason: "until_not_after_offset"; offset: number; until: number }
   | { code: "invalid_position"; reason: "out_of_range"; offset: number; totalChars: number };
 
@@ -92,15 +90,28 @@ export function describeInvalidReadCursor(error: InvalidReadCursor): string {
   }
 }
 
+/** What a call gave beside `until` that may exclude it. */
+export interface BesideUntil {
+  cursor?: string | undefined;
+  until?: number | undefined;
+  maxChars?: number | undefined;
+}
+
+/** What the model reads when `until` came with a parameter that excludes it: which to drop; else undefined. */
+export function describeExcludedByUntil({ cursor, until, maxChars }: BesideUntil): string | undefined {
+  if (until === undefined) return undefined;
+  if (cursor !== undefined) {
+    return "Pass either cursor or until, not both. Drop until: where to stop comes with the cursor. To stop elsewhere, pass offset and until without a cursor.";
+  }
+  if (maxChars === undefined) return undefined;
+  return `Pass either until or max_chars, not both. Drop max_chars: without it, a window with until has the largest size, ${WINDOW_CHARS_LIMIT.max} characters.`;
+}
+
 /** What the model reads when the place to read from is not one. */
 export function describeInvalidPosition(error: InvalidPosition): string {
   switch (error.reason) {
     case "cursor_and_offset":
       return "Pass either cursor or offset, not both: the cursor already says where to continue.";
-    case "cursor_and_until":
-      return "Pass either cursor or until, not both. Drop until: where to stop comes with the cursor. To stop elsewhere, pass offset and until without a cursor.";
-    case "until_and_max_chars":
-      return `Drop max_chars: with until every window has the largest size, ${WINDOW_CHARS_LIMIT.max} characters.`;
     case "until_not_after_offset":
       return `until ${error.until} is not after offset ${error.offset}, so there is nothing to read. Pass an until greater than ${error.offset}, such as the section's end, or leave until out.`;
     case "out_of_range":

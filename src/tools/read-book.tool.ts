@@ -1,13 +1,13 @@
-// calibre_read_book: one window of a Book's text, inside the Untrusted fence with a fresh nonce per
-// result, with the section and PDF page it starts at, ending with the Cursor for the next window.
-// Always loaded (ADR-0008): reading a Book is a core step. The window stays inside the result budget
-// (ADR-0010).
+// calibre_read_book: one window of a Book's text and where it starts, inside the Untrusted fence, with
+// the Cursor for the next. Always loaded (ADR-0008): reading a Book is a core step. The window stays
+// inside the result budget (ADR-0010).
 import { Inject, Injectable } from "@nestjs/common";
 import { Tool, type McpContext } from "@nestjs/mcp";
 import { z } from "zod";
 import { NONCE_SOURCE, type NonceSource } from "../app/ports/runtime.js";
 import { READ_BOOK, type ReadBook, type ReadBookError } from "../app/read-book.js";
 import {
+  describeExcludedByUntil,
   describeInvalidPosition,
   describeInvalidReadCursor,
   formatBookWindow,
@@ -128,6 +128,8 @@ export class ReadBookTool {
   })
   async readBook(input: ReadBookInput, ctx: McpContext): Promise<ToolResult> {
     const { book_id: id, library_id: library, format, cursor, offset, until, max_chars: maxChars } = input;
+    const excluded = describeExcludedByUntil({ cursor, until, maxChars });
+    if (excluded) return toolError("invalid_input", excluded, { bookIds: namedBookIds(id) });
     // a cancelled call stops the conversion it started (#151)
     const window = await this.run({ id, library, format, cursor, offset, until, maxChars, signal: ctx.signal });
     if (!window.ok) {
