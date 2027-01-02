@@ -13,3 +13,9 @@ export function calendarDay(instant: string): string {
   if (Number.isNaN(ms)) return instant;
   return new Date(ms + HALF_DAY_MS).toISOString().slice(0, 10);
 }
+
+/** The year of the day {@link calendarDay} gives, which is the one calibre_get_book shows; undefined without one. */
+export function publicationYear(published: string | undefined): number | undefined {
+  const year = published === undefined ? null : /^(\d{4})-/.exec(calendarDay(published));
+  return year === null ? undefined : Number(year[1]);
+}

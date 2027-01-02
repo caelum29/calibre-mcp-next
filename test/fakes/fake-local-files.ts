@@ -27,6 +27,8 @@ export interface FakeLocalFilesOptions {
   folders?: string[];
   /** Folders whose entries cannot be read. */
   unreadable?: string[];
+  /** Files the walk lists and `open` may not read (no permission). */
+  locked?: string[];
   /** The size the walk reports for a file in place of its content's, by absolute path: a file too big to hold. */
   sizes?: Record<string, number>;
 }
@@ -43,6 +45,7 @@ export class FakeLocalFiles implements LocalFiles {
   readonly #folders: Set<string>;
   readonly #unreadable: Set<string>;
   readonly #sizes: Map<string, number>;
+  readonly #locked: Set<string>;
   /** Every path `open` was given, in order. */
   readonly opened: string[] = [];
   /** Every path whose bytes were read, in order. */
@@ -57,6 +60,7 @@ export class FakeLocalFiles implements LocalFiles {
     this.#folders = new Set(options.folders ?? []);
     this.#unreadable = new Set(options.unreadable ?? []);
     this.#sizes = new Map(Object.entries(options.sizes ?? {}));
+    this.#locked = new Set(options.locked ?? []);
   }
 
   open(path: string): Promise<Result<LocalFile, PathRefusal>> {
@@ -68,6 +72,7 @@ export class FakeLocalFiles implements LocalFiles {
     }
     const bytes = this.#files.get(real);
     if (!bytes) return Promise.resolve(err({ code: "file_not_found", path }));
+    if (this.#locked.has(real)) return Promise.resolve(err({ code: "file_unreadable", path, reason: "denied" }));
     this.read.push(real);
     return Promise.resolve(ok({ path: real, name: nameOf(real), bytes: bytes.slice() }));
   }
