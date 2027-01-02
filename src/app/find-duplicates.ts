@@ -4,11 +4,15 @@
 // Annotation counts of that page's Books. Read-only.
 import type { BookSummaryRecord } from "../domain/book/book.js";
 import { bookIdsOf, type ResolvedBookRef } from "../domain/book/book-ref.js";
-import { searchHintsOf } from "../domain/book/search-hints-of.js";
-import { sentExpression } from "../domain/book/sent-expression.js";
+import {
+  namedSelection,
+  refuseEmptySelection,
+  type SelectionBoth,
+  type SelectionEmpty,
+} from "../domain/book/named-selection.js";
+import { selectByQuery, type QuerySelection } from "../domain/book/query-selection.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
 import { readAnnotationCounts } from "../domain/curation/book-facts.js";
-import type { SelectionBoth } from "../domain/curation/check-run.js";
 import { continueDuplicateCursor, duplicatePage, type DuplicatePosition } from "../domain/curation/duplicate-cursor.js";
 import { duplicateComponents } from "../domain/curation/duplicate-component.js";
 import { annotatedReports, duplicateReports } from "../domain/curation/duplicate-report.js";
@@ -19,8 +23,7 @@ import {
   type InvalidDuplicateCursor,
 } from "../domain/curation/duplicate-run.js";
 import { startRun } from "../domain/curation/run-start.js";
-import { givenText } from "../domain/kernel/cursor.js";
-import { err, ok, type Result } from "../domain/kernel/result.js";
+import { ok, type Result } from "../domain/kernel/result.js";
 import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
 import type { LibraryNotFound } from "../domain/library/library-choice.js";
 import { missingFrom } from "../domain/write/report-lines.js";
@@ -56,6 +59,7 @@ export type FindDuplicatesError =
   | LibraryNotFound
   | InvalidDuplicateCursor
   | SelectionBoth
+  | SelectionEmpty
   | InLibrary<ContentServerError>;
 
 /** One page of the Duplicate groups of the Books the request selects, or why the call is refused. */
@@ -63,10 +67,12 @@ export async function findDuplicates(
   ports: FindDuplicatesPorts,
   request: FindDuplicatesRequest,
 ): Promise<Result<DuplicateRun, FindDuplicatesError>> {
-  const query = givenText(request.query);
-  const refs = request.bookIds ?? [];
-  // Both named: neither is dropped in silence, as calibre_check_metadata does (#455).
-  if (query !== undefined && refs.length > 0) return err({ code: "invalid_input", reason: "selection_both" });
+  const named = namedSelection(request);
+  if (!named.ok) return named;
+  const query = named.value.by === "query" ? named.value.query : undefined;
+  const refs = named.value.by === "book_ids" ? named.value.refs : [];
+  const empty = refuseEmptySelection(named.value, request.cursor);
+  if (!empty.ok) return empty;
   const started = await startRun(ports.libraries, {
     library: request.library,
     refs,
@@ -99,7 +105,7 @@ async function withAnnotations(
 }
 
 /** What one call compared: the Library's size, its groups holding a selected Book, and the selection. */
-interface Compared {
+interface Compared extends Pick<QuerySelection, "sentQuery" | "hints"> {
   libraryBooks: number;
   /** Books compared with: every Book of the Library, or 0 when capped. */
   compared: number;
@@ -109,7 +115,6 @@ interface Compared {
   books: readonly BookSummaryRecord[];
   selected: number;
   notFound: ResolvedBookRef[];
-  hints: string[];
 }
 
 /** The page of groups after the run's position, with what the run compared. */
@@ -119,12 +124,10 @@ function runPage(
   { limit, writesOff }: { limit: number; writesOff: boolean },
 ): DuplicateRun {
   const { page, nextCursor } = duplicatePage(start, groups, limit);
-  const sent = sentExpression(start.query);
   return {
     libraryId: start.libraryId,
     // a run names Books one way (selection_both), so a query and book_ids never meet here
     query: start.query === "" ? null : start.query,
-    sentQuery: sent.rewritten ? sent.query : null,
     bookIds: start.bookIds.length === 0 ? null : start.bookIds,
     ...compared,
     total: groups.length,
@@ -147,7 +150,7 @@ async function compare(
   if (!books.ok) return books;
   const chosen = await selection(server, start, books.value);
   if (!chosen.ok) return chosen;
-  const { selected, notFound, hints } = chosen.value;
+  const { selected, notFound, sentQuery, hints } = chosen.value;
   const groups = duplicateReports(books.value, selected);
   const compared = books.value.length;
   return ok({
@@ -158,12 +161,13 @@ async function compare(
     books: books.value,
     selected: selected.size,
     notFound,
+    sentQuery,
     hints,
   });
 }
 
-/** A run that compared nothing: `selected` is how many Books its selection holds, 0 for every Book. */
-const capped = (libraryBooks: number, selected: number): Compared => ({
+/** A run that compared nothing, so it hints nothing: `selected` is how many Books its selection holds, 0 for every Book. */
+const capped = (libraryBooks: number, selected: number, sentQuery: string | null): Compared => ({
   libraryBooks,
   compared: 0,
   capped: true,
@@ -171,6 +175,7 @@ const capped = (libraryBooks: number, selected: number): Compared => ({
   books: [],
   selected,
   notFound: [],
+  sentQuery,
   hints: [],
 });
 
@@ -184,13 +189,14 @@ async function compareBySearch(
   libraryBooks: number,
 ): Promise<Result<Compared, ContentServerError>> {
   const { libraryId, query, bookIds } = start;
-  // The query is never sent here, so it has no total to hint by.
-  if (query === "" && bookIds.length === 0) return ok(capped(libraryBooks, 0));
+  if (query === "" && bookIds.length === 0) return ok(capped(libraryBooks, 0, null));
   const named =
-    query === "" ? ok({ total: bookIds.length, bookIds: bookIdsOf(bookIds) }) : await searchSelection(server, start);
+    query === ""
+      ? ok({ total: bookIds.length, bookIds: bookIdsOf(bookIds), sentQuery: null, hints: [] })
+      : await querySelection(server, start);
   if (!named.ok) return named;
-  const { total } = named.value;
-  if (total > MAX_COMPARED_BOOKS) return ok(capped(libraryBooks, total));
+  const { total, sentQuery, hints } = named.value;
+  if (total > MAX_COMPARED_BOOKS) return ok(capped(libraryBooks, total, sentQuery));
   const books = await server.bookSummaries(
     libraryId,
     named.value.bookIds.toSorted((a, b) => a - b),
@@ -204,7 +210,6 @@ async function compareBySearch(
   if (!linked.ok) return linked;
   const selected = new Set(books.value.map((book) => book.id));
   const notFound = missingFrom(bookIds, books.value);
-  const hints = query === "" ? [] : await queryHints(server, start, total);
   const groups = duplicateReports(linked.value, selected);
   return ok({
     libraryBooks,
@@ -214,43 +219,42 @@ async function compareBySearch(
     books: linked.value,
     selected: selected.size,
     notFound,
+    sentQuery,
     hints,
   });
 }
 
-/** A run's Library and Calibre query. */
-type QueryRun = Pick<DuplicatePosition, "libraryId" | "query">;
+/** The first MAX_COMPARED_BOOKS Books the run's query selects, and how many it selects. */
+const querySelection = (server: FindDuplicatesServer, { libraryId, query }: DuplicatePosition) =>
+  selectByQuery(server, { libraryId, query, cap: MAX_COMPARED_BOOKS });
 
-/** The first MAX_COMPARED_BOOKS Books the run's query finds, and how many it finds. */
-function searchSelection(server: FindDuplicatesServer, { libraryId, query }: QueryRun) {
-  // The query goes to Calibre rewritten as calibre_find_books sends it (#237, #465, ADR-0042).
-  return server.search(libraryId, sentExpression(query).query, { offset: 0, limit: MAX_COMPARED_BOOKS });
-}
-
-/** The Search hints of the run's query. A filler-word hint would send the model to a search of Book text. */
-function queryHints(server: FindDuplicatesServer, { libraryId, query }: QueryRun, total: number) {
-  return searchHintsOf(server, { libraryId, query, total }, { fillerWords: false });
+/** The Books whose Duplicates a run finds, and what the run says of its query. */
+interface ChosenBooks extends Pick<QuerySelection, "sentQuery" | "hints"> {
+  selected: Set<number>;
+  notFound: ResolvedBookRef[];
 }
 
 /** The Books whose Duplicates the run finds: its book_ids, else what its query finds, else every Book. */
 async function selection(
   server: FindDuplicatesServer,
-  { libraryId, query, bookIds }: DuplicatePosition,
+  start: DuplicatePosition,
   books: readonly BookSummaryRecord[],
-): Promise<Result<{ selected: Set<number>; notFound: ResolvedBookRef[]; hints: string[] }, ContentServerError>> {
+): Promise<Result<ChosenBooks, ContentServerError>> {
+  const { query, bookIds } = start;
   const held = new Set(books.map((book) => book.id));
   if (bookIds.length > 0) {
     return ok({
       selected: new Set(bookIdsOf(bookIds).filter((id) => held.has(id))),
       notFound: missingFrom(bookIds, books),
+      sentQuery: null,
       hints: [],
     });
   }
-  if (query === "") return ok({ selected: held, notFound: [], hints: [] });
-  const found = await searchSelection(server, { libraryId, query });
+  if (query === "") return ok({ selected: held, notFound: [], sentQuery: null, hints: [] });
+  const found = await querySelection(server, start);
   if (!found.ok) return found;
-  const hints = await queryHints(server, { libraryId, query }, found.value.total);
-  return ok({ selected: new Set(found.value.bookIds), notFound: [], hints });
+  const { sentQuery, hints } = found.value;
+  return ok({ selected: new Set(found.value.bookIds), notFound: [], sentQuery, hints });
 }
 
 /** How many Books the Library holds and, up to MAX_COMPARED_BOOKS of them, their ids, ascending. */

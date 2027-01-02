@@ -151,6 +151,7 @@ export class UpdateBooksTool {
       removeTags: input.remove_tags,
       renameTags: input.rename_tags,
       fields: fieldEditsOf(input),
+      signal: ctx.signal,
     };
     return confirmedWrite(ctx, input.confirmation, {
       run: (confirmation) => this.run({ ...request, confirmation }),

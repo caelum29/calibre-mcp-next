@@ -1,9 +1,12 @@
 // An in-memory BookTextSource for Read use-case tests (#21): Book texts per Library, Book and
 // Format, with no download or conversion, each with the Outline sources its file would carry. A
 // test can change a text (as a re-conversion would) or make the next call fail.
+import { createHash } from "node:crypto";
 import type { BookText, BookTextError, BookTextRequest, BookTextSource } from "../../src/app/ports/book-text.js";
+import { TEXT_RULES_VERSION } from "../../src/domain/book-text/text-identity.js";
 import { err, ok, type Result } from "../../src/domain/kernel/result.js";
 import type { OutlineSources } from "../../src/domain/outline/outline-sources.js";
+import { SOME_STAMP } from "./text-identity.js";
 
 /** A Format's text alone (no Outline sources), or with the Outline sources its file carries. */
 export type FakeText = string | { text: string; outlineSources: OutlineSources };
@@ -46,6 +49,16 @@ export class FakeBookTextSource implements BookTextSource {
       return Promise.resolve(err({ code: "no_extractable_format", retryable: false, formats: [] }));
     }
     const { text, outlineSources } = typeof found === "string" ? { text: found, outlineSources: {} } : found;
-    return Promise.resolve(ok({ format, text, outlineSources: structuredClone(outlineSources) }));
+    return Promise.resolve(
+      ok({
+        format,
+        text,
+        outlineSources: structuredClone(outlineSources),
+        textFingerprint: createHash("sha256").update(text).digest("hex"),
+        textRulesVersion: TEXT_RULES_VERSION,
+        converter: "ebook-convert",
+        madeFrom: SOME_STAMP,
+      }),
+    );
   }
 }

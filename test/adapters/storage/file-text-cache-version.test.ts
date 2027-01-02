@@ -8,6 +8,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { z } from "zod";
 import { createFileTextCache } from "../../../src/adapters/storage/file-text-cache.js";
 import type { CachedText, TextCacheKey } from "../../../src/app/ports/storage.js";
+import { SOME_IDENTITY, SOME_STAMP } from "../../fakes/text-identity.js";
 
 const dirs: string[] = [];
 afterAll(() => {
@@ -21,13 +22,14 @@ function tempRoot(): string {
 }
 
 // Bump the version with the field set: a reader of the old shape must never take the new one.
-const FIELDS_BY_VERSION = new Map([[3, ["converter", "format", "offsetMap", "outlineSources", "text", "v"]]]);
+const FIELDS_V5 = ["converter", "converterVersion", "format", "offsetMap", "outlineSources", "text"];
+const FIELDS_BY_VERSION = new Map([[5, [...FIELDS_V5, "textFingerprint", "textRulesVersion", "v"]]]);
 
 const key = (bookId: number): TextCacheKey => ({
   libraryId: "Shelf",
   bookId,
   format: "pdf",
-  lastModified: "2026-11-01T00:00:00+00:00",
+  madeFrom: SOME_STAMP,
 });
 const entry: CachedText = {
   format: "pdf",
@@ -35,6 +37,8 @@ const entry: CachedText = {
   offsetMap: { edits: [] },
   converter: "pdftotext",
   outlineSources: { pdfOutline: [{ title: "Page two", page: 2, level: 1 }] },
+  converterVersion: "26.11.0",
+  ...SOME_IDENTITY,
 };
 // what version 1 stored: no Outline sources
 const versionOne = { v: 1, format: "pdf", converter: "pdftotext", text: "Page one.", offsetMap: "m1:" };
@@ -65,6 +69,18 @@ describe("file TextCache version", () => {
     rmSync(path);
     writeFileSync(path.replace(/\.v\d+\.json$/, ".v1.json"), JSON.stringify(versionOne));
     expect(await cache.get(key(1))).toBeUndefined();
+  });
+
+  // version 4 keyed its files by the Book's last_modified (#915): none can be read again
+  it("evicts the files of version 4", async () => {
+    const root = tempRoot();
+    const cache = createFileTextCache({ dataDir: { root: () => root } });
+    await cache.put(key(1), entry);
+    const { path, json } = onlyFile(root);
+    const old = path.replace(/\.v\d+\.json$/, ".v4.json");
+    writeFileSync(old, JSON.stringify({ ...json, v: 4 }));
+    await cache.put(key(2), entry);
+    expect(existsSync(old)).toBe(false);
   });
 
   // an older version, and a newer one that ran on the same Data directory before a downgrade

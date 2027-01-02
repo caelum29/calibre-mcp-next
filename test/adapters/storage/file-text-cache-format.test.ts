@@ -7,18 +7,20 @@ import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { createFileTextCache } from "../../../src/adapters/storage/file-text-cache.js";
 import type { TextCacheKey } from "../../../src/app/ports/storage.js";
+import { SOME_IDENTITY, SOME_STAMP } from "../../fakes/text-identity.js";
 
 const root = mkdtempSync(join(tmpdir(), "text-cache-format-"));
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
-const key: TextCacheKey = { libraryId: "Shelf", bookId: 5, format: "epub", lastModified: "2026-11-01T00:00:00+00:00" };
+const key: TextCacheKey = { libraryId: "Shelf", bookId: 5, format: "epub", madeFrom: SOME_STAMP };
 const stored = {
-  v: 3,
+  v: 5,
   format: "epub",
   converter: "ebook-convert",
   text: "Chapter one.",
   offsetMap: "m1:",
   outlineSources: {},
+  ...SOME_IDENTITY,
 };
 
 describe("file TextCache entries", () => {
@@ -35,6 +37,10 @@ describe("file TextCache entries", () => {
     ["an EPUB table of contents without anchors", { ...stored, outlineSources: { epubToc: { entries: [] } } }],
     ["an EPUB table of contents without entries", { ...stored, outlineSources: { epubToc: { anchors: [] } } }],
     ["an EPUB table of contents that is a list", { ...stored, outlineSources: { epubToc: [] } }],
+    ["another Text rules version", { ...stored, textRulesVersion: 0 }],
+    ["no Text rules version", { ...stored, textRulesVersion: undefined }],
+    ["a Text fingerprint that is not a string", { ...stored, textFingerprint: 7 }],
+    ["a converter version that is not a string", { ...stored, converterVersion: 9 }],
     ["not an object", [stored]],
   ])("misses an entry with %s", async (_label, content) => {
     const cache = createFileTextCache({ dataDir: { root: () => root } });
@@ -44,6 +50,7 @@ describe("file TextCache entries", () => {
       text: "Chapter one.",
       offsetMap: { edits: [] },
       outlineSources: {},
+      ...SOME_IDENTITY,
     });
     const [file = ""] = readdirSync(join(root, "text-cache"));
     writeFileSync(join(root, "text-cache", file), JSON.stringify(content));

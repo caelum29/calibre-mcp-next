@@ -1,12 +1,15 @@
 // Use-case: the Book text of one Format (ADR-0004). Picks the Format, serves the cache when the
-// Book is unchanged, else downloads the file over the Content Server, converts it locally,
+// Format file is unchanged (ADR-0071), else downloads the file over the Content Server, converts it locally,
 // normalises it and reads its Outline sources from the same bytes (ADR-0023). A cancelled call stops
 // its own conversion and caches nothing (#151). It implements the BookTextSource port, which read,
 // outline and search inside a Book depend on (ADR-0019). Domain + ports only.
 import type { BookNotFound } from "../domain/book/book-details.js";
+import { recordedConverterVersion } from "../domain/book-text/converter-label.js";
 import type { ConversionAborted } from "../domain/book-text/extraction-error.js";
-import { chooseExtractFormat, noTextReason } from "../domain/book-text/extract-format.js";
+import { noTextReason } from "../domain/book-text/extract-format.js";
+import { chooseFormat, type MadeFrom } from "../domain/book-text/format-stamp.js";
 import { normaliseText, ruleSetsFor } from "../domain/book-text/normalise.js";
+import { TEXT_RULES_VERSION, textFingerprint } from "../domain/book-text/text-identity.js";
 import { hasTextLayer } from "../domain/book-text/text-layer.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
 import { carriesOutlineSources, type OutlineSources } from "../domain/outline/outline-sources.js";
@@ -30,25 +33,27 @@ export function createBookTextSource(ports: BookTextPorts): BookTextSource {
   return { bookText: (request) => bookText(ports, request) };
 }
 
-/** What a use-case sees of a cache entry: the Offset map and converter label stay in the cache. */
-const bookTextOf = ({ format, text, outlineSources }: CachedText): BookText => ({ format, text, outlineSources });
+/** What a use-case sees of a cache entry: the Offset map stays in the cache. */
+function bookTextOf({ offsetMap: _, ...entry }: CachedText, madeFrom: MadeFrom): BookText {
+  return { ...entry, madeFrom };
+}
 
 async function bookText(ports: BookTextPorts, request: BookTextRequest): Promise<Result<BookText, BookTextError>> {
   const { libraryId, bookId } = request;
   const book = await ports.server.book(libraryId, bookId);
   if (!book.ok) return book;
   if (!book.value) return err<BookNotFound>({ code: "book_not_found", id: String(bookId), libraryId });
-  const { formats, lastModified } = book.value;
-  const format = chooseExtractFormat(formats, request.format);
+  const chosen = chooseFormat(book.value, request.format);
   // nothing to download: spreadsheets, archives and images have no text to convert
-  if (format === undefined) return err({ code: "no_extractable_format", retryable: false, formats });
-  const key = { libraryId, bookId, format, lastModified };
+  if (!chosen) return err({ code: "no_extractable_format", retryable: false, formats: book.value.formats });
+  const { format, madeFrom } = chosen;
+  const key = { libraryId, bookId, format, madeFrom };
   const hit = await ports.cache.get(key);
-  if (hit) return ok(bookTextOf(hit));
+  if (hit) return ok(bookTextOf(hit, madeFrom));
   const converted = await convert(ports, request, format);
   if (!converted.ok) return converted;
   await ports.cache.put(key, converted.value);
-  return ok(bookTextOf(converted.value));
+  return ok(bookTextOf(converted.value, madeFrom));
 }
 
 /** Download, convert and normalise one Format, then read its Outline sources from the same bytes. */
@@ -66,11 +71,22 @@ async function convert(
   if (!hasTextLayer(format, raw.value.text)) {
     return err({ code: "no_text_layer", retryable: false, format, reason: noTextReason(format) });
   }
-  const { text, map } = normaliseText(raw.value.text, ruleSetsFor(raw.value.converter));
+  const { converter, converterVersion } = raw.value;
+  const { text, map } = normaliseText(raw.value.text, ruleSetsFor(converter));
   const outlineSources = await readOutlineSources(ports.reader, { file: formatFile, text, signal });
   // an aborted read is not "no outline": caching the text with `{}` would never read it again
   if (!outlineSources.ok) return outlineSources;
-  return ok({ format, text, offsetMap: map, converter: raw.value.converter, outlineSources: outlineSources.value });
+  return ok({
+    format,
+    text,
+    offsetMap: map,
+    converter,
+    converterVersion: recordedConverterVersion(converter, converterVersion),
+    outlineSources: outlineSources.value,
+    // computed here only: a cache hit gives back the stored one
+    textFingerprint: await textFingerprint(text),
+    textRulesVersion: TEXT_RULES_VERSION,
+  });
 }
 
 /** What the Outline source reader reads: the downloaded file, its normalised text, the call's signal. */

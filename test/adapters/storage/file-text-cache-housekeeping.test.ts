@@ -8,6 +8,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { createFileTextCache } from "../../../src/adapters/storage/file-text-cache.js";
 import type { CachedText, TextCacheKey } from "../../../src/app/ports/storage.js";
 import { describeTextCacheLimits } from "../../contracts/text-cache-limits.contract.js";
+import { SOME_IDENTITY, SOME_STAMP } from "../../fakes/text-identity.js";
 
 const dirs: string[] = [];
 afterAll(() => {
@@ -35,7 +36,7 @@ const key = (bookId: number): TextCacheKey => ({
   libraryId: "Shelf",
   bookId,
   format: "pdf",
-  lastModified: "2026-11-01T00:00:00+00:00",
+  madeFrom: SOME_STAMP,
 });
 const mode = (path: string): number => statSync(path).mode & 0o777;
 const entry = (text: string): CachedText => ({
@@ -44,6 +45,7 @@ const entry = (text: string): CachedText => ({
   offsetMap: { edits: [] },
   converter: "pdftotext",
   outlineSources: {},
+  ...SOME_IDENTITY,
 });
 
 describe.skipIf(process.platform === "win32")("file TextCache housekeeping", () => {
@@ -52,7 +54,7 @@ describe.skipIf(process.platform === "win32")("file TextCache housekeeping", () 
     const cache = createFileTextCache({ dataDir: { root: () => root }, maxBytes: 2500, now: ticking() });
     await cache.put(key(1), entry("a".repeat(1000)));
     // listed by readdir, gone for stat: what another process's eviction leaves behind
-    symlinkSync(join(root, "nowhere"), join(root, "text-cache", "vanished.v3.json"));
+    symlinkSync(join(root, "nowhere"), join(root, "text-cache", "vanished.v4.json"));
     await cache.put(key(2), entry("b".repeat(1000)));
     await cache.put(key(3), entry("c".repeat(1000)));
     const kept = await Promise.all([1, 2, 3].map(async (id) => (await cache.get(key(id))) !== undefined));

@@ -5,8 +5,13 @@
 // page (#459). A Cursor continues the run it came from, and nothing else. Read-only. Domain + ports only.
 import type { BookSummaryRecord } from "../domain/book/book.js";
 import { bookIdsOf, type ResolvedBookRef } from "../domain/book/book-ref.js";
-import { searchHintsOf } from "../domain/book/search-hints-of.js";
-import { sentExpression } from "../domain/book/sent-expression.js";
+import {
+  namedSelection,
+  refuseEmptySelection,
+  type SelectionBoth,
+  type SelectionEmpty,
+} from "../domain/book/named-selection.js";
+import { selectByQuery, type QuerySelection } from "../domain/book/query-selection.js";
 import { ISBN_SCAN_BOUND } from "../domain/book/file-probe.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
 import {
@@ -20,7 +25,6 @@ import {
   NO_TEXT_START_MS,
   type InvalidCheckCursor,
   type MetadataCheckRun,
-  type SelectionBoth,
 } from "../domain/curation/check-run.js";
 import {
   checksOf,
@@ -30,8 +34,7 @@ import {
 } from "../domain/curation/metadata-check.js";
 import { checkTexts, type TextPage, type TextRunStopped } from "../domain/curation/text-check.js";
 import { startRun } from "../domain/curation/run-start.js";
-import { givenText } from "../domain/kernel/cursor.js";
-import { err, ok, type Result } from "../domain/kernel/result.js";
+import { ok, type Result } from "../domain/kernel/result.js";
 import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
 import type { LibraryNotFound } from "../domain/library/library-choice.js";
 import { missingFrom } from "../domain/write/report-lines.js";
@@ -75,6 +78,7 @@ export type CheckMetadataError =
   | LibraryNotFound
   | InvalidCheckCursor
   | SelectionBoth
+  | SelectionEmpty
   | InLibrary<TextRunStopped>;
 
 /** One page of a check run over the Books the request selects, or why the call is refused. */
@@ -83,10 +87,12 @@ export async function checkMetadata(
   request: CheckMetadataRequest,
 ): Promise<Result<MetadataCheckRun, CheckMetadataError>> {
   const startedAt = ports.clock.now();
-  const query = givenText(request.query);
-  const refs = request.bookIds ?? [];
-  // Both named: neither is dropped in silence, as calibre_update_books does (old #214).
-  if (query !== undefined && refs.length > 0) return err({ code: "invalid_input", reason: "selection_both" });
+  const named = namedSelection(request);
+  if (!named.ok) return named;
+  const query = named.value.by === "query" ? named.value.query : undefined;
+  const refs = named.value.by === "book_ids" ? named.value.refs : [];
+  const empty = refuseEmptySelection(named.value, request.cursor);
+  if (!empty.ok) return empty;
   const run = await startRun(ports.libraries, {
     library: request.library,
     refs,
@@ -100,10 +106,7 @@ export async function checkMetadata(
   const start = cursor ?? { libraryId, query: query ?? "", bookIds, checks: checksOf(request.checks), offset: 0 };
   const selected = await selectBooks(ports.server, start);
   if (!selected.ok) return inLibrary(libraryId, selected);
-  // A filler-word hint would send the model to a search of Book text, which checks nothing.
-  const search = { libraryId, query: start.query, total: selected.value.matched };
-  const hints = await searchHintsOf(ports.server, search, { fillerWords: false });
-  const page = await pageOf(ports, request, { start, selected: selected.value, hints, startedAt });
+  const page = await pageOf(ports, request, { start, selected: selected.value, startedAt });
   return page.ok ? page : inLibrary(libraryId, page);
 }
 
@@ -111,7 +114,6 @@ export async function checkMetadata(
 interface ReadRun {
   start: CheckPosition;
   selected: SelectedBooks;
-  hints: string[];
   /** When the call began, by the clock port. */
   startedAt: number;
 }
@@ -120,11 +122,11 @@ interface ReadRun {
 async function pageOf(
   ports: CheckMetadataPorts,
   request: CheckMetadataRequest,
-  { start, selected, hints, startedAt }: ReadRun,
+  { start, selected, startedAt }: ReadRun,
 ): Promise<Result<MetadataCheckRun, TextRunStopped>> {
   const { books } = selected;
   const issues = runMetadataChecks(books, { checks: start.checks, narrowed: isNarrowed(start) });
-  const parts = { limit: request.limit, writesOff: !ports.settings.writeEnabled, hints, issues };
+  const parts = { limit: request.limit, writesOff: !ports.settings.writeEnabled, issues };
   if (!isTextPage(start, issues.length)) return ok(runPage(start, selected, { ...parts, text: undefined }));
   const text = await textPage(ports, { start, books, startedAt }, request);
   return text.ok ? ok(runPage(start, selected, { ...parts, text: text.value })) : text;
@@ -149,8 +151,8 @@ function textPage(
   });
 }
 
-/** The Books a run checks, read, with how many its selection names. */
-interface SelectedBooks {
+/** The Books a run checks, read, with how many its selection names and what the run says of its query. */
+interface SelectedBooks extends Pick<QuerySelection, "sentQuery" | "hints"> {
   books: BookSummaryRecord[];
   matched: number;
   notFound: ResolvedBookRef[];
@@ -160,7 +162,6 @@ interface SelectedBooks {
 interface PageParts {
   limit: number;
   writesOff: boolean;
-  hints: string[];
   /** The issues of every check but no_text, over the whole run. */
   issues: MetadataIssue[];
   /** The batch of no_text this page is; undefined on a page of the other checks. */
@@ -170,19 +171,18 @@ interface PageParts {
 /** The page from the run's offset, with the counts over all the Books read. */
 function runPage(
   start: CheckPosition,
-  { books, matched, notFound }: SelectedBooks,
-  { limit, writesOff, hints, issues, text }: PageParts,
+  { books, matched, notFound, sentQuery, hints }: SelectedBooks,
+  { limit, writesOff, issues, text }: PageParts,
 ): MetadataCheckRun {
   const page = text?.issues ?? issues.slice(start.offset, start.offset + limit);
   const { noText, unknown } = text?.position ?? { noText: 0, unknown: 0 };
   const countOf = (check: MetadataCheck) =>
     check === "no_text" ? noText : issues.filter((issue) => issue.check === check).length;
-  const sent = sentExpression(start.query);
   return {
     libraryId: start.libraryId,
     // a run names Books one way (selection_both), so a query and book_ids never meet here
     query: start.query === "" ? null : start.query,
-    sentQuery: sent.rewritten ? sent.query : null,
+    sentQuery,
     hints,
     bookIds: start.bookIds.length === 0 ? null : start.bookIds,
     checks: start.checks,
@@ -213,7 +213,7 @@ function nextTextCursor(start: CheckPosition, { issues, position, left }: TextPa
   return left ? encodeCheckCursor({ ...start, offset: start.offset + issues.length, text: position }) : null;
 }
 
-/** The Books a run names, up to MAX_CHECKED_BOOKS of them: its book_ids, else what its query finds. */
+/** The Books a run names, up to MAX_CHECKED_BOOKS of them: its book_ids, else what its query selects. */
 async function selectBooks(
   server: CheckMetadataServer,
   { libraryId, query, bookIds }: CheckPosition,
@@ -222,21 +222,17 @@ async function selectBooks(
     const asked = bookIds.slice(0, MAX_CHECKED_BOOKS);
     const read = await server.bookSummaries(libraryId, bookIdsOf(asked));
     if (!read.ok) return read;
-    return ok({ books: read.value, matched: bookIds.length, notFound: missingFrom(asked, read.value) });
+    const notFound = missingFrom(asked, read.value);
+    return ok({ books: read.value, matched: bookIds.length, notFound, sentQuery: null, hints: [] });
   }
-  const matched = await searchUpToCap(server, libraryId, query);
-  if (!matched.ok) return matched;
+  const found = await selectByQuery(server, { libraryId, query, cap: MAX_CHECKED_BOOKS });
+  if (!found.ok) return found;
+  const { total: matched, sentQuery, hints } = found.value;
   const read = await server.bookSummaries(
     libraryId,
-    matched.value.bookIds.toSorted((a, b) => a - b),
+    found.value.bookIds.toSorted((a, b) => a - b),
   );
-  return read.ok ? ok({ books: read.value, matched: matched.value.total, notFound: [] }) : read;
-}
-
-/** The first MAX_CHECKED_BOOKS Books the query finds, and how many it finds. */
-function searchUpToCap(server: CheckMetadataServer, libraryId: string, query: string) {
-  // The query goes to Calibre rewritten as calibre_find_books sends it (#237, #465, ADR-0042).
-  return server.search(libraryId, sentExpression(query).query, { offset: 0, limit: MAX_CHECKED_BOOKS });
+  return read.ok ? ok({ books: read.value, matched, notFound: [], sentQuery, hints }) : read;
 }
 
 /** checkMetadata bound to its ports: what the tool injects (ADR-0021). */

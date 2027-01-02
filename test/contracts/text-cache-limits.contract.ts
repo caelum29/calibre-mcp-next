@@ -3,12 +3,13 @@
 import { describe, expect, it } from "vitest";
 import type { CachedText, TextCacheKey } from "../../src/app/ports/storage.js";
 import type { MakeTextCache } from "./text-cache.contract.js";
+import { SOME_IDENTITY, SOME_STAMP } from "../fakes/text-identity.js";
 
 const key = (bookId: number): TextCacheKey => ({
   libraryId: "My Books",
   bookId,
   format: "epub",
-  lastModified: "2026-11-01T09:00:00+00:00",
+  madeFrom: SOME_STAMP,
 });
 
 const entry = (text: string): CachedText => ({
@@ -17,6 +18,7 @@ const entry = (text: string): CachedText => ({
   offsetMap: { edits: [] },
   converter: "ebook-convert",
   outlineSources: {},
+  ...SOME_IDENTITY,
 });
 
 export function describeTextCacheLimits(name: string, make: MakeTextCache): void {

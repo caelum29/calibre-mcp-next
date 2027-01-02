@@ -7,6 +7,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { createFileTextCache } from "../../../src/adapters/storage/file-text-cache.js";
 import type { CachedText, TextCacheKey } from "../../../src/app/ports/storage.js";
 import { describeTextCacheContract } from "../../contracts/text-cache.contract.js";
+import { SOME_IDENTITY, SOME_STAMP } from "../../fakes/text-identity.js";
 
 const dirs: string[] = [];
 afterAll(() => {
@@ -30,13 +31,14 @@ describeTextCacheContract("files in the Data directory", (maxBytes) => {
   return Promise.resolve(createFileTextCache({ dataDir: { root: () => root }, maxBytes, now: ticking() }));
 });
 
-const key: TextCacheKey = { libraryId: "Shelf", bookId: 3, format: "pdf", lastModified: "2026-11-01T00:00:00+00:00" };
+const key: TextCacheKey = { libraryId: "Shelf", bookId: 3, format: "pdf", madeFrom: SOME_STAMP };
 const entry: CachedText = {
   format: "pdf",
   text: "Page one.\fPage two.",
   offsetMap: { edits: [] },
   converter: "pdftotext",
   outlineSources: {},
+  ...SOME_IDENTITY,
 };
 
 describe("file TextCache", () => {

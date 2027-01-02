@@ -1,7 +1,8 @@
 // Ports of the storage adapters (src/adapters/storage/): the Data directory and the Book text cache,
 // everything this server persists between runs (ADR-0019).
-import type { ConverterLabel } from "../../domain/book-text/converter-label.js";
+import type { MadeFrom } from "../../domain/book-text/format-stamp.js";
 import type { OffsetMap } from "../../domain/book-text/offset-map.js";
+import type { TextIdentity } from "../../domain/book-text/text-identity.js";
 import type { OutlineSources } from "../../domain/outline/outline-sources.js";
 
 /**
@@ -16,30 +17,30 @@ export interface DataDir {
 /** DI token for {@link DataDir}. */
 export const DATA_DIR = Symbol("DataDir");
 
-/** What a cached Book text is keyed by: a changed Book (new `last_modified`) is a miss, never a stale hit. */
+/** What a cached Book text is keyed by: a changed Format file is a miss, a metadata edit is not (ADR-0071). */
 export interface TextCacheKey {
   libraryId: string;
   bookId: number;
   /** Lower case. */
   format: string;
-  lastModified: string;
+  madeFrom: MadeFrom;
 }
 
 /**
- * A normalised Book text as the cache keeps it, with what only the cache needs (its Offset map and
- * converter label) and the Outline sources read from the same file at conversion (ADR-0023).
+ * A normalised Book text as the cache keeps it: with its Offset map, which only the cache needs,
+ * the Outline sources read from the same file at conversion (ADR-0023) and how it was made (ADR-0070).
  */
-export interface CachedText {
+export interface CachedText extends TextIdentity {
   format: string;
   text: string;
   offsetMap: OffsetMap;
-  converter: ConverterLabel;
   outlineSources: OutlineSources;
 }
 
 /**
  * Book text that survives restarts (ADR-0019), evicted least recently used first above a total
- * size. Best effort: an unreadable entry is a miss, and a failed write loses nothing but time.
+ * size. Best effort: an unreadable entry is a miss, and a failed write loses nothing but time. An
+ * entry written under another Text rules version is a miss (ADR-0070).
  */
 export interface TextCache {
   get(key: TextCacheKey): Promise<CachedText | undefined>;

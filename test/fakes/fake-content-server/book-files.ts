@@ -24,6 +24,9 @@ export const dataFileKey = (libraryId: string, id: number, name: string): string
 /** The searches of one Book's cover, as get-book asks (`id:9 and cover:false`). */
 const COVER_SEARCH = /^id:(\d+) and cover:(true|false)$/;
 
+/** The `mtime` of every Format file the options do not stamp: a Book's `formatSizes` does (#915). */
+const FILE_MTIME = "2026-01-01T00:00:00.000001+00:00";
+
 /** A stand-in for the image Calibre generates for a Book without a cover (#177). */
 const GENERATED_COVER: BookCover = { bytes: new Uint8Array([0xff, 0xd8, 0xff, 0xdb]), mimeType: "image/jpeg" };
 
@@ -45,6 +48,8 @@ export interface BookFilesOptions extends LibraryOptions {
 /** `coverThumbnail`, `cover`, `dataFiles` and `formatFile`. */
 export class BookFilesPart extends BookRecordsPart {
   readonly #files: Map<string, Uint8Array>;
+  /** The `mtime` of each file a write stored, per {@link formatFileKey}. */
+  readonly #writtenAt = new Map<string, string>();
   readonly #covers: Map<string, BookCover>;
   readonly #dataFiles: Map<string, Record<number, DataFile[]>>;
   readonly #dataFileBytes: Map<string, Uint8Array>;
@@ -92,16 +97,18 @@ export class BookFilesPart extends BookRecordsPart {
     this.#coverFailure = undefined;
   }
 
-  /** The summaries with each Format's file size, as `/ajax/books` gives it in `format_metadata` (#491). */
+  /** The summaries with each Format's file size and `mtime`, as `/ajax/books` gives them in `format_metadata` (#491). */
   override async bookSummaries(libraryId: string, ids: readonly number[]) {
     const found = await super.bookSummaries(libraryId, ids);
     if (!found.ok) return found;
-    return ok(
-      found.value.map((book) => ({
-        ...book,
-        formatSizes: this.formatSizes(libraryId, { id: book.id, formats: book.formats ?? [] }),
-      })),
-    );
+    return ok(found.value.map((book) => ({ ...book, formatSizes: this.formatSizes(libraryId, book.id) })));
+  }
+
+  /** One Book with the same sizes and `mtime`s as its summary (#915). */
+  override async book(libraryId: string, id: number) {
+    const found = await super.book(libraryId, id);
+    if (!found.ok || !found.value) return found;
+    return ok({ ...found.value, formatSizes: this.formatSizes(libraryId, id) });
   }
 
   coverThumbnail(
@@ -176,14 +183,24 @@ export class BookFilesPart extends BookRecordsPart {
 
   /** Store a Format's bytes, replacing the file of a Format the Book has (#489). */
   protected storeFormat({ libraryId, bookId, format, bytes }: AddFormatCall): void {
-    this.#files.set(formatFileKey(libraryId, bookId, format), bytes.slice());
+    const key = formatFileKey(libraryId, bookId, format);
+    this.#files.set(key, bytes.slice());
+    // also for identical bytes: Calibre writes the file again (#915)
+    this.#writtenAt.set(key, new Date(this.clock()).toISOString().replace("Z", "+00:00"));
   }
 
-  /** Each Format a Book lists, with the size of the file the fake serves for it. */
-  protected formatSizes(libraryId: string, book: { id: number; formats: readonly string[] }): FormatSize[] {
-    return book.formats.map((format) => {
-      const file = this.#storedFile({ libraryId, bookId: book.id, format });
-      return { format, size: file.ok ? file.value.length : 0 };
+  /**
+   * Each Format a Book lists, with the size and `mtime` of its file: those the Book was given, else the size of
+   * the bytes the fake serves. A metadata edit moves neither; a stored file moves both.
+   */
+  protected formatSizes(libraryId: string, bookId: number): FormatSize[] {
+    const book = this.books.get(libraryId)?.find(({ id }) => id === bookId);
+    return (book?.formats ?? []).flatMap((format) => {
+      const writtenAt = this.#writtenAt.get(formatFileKey(libraryId, bookId, format));
+      const given = book?.formatSizes;
+      if (given && writtenAt === undefined) return structuredClone(given.filter((file) => file.format === format));
+      const file = this.#storedFile({ libraryId, bookId, format });
+      return [{ format, size: file.ok ? file.value.length : 0, mtime: writtenAt ?? FILE_MTIME }];
     });
   }
 
