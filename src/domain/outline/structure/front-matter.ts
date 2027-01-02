@@ -9,6 +9,7 @@ import { chapterNumber, isNumberedChapterTitle } from "../chapters.js";
 import { isTocPart } from "../epub-toc.js";
 import { pickChapterLevel } from "../pdf-outline.js";
 import { isFrontMatterTitle } from "./front-matter-titles.js";
+import { linesOf, proseLines } from "./prose-lines.js";
 import type { PlacedSections, SectionRange, SectionSource } from "./sections.js";
 
 /** Where the leading front matter ends, and which rule decided it. */
@@ -63,22 +64,12 @@ function parseAtx(line: string): Pick<Heading, "depth" | "title"> | null {
   return /\p{L}|\d/u.test(title) ? { depth: hashes.length, title } : null;
 }
 
-/** ATX headings with offsets, fence-aware. */
-function scanHeadings(text: string): Heading[] {
-  const out: Heading[] = [];
-  let inFence = false;
-  let start = 0;
-  for (let i = 0; i <= text.length; i++) {
-    if (i !== text.length && text[i] !== "\n") continue;
-    const line = text.slice(start, i).trim();
-    if (line.startsWith("```") || line.startsWith("~~~")) inFence = !inFence;
-    else if (!inFence) {
-      const h = parseAtx(line);
-      if (h) out.push({ ...h, start });
-    }
-    start = i + 1;
-  }
-  return out;
+/** The ATX headings of the prose lines, with offsets. */
+function scanHeadings(text: string, converter: ConverterLabel | undefined): Heading[] {
+  return proseLines(linesOf(text), converter).flatMap((line) => {
+    const heading = parseAtx(line.text);
+    return heading ? [{ ...heading, start: line.start }] : [];
+  });
 }
 
 const ROMAN_PART_NUMBERS: ReadonlyMap<string, number> = new Map([
@@ -121,9 +112,9 @@ export function anchorNumber(title: string): number | null {
  *
  * Either boundary deeper than min(FM_MAX_FRACTION, FM_MAX_CHARS) is rejected (returns 0).
  */
-export function leadingFrontMatter(text: string, _converter?: ConverterLabel): LeadingFrontMatter {
+export function leadingFrontMatter(text: string, converter?: ConverterLabel): LeadingFrontMatter {
   const cap = frontMatterCap(text);
-  const hs = scanHeadings(text);
+  const hs = scanHeadings(text, converter);
   if (hs.length === 0) return { end: 0, rule: "none" };
   return anchorRule(hs, text, cap) ?? runRule(hs, text, cap);
 }
@@ -182,10 +173,10 @@ function frontMatterCap(text: string): number {
 }
 
 /** The later of a first chapter within the cap and the heading-structured boundary. */
-function cappedBodyStart(text: string, first: number): number {
+function cappedBodyStart(text: string, first: number, converter: ConverterLabel | undefined): number {
   // A title-page heading at char ~0 is a "chapter" to the structural detector; the
   // heading rules only ever move the boundary later, never earlier.
-  return Math.max(first > frontMatterCap(text) ? 0 : first, leadingFrontMatter(text).end);
+  return Math.max(first > frontMatterCap(text) ? 0 : first, leadingFrontMatter(text, converter).end);
 }
 
 // Numbered children make an EPUB TOC entry a part, as the chapter detector reads TOCs.
@@ -204,8 +195,8 @@ function firstChapter(source: SectionSource, sections: readonly SectionRange[]):
  * with the cap and the heading rules of {@link leadingFrontMatter}. No density veto: a source that
  * placed for the sections places for the Front matter too, so the two never disagree.
  */
-export function placedFrontMatterEnd(text: string, placed: PlacedSections): number {
-  const end = cappedBodyStart(text, firstChapter(placed.source, placed.sections)?.charStart ?? 0);
+export function placedFrontMatterEnd(text: string, placed: PlacedSections, converter?: ConverterLabel): number {
+  const end = cappedBodyStart(text, firstChapter(placed.source, placed.sections)?.charStart ?? 0, converter);
   // the heading rules find a heading at the top of a page at its page break: the body starts past it, as a
   // detected section does (#751); an outline's or a table of contents' own places stay
   return placed.source === "chapters" && end > 0 ? pastPageBreaks(text, end) : end;

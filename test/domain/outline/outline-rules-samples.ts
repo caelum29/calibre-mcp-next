@@ -9,6 +9,7 @@ import {
   parseOpfTocRefs,
   pickToc,
 } from "../../../src/domain/outline/epub-toc.js";
+import type { ConverterLabel } from "../../../src/domain/book-text/converter-label.js";
 import type { PlacedChunk } from "../../../src/domain/outline/matter-kind.js";
 import type { OutlineSources } from "../../../src/domain/outline/outline-sources.js";
 import { parsePdfOutlineXml } from "../../../src/domain/outline/pdf-outline.js";
@@ -18,6 +19,7 @@ export interface SampleBook {
   format: string;
   text: string;
   outlineSources: OutlineSources;
+  converter?: ConverterLabel;
   chunks?: PlacedChunk[];
 }
 
@@ -25,6 +27,9 @@ export interface SampleBook {
 const prose = (n: number): string =>
   "The keeper counted the ships that passed.\n".repeat(Math.ceil(n / 42)).slice(0, n);
 const plain = (text: string): SampleBook => ({ format: "txt", text, outlineSources: {} });
+const MAKERS = ["ebook-convert", "ebook-convert:plain", "pdftotext", "raw"] as const;
+/** The text as if each converter had made it. */
+const byEach = (text: string): SampleBook[] => MAKERS.map((converter) => ({ ...plain(text), converter }));
 
 // ---- titles
 
@@ -347,6 +352,14 @@ function epubOf(titles: readonly string[], levels: readonly number[] = []): Samp
 const LONG_LINE = "The keeper counted the ships that passed, one by one, until the last light was gone from the sea.";
 const heading = (h: string, chars: number): string => `${h}\n\n${prose(chars)}\n`;
 const book = (...parts: [string, number][]): SampleBook => plain(parts.map(([h, n]) => heading(h, n)).join("\n"));
+/** Code and scene breaks: a comment, rows of tildes, fences that close and that do not. */
+const CODE_TEXTS = [
+  `# Lamps\n\n    # code\n    lamp()\n    ===\n\t# Oil\n   # Wicks\n\t    # code\n\n# Fog\n${prose(300)}`,
+  `# Lamps\n~~~\n# Oil\n${prose(300)}`,
+  `# Lamps\n~~~\n# Oil\n~~~\n====\n# Fog\n${prose(300)}`,
+  `# Lamps\n~~~~\n# Oil\n~~~\n# Fog\n\`\`\`\`\n# Wicks\n~~~~ x\n# Storm\n~~~~~\n# Sea\n${prose(300)}`,
+  `# Lamps\n\n    # 一、灯\n\n# Oil\n${prose(300)}\n    Chapter 5\n${prose(300)}`,
+].flatMap(byEach);
 const TEXTS: SampleBook[] = [
   prose(3000),
   `Contents\nChapter 1: Lamps ..... 3\nChapter 2: Oil ..... 9\n\n${heading("Chapter 1: Lamps", 2000)}${heading("Chapter 2: Oil", 2000)}`,
@@ -376,6 +389,9 @@ const LEAD: [string, number][] = [
   ["# Notes on oil", 2600],
 ];
 const FRONT_TEXTS: SampleBook[] = [
+  ...["~~~", "    # Lamps", "~~~\n# Lamps\n~~~"].flatMap((inPreface) =>
+    byEach(`${heading(`# Preface\n${inPreface}`, 300)}${heading("# Oil", 9000)}`),
+  ),
   // the anchor rule: the run rule alone would end at "Notes on oil"
   ...[2400, 2490, 2510, 2600].flatMap((n) => [
     book(...LEAD, ["# **Chapter 1.** Lamps", n], ["# Chapter 2. Oil", 17_000]),
@@ -535,6 +551,7 @@ export const SAMPLE_BOOKS: Record<string, SampleBook[]> = {
   ],
   "chapter headings in a text": [
     ...TEXTS,
+    ...CODE_TEXTS,
     ...[...CHAPTER_TITLES, ...LONG_TITLES].map((t) => plain(`${heading(t, 900)}${heading("Chapter 9: Storm", 900)}`)),
   ],
   "Front matter in a text": [

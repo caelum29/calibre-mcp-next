@@ -30,7 +30,7 @@ const cut = (text: string): PlacedChunk[] =>
 /** What the rules make of one Book: what they read from its file, its sections, the kinds of its Chunks. */
 const resultOf = (book: SampleBook) => ({
   outlineSources: book.outlineSources,
-  outline: buildOutline(book.text, book.outlineSources),
+  outline: buildOutline(book.text, book.outlineSources, book.converter),
   kinds: matterKinds(bookPlaces(book), { totalChars: book.text.length, chunks: book.chunks ?? cut(book.text) }),
 });
 const digest = (value: unknown): string =>
@@ -48,6 +48,21 @@ const RESULTS = new Map<number, Record<string, string>>([
       "reading and placing an EPUB table of contents": "459b31a4e191067c",
       "chapter headings in a text": "3211dd23a7330a35",
       "Front matter in a text": "c1437d6034ff22a5",
+      "Matter kinds": "7f3c1c99d2f6bf9f",
+      "the words in titles": "d1bbbf6a49240be2",
+      "the words in lines and bookmarks": "55fda81ce8e24fcb",
+    },
+  ],
+  [
+    2, // #1048: no heading in an indented block, and a fence hides headings only when it closes
+    {
+      "titles of a PDF outline": "8dc6b44d6f10c4b2",
+      "placing a PDF outline": "73d0c1fc3b3cabec",
+      "nesting a PDF outline": "e1de578a7cecaf43",
+      "nesting an EPUB table of contents": "66d03fa787a42f4f",
+      "reading and placing an EPUB table of contents": "459b31a4e191067c",
+      "chapter headings in a text": "fe6bb9f09e9b227a",
+      "Front matter in a text": "6a579c2349ed9491",
       "Matter kinds": "7f3c1c99d2f6bf9f",
       "the words in titles": "d1bbbf6a49240be2",
       "the words in lines and bookmarks": "55fda81ce8e24fcb",
