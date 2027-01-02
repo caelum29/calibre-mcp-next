@@ -1,0 +1,19 @@
+test/eval/retrieval/gate.ts
+  s_7b4a33b61d4d0a::t_9113df3ed6dd7d 94
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e5830070787c3e4cfd7a8813c412abf5dbea60d0",
+  "prompts": {},
+  "sessions": {
+    "s_7b4a33b61d4d0a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8149891f-8dfc-40d3-a65c-ebe8d0783595",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
