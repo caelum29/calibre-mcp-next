@@ -1,6 +1,7 @@
 # A RED commit (`test(<scope>): failing test for #<n>`) freezes the test lines it adds (ADR-0014): a
 # later PR commit that changes one fails, unless the PR body has a `## Frozen-test exception` section that
-# names each file with Artem's approval.
+# names each file with Artem's approval, or, in a PR that closes only `delegated` issues, with one by
+# delegation (ADR-0068). The script asks `gh` for those labels only when the body holds such an approval.
 # RED commits are squashed on merge, so this runs on the PR's commits, and again on a PR body edit.
 name: Frozen tests
 
@@ -10,6 +11,8 @@ on:
 
 permissions:
   contents: read
+  # an approval by delegation counts by the labels of the issues the PR closes (#1010)
+  issues: read
 
 concurrency:
   group: frozen-tests-${{ github.event.pull_request.number }}
@@ -30,6 +33,7 @@ jobs:
           node-version-file: .nvmrc
       - name: Check the RED commits' test lines are kept
         env:
+          GH_TOKEN: ${{ github.token }}
           BASE: ${{ github.event.pull_request.base.sha }}
           BODY: ${{ github.event.pull_request.body }}
         run: |

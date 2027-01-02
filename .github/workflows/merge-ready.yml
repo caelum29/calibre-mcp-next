@@ -13,7 +13,8 @@ on:
 
 permissions:
   contents: read
-  # the hand check reads the labels of the issues the PR closes (#759)
+  # the hand check and a decision by delegation read the labels of the issues the PR closes (#759, #1010), and
+  # a delegated PR looks for the brake label
   issues: read
 
 concurrency:

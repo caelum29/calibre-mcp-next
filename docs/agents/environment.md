@@ -28,7 +28,8 @@
   then run gh on its absolute path as a command of its own). That check includes the format of a
   `## Frozen-test exception` section: it names a test file, and each list item that names one holds
   `Approved by Artem <YYYY-MM-DD>: kind <N> <reason>`, or `Pending Artem: <why>` while the change waits
-  for it; whether those are the changed RED lines stays with `frozen-red-tests`.
+  for it; whether those are the changed RED lines stays with `frozen-red-tests`. In a ticket labelled
+  `delegated`, ADR-0068 says who decides and approves ("Delegated tickets" below).
   The hooks also refuse a `git push` or `gh pr edit` whose PR is
   already merged or closed with none open (looked up through `gh` in at most 5 s; a failed lookup lets
   the command through with a note), refuse a merge (`gh pr merge`, or a `gh api` PUT to
@@ -62,6 +63,22 @@
   #<N>`. When a closed issue cannot be read, the job fails and guard-git lets the merge through with a
   note. The check reads text: it closes forgotten lines, not a forged decision. It is required once Artem adds `merge-ready` and `frozen-red-tests` to the
   required checks of the `protect main` ruleset (the agent's token gets 403 there).
+- **Delegated tickets** ([ADR-0068](../adr/0068-a-delegated-ticket-merges-on-a-session-and-a-reviewer.md),
+  #1010). Two lines count beside Artem's own, only when the PR body closes at least one issue and every one it
+  closes has the label `delegated`:
+  - `Decided by delegation <YYYY-MM-DD>: (<letter>) <choice>; reviewer: <why>` in a Deviation, read by the
+    merge check (guard-git and `merge-ready`);
+  - `Approved by delegation <YYYY-MM-DD>: kind <1-3> <reason>` in a Frozen-test exception, read by the frozen
+    check. `pnpm frozen:check --pr-body <file>` reads the labels through the body's `Closes #N`, so it works
+    before the PR exists. Kind 4 waits for Artem, and so does a file to which the branch adds `.skip`, `.only` or `.todo`.
+
+  A closed issue that cannot be read refuses a PR with such a line, in guard-git too. **The brake:** while any
+  issue, open or closed, has the label `delegation-stopped`, or when that cannot be read, both merge checks
+  refuse a PR that holds such a line or closes a `delegated` issue. Setting the label does not re-run
+  `merge-ready`: guard-git reads it at the merge, and the branch update before a merge re-runs CI, but a merge
+  with the GitHub button on an older green run passes. The checks read text: they cannot prove that the
+  reviewer ran.
+
 - **The `Deviation shadow` CI job** (`.github/workflows/deviation-shadow.yml`, #598) labels a PR's
   `## Deviations` and `## Frozen-test exception` items with the classifier frozen at `963034e0`
   (`pnpm deviation-classify <pr>`, the same `claude -p` call as `pnpm deviation-backtest label`, on opus,
