@@ -2,7 +2,8 @@
 // or a byte range of one (ADR-0046, #712). It keeps what a merge's file steps write (#489) for the Writes part.
 import { createHash } from "node:crypto";
 import type { BookCover } from "../../../src/domain/book/book.js";
-import type { AddDataFileCall, AddFormatCall } from "../../../src/app/ports/content-server.js";
+import type { AddDataFileCall, AddFormatCall, DownloadLimits } from "../../../src/app/ports/content-server.js";
+import { conversionAborted, type ConversionAborted } from "../../../src/domain/book-text/extraction-error.js";
 import type { CoverSize, DataFile, FormatSize } from "../../../src/domain/book/book-files.js";
 import type { ByteRange, FormatFile, FormatRange, RangePastEnd } from "../../../src/domain/book/format-range.js";
 import type { ContentServerError } from "../../../src/domain/content-server/content-server-error.js";
@@ -66,6 +67,8 @@ export class BookFilesPart extends BookRecordsPart {
   readonly dataFileCalls: string[] = [];
   /** Every `formatFile` call, as its {@link formatFileKey}, in order. */
   readonly downloads: string[] = [];
+  /** The limits of every `formatFile` call, in order. */
+  readonly downloadLimits: DownloadLimits[] = [];
 
   constructor(options: BookFilesOptions = {}) {
     super(options);
@@ -149,12 +152,22 @@ export class BookFilesPart extends BookRecordsPart {
     return Promise.resolve(ok(bytes.slice()));
   }
 
-  formatFile(libraryId: string, id: number, format: string) {
-    this.downloads.push(formatFileKey(libraryId, id, format));
+  /** A cancelled call gives no file, and one cancelled before it starts downloads none; no limit runs out here. */
+  async formatFile(
+    file: FormatFile,
+    limits: DownloadLimits,
+  ): Promise<Result<Uint8Array, ContentServerError | ConversionAborted>> {
+    this.downloadLimits.push(limits);
+    const cancelled = () => limits.signal?.aborted === true;
+    if (cancelled()) return err(conversionAborted(file.format));
+    this.downloads.push(formatFileKey(file.libraryId, file.bookId, file.format));
+    // a turn of the event loop, so that a test can cancel a download on its way
+    await Promise.resolve();
+    if (cancelled()) return err(conversionAborted(file.format));
     const failure = this.failure ?? this.#downloadFailure;
-    if (failure) return Promise.resolve(err(failure));
-    const file = this.#storedFile({ libraryId, bookId: id, format });
-    return Promise.resolve(file.ok ? ok(file.value.slice()) : file);
+    if (failure) return err(failure);
+    const stored = this.#storedFile(file);
+    return stored.ok ? ok(stored.value.slice()) : stored;
   }
 
   /**

@@ -11,6 +11,18 @@ describe("the real clock", () => {
     expect(realClock.now() - before).toBeGreaterThanOrEqual(45);
   });
 
+  it("ends a sleep as soon as its signal aborts", async () => {
+    const call = new AbortController();
+    const slept = realClock.sleep(600_000, call.signal).then(() => "ended");
+    call.abort();
+    expect(await Promise.race([slept, realClock.sleep(500).then(() => "still asleep")])).toBe("ended");
+  });
+
+  it("does not start a sleep whose signal is already aborted", async () => {
+    const slept = realClock.sleep(600_000, AbortSignal.abort()).then(() => "ended");
+    expect(await Promise.race([slept, realClock.sleep(500).then(() => "still asleep")])).toBe("ended");
+  });
+
   it("draws the jitter from [0, 1)", () => {
     const draws = Array.from({ length: 100 }, () => realClock.random());
     expect(draws.every((d) => typeof d === "number" && d >= 0 && d < 1)).toBe(true);

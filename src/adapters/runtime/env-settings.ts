@@ -54,8 +54,9 @@ export function loadSettings(env: NodeJS.ProcessEnv): Settings {
   const settings: Settings = {
     serverUrl: serverUrl(env["CALIBRE_MCP_SERVER_URL"]),
     writeEnabled: isOn(env["CALIBRE_MCP_ENABLE_WRITE"]),
-    // The total stays below the MCP client's own tool timeout (60 s by default), so a busy
-    // Calibre ends in our `timeout` error, not in a client that gave up first.
+    // The total of every read but a Format download, whose caller gives its own, at most 45 s (ADR-0063).
+    // Each stays below the MCP client's own tool timeout (60 s by default), so a busy Calibre ends in
+    // our `timeout` error, not in a client that gave up first.
     requestTimeoutMs: 10_000,
     maxRetries: 2,
     retryBaseDelayMs: 250,

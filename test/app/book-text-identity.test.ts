@@ -14,6 +14,7 @@ import { FakeOutlineSourceReader } from "../fakes/fake-outline-source-reader.js"
 import { FakeTextExtractor } from "../fakes/fake-text-extractor.js";
 import { InMemoryTextCache } from "../fakes/in-memory-text-cache.js";
 import { fromLastModified, SOME_STAMP, stamped } from "../fakes/text-identity.js";
+import { ManualClock } from "../fakes/manual-clock.js";
 import { PAGE_OF_PROSE } from "../fixtures/books/text.js";
 
 const shelf = aLibrary({ id: "Shelf" });
@@ -40,6 +41,7 @@ function setup(
   });
   const extractor = new FakeTextExtractor((file) => ok({ text: new TextDecoder().decode(file.bytes), ...made }));
   const source = createBookTextSource({
+    clock: new ManualClock(),
     server,
     figures: new FakeFigureSourceReader(),
     extractor,

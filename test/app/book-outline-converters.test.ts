@@ -13,6 +13,7 @@ import { FakeFigureSourceReader } from "../fakes/fake-figure-source-reader.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeContentServer, formatFileKey } from "../fakes/fake-content-server.js";
 import { InMemoryTextCache } from "../fakes/in-memory-text-cache.js";
+import { ManualClock } from "../fakes/manual-clock.js";
 import { buildEpub } from "../fixtures/books/epub.js";
 import { buildPdf } from "../fixtures/books/pdf.js";
 
@@ -34,6 +35,7 @@ async function outlineOf(format: "PDF" | "EPUB", bytes: Buffer) {
     files: { [formatFileKey(shelf.id, book.id, format)]: bytes },
   });
   const texts = createBookTextSource({
+    clock: new ManualClock(),
     server,
     figures: new FakeFigureSourceReader(),
     extractor: createLocalTextExtractor({ converters }),

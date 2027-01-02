@@ -18,7 +18,7 @@ type TextBook = Pick<BookSummaryRecord, "id" | "title" | "formats">;
 
 /** How the check reads one Book: a Format's file, and its text within the add path's bound. */
 export interface TextReads {
-  download: (bookId: number, format: string) => Promise<Result<Uint8Array, ContentServerError>>;
+  download: (bookId: number, format: string) => Promise<Result<Uint8Array, ContentServerError | ConversionAborted>>;
   extract: (format: string, bytes: Uint8Array) => Promise<Result<{ text: string }, ExtractionError>>;
 }
 
@@ -103,7 +103,7 @@ async function verdictOn(book: TextBook, reads: TextReads): Promise<Result<Verdi
   }
   const file = await reads.download(book.id, format);
   if (!file.ok) {
-    return isAboutTheServer(file.error) ? file : ok(unknown(`Calibre did not give its ${format.toUpperCase()} file`));
+    return endsTheRun(file.error) ? file : ok(unknown(`Calibre did not give its ${format.toUpperCase()} file`));
   }
   const raw = await reads.extract(format, file.value);
   if (!raw.ok) {
@@ -113,9 +113,12 @@ async function verdictOn(book: TextBook, reads: TextReads): Promise<Result<Verdi
   return ok(hasTextLayer(format, raw.value.text) ? TEXT : noText(noTextMessage(format)));
 }
 
-/** A failure every other Book would meet too. A timeout is not one: one huge file would stop the run for good. */
-const isAboutTheServer = ({ code }: ContentServerError): boolean =>
-  code === "unreachable" || code === "login_required" || code === "login_refused";
+/**
+ * A failure every other Book would meet too, a cancelled call among them. A timeout is not one: one huge file would
+ * stop the run for good.
+ */
+const endsTheRun = ({ code }: ContentServerError | ConversionAborted): boolean =>
+  code === "unreachable" || code === "login_required" || code === "login_refused" || code === "conversion_aborted";
 
 function noTextMessage(format: string): string {
   const reason = noTextReason(format);

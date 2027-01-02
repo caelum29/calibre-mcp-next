@@ -3,20 +3,27 @@ import { describe, expect, it } from "vitest";
 import { createContentServer } from "../../../src/adapters/content-server/content-server.js";
 import { replay, settings } from "./replay-adapter.js";
 
+const EPUB_3 = { libraryId: "test-library", bookId: 3, format: "EPUB" };
+/** A download limited only by its stall and its retries (#959). */
+const NO_END = { endsAt: undefined };
+
 describe("formatFile", () => {
   // Hand-made bodies, an ADR-0015 exception while /get/EPUB/3/test-library is on PENDING_RECORDINGS
   // (test/fakes/record-targets.ts).
   it("downloads the Format's bytes unchanged from /get/<FORMAT>/<id>/<library>", async () => {
     const body = "%PDF-1.4\nМаяк ﬁnal\n";
     const server = await replay({ intercept: () => ({ body }) });
-    const result = await createContentServer(settings(server.url)).formatFile("My Books", 3, "pdf");
+    const result = await createContentServer(settings(server.url)).formatFile(
+      { libraryId: "My Books", bookId: 3, format: "pdf" },
+      NO_END,
+    );
     expect(result).toEqual({ ok: true, value: new Uint8Array(Buffer.from(body)) });
     expect(server.requests.map((r) => r.target)).toEqual(["/get/PDF/3/My%20Books"]);
   });
 
   it("calls a 404 (no such Format) a bad response", async () => {
     const server = await replay({ intercept: () => ({ status: 404, body: "No book format PDF for id 3" }) });
-    const result = await createContentServer(settings(server.url)).formatFile("test-library", 3, "PDF");
+    const result = await createContentServer(settings(server.url)).formatFile({ ...EPUB_3, format: "PDF" }, NO_END);
     expect(result).toEqual({
       ok: false,
       error: { code: "bad_response", retryable: false, url: server.url, status: 404 },
@@ -27,7 +34,7 @@ describe("formatFile", () => {
     const server = await replay({
       intercept: (_t, attempt) => (attempt === 1 ? { status: 503 } : { body: "EPUB bytes" }),
     });
-    const result = await createContentServer(settings(server.url)).formatFile("test-library", 3, "EPUB");
+    const result = await createContentServer(settings(server.url)).formatFile(EPUB_3, NO_END);
     expect(result).toEqual({ ok: true, value: new Uint8Array(Buffer.from("EPUB bytes")) });
   });
 });
@@ -128,7 +135,7 @@ describe("coverThumbnail and formatFile, beyond the recordings", () => {
     const server = await replay();
     const url = server.url;
     await server.close();
-    const result = await createContentServer(settings(url, { maxRetries: 0 })).formatFile("test-library", 3, "EPUB");
+    const result = await createContentServer(settings(url, { maxRetries: 0 })).formatFile(EPUB_3, NO_END);
     expect(result).toEqual({ ok: false, error: { code: "unreachable", retryable: true, url } });
   });
 });
