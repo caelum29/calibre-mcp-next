@@ -1,0 +1,41 @@
+src/domain/diagnosis/shared-error.ts
+  s_f8b16fc915fa29::t_77a1aa1c3d61ba 5,11,20-21
+test/app/read-book.test.ts
+  s_f8b16fc915fa29::t_77a1aa1c3d61ba 157-167
+test/app/reader-data.test.ts
+  s_f8b16fc915fa29::t_77a1aa1c3d61ba 5,13,15-16,119-124,126-128,134-144
+  s_f8b16fc915fa29::t_a5d60e732584af 125,129-133
+  s_f8b16fc915fa29::t_728700477922a3 145-146
+src/domain/book-text/extract-format.ts
+  s_f8b16fc915fa29::t_77a1aa1c3d61ba 29-43
+test/fakes/fake-book-text-source.ts
+  s_f8b16fc915fa29::t_77a1aa1c3d61ba 45-51
+test/tools/book-text-format.tool.test.ts
+  s_f8b16fc915fa29::t_77a1aa1c3d61ba 1-42
+test/domain/diagnosis/shared-error.test.ts
+  s_f8b16fc915fa29::t_77a1aa1c3d61ba 67-82
+test/app/search-in-book.test.ts
+  s_f8b16fc915fa29::t_77a1aa1c3d61ba 185-200
+test/domain/book-text/extract-format.test.ts
+  s_f8b16fc915fa29::t_77a1aa1c3d61ba 12-16
+test/app/book-text.test.ts
+  s_f8b16fc915fa29::t_77a1aa1c3d61ba 172-182
+src/app/ports/book-text.ts
+  s_f8b16fc915fa29::t_77a1aa1c3d61ba 4,34
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ea00678b64e18708d0d4a61c8c591457d7aa59d6",
+  "prompts": {},
+  "sessions": {
+    "s_f8b16fc915fa29": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "dbd19629-212f-40e8-9705-5221fe55d5b3",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
