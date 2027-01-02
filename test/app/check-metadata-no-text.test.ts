@@ -156,7 +156,10 @@ describe("checkMetadata: no_text of a Book whose file is gone (#960)", () => {
     });
     const result = await run();
     expect(result.textProgress).toEqual({ checked: 2, total: 2, unknown: 1 });
-    expect(result.issues.map((issue) => issue.bookId)).toEqual([2]);
+    expect(result.issues.map((issue) => [issue.bookId, issue.severity])).toEqual([
+      [1, "info"],
+      [2, "warn"],
+    ]);
   });
 });
 
