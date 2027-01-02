@@ -180,6 +180,13 @@ describe("the place of a Figure", () => {
     ]);
   });
 
+  it.each([
+    ["Two goats", "1. Two goats"],
+    ["", "1"],
+  ])("gives a marker at the page start its label and the Caption %j", (caption, shown) => {
+    expect(placeFigures("Goats.", [entry(0, "1", caption)], "pdf")[0]?.caption).toBe(shown);
+  });
+
   it("leaves a line with the same words and another label", () => {
     expect(places("Goats.\nFigure 2. Two goats sleeping.", entry(0, "1", "Two goats sleeping."))).toEqual([[0, 0]]);
   });
