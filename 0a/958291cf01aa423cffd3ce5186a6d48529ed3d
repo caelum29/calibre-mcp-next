@@ -1,0 +1,21 @@
+src/tools/read-book.tool.ts
+  s_0348ed7c2427a2::t_088cc765513a13 22,137
+test/tools/read-book-missing-file.tool.test.ts
+  s_0348ed7c2427a2::t_b2be44a699e69a 20,30-31
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0a958291cf01aa423cffd3ce5186a6d48529ed3d",
+  "prompts": {},
+  "sessions": {
+    "s_0348ed7c2427a2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8149f210-13df-405c-9c86-1ecd40de67f7",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
