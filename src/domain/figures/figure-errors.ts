@@ -39,7 +39,8 @@ export function describeUnreadFigures(error: ExtractionError): string {
       const program = error.converter === "ebook-convert" ? "pdftotext" : error.converter;
       return `Listing the Figures of a PDF needs ${program}, which is not installed where this server runs. Ask the user to install poppler (brew install poppler) and to restart this server.`;
     }
-    default:
+    case "conversion_aborted":
+    case "no_extractable_format":
       return describeExtractionError(error);
   }
 }
