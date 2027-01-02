@@ -27,15 +27,15 @@ export interface LoadedRuntime {
 
 /**
  * Build the values from `env`; `logReady` gets the log before anything in `env` can be refused.
- * A `command` with a models folder of its own keeps the log on stderr, so that it writes nothing
- * into the Data directory (#991).
+ * `models download` with a models folder of its own keeps the log on stderr, so that it writes
+ * nothing into the Data directory (#991); every other run keeps the log file (ADR-0020).
  */
 export function loadRuntime(
   env: NodeJS.ProcessEnv,
   logReady?: (log: LoadedRuntime["log"]) => void,
-  { command = false } = {},
+  { downloadsModels = false } = {},
 ): LoadedRuntime {
-  const log = processLog(env, { file: !command || namedModelsDir(env) === undefined });
+  const log = processLog(env, { file: !downloadsModels || namedModelsDir(env) === undefined });
   logReady?.(log);
   const dataDir = createDataDir(env);
   return {

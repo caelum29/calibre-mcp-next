@@ -6,7 +6,7 @@
 import { NestFactory } from "@nestjs/core";
 import { McpStdioServer } from "@nestjs/mcp";
 import { AppModule } from "./app.module.js";
-import { runCommandLine } from "./cli.js";
+import { isModelsDownload, runCommandLine } from "./cli.js";
 import { loadRuntime } from "./load-runtime.js";
 
 const args = process.argv.slice(2);
@@ -20,7 +20,7 @@ const runtime = loadRuntime(
       process.exit(1);
     });
   },
-  { command: args.length > 0 },
+  { downloadsModels: isModelsDownload(args) },
 );
 
 if (args.length === 0) {

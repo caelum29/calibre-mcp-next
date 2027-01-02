@@ -111,6 +111,12 @@ describe("models download", () => {
     expect(existsSync(join(data, "logs"))).toBe(true);
   });
 
+  it("keeps the log file for another command with a models folder of its own", E2E_OPTIONS, async () => {
+    await run(["index", "build"]);
+
+    expect(existsSync(join(data, "logs"))).toBe(true);
+  });
+
   it("downloads nothing when everything is there and right", E2E_OPTIONS, async () => {
     await download();
     hub.requests.length = 0;

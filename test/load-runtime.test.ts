@@ -40,20 +40,20 @@ describe("loadRuntime", () => {
     expect(load().command("models download")).toBe(`node "${entry}" models download`);
   });
 
-  it("keeps the log file for the server with a models folder of its own", () => {
+  it("keeps the log file for every other run with a models folder of its own", () => {
     const { log } = load({ CALIBRE_MCP_MODELS_DIR: join(root, "elsewhere") });
     expect(log.snapshot().logFile).toContain(join(root, "logs"));
   });
 
-  it("opens no log file for a command with a models folder of its own", () => {
+  it("opens no log file for models download with a models folder of its own", () => {
     const env = { CALIBRE_MCP_DATA_DIR: root, CALIBRE_MCP_MODELS_DIR: join(root, "elsewhere") };
-    const { log } = loadRuntime(env, undefined, { command: true });
+    const { log } = loadRuntime(env, undefined, { downloadsModels: true });
     expect([log.snapshot().logFile, readdirSync(root)]).toEqual([null, []]);
   });
 
-  it("keeps the log file for a command whose models go into the Data directory", () => {
+  it("keeps the log file for models download into the Data directory", () => {
     const env = { CALIBRE_MCP_DATA_DIR: root, CALIBRE_MCP_MODELS_DIR: " " };
-    const { log } = loadRuntime(env, undefined, { command: true });
+    const { log } = loadRuntime(env, undefined, { downloadsModels: true });
     expect(log.snapshot().logFile).toContain(join(root, "logs"));
   });
 

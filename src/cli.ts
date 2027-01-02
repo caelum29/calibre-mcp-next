@@ -30,6 +30,9 @@ class CliModule {
   }
 }
 
+/** Whether `args` names `models download`, the one command there is. */
+export const isModelsDownload = (args: readonly string[]): boolean => args.join(" ") === "models download";
+
 const toStderr = (text: string): void => void process.stderr.write(`${text}\n`);
 
 /** Runs the command `args` names and answers the exit code; 0 only when all it asked for is done. */
@@ -39,7 +42,7 @@ export async function runCommandLine(
   write = toStderr,
 ): Promise<number> {
   const { command, modelsDir } = runtime;
-  if (args.join(" ") !== "models download") {
+  if (!isModelsDownload(args)) {
     write(describeUsage({ download: command("models download"), build: command("index build") }));
     return 1;
   }
