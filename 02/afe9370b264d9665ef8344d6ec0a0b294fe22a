@@ -1,0 +1,25 @@
+src/domain/book-text/page-offsets.ts
+  s_ca686f868dfb0f::t_d63694cae77313 1-2
+src/domain/outline/place.ts
+  s_ca686f868dfb0f::t_d63694cae77313 88-91,93-94,97
+src/app/show-book.ts
+  s_ca686f868dfb0f::t_d63694cae77313 2-3,159,168,203
+test/domain/outline/place.test.ts
+  s_ca686f868dfb0f::t_d63694cae77313 146
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "02afe9370b264d9665ef8344d6ec0a0b294fe22a",
+  "prompts": {},
+  "sessions": {
+    "s_ca686f868dfb0f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ee2472b2-80c7-43bb-a4da-00b87d17f6e8",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
