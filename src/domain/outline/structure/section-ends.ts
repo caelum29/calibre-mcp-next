@@ -12,7 +12,7 @@ const LABEL_WORDS = "chapter|part|section|appendix|глава|часть|раз�
 const TENS =
   "twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|" +
   "двадцать|тридцать|сорок|пятьдесят|шестьдесят|семьдесят|восемьдесят|девяносто|" +
-  "двадцять|тридцять|пʼ?ятдесят|шістдесят|сімдесят|вісімдесят|девʼ?яносто";
+  "двадцять|тридцять|п[ ʼ]?ятдесят|шістдесят|сімдесят|вісімдесят|дев[ ʼ]?яносто";
 
 // the number a title or a heading may lead with, which the other one may leave out. A roman one alone, and one
 // spelled out or a letter after a word such as "chapter", need their dot, colon or bracket: "Vi basics" and
