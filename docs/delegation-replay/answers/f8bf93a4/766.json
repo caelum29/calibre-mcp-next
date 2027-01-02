@@ -1,0 +1,49 @@
+{
+  "pr": 766,
+  "commit": "87f9921a9d91f2d9242af67d8cc3e45c92d38e1d",
+  "input": "a3163d8b5ede880b82a4884939ad3afcf67ffe54951f0113934beb4808407fff",
+  "effort": "high",
+  "attempts": [
+    {
+      "model": "claude-opus-5-6",
+      "seconds": 77
+    }
+  ],
+  "review": {
+    "items": [
+      {
+        "item": "D1",
+        "answer": "agree",
+        "why": "The ticket orders this replacement and asks for the text to be listed. The alternative, keeping the three-search placeholder, would leave five workflows out. The outcome words, `retry_ids`, `same_file`, the Alt+M merge and the declined and refused confirmations all match the tool descriptions and `src/domain/write/*`, and `find-a-topic.md` keeps the placeholder's three searches and both chains."
+      },
+      {
+        "item": "D2",
+        "answer": "agree",
+        "why": "The ticket itself sets this cap (\"`SKILL.md` is over 80 lines\" is one of the drift rules) and asks for it to be listed. The shipped file has 50 lines, and the failure message says to move detail into a `references/` file, so leaving the cap out would only miss an acceptance criterion."
+      },
+      {
+        "item": "D3",
+        "answer": "stop",
+        "stopList": null,
+        "why": "The ticket says each later tool ticket \"adds its own workflow file and `SKILL.md` row\". With the exact `toEqual` in `skill-drift.test.ts`, a Saved searches ticket that correctly adds and links `references/saved-searches.md` still fails and must change an assertion on `main`, which `AGENTS.md` always counts as a Deviation. Artem would choose between an exact list and one that only requires these six; the second still catches a lost workflow, and the unlinked-file rule already catches a stray one.",
+        "wayOut": "In `test/tools/extensions/skill-drift.test.ts`, test \"has one reference file per workflow\", change the assertion to `expect(filesIn(SKILL_DIR)).toEqual(expect.arrayContaining([\"SKILL.md\", ...WORKFLOWS]))`, so the six files must exist and a further linked file passes. Reword the Deviation to \"the drift test also asserts that the six workflow files exist; a later workflow file needs no change there\". If the line is in the RED commit, add a `## Frozen-test exception` bullet with the line before and after, kind 2: the exact list fails on a linked workflow file that the ticket tells later tickets to add."
+      },
+      {
+        "item": "D4",
+        "answer": "agree",
+        "why": "The ticket's wording, \"a destructive or bulk write happens only after the person confirms the Preview\", would send a model looking for a Preview that `calibre_update_book` never gives: it is annotated `destructiveHint: true` but writes at once (`src/tools/update-book.tool.ts`). The ticket says the tool wins where texts disagree, and `change-metadata.md` covers the gap by asking for the user's go-ahead first."
+      },
+      {
+        "item": "D5",
+        "answer": "agree",
+        "why": "The ticket requires both confirmation paths to be stated, but under workflow 2 only. Import and Tidy a category need the same text, so the alternative is to repeat it or send those readers to a second workflow file. One section in `SKILL.md` keeps one owner per fact (ADR-0013), matches `src/tools/kit/confirmed-write.ts`, and the file stays well under 80 lines."
+      },
+      {
+        "item": "D6",
+        "answer": "agree",
+        "why": "The ticket's chain for a raw-filename Book has only `calibre_find_isbn`, which proposes an identifier and never a title, so for a Book titled `795731065` the model would have no source for the new title; reading the first pages with `calibre_read_book` gives one without the unmerged lookup tool. The advice to quote from the text read fits the short snippets that `calibre_search_full_text` returns and contradicts no tool description."
+      }
+    ],
+    "unlisted": []
+  }
+}

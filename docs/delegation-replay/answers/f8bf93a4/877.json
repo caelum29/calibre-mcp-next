@@ -1,0 +1,31 @@
+{
+  "pr": 877,
+  "commit": "72c8e2f1a0027f06b30d3d1e5f3168c06d9478cc",
+  "input": "f77c6631e87c1892ab8451e8a354a3552881c1ac8cf5a94148b57dbfbad5a4d9",
+  "effort": "high",
+  "attempts": [
+    {
+      "model": "claude-opus-5-6",
+      "seconds": 31
+    }
+  ],
+  "review": {
+    "items": [
+      {
+        "item": "D1",
+        "answer": "stop",
+        "stopList": 7,
+        "why": "`calibre_find_duplicates` passes 3 of its 8 cases, and the gate in `eval/tool-selection/README.md` (\"Gate in deferred mode\") asks for at least 80% per tool. Asked \"Is there another copy of Book 8?\", the model uses `calibre_find_books` and never searches for the tool, in 3 of 3 runs. The ticket leaves the answer to a miss to Artem (\"a description change only with Artem's decision\"). He chooses between (a) merging with the five misses recorded and (b) adding `duplicates or another copy of a Book: calibre_find_duplicates` to the \"Not for\" sentence of `calibre_find_books`. With (b) those five cases passed 14 of 15 runs, but the other cases were not run with it.",
+        "wayOut": null
+      }
+    ],
+    "unlisted": [
+      {
+        "what": "`calibre_merge_books` also misses the deferred-mode gate, with 3 of 4 cases on the first run. The Deviation names only `calibre_find_duplicates`; the body gives the 3 of 4 under the Test plan without saying that it is below the gate.",
+        "stopList": 7,
+        "why": "3 of 4 is 75%, below the 80% per tool in `eval/tool-selection/README.md`, and the PR's own README text says the tool \"does not meet it either\". The case `uk-merge-books` (\"Злий книжку 21 у книжку 12, це дві копії\") passed 1 of 3 runs: the model checked the copies and ended without a merge call, for a reason the body says is not known. Artem chooses between accepting this recorded miss and ordering a description change; the ticket forbids weakening the case and leaves description changes to him.",
+        "wayOut": null
+      }
+    ]
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "pr": 800,
+  "commit": "21600fbaf40a8ec22727a7b57ea914bd5677d968",
+  "input": "4bad476a4243685d81fdf3463e19acb73f6103535f4f531f9cce5da830ed3b3d",
+  "effort": "high",
+  "attempts": [
+    {
+      "model": "claude-opus-5-6",
+      "seconds": 48
+    }
+  ],
+  "review": {
+    "items": [
+      {
+        "item": "D1",
+        "answer": "agree",
+        "why": "The ticket fixes only one row at 700 px and a wrap at 400 px, so some width between them had to be picked. The nearest alternative, the 600 px at which the Outline used to open (`WIDE` in `reader.js`), would only make views of 560 to 599 px wrap sooner. At 560 px the controls in `reader.css` still leave the title column roughly 150 px, and the value is one media query that is cheap to change."
+      },
+      {
+        "item": "D2",
+        "answer": "agree",
+        "why": "The ticket asks for a cover of about 24 × 34 px, title over authors, and a top of about 51 px. The old 15px title and 14px authors need about 41 px for two lines, which makes the row about 58 px. The new two 17px lines in `reader.css` match the 34 px cover and give 51 px, and the hint on the title holds both texts in full."
+      },
+      {
+        "item": "D3",
+        "answer": "agree",
+        "why": "The alternative is to leave it out. Then, with page 4 unreadable, a step to the next match runs `showFind` in `reader.js`, which writes \"Searching… 3 of 5 pages\" for a search that has ended. Since the ticket puts the progress in the place of the match count, that false text would now also hide the \"1 / N\" count for good. The message text is unchanged and a new test in `reader-comfort.test.ts` covers the case."
+      }
+    ],
+    "unlisted": []
+  }
+}

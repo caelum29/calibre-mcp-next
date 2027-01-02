@@ -1,0 +1,27 @@
+{
+  "pr": 880,
+  "commit": "ad343c7e7c58ca15b448bec034135d7911bffe1e",
+  "input": "fc1d9707697fa5855ecfec7036c9e39ac2b374819beda8942c7e7908650e5a50",
+  "effort": "high",
+  "attempts": [
+    {
+      "model": "claude-opus-5-6",
+      "seconds": 69
+    }
+  ],
+  "review": {
+    "items": [
+      {
+        "item": "D1",
+        "answer": "agree",
+        "why": "The ticket says a failed cover fetch \"gives a line saying so\" and sets no wording, so some text had to be chosen. A more detailed line (timeout, retry advice) would say more, but this one already differs from `No cover image: the Book has none`, keeps the `Cover:` link line above it (`src/domain/book/book-files.ts`), and is cheap to reword."
+      },
+      {
+        "item": "D2",
+        "answer": "agree",
+        "why": "The ticket orders a clause on `include_cover` and a description within 1,000 chars. By my hand count the new text is about 994 chars, so putting back either cut phrase (15 or 23 chars) would pass the limit, and raising the limit would miss that criterion. The cuts lose little: the description still names formats and the web UI link, and ADR-0008 requires the separate parameter description, which steers to `large` for small print."
+      }
+    ],
+    "unlisted": []
+  }
+}

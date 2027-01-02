@@ -1,0 +1,44 @@
+{
+  "pr": 740,
+  "commit": "4850609c0c8f9bd990a6a4ac33f843c4186b7458",
+  "input": "cb2cdd2ab9c04ad21d53889eb7445d990b45164a594cc584d3eac86f0b7492d3",
+  "effort": "high",
+  "attempts": [
+    {
+      "model": "claude-opus-5-6",
+      "seconds": 57
+    }
+  ],
+  "review": {
+    "items": [
+      {
+        "item": "D1",
+        "answer": "agree",
+        "why": "The ticket orders a wrapper with its own id, because reusing the SDK's skills id throws, and names both capability entries as the expected result. Hiding the empty `io.github.caelum29/skills` entry would mean not using the `ServerExtension` shape of ADR-0052, so there is no better alternative."
+      },
+      {
+        "item": "D2",
+        "answer": "agree",
+        "why": "The ticket's Key interfaces ask for skill resources \"as the SDK serves them\", including the resource template and `resources/read` of `SKILL.md`. Keeping the skill out of `resources/list` would need code against the SDK's default, and the two Widget views in `src/tools/widget-views.tool.ts` are untouched."
+      },
+      {
+        "item": "D3",
+        "answer": "agree",
+        "why": "The ticket orders this placeholder: one workflow, choosing between the three search tools. The 23 lines of `skills/calibre/SKILL.md` match the descriptions in `find-books`, `search-full-text`, `search-in-book` and `read-book.tool.ts`, and list no parameter map. Longer text with preconditions such as full-text indexing would repeat those descriptions, and #11 replaces the text anyway."
+      },
+      {
+        "item": "D4",
+        "answer": "stop",
+        "stopList": 4,
+        "why": "The change in `mcp-extensions.test.ts` is needed and stays exact, but `cover-board.tool.test.ts` goes from `toEqual` on the whole extensions map to a check of the `ui` entry alone, which is looser. For example, if the wrapper advertised `{ foo: 1 }` instead of the `{}` that D1 promises, no test would fail, because `mcp-extensions.test.ts` compares only the keys; the ticket expects assertions to change but does not order a looser one, so Artem would choose between the exact map with three entries and the narrowed check.",
+        "wayOut": "In `test/tools/cover-board.tool.test.ts`, restore the whole-map assertion with the new entries: `expect(connected.client.getServerCapabilities()?.extensions).toEqual({ \"io.modelcontextprotocol/ui\": { mimeTypes: [\"text/html;profile=mcp-app\"] }, \"io.github.caelum29/skills\": {}, \"io.modelcontextprotocol/skills\": { directoryRead: true } });`. Then change the D4 bullet to say that both assertions stay exact and only gain the two skills entries."
+      },
+      {
+        "item": "D5",
+        "answer": "agree",
+        "why": "The ticket orders an `Amended by` line in ADR-0013 with the status kept and no new ADR. The added paragraph only marks the missing hook as history, and serving the skill once a supported hook exists is what ADR-0013 already decided, so its decision is not changed."
+      }
+    ],
+    "unlisted": []
+  }
+}

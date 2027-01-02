@@ -1,0 +1,48 @@
+{
+  "pr": 752,
+  "commit": "c0e4a291bd128434577e44a91a4b8550ec9ede2d",
+  "input": "3568b418af4a9b6c5458678acf87a8e14c2306b5023fbb16f4d58bd46939e51c",
+  "effort": "high",
+  "attempts": [
+    {
+      "model": "claude-opus-5-6",
+      "seconds": 102
+    }
+  ],
+  "review": {
+    "items": [
+      {
+        "item": "D1",
+        "answer": "agree",
+        "why": "The ticket itself orders this: \"The view declares `availableDisplayModes` `inline` and `fullscreen`\", and ADR-0051 says the Reader offers `fullscreen`. Keeping the old `[\"inline\"]` assertion in `test/tools/widgets/reader.test.ts` would leave the pane undeclared, and the new assertion is still an exact `toEqual`, so the check is no weaker."
+      },
+      {
+        "item": "D2",
+        "answer": "stop",
+        "stopList": null,
+        "why": "The item understates what the canvas cap costs. By the formula in `draw()` of `src/tools/widgets/views/reader/reader.js`, a US Letter page at 400% of a 900 px view is 3600 x 4659 CSS px, so about 67 Mpx at a pixel ratio of 2, not 28. The 16 Mpx cap therefore halves the sharpness in each direction on a Retina screen. Artem would choose between this cap and a higher one from a wrong figure; the zoom steps and a cap as such are fine.",
+        "wayOut": "In the PR body, `## Deviations`, zoom limits bullet: replace \"(a 400% page on a 900 px view would be 28 Mpx at a pixel ratio of 2), so a zoomed page is drawn less sharp instead of failing\" with \"(a 400% US Letter page on a 900 px view would be about 67 Mpx at a pixel ratio of 2), so at a pixel ratio of 2 such a page is drawn at about half the screen's sharpness in each direction from 400%, and less reduced at 300%, instead of risking a canvas the browser cannot draw\". No code change."
+      },
+      {
+        "item": "D3",
+        "answer": "stop",
+        "stopList": null,
+        "why": "The wording is fine for a failed chunk, but `openFrom` in `src/tools/widgets/views/reader/reader.js` gives it to every failure of `openBook`, including pdf.js refusing the file. A password-protected PDF, which `src/app/show-book.ts` still opens with its page count unknown, now says \"Check that Calibre is running, then try again\" with a button that can never help, where `main` said \"Couldn't load the book's pages.\" The ticket gives the retry only to a \"failed chunk (Calibre stopped, timeout)\", and the PR's own Decision says only the first chunk failing gets it.",
+        "wayOut": "In `src/tools/widgets/views/reader/reader.js`, pass the retry from `openFrom` only when the first `readChunk(0, CHUNK)` failed: mark that error in `openBook` (for example `e.chunk = true` before rethrowing) and call `fail(e, e.chunk ? function () { openFrom(page); } : undefined)`. A rejection of `getDocument` then shows the existing \"Couldn't load the book's pages.\" with no button. Add a case to `test/tools/widgets/reader-comfort.test.ts` where the stub's `getDocument` rejects, expecting that text and a hidden `retry`, and run `pnpm widgets`."
+      },
+      {
+        "item": "D4",
+        "answer": "agree",
+        "why": "The alternative, searching only pages whose bytes have arrived, needs a byte-to-page map that pdf.js does not offer. ADR-0051 already has pdf.js fetch the whole file in the background, so reading page by page only changes the order of the fetches. The count still grows, and \"Searching… k of N pages\" says it is incomplete, as the ticket asks."
+      }
+    ],
+    "unlisted": [
+      {
+        "what": "The search does not use pdf.js find, which the ticket names (\"Search over the Book's text in the view (pdf.js find)\"). It is a matcher of its own (`pageText` and `scan` in `reader.js`) that looks for the literal lowercased query, and a word hyphenated over a line end is not found.",
+        "stopList": null,
+        "why": "On a printed page with \"program-\" at a line end and \"ming\" on the next line, `pageText` builds \"program- ming\", so searching \"programming\" misses it and can say \"No matches\" for a word that is there. This server's own Book text joins such words (`hyphenJoin` in `src/domain/book-text/normalise.ts`), so a word Claude quotes may not be found in the Reader. The body lists literal matching under Decisions but not that pdf.js find was replaced or that hyphenated words are missed; Artem would choose between pdf.js's own find controller and a matcher that at least joins these words.",
+        "wayOut": "In `pageText` of `src/tools/widgets/views/reader/reader.js`, join a line-end hyphen as `hyphenJoin` in `src/domain/book-text/normalise.ts` does: when the text so far ends in a letter plus `-`, U+2010, U+2011 or U+00AD at an item with `hasEOL` (also when the line end comes as a following empty item) and the next non-empty item starts with a lowercase letter, drop that hyphen and add no space, keeping `starts` in step so both halves are marked. Add a case to `test/tools/widgets/reader-comfort.test.ts` with items \"program-\" (`hasEOL`) and \"ming\", expecting `1 / 1` for \"programming\" and marks on both spans, and run `pnpm widgets`. Add to `## Deviations`: \"**The search is a matcher of our own, not pdf.js find, which the ticket names:** pdf.js's find controller is not in the `build/pdf.min.mjs` we inline. It ignores case, reads a line end as a space and joins a word hyphenated over a line end; it does not ignore accents or treat curly and straight quotes as the same. Alternative: inline pdf.js's viewer components for their find controller.\""
+      }
+    ]
+  }
+}

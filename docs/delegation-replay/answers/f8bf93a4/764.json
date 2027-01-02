@@ -1,0 +1,42 @@
+{
+  "pr": 764,
+  "commit": "c5e5b0507b8bf824570be0eddb5e9e77b6250626",
+  "input": "aa53d9a6f0b43eafae8886427c619091e3c07276b1303cc5a8c1f6e14a55c988",
+  "effort": "high",
+  "attempts": [
+    {
+      "model": "claude-opus-5-6",
+      "seconds": 58
+    }
+  ],
+  "review": {
+    "items": [
+      {
+        "item": "D1",
+        "answer": "agree",
+        "why": "With only the ticket's three values, a quote that PDF page 2 holds but whose text layer pdf.js dropped spans from would have to be told as `not found` or `none`, both false. `settleHighlight` in `views/reader/reader.js` already had `not marked` (checked in `reader-highlight.test.ts`), and `not known yet` covers the time before the page's text is read."
+      },
+      {
+        "item": "D2",
+        "answer": "agree",
+        "why": "Without `page_starts`, a Reader opened at PDF page 2 and turned to page 3 could not give the `calibre_read_book` offset the ticket asks for, since `calibre_show_book` gives `page_start` for the opened page only. ADR-0069 says a field in the answer of an app-only tool, read only by the Widget's view, is no change of a tool; here it sits in the JSON resource of `calibre_reader` and its `outputSchema` is unchanged."
+      },
+      {
+        "item": "D3",
+        "answer": "agree",
+        "why": "The alternative, fencing only the selection and its context, would send an Outline title, which is Book text, to the model bare. `formatPlaceLines` in `src/domain/widget/reader-text.ts` already fences the section, and `src/domain/book-text/long-value.ts` fences a title over 200 characters; the view takes that same limit from the server."
+      },
+      {
+        "item": "D4",
+        "answer": "agree",
+        "why": "The ticket names the fields but not their wording. Leaving out the Library would send `calibre_read_book` to the default Library when the Book is in another one, and leaving out `so far` would present a partial match count as final; the lines in `reader-state.js` match what the item quotes."
+      },
+      {
+        "item": "D5",
+        "answer": "agree",
+        "why": "Leaving the bug for another ticket loses: `lastInText` took the last match, and `formatShownBook` prints the quote after the page line, so a quote line `PDF page 4 of 5.` opened page 4 on a host that strips `structuredContent`. The Reader state reads its offset, Library and Book id through the same function, so it needs the fenced parts left out to be right; the tool's own result does not change."
+      }
+    ],
+    "unlisted": []
+  }
+}

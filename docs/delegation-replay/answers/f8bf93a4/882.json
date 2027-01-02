@@ -1,0 +1,27 @@
+{
+  "pr": 882,
+  "commit": "7280ab126f0e22b31b5245fd4de010c8080a430d",
+  "input": "8f6f40f77e3cc55324f633a713d6739094d8645d0dbb01b9ddcc5efc612224df",
+  "effort": "high",
+  "attempts": [
+    {
+      "model": "claude-opus-5-6",
+      "seconds": 43
+    }
+  ],
+  "review": {
+    "items": [
+      {
+        "item": "D1",
+        "answer": "agree",
+        "why": "The ticket's \"same converter\" no longer exists: under ADR-0049 `calibre_get_book` shows the stored HTML, and `shownLongText` converts nothing. The ticket allows \"plain text or Markdown\". The alternative, the Notes converter `htmlMarkdown`, loses because the card sets its text with `textContent`, so a human would read raw marks such as `A **practical** guide` and `[more](https://example.com/x)`. The dropped link address could not be clicked there anyway."
+      },
+      {
+        "item": "D2",
+        "answer": "agree",
+        "why": "The cap is the same `VIEW_CHARS` of 6,000 that `calibre_get_book` uses (`src/domain/book/long-text.ts`). Counting it on the HTML instead would cut a description for markup the human never sees. The existing mark tells the reader to call `calibre_get_book` with `full_comments=true`, which a human at the card cannot do, so pointing to Calibre is more useful. The new mark keeps the `[cut at … of … chars; ` form, so `holdsCutMark` still refuses it if it is pasted into a write."
+      }
+    ],
+    "unlisted": []
+  }
+}

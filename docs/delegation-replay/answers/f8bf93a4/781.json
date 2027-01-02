@@ -1,0 +1,22 @@
+{
+  "pr": 781,
+  "commit": "73b1a8e05275abf687aee3298c44d5d9bb26ece5",
+  "input": "271302a9e513cbb64e01dcec45edc4962c44af9eaf33f4fa6079d624802078c0",
+  "effort": "high",
+  "attempts": [
+    {
+      "model": "claude-opus-5-6",
+      "seconds": 37
+    }
+  ],
+  "review": {
+    "items": [
+      {
+        "item": "D1",
+        "answer": "agree",
+        "why": "The alternative is the ticket's section title alone. In a Book with two \"Exercises\" sections on one PDF page, opened in one of them, the view would have to guess which entry to mark, while the ticket wants the section that holds the offset. `section_index` is the position in the same `sections` list (`sectionHolding` in `src/domain/widget/reader-data.ts`, read by `showBook` in `reader.js`), and a field of an app-only tool's answer that only the view reads is no change of a tool under the ADR's \"What is no hit\"."
+      }
+    ],
+    "unlisted": []
+  }
+}

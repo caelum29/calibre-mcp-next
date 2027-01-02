@@ -1,0 +1,39 @@
+{
+  "pr": 753,
+  "commit": "63544b0ee24674709b2c4a2c4a082f5c9fb6bff2",
+  "input": "eac7632d920f103e608d555e19c7f25ffd389ee5018b192ed2d43e0389dab5d0",
+  "effort": "high",
+  "attempts": [
+    {
+      "model": "claude-opus-5-6",
+      "seconds": 61
+    }
+  ],
+  "review": {
+    "items": [
+      {
+        "item": "D1",
+        "answer": "agree",
+        "why": "The alternative is the ticket's narrower rule: only whitespace, line breaks and hyphens at line ends. `pageText` in `reader.js` already lowercases the text and turns a line end into a space, so a strict rule needs extra code and could miss `well-known` when it is broken after its own hyphen. The cost is a rare wrong mark (`resign` on `re-sign`), still one match on the opened page, and nothing is saved."
+      },
+      {
+        "item": "D2",
+        "answer": "agree",
+        "why": "The alternative is to count the raw string and refuse or echo a blank one. That would refuse a 300-character quote for a trailing newline, or promise a mark for `\"   \"` that the Reader cannot make. The ticket's limit holds: `src/app/show-book.ts` refuses 301 characters after the trim, and the tests cover 300, 301 and blank."
+      },
+      {
+        "item": "D3",
+        "answer": "agree",
+        "why": "The ticket orders a refusal that says the limit and a text result that says the Reader will mark the quote, but gives no wording. The alternative is to echo the raw quote, which loses: a line break in it could start a line of its own, and the view reads its values from text lines on a host that strips `structuredContent` (`quoteInText` in `reader.js`)."
+      },
+      {
+        "item": "D4",
+        "answer": "stop",
+        "stopList": null,
+        "why": "With `counted the ships` highlighted, a human who searches `ships` sees `1 / 2` in the find bar but no orange mark, because `markHits` in `reader.js` drops a match that lies inside the quote. `showHit` does not scroll to a match either, so the search looks broken, while before this PR the current match was always marked. Artem would choose between the quote's colour winning and the human's active search staying visible on top of the quote; the ticket's \"the mark stays on that page\" also holds with the second.",
+        "wayOut": "In `markHits` of `src/tools/widgets/views/reader/reader.js`, always draw a search match over its whole range and split the quote around it. The part inside the quote gets both classes (`hit quote`, or `hit current quote`) and keeps `quote: true`, so `layer.mark` and the status `found` still work when a match covers the whole quote. In `reader.css`, move the `mark.quote` rule above the `mark.hit` rules, so a match shows yellow or orange and the rest of the quote stays blue. Regenerate `src/tools/widgets/generated.ts`. Add a test to `test/tools/widgets/reader-highlight.test.ts`: open page 2 with `counted the ships`, search `ships`, and expect the first `ships` to carry `hit current` while `counted` keeps `quote`; after the search is cleared the whole quote is `quote` again. Change the D4 bullet to: \"A search match that overlaps the quote is drawn over it in the search's colour; the rest of the quote keeps its own, and the whole quote shows again when the search is closed.\""
+      }
+    ],
+    "unlisted": []
+  }
+}

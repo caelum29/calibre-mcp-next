@@ -1,0 +1,37 @@
+{
+  "pr": 782,
+  "commit": "6d83a03ce974bd7576e0ea1f8960256edee923ce",
+  "input": "96db6e37c183ac85874eeaebef0a29ae70117f18446ca777b47b6d5b4890e486",
+  "effort": "high",
+  "attempts": [
+    {
+      "model": "claude-opus-5-6",
+      "seconds": 50
+    }
+  ],
+  "review": {
+    "items": [
+      {
+        "item": "D1",
+        "answer": "agree",
+        "why": "The Agent Brief of #761 names `playwright-core` with `channel: \"chrome\"` and calls it \"an approved dependency\", so under ADR-0069 it is no hit on stop-list 1. `package.json` adds it only under devDependencies, and `scripts/lib/reader-browser.mts` launches the installed Chrome. The alternative, full `playwright` with its own browser download, is what the brief rules out."
+      },
+      {
+        "item": "D2",
+        "answer": "agree",
+        "why": "The ticket requires exit 1 when \"the wait times out\" but gives no value, so some limit is needed; `STEP_TIMEOUT_MS` in `scripts/lib/reader-browser.mts` is 90 s. A shorter limit such as 30 s would report a stuck view sooner, but the search reads every page (414 in the evidence run) and could fail falsely on a loaded Mac. It is one constant, cheap to change."
+      },
+      {
+        "item": "D3",
+        "answer": "agree",
+        "why": "The ticket asks for `--width` but names no default, and `widthIn` in `scripts/lib/reader-browser.mts` applies 700 px inline, 1200 px in the pane, and `--width` to both, as the item says. A default under 600 px would start with the Outline closed (`WIDE = 600` in `reader.js`), so `--outline` would change more. But no doc in the repo gives a real host width to prefer, and `--width 480` shows that case."
+      },
+      {
+        "item": "D4",
+        "answer": "agree",
+        "why": "The first acceptance criterion of #761 is that page 40 is drawn \"with a text layer\", and that layer is transparent in the screenshot (`color:transparent` in `reader.css`). Without the line `text layer: 211 spans` from `formatReport`, a run could not show that the criterion is met, so leaving it out loses."
+      }
+    ],
+    "unlisted": []
+  }
+}

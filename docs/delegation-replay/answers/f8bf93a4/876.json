@@ -1,0 +1,58 @@
+{
+  "pr": 876,
+  "commit": "0a3cc9e62a2cc8d0b53cbb5fb266f2a77c041d25",
+  "input": "83f2dae27842539aa5fdf9674a10c561cdf09cfb9f9dcae194b9c1e4ec12487e",
+  "effort": "high",
+  "attempts": [
+    {
+      "model": "claude-opus-5-6",
+      "seconds": 138
+    }
+  ],
+  "review": {
+    "items": [
+      {
+        "item": "D1",
+        "answer": "stop",
+        "stopList": null,
+        "why": "The ticket keeps this choice for Artem: \"crossing the cap needs Artem's decision typed in the thread\", and the PR cites no such decision. The catalog is only 302 characters over 90,000 and the body says no description was trimmed, although the description of calibre_merge_books repeats what its Preview and refusal texts already say; Artem would choose between a shorter text under the old cap and a raise to 95,000.",
+        "wayOut": "Set MAX_CATALOG_CHARS in test/catalog/catalog-lint.ts back to 90_000, drop its new history line, and trim src/tools/merge-books.tool.ts until tools/list is at most 90,000 (about 350 characters, counting the 44 that the way out of D7 adds back). In the description: drop \", as Calibre's own merge does\"; drop \"(each format and Field that changes, how the Books differ, what is lost)\"; drop \"A confirmation expires, and is refused when a Book changed after the Preview.\" (the Preview text says it); replace \"clients that can ask the user show them the whole merge and run it on their answer; in other clients the first call returns\" with \"unless the client asks them itself, the first call returns\". In the parameters: drop \"Clients that ask the user themselves never need it.\" from confirmation; drop \", the target_id calibre_find_duplicates gives\" from target_id; shorten \"the one whose values count first at the front\" to \"in order of precedence\" in source_ids. Report the new size in the PR body and remove this Deviation."
+      },
+      {
+        "item": "D2",
+        "answer": "agree",
+        "why": "The alternative is to leave the line out. Then a human who confirms a merge of Book 12 before #495 loses data/errata.txt and the custom column values to the trash without being told; the ticket puts merging them out of scope, and src/domain/write/book-merge-text.ts says the loss in both channels."
+      },
+      {
+        "item": "D3",
+        "answer": "agree",
+        "why": "The alternative is to copy Calibre exactly: write the same Comments twice and replace the authors \"Unknown, Anne\". ADR-0043 wants a re-run to finish only the rest, the ported Old test joins distinct Comments only, and the ticket's property says the plan never drops a filled Target Book value, so src/domain/write/merge-rules.ts follows them and loses no text or author."
+      },
+      {
+        "item": "D4",
+        "answer": "stop",
+        "stopList": null,
+        "why": "Sending the calendar day is right, since docs/research/write-path.md section 9 shows set-fields moves a 1st either way, but \"as for calibre_update_book\" holds only for the write: that tool reports the stored day from the answer (fieldDiff in src/app/update-book.ts), while src/app/merge-books.ts discards the answer. A human who confirmed 1997-03-01 gets 1997-03-02, the Source Book with the right day is in the trash, and the result says only \"write pubdate\"; Artem would choose between a silent shift and one the result names.",
+        "wayOut": "In src/app/merge-books.ts, keep the answer of writes.setFields in the fields step: when changes.pubdate was sent and calendarDay of the stored pubdate differs from it, put the stored day on the done step (for example storedPubdate on the fields MergeStep in src/domain/write/book-merge.ts). In stepWords of src/domain/write/book-merge-text.ts, name it in that step: \"pubdate (Calibre stored 1997-03-02, not 1997-03-01)\". steps_done carries the same words, so the outputSchema does not grow. Add a use-case test with a shifted answer, and say in this Deviation that the result names the stored day."
+      },
+      {
+        "item": "D5",
+        "answer": "agree",
+        "why": "The alternative is ADR-0049's diff, which shows the old Comments and the start of the new ones. That diff serves a write that replaces the Comments; a merge only adds after the Target Book's own text, so the first 120 characters would usually repeat what the Book already has, and whole Comments would put long fenced Book text in the form the human answers."
+      },
+      {
+        "item": "D6",
+        "answer": "agree",
+        "why": "The alternative is fact objects as in calibre_find_duplicates, which would take the outputSchema past the 1,500 budget of ADR-0010 (it is at 1,493). Both channels carry the same facts, as the ticket asks, and the next call needs only target_id, source_ids and confirmation, which stay fields of their own."
+      },
+      {
+        "item": "D7",
+        "answer": "stop",
+        "stopList": 5,
+        "why": "The ticket orders only that \"calibre_find_duplicates' group line now names calibre_merge_books\"; no sentence orders a new description of that tool. The new text is also untrue for a client that reads structuredContent, as Claude Code does (ADR-0010): with writes on, writes_off_note is null and no other field says how to merge a group, so the model loses the steps the old description gave. The skill edit is needed, since its old text said this server does not merge Books.",
+        "wayOut": "In src/tools/find-duplicates.tool.ts, put the old sentence back in the description: 'Changes nothing: merge a group in Calibre with \"Merge book records\", deleting the other records.' in place of \"Changes nothing: the result says how to merge a group.\" Keep the new merge line of the result and the edit of skills/calibre/references/duplicates.md, and cut this Deviation down to the skill edit."
+      }
+    ],
+    "unlisted": []
+  }
+}

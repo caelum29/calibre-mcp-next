@@ -1,0 +1,24 @@
+{
+  "pr": 1007,
+  "commit": "27141090eb806b81e2dfbc7eed9cca12df7564e1",
+  "input": "a69e08731377ca73ceef9a3ca6fb8b22c5e6669526f56bdc46fbc152933c5091",
+  "effort": "high",
+  "attempts": [
+    {
+      "model": "claude-opus-5-6",
+      "seconds": 33
+    }
+  ],
+  "review": {
+    "items": [
+      {
+        "item": "D1",
+        "answer": "stop",
+        "stopList": 4,
+        "why": "Ticket #981 orders the new check without exceptions: with the gate off, \"a result that names a write tool must also name `CALIBRE_MCP_ENABLE_WRITE`\". The PR removes the words \"calibre_merge_books once writes are on\" before matching (`UNEXPLAINED_WORDS` in `test/catalog/tool-names.ts`), for any tool's result. So a gate-off `calibre_find_duplicates` run with a Duplicate group names the absent `calibre_merge_books`, never says which setting lists it, and passes. The ticket's premise \"Every scenario passes today\" is false, so Artem has to choose: name the setting in `DUPLICATES_WRITES_OFF_NOTE` (`src/domain/curation/duplicate-run-text.ts`), as the note in `check-run-text.ts` does, or accept a standing exception in the check. The session cannot settle it: without the exception the check fails the catalog, and the ticket puts the texts that explain the Write gate out of scope and lets existing assertions change only where they test Toolsets, while `test/domain/curation/duplicate-run-text.test.ts` pins this note word for word.",
+        "wayOut": null
+      }
+    ],
+    "unlisted": []
+  }
+}
