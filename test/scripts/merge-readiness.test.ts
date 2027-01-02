@@ -245,3 +245,107 @@ describe("mergeReadiness: which closing line lets a delegation line count (#1010
     expect(delegatedDecision(closes)).toEqual([expect.stringContaining("because the body closes no issue")]);
   });
 });
+
+const OPEN_RUN = "Open tier: PASS, every verdict as frozen: 1 of 13 Golden figures clean, 3 of 3 negative pages empty";
+const LOCAL_RUN = "Local tier: 4 of 34 Golden figures clean, before 4 of 34: 0 worse and 0 better";
+const LOCAL_TABLE = "| n | Book | Figure | before | after | change |\n| --- | --- | --- | --- | --- | --- |\n| 1 | x |";
+const GOLDEN_RUN = `## Figures golden set\n\n${OPEN_RUN}\n\n${LOCAL_RUN}\n\n${LOCAL_TABLE}\n`;
+const lacks = (what: string, file = "src/domain/figures/captions.ts") =>
+  `${file} is Figures code, and the body has no ${what}: run \`pnpm figures:golden\` on the Mac with FIGURES_LOCAL_TIER set and paste what it prints, outside a code block`;
+const NO_OPEN = lacks("`Open tier: PASS` line under `## Figures golden set`");
+const NO_LOCAL = lacks("`Local tier:` line with its table under `## Figures golden set`");
+
+/** The problems of a reviewed PR that changes `file` and holds `run` in its body. */
+function changing(file: string, run = "") {
+  const { root } = repo();
+  const body = `${bodyFor(commit(root, file))}\n${run}`;
+  return mergeReadiness({ body, head: "HEAD", base: ORIGIN_MAIN, cwd: root });
+}
+
+describe("mergeReadiness: the golden run of a PR that changes Figures code (#964)", () => {
+  it("refuses a body without the run", () => {
+    expect(changing("src/domain/figures/captions.ts")).toEqual({ problems: [NO_OPEN, NO_LOCAL], gitFailed: false });
+  });
+
+  it("has no problem with the open tier's result and the local table", () => {
+    expect(changing("src/domain/figures/captions.ts", GOLDEN_RUN).problems).toEqual([]);
+  });
+
+  it.each([
+    "src/figures.module.ts",
+    "src/app/list-figures.ts",
+    "src/app/ports/figure-source.ts",
+    "src/tools/figures/get-figures.tool.ts",
+  ])("counts %s as Figures code", (file) => {
+    expect(changing(file).problems).toHaveLength(2);
+  });
+
+  it.each(["src/app/configure.ts", "test/domain/figures/captions.test.ts", "docs/figures.md", "scripts/figures.mts"])(
+    "asks for nothing when a PR changes %s",
+    (file) => {
+      expect(changing(file).problems).toEqual([]);
+    },
+  );
+
+  it.each([
+    ["was skipped", "Open tier: skipped: no book file of Test library 10 at /x.pdf"],
+    ["failed", "Open tier: FAIL, 1 worse and 0 better: 0 of 13 Golden figures clean, 3 of 3 negative pages empty"],
+  ])("refuses an open tier that %s", (_label, line) => {
+    expect(changing("src/domain/figures/captions.ts", GOLDEN_RUN.replace(OPEN_RUN, line)).problems).toEqual([NO_OPEN]);
+  });
+
+  it.each([
+    ["was skipped", GOLDEN_RUN.replace(LOCAL_RUN, "Local tier: skipped: no book file of Magazines 28 at /x.pdf")],
+    ["lost its table", GOLDEN_RUN.replace(LOCAL_TABLE, "")],
+  ])("refuses a local tier that %s", (_label, run) => {
+    expect(changing("src/domain/figures/captions.ts", run).problems).toEqual([NO_LOCAL]);
+  });
+
+  it("reads no run in a code block or in another section", () => {
+    const elsewhere = `\`\`\`text\n${GOLDEN_RUN}\`\`\`\n\n${GOLDEN_RUN.replace("golden set", "notes")}`;
+    expect(changing("src/domain/figures/captions.ts", elsewhere).problems).toEqual([NO_OPEN, NO_LOCAL]);
+  });
+
+  it("counts a file changed before the code review, and one the PR removed", () => {
+    const { root } = repo();
+    commit(root, "src/domain/figures/captions.ts");
+    git(root, "push", "-q", "origin", "HEAD:main");
+    git(root, "fetch", "-q");
+    git(root, "rm", "-q", "src/domain/figures/captions.ts");
+    git(root, "commit", "-q", "-m", "remove");
+    const body = bodyFor(commit(root, "src/b.ts"));
+    expect(mergeReadiness({ body, head: "HEAD", base: ORIGIN_MAIN, cwd: root }).problems).toEqual([NO_OPEN, NO_LOCAL]);
+  });
+
+  it("leaves out Figures code that only the base changed", () => {
+    const { root, reviewed } = repo();
+    git(root, "switch", "-q", "main");
+    commit(root, "src/domain/figures/captions.ts");
+    git(root, "push", "-q", "origin", "main");
+    git(root, "switch", "-q", "feature");
+    expect(mergeReadiness({ body: bodyFor(reviewed), head: "HEAD", base: ORIGIN_MAIN, cwd: root }).problems).toEqual(
+      [],
+    );
+  });
+
+  it("asks for it beside a review that does not cover the head", () => {
+    const { root, reviewed } = repo();
+    commit(root, "src/domain/figures/captions.ts");
+    expect(mergeReadiness({ body: bodyFor(reviewed), head: "HEAD", base: ORIGIN_MAIN, cwd: root }).problems).toEqual([
+      changedAt("src/domain/figures/captions.ts", reviewed),
+      NO_OPEN,
+      NO_LOCAL,
+    ]);
+  });
+
+  it("says git failed for a base with no history in common, whose files it cannot compare", () => {
+    const { root, reviewed } = repo();
+    git(root, "switch", "-q", "--orphan", "elsewhere");
+    const base = commit(root, "other.md");
+    git(root, "switch", "-q", "feature");
+    expect(mergeReadiness({ body: bodyFor(reviewed), head: "HEAD", base, cwd: root })).toEqual({
+      problems: [expect.stringMatching(/^git could not list the files the PR changes: fatal: .*no merge base$/)],
+      gitFailed: true,
+    });
+  });
+});

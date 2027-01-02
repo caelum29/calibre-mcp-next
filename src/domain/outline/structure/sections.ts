@@ -1,11 +1,10 @@
 // Section spans of a book's extracted text (#695): level, title, parent and range per span, from
 // one Outline source placed once (#127). Precedence: PDF outline, else EPUB TOC, else the chapter
-// detectors. The index adds a matter kind per span on top (never embedded, #620). Pure and SDK-free.
+// detectors. Pure and SDK-free.
 
 import { scanPageStarts } from "../../book-text/page-offsets.js";
 import { detectChapters, type DetectOptions } from "../chapters.js";
 import type { EpubToc } from "../epub-toc.js";
-import { BODY_KIND, MATTER_KINDS, type MatterKind } from "./matter-kind.js";
 import { findTitleLine, type OutlineEntry, type TitleLines } from "../pdf-outline.js";
 import { MAX_SECTION_LEVEL } from "../section-depth.js";
 
@@ -29,12 +28,6 @@ export interface SectionRange {
   parent: number | null;
 }
 
-/** A section as the index stores it: its range and the matter kind of the chunks it covers. */
-export interface SectionSpan extends SectionRange {
-  /** The kind of the chunks covering most of the span (one classifier, #605). */
-  matterKind: MatterKind;
-}
-
 /** The spans one Outline source placed, in document order. */
 export interface PlacedSections {
   source: SectionSource;
@@ -42,9 +35,9 @@ export interface PlacedSections {
 }
 
 /** All spans of one book in document order; `source` is null when no structure was found. */
-export interface BookSections<S extends SectionRange = SectionRange> {
+export interface BookSections {
   source: SectionSource | null;
-  sections: S[];
+  sections: SectionRange[];
 }
 
 /** Longest stored title: a run-away outline entry must not bloat every row. */
@@ -58,17 +51,6 @@ interface Placed {
   start: number;
   /** Offset of the heading's last line: `start` unless the heading is split. */
   last: number;
-}
-
-interface ChunkRange {
-  charStart: number;
-  charEnd: number;
-}
-
-/** The book's chunk spans and the matter kind of each (parallel arrays). */
-export interface ChunkMatter {
-  chunks: readonly ChunkRange[];
-  kinds: readonly MatterKind[];
 }
 
 /**
@@ -94,14 +76,6 @@ export function bookSections(text: string, structure: DetectOptions): BookSectio
   const picked = pick();
   if (!picked) return { source: null, sections: [] };
   return { source: picked.source, sections: nest(text.length, inOrder(picked.placed)) };
-}
-
-/**
- * The spans with the matter kind of each: `matter` holds the book's chunk spans and their kinds
- * from `matterKinds`, so a span's kind always agrees with the chunks it covers.
- */
-export function withMatterKinds(placed: BookSections, matter: ChunkMatter): BookSections<SectionSpan> {
-  return { ...placed, sections: placed.sections.map((s) => ({ ...s, matterKind: majorityKind(s, matter) })) };
 }
 
 /** Outline entries → offsets: the entry's page start, snapped to its title line on that page. */
@@ -196,43 +170,4 @@ function nest(textLength: number, items: readonly Placed[]): SectionRange[] {
     open.push(out.length - 1);
   }
   return out;
-}
-
-/** Chunks are sorted by start: index of the first one that ends past `offset` (binary search). */
-function firstChunkEndingAfter(chunks: readonly ChunkRange[], offset: number): number {
-  let lo = 0;
-  let hi = chunks.length;
-  while (lo < hi) {
-    const mid = (lo + hi) >> 1;
-    const c = chunks[mid];
-    if (c && c.charEnd <= offset) lo = mid + 1;
-    else hi = mid;
-  }
-  return lo;
-}
-
-/**
- * The matter kind covering most of the span's characters, from the chunks' kinds. Classifying a
- * whole section with `classifyChunk` would misfire: its prose guard and legal-wording test are
- * tuned for chunk-sized text. Ties go to the earlier kind in MATTER_KINDS (body first).
- */
-function majorityKind(span: ChunkRange, matter: ChunkMatter): MatterKind {
-  const { chunks, kinds } = matter;
-  const chars = new Map<MatterKind, number>();
-  for (let i = firstChunkEndingAfter(chunks, span.charStart); i < chunks.length; i++) {
-    const c = chunks[i];
-    if (c === undefined || c.charStart >= span.charEnd) break;
-    const overlap = Math.min(c.charEnd, span.charEnd) - Math.max(c.charStart, span.charStart);
-    const kind = kinds[i] ?? BODY_KIND;
-    if (overlap > 0) chars.set(kind, (chars.get(kind) ?? 0) + overlap);
-  }
-  // No overlapping chunk (a span past a truncated or unchunked tail) means no evidence; body is
-  // the classifier's own default, so such a span is labelled like ordinary text.
-  let best: MatterKind = BODY_KIND;
-  let bestChars = 0;
-  for (const k of MATTER_KINDS) {
-    const n = chars.get(k) ?? 0;
-    if (n > bestChars) [best, bestChars] = [k, n];
-  }
-  return best;
 }
