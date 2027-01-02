@@ -5,7 +5,15 @@ import { resolve } from "node:path";
 
 import type { BookFile, Extraction } from "./extraction.js";
 import type { GoldenBook, GoldenSet, Verdict } from "./golden-set.js";
-import { compareVerdicts, isClean, scoreFigure, scoreNegativePage, type Change } from "./score.js";
+import {
+  compareVerdicts,
+  isClean,
+  scoreFigure,
+  scoreNegativePage,
+  NOT_COMPUTED,
+  type Change,
+  type RunVerdict,
+} from "./score.js";
 
 /** A tier: its set and the folder its file paths start from. */
 export interface Tier {
@@ -31,17 +39,22 @@ interface Row {
   /** Whether every check of it is right, before and now. */
   cleanBefore: boolean;
   clean: boolean;
+  /** Whether its crop was left out of the comparison. */
+  noCrop: boolean;
 }
 interface Run {
   figures: Row[];
   pages: Row[];
+  /** One line per Book the extraction has no code for. */
+  notRun: string[];
 }
 
-const fileOf = ({ root }: Tier, { library, book, format, file }: GoldenBook): BookFile => ({
-  library,
-  book,
-  format,
-  path: resolve(root, file),
+const fileOf = ({ root }: Tier, golden: GoldenBook): BookFile => ({
+  library: golden.library,
+  book: golden.book,
+  format: golden.format,
+  path: resolve(root, golden.file),
+  pages: new Set(golden.format === "pdf" ? golden.figures.map(({ page }) => page) : []),
 });
 
 /** Why `extraction` cannot run `tier`, or undefined when it can. */
@@ -49,7 +62,7 @@ export function skipReason(tier: Tier, extraction: Extraction): string | undefin
   return tier.set.books.map((book) => extraction.missing(fileOf(tier, book))).find((reason) => reason !== undefined);
 }
 
-const inWords = ({ found, caption, crop, entries }: Verdict) =>
+const inWords = ({ found, caption, crop, entries }: RunVerdict) =>
   found ? `Caption ${caption}, crop ${crop}, entries ${entries}` : `not found, entries ${entries}`;
 
 const pageChange = (before: Verdict["entries"], after: Verdict["entries"]): Change => {
@@ -59,11 +72,17 @@ const pageChange = (before: Verdict["entries"], after: Verdict["entries"]): Chan
 
 /** Asks the extraction for each Book file once and compares what it gives with the frozen verdicts. */
 async function runTier(tier: Tier, extraction: Extraction): Promise<Run> {
-  const run: Run = { figures: [], pages: [] };
+  const run: Run = { figures: [], pages: [], notRun: [] };
   // one Book after another: the files reach 56 MB, and each is read by programs of its own
   for (const golden of tier.set.books) {
-    const extracted = await extraction.figuresOf(fileOf(tier, golden));
     const book = `${golden.library} ${golden.book}`;
+    const file = fileOf(tier, golden);
+    const reason = extraction.unsupported(file);
+    if (reason !== undefined) {
+      run.notRun.push(`- not run: ${book}, ${golden.figures.length} Golden figures: ${reason}`);
+      continue;
+    }
+    const extracted = await extraction.figuresOf(file);
     for (const figure of golden.figures) {
       const now = scoreFigure(figure, extracted);
       run.figures.push({
@@ -75,6 +94,7 @@ async function runTier(tier: Tier, extraction: Extraction): Promise<Run> {
         change: compareVerdicts(figure.frozen, now),
         cleanBefore: isClean(figure.frozen),
         clean: isClean(now),
+        noCrop: now.crop === NOT_COMPUTED,
       });
     }
     for (const { n, page, frozen } of golden.format === "pdf" ? golden.negativePages : []) {
@@ -88,6 +108,7 @@ async function runTier(tier: Tier, extraction: Extraction): Promise<Run> {
         change: pageChange(frozen, now),
         cleanBefore: frozen === "ok",
         clean: now === "ok",
+        noCrop: false,
       });
     }
   }
@@ -99,13 +120,19 @@ const counted = (rows: readonly Row[]) => {
   return `${count("worse")} worse and ${count("better")} better`;
 };
 
+/** Ends a tier's first line with how many crops it did not compare; nothing when it compared them all. */
+const notCompared = (rows: readonly Row[]) => {
+  const crops = rows.filter((row) => row.noCrop).length;
+  return crops === 0 ? "" : `; ${crops} crops not computed yet, left out (#967)`;
+};
+
 const REFREEZE = ". Freeze the new verdict in the set's file and give the reason in the PR";
 
 /** The open tier: passes only when it ran and every verdict is the frozen one. */
 export async function reportOpenTier(tier: Tier, extraction: Extraction): Promise<TierReport> {
   const skipped = skipReason(tier, extraction);
   if (skipped !== undefined) return { pass: false, lines: [`Open tier: skipped: ${skipped}`] };
-  const { figures, pages } = await runTier(tier, extraction);
+  const { figures, pages, notRun } = await runTier(tier, extraction);
   const clean = `${figures.filter((row) => row.clean).length} of ${figures.length} Golden figures clean`;
   const empty = `${pages.filter((row) => row.clean).length} of ${pages.length} negative pages empty`;
   const named = [
@@ -119,18 +146,19 @@ export async function reportOpenTier(tier: Tier, extraction: Extraction): Promis
     ({ n, book, place, before, after, change }) =>
       `- ${n}, ${book}, ${place} is ${change}: ${before} → ${after}${change === "better" ? REFREEZE : ""}`,
   );
-  return { pass, lines: [`Open tier: ${verdict}: ${clean}, ${empty}`, ...details] };
+  return { pass, lines: [`Open tier: ${verdict}: ${clean}, ${empty}${notCompared(figures)}`, ...notRun, ...details] };
 }
 
 /** The local tier: each figure before (the frozen verdict) and after, named by Book id and Figure label only. */
 export async function reportLocalTier(tier: Tier, extraction: Extraction): Promise<string[]> {
   const skipped = skipReason(tier, extraction);
   if (skipped !== undefined) return [`Local tier: skipped: ${skipped}`];
-  const { figures } = await runTier(tier, extraction);
+  const { figures, notRun } = await runTier(tier, extraction);
   const clean = figures.filter((row) => row.clean).length;
   const cleanBefore = figures.filter((row) => row.cleanBefore).length;
   return [
-    `Local tier: ${clean} of ${figures.length} Golden figures clean, before ${cleanBefore} of ${figures.length}: ${counted(figures)}`,
+    `Local tier: ${clean} of ${figures.length} Golden figures clean, before ${cleanBefore} of ${figures.length}: ${counted(figures)}${notCompared(figures)}`,
+    ...notRun,
     "",
     "| n | Book | Figure | before | after | change |",
     "| --- | --- | --- | --- | --- | --- |",

@@ -42,7 +42,7 @@ describe("the open tier's file", () => {
     const answers = fromAnswers([OLD_ANSWERS]);
     const scored = await Promise.all(
       loadGoldenSet(OPEN_TIER).books.map(async ({ figures, ...book }) => {
-        const extracted = await answers.figuresOf({ ...book, path: "" });
+        const extracted = await answers.figuresOf({ ...book, path: "", pages: new Set() });
         return figures.map((figure) => ({ n: figure.n, old: figure.old, now: scoreFigure(figure, extracted) }));
       }),
     );

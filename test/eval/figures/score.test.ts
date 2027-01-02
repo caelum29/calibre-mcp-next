@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { ExtractedFigure } from "./extraction.js";
 import type { GoldenFigure, Verdict } from "./golden-set.js";
 import { compareVerdicts, scoreFigure } from "./score.js";
+import { CROP_VERDICTS, isClean, NOT_COMPUTED } from "./score.js";
 
 const CLEAN: Verdict = { found: true, caption: "exact", crop: "ok", entries: "ok" };
 const NOT_FOUND: Verdict = { found: false, caption: "none", crop: "none", entries: "wrong" };
@@ -97,6 +98,30 @@ describe("scoreFigure: the crop", () => {
 
   it("is none for an entry that has no box", () => {
     expect(scoreFigure(golden, [{ ...entry, box: undefined }])).toEqual({ ...CLEAN, crop: "none" });
+  });
+});
+
+describe("a crop that is not computed yet", () => {
+  const notComputed = scoreFigure(golden, [{ ...entry, box: NOT_COMPUTED }]);
+
+  it("is said of an entry whose kind has no crop yet, and is not clean", () => {
+    expect([notComputed, isClean(notComputed)]).toEqual([{ ...CLEAN, crop: "not computed" }, false]);
+  });
+
+  it.each(CROP_VERDICTS)("is neither worse nor better than a frozen crop %s", (crop) => {
+    expect(compareVerdicts({ ...CLEAN, crop }, notComputed)).toBe("same");
+  });
+
+  it("is a lost crop for a Golden figure that one raster shows", () => {
+    expect(scoreFigure({ ...golden, raster: true }, [{ ...entry, box: NOT_COMPUTED }]).crop).toBe("none");
+  });
+
+  it("leaves the other checks in the comparison", () => {
+    const lost = scoreFigure(golden, [{ ...entry, caption: "A pot", box: NOT_COMPUTED }]);
+    expect([compareVerdicts(CLEAN, lost), compareVerdicts({ ...CLEAN, caption: "prefix" }, notComputed)]).toEqual([
+      "worse",
+      "better",
+    ]);
   });
 });
 
