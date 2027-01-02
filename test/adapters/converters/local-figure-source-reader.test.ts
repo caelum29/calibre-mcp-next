@@ -140,13 +140,14 @@ describe.skipIf(process.platform === "win32")("the Figure source reader, when po
     });
   });
 
-  it.each([
+  it.each<[string, string, number?]>([
     ["fails", "exit 1"],
+    ["fails in time", "exit 1", 20_000],
     ["is out of time", "exec sleep 20"],
-  ])("leaves the layout out when only that run %s", async (name, pdftotext) => {
+  ])("leaves the layout out when only that run %s", async (name, pdftotext, totalMs) => {
     const { converters } = standIns(`layout-${name.replaceAll(" ", "-")}`, { pdftotext });
     const reader = createLocalFigureSourceReader({ converters, timeoutMs: 2000 });
-    expect(await reader.read({ file, pageText: BARE_LABELS })).toEqual({
+    expect(await reader.read({ file, pageText: BARE_LABELS, totalMs })).toEqual({
       ok: true,
       value: { pageText: BARE_LABELS, rasters: ONE_RASTER, layout: undefined },
     });
