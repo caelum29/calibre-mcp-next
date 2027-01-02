@@ -27,10 +27,11 @@ function shelf(bytes = new Uint8Array([1, 2, 3])): FakeContentServer {
 }
 
 /** The ports over `server`, and the Handle of its PDF as calibre_show_book issues it. */
-async function over(server = shelf()) {
+async function over(server = shelf(), pdf = "One\fTwo\f", opened: { offset?: number } = {}) {
   const served = await server.formatRange(file, { start: 0, length: 1 });
-  const handle = issueReaderHandle(signer, { ...file, version: served.ok ? served.value.version : '"none"', page: 1 });
-  const texts = new FakeBookTextSource({ "My_Books/42": { pdf: "One\fTwo\f" } });
+  const version = served.ok ? served.value.version : '"none"';
+  const handle = issueReaderHandle(signer, { ...file, version, page: 1, ...opened });
+  const texts = new FakeBookTextSource({ "My_Books/42": { pdf } });
   const ports: ReaderDataPorts = { server, texts, signer };
   return { ports, server, handle };
 }
@@ -79,5 +80,35 @@ describe("readerData", () => {
     const { ports, server, handle } = await over();
     server.failCoverWith(down);
     expect(await readerData(ports, { handle })).toMatchObject({ ok: true, value: { cover: null, pageCount: 2 } });
+  });
+});
+
+describe("readerData on a PDF whose Book text has no page breaks (#971)", () => {
+  const prose = "The keeper counted the ships that passed in the night.\n".repeat(20);
+  const unpaged = `Chapter 1\n${prose}\nChapter 2\n${prose}`;
+
+  // a Handle with an offset was issued while the Book text still had its page breaks
+  it.each([{ opened: {} }, { opened: { offset: 30 } }])(
+    "knows no pages, sections, section or offset share, opened at $opened",
+    async ({ opened }) => {
+      const { ports, handle } = await over(shelf(), unpaged, opened);
+      expect(await readerData(ports, { handle })).toMatchObject({
+        ok: true,
+        value: {
+          pageCount: null,
+          pageStarts: [],
+          sections: [],
+          section: null,
+          sectionIndex: null,
+          offsetShare: null,
+          page: 1,
+        },
+      });
+    },
+  );
+
+  it("counts the one page of a text that ends in its page break", async () => {
+    const { ports, handle } = await over(shelf(), "One page.\f");
+    expect(await readerData(ports, { handle })).toMatchObject({ ok: true, value: { pageCount: 1, pageStarts: [0] } });
   });
 });
