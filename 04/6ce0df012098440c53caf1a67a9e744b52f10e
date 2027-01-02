@@ -1,0 +1,27 @@
+test/domain/passages/excerpt-window.test.ts
+  s_7be177c4991c8b::t_b1745814d8063d 116,165
+src/app/rank-passages.ts
+  s_7be177c4991c8b::t_b1745814d8063d 10,25,34
+test/domain/passages/excerpt-window-edges.test.ts
+  s_7be177c4991c8b::t_ab6a5e8edd05b9 1-88,93-99
+  s_7be177c4991c8b::t_b1745814d8063d 89-92
+test/app/rank-passages.test.ts
+  s_7be177c4991c8b::t_b1745814d8063d 74-82,85,90-91,102
+  s_7be177c4991c8b::t_ab6a5e8edd05b9 83-84,86-89,92-101,103-110
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "046ce0df012098440c53caf1a67a9e744b52f10e",
+  "prompts": {},
+  "sessions": {
+    "s_7be177c4991c8b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "05409393-7c3c-4f5f-88c7-eabcb475926b",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
