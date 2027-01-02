@@ -51,6 +51,17 @@ const FINGERPRINTS = new Map<number, Record<ConverterLabel, string>>([
       raw: "22882fff22029e0ad195a5bec2a2e61010e0cfde81ffe39e06571c7c75aa30f5",
     },
   ],
+  // 4 takes Calibre's backslash off a pipe in the code of a table (#1047); every sample moved, as the
+  // synthetic lines gained a table
+  [
+    4,
+    {
+      pdftotext: "c6d387613bebce9ffb2434504a6187365513495589d1228b741a5089b19b418f",
+      "ebook-convert": "dfd279b38add9211d84a4c64302abe46929c8ab9c4546f9c2b45bf250a800169",
+      "ebook-convert:plain": "6a7f937fcfe79c8ed43e4369837b86841603b595f90b802625ecdb28b47e4a52",
+      raw: "fb79acec5f54dc1666eadcfa6f75893f30571140b0c688e3da78475b2cd7c744",
+    },
+  ],
 ]);
 
 describe("textFingerprint", () => {

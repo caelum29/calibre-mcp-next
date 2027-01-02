@@ -1,5 +1,5 @@
 // Finds the code in ebook-convert's Markdown: `<pre>` blocks (indented by four spaces), code spans
-// and backtick fences (Calibre 9.22 writes none). It reads the raw output, because the character
+// (marked when they stand in a table) and backtick fences (Calibre 9.22 writes none). It reads the raw output, because the character
 // rules turn the no-break spaces that open a paragraph into the plain ones of a `<pre>`.
 
 import type { CodeRanges, CodeSpan, Range } from "./rules.js";
@@ -12,8 +12,22 @@ const CODE_INDENT = 4;
 const FENCE = /^[ \t]*(`{3,})([^\n]*)$/;
 /** The `>` of a quote with its space, or a list marker with its padding. */
 const CONTAINER = /(>) ?|(?:\+|\d+\.)(?: +|$)/y;
+/**
+ * The line under a table's header row, as Calibre writes it. A row never ends in spaces, so a
+ * paragraph with line breaks that looks like a table does not match.
+ */
+const DELIMITER_ROW = /^\|(?: -+ \|)+$/;
 
 type LineKind = "blank" | "code" | "prose";
+
+/** What the lines of the open paragraph have shown so far. */
+interface Paragraph {
+  runs: TickRun[];
+  /** Where the line before starts, when it opens with a pipe. */
+  row?: number | undefined;
+  /** Where the header row of the paragraph's table starts; the table ends with the paragraph. */
+  table?: number | undefined;
+}
 
 interface Fence {
   start: number;
@@ -46,7 +60,7 @@ function skipContainers(line: string, at: number): { at: number; markers: number
  * that tab, so there the open list items are counted. A `<pre>` right after a list in a quote looks the
  * same as a paragraph of the last item, and is read as prose.
  */
-function lineReader(): (line: string) => LineKind {
+function lineReader(): (line: string) => { kind: LineKind; at: number } {
   /** Open list items at each quote depth; outside quotes none is counted. */
   const open: number[] = [0];
 
@@ -57,15 +71,15 @@ function lineReader(): (line: string) => LineKind {
       at += indent;
       if (at === line.length) {
         open.length = Math.min(open.length, depth + 1);
-        return "blank";
+        return { kind: "blank", at };
       }
       const items = open[depth] ?? 0;
-      if (indent >= CODE_INDENT * (items + 1)) return "code";
+      if (indent >= CODE_INDENT * (items + 1)) return { kind: "code", at };
       const inner = skipContainers(line, at);
       open[depth] = depth === 0 ? 0 : Math.min(items, Math.floor(indent / CODE_INDENT)) + inner.markers;
       if (!inner.quoted) {
         open.length = depth + 1;
-        return "prose";
+        return { kind: "prose", at: inner.at };
       }
       at = inner.at;
     }
@@ -84,6 +98,17 @@ function collectRuns(line: string, start: number, paragraph: TickRun[]): void {
   for (const { 0: ticks, index } of line.matchAll(/`+/g)) {
     paragraph.push({ at: start + index, length: ticks.length, escaped: isEscaped(line, index) });
   }
+}
+
+/**
+ * Adds a line of prose whose text begins at `at`, after its quote and list markers. A table is told
+ * by its delimiter row under a row: a paragraph that only starts with a pipe is none (#1047).
+ */
+function addLine(paragraph: Paragraph, line: string, { start, at }: { start: number; at: number }): void {
+  collectRuns(line, start, paragraph.runs);
+  const content = line.slice(at);
+  if (DELIMITER_ROW.test(content)) paragraph.table ??= paragraph.row;
+  paragraph.row = content.startsWith("|") ? start : undefined;
 }
 
 /**
@@ -135,14 +160,16 @@ export function findCode(raw: string): CodeRanges {
   const all: Range[] = [];
   const kindOf = lineReader();
   let fence: Fence | undefined;
-  let paragraph: TickRun[] = [];
+  let paragraph: Paragraph = { runs: [] };
 
   const endParagraph = () => {
-    for (const span of pairRuns(paragraph)) {
+    const table = paragraph.table ?? raw.length;
+    for (const found of pairRuns(paragraph.runs)) {
+      const span: CodeSpan = found.start > table ? { ...found, inTable: true } : found;
       spans.push(span);
       all.push(span);
     }
-    paragraph = [];
+    paragraph = { runs: [] };
   };
   const endFence = (from: Fence, end: number) => {
     fences.push({ start: from.start, end });
@@ -157,9 +184,9 @@ export function findCode(raw: string): CodeRanges {
     if (fence !== undefined) {
       if (closes(fence, line)) endFence(fence, end);
     } else {
-      const kind = kindOf(line);
+      const { kind, at } = kindOf(line);
       fence = kind === "prose" ? openedFence(line, start) : undefined;
-      if (kind === "prose" && fence === undefined) collectRuns(line, start, paragraph);
+      if (kind === "prose" && fence === undefined) addLine(paragraph, line, { start, at });
       else endParagraph();
       if (kind === "code") all.push({ start, end });
     }
