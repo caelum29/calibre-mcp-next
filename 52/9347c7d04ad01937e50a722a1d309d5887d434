@@ -1,0 +1,21 @@
+src/adapters/converters/local-figure-source-reader.ts
+  s_a64847d9f1b12a::t_a9e713754bf910 89
+src/domain/kernel/error-codes.ts
+  s_a64847d9f1b12a::t_30b46b8147bea5 74
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "529347c7d04ad01937e50a722a1d309d5887d434",
+  "prompts": {},
+  "sessions": {
+    "s_a64847d9f1b12a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3b7e1a0f-5709-4b38-8b0c-27444c4b0a39",
+        "model": "unknown"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
