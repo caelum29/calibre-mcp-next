@@ -1,0 +1,47 @@
+test/fakes/in-memory-text-cache.ts
+  s_3bd51e62e7528c::t_cb325ba52e7959 58-60
+  s_3bd51e62e7528c::t_461a938d7f685a 24
+test/load-runtime.test.ts
+  s_3bd51e62e7528c::t_cb325ba52e7959 44,46
+src/adapters/runtime/env-settings.ts
+  s_3bd51e62e7528c::t_cb325ba52e7959 54-55,60-61
+src/app/advance-index.ts
+  s_3bd51e62e7528c::t_cb325ba52e7959 87,89-92,96
+  s_3bd51e62e7528c::t_8ec12bc88b3d7c 148
+src/domain/library/library-choice.ts
+  s_3bd51e62e7528c::t_cb325ba52e7959 114-115
+test/e2e/index-build.test.ts
+  s_3bd51e62e7528c::t_cb325ba52e7959 2-3
+test/contracts/text-cache-cold.contract.ts
+  s_3bd51e62e7528c::t_cb325ba52e7959 49,54-58,85
+src/index-build.ts
+  s_3bd51e62e7528c::t_cb325ba52e7959 95,101-103,144-145
+test/index-build.test.ts
+  s_3bd51e62e7528c::t_cb325ba52e7959 7-10,157-173,235,246,248
+src/adapters/storage/file-text-cache.ts
+  s_3bd51e62e7528c::t_cb325ba52e7959 177-178,180,196,222
+AGENTS.md
+  s_3bd51e62e7528c::t_8f6e8bc1de41e9 22-23
+GLOSSARY.md
+  s_3bd51e62e7528c::t_6deb8ac516b974 291-296
+src/domain/index-run/index-run-text.ts
+  s_3bd51e62e7528c::t_96701752fed976 5,113
+src/semantic.module.ts
+  s_3bd51e62e7528c::t_dc7d5c691f419b 1-3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a2e9813d6790a11621ce8623de5af966cd3c408a",
+  "prompts": {},
+  "sessions": {
+    "s_3bd51e62e7528c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8bd2952a-f26f-4751-9e8e-de17603005d1",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
