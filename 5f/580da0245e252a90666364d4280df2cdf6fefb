@@ -1,0 +1,38 @@
+src/app/ports/converters.ts
+  s_a5c6ed350cadb2::t_35d39fab619d8b 78-79
+src/app/add-books.ts
+  s_a5c6ed350cadb2::t_35d39fab619d8b 97-98
+test/fakes/first-write.ts
+  s_a5c6ed350cadb2::t_42312c839dd61e 20,30
+  s_a5c6ed350cadb2::t_35d39fab619d8b 1-19,21-29,31-35
+src/app/update-books.ts
+  s_a5c6ed350cadb2::t_35d39fab619d8b 96-97
+test/fakes/fake-metadata-reader.ts
+  s_a5c6ed350cadb2::t_35d39fab619d8b 9-10,18,20
+test/app/add-books-cancel.test.ts
+  s_a5c6ed350cadb2::t_35d39fab619d8b 1-127
+test/tools/write-cancel.tool.test.ts
+  s_a5c6ed350cadb2::t_35d39fab619d8b 1-36,45-46,49-128
+  s_a5c6ed350cadb2::t_42312c839dd61e 37-44,47-48
+  s_a5c6ed350cadb2::t_66c1f6bcf43469 129-131
+test/app/update-books-cancel.test.ts
+  s_a5c6ed350cadb2::t_35d39fab619d8b 1-81
+test/adapters/converters/local-metadata-reader.test.ts
+  s_a5c6ed350cadb2::t_6075e76cc9f341 2-7,12,70-93
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5f580da0245e252a90666364d4280df2cdf6fefb",
+  "prompts": {},
+  "sessions": {
+    "s_a5c6ed350cadb2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9445623c-6eee-446a-8b44-7fe7f1d359da",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
