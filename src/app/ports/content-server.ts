@@ -144,8 +144,8 @@ export interface ContentServer {
    */
   dataFile(libraryId: string, id: number, name: string): Promise<Result<Uint8Array, ContentServerError>>;
   /**
-   * The bytes of one Format file of a Book (`format` in any case), within `limits`; a missing Format is a 404
-   * `bad_response`. A download still receiving bytes when its total ran out is a `timeout` with `stillReceiving`.
+   * The bytes of one Format file of a Book (`format` in any case), within `limits`; a Format whose file is gone,
+   * or one the Book does not have, is `format_file_missing` (Calibre answers both the same). A download still receiving bytes when its total ran out is a `timeout` with `stillReceiving`.
    */
   formatFile(
     file: FormatFile,
@@ -156,7 +156,7 @@ export interface ContentServer {
    * HTTP Range request to `/get/<FORMAT>/<id>` (ADR-0051). As #712 recorded on Calibre 9.20: a 206 with
    * `Content-Range` and an `ETag`, behind a login too; a range past the end of the file is cut there; one
    * that starts at or past the end is a 416, here {@link RangePastEnd}. A 200 (the Range ignored, the
-   * whole file sent) is a `bad_response`, never passed on; a missing Format is a 404 `bad_response`.
+   * whole file sent) is a `bad_response`, never passed on; a file gone or a missing Format is `format_file_missing`.
    */
   formatRange(file: FormatFile, range: ByteRange): Promise<Result<FormatRange, ContentServerError | RangePastEnd>>;
   /**

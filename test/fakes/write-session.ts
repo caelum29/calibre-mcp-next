@@ -32,6 +32,8 @@ export interface WriteSessionOptions {
   spawner: ServerSpawner;
   /** The flags the server starts with, before the Library; local writes when absent. */
   flags?: readonly string[];
+  /** Files deleted from the copy before the server starts, by their paths inside the Library. */
+  missing?: readonly string[] | undefined;
 }
 
 /** The arguments of a Content Server on `library`: loopback only, then `flags`, then the Library. */
@@ -44,7 +46,7 @@ export async function withWriteSession<T>(
   options: WriteSessionOptions,
   record: (base: string, server: RunningServer) => Promise<T>,
 ): Promise<T> {
-  const { source, tmpRoot, port, spawner, flags = WRITE_SERVER_FLAGS["local-write"] } = options;
+  const { source, tmpRoot, port, spawner, flags = WRITE_SERVER_FLAGS["local-write"], missing = [] } = options;
   if (!existsSync(join(source, "metadata.db"))) {
     throw new Error(`${source} has no metadata.db, so it is no Calibre library: refusing to record writes from it.`);
   }
@@ -54,6 +56,8 @@ export async function withWriteSession<T>(
     const library = join(dir, LIBRARY);
     // a worktree's assets/test-library is a link to the main checkout's: copy what it points to
     await cp(source, library, { recursive: true, dereference: true });
+    // without `force`: a path that names no file would leave a recording of an intact Library
+    for (const file of missing) await rm(join(library, file));
     const args = serverArgs({ port, library, flags });
     const base = `http://${HOST}:${port}`;
     const server = await spawner.start(args, base);

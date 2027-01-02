@@ -41,6 +41,19 @@ describe("describeContentServerError", () => {
     for (const part of parts) expect(message.toLowerCase()).toContain(part.toLowerCase());
   });
 
+  it("names the Format and the Book whose file is gone, and sends the human to Calibre, not to the URL (#960)", () => {
+    const message = describeContentServerError({
+      code: "format_file_missing",
+      retryable: false,
+      url,
+      bookId: 3,
+      format: "epub",
+    });
+    expect(message).toBe(
+      "Calibre lists the EPUB of Book 3, but its file is not there. Ask the user to check the Library in Calibre, or read another Format (calibre_get_book lists them).",
+    );
+  });
+
   // #959: a file on its way is not a Calibre that is silent, and trying it again would end the same way.
   it("tells a download that was still receiving bytes from a Content Server that did not answer", () => {
     const message = describeContentServerError({

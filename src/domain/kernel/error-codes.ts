@@ -14,6 +14,8 @@ export type ErrorCode =
   | "server_error"
   /** The Content Server answered something this server cannot read (unexpected status or body). */
   | "bad_response"
+  /** Calibre lists the Format, but its file is gone from the disk (its 404 of a Format download). */
+  | "format_file_missing"
   /** Calibre could not parse the search expression (HTTP 400 from a search). Fix the expression. */
   | "invalid_query"
   /** A write was sent and no answer came, or the answer was 5xx: it may be applied. Check, don't retry. */
