@@ -1,0 +1,31 @@
+src/adapters/index-store/sqlite-index-store.ts
+  s_3bd51e62e7528c::t_1d8db0fa4cdf2b 28
+  s_3bd51e62e7528c::t_bade2d0d267736 3-9
+  s_3bd51e62e7528c::t_35cc92ec639045 94-96
+src/app/advance-index.ts
+  s_3bd51e62e7528c::t_7edddb00c884f7 7,30
+  s_3bd51e62e7528c::t_1d8db0fa4cdf2b 1-2,26,31,33,35-60
+  s_3bd51e62e7528c::t_08d05e118da2b2 3-6,8-25,27-29,32,34
+src/app/ports/index-store.ts
+  s_3bd51e62e7528c::t_1d8db0fa4cdf2b 88-99
+src/domain/index-run/index-run.ts
+  s_3bd51e62e7528c::t_1d8db0fa4cdf2b 1-37
+test/app/advance-index.test.ts
+  s_3bd51e62e7528c::t_bade2d0d267736 1-156
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b9149383f715e064549bb3fbdaa83ba6603083e4",
+  "prompts": {},
+  "sessions": {
+    "s_3bd51e62e7528c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8bd2952a-f26f-4751-9e8e-de17603005d1",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
